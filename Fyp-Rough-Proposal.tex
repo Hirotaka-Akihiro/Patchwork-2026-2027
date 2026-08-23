@@ -1,0 +1,228 @@
+\documentclass[10pt]{article}
+
+% ---------- Page geometry: condensed single-column, 2-page proposal ----------
+\usepackage[margin=0.6in,top=0.42in,bottom=0.42in]{geometry}
+\usepackage{times}
+\usepackage[T1]{fontenc}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric,shapes.symbols,shapes.misc,arrows.meta,positioning,fit,decorations.pathmorphing}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{caption}
+\usepackage{titlesec}
+\usepackage{ragged2e}
+\usepackage{placeins}
+\usepackage{float}
+\usepackage{multicol}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{1.6pt}
+\linespread{0.94}
+
+\sloppy
+\tolerance=2000
+\emergencystretch=3em
+\hbadness=4000
+\hfuzz=2pt
+
+\titleformat{\section}{\normalfont\bfseries}{\thesection}{0.5em}{}
+\titlespacing*{\section}{0pt}{4pt}{1.5pt}
+
+\captionsetup[figure]{font=footnotesize,labelfont=bf,skip=2pt}
+\captionsetup[table]{font=footnotesize,labelfont=bf,skip=2pt}
+
+\newcommand{\code}[1]{\texttt{\footnotesize #1}}
+
+\pagestyle{empty}
+
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\floatpagefraction}{0.8}
+\renewcommand{\textfraction}{0.1}
+\setlength{\textfloatsep}{5pt plus 1pt minus 2pt}
+
+\setlist{itemsep=0.5pt,topsep=1.5pt,parsep=0pt}
+
+\begin{document}
+
+\begin{center}
+  {\Large\bfseries DeltaCode: A Controlled Factorial Study of Structural Retrieval, Editing,
+  and Repair in LLM Coding Agents}\par\vspace{4pt}
+  {\bfseries\small BS Data Science Final Year Project Proposal (Stream A: Research-Derived)}\par\vspace{2pt}
+  \small Department of Computer Science, FAST School of Computing \,--\, National University of Computer and Emerging Sciences, Islamabad\par\vspace{4pt}
+  \small \textbf{Team:} 23i-2523 (M.\ Abdullah Ali) \quad 23i-2538 (M.\ Abdullah Aamir) \quad 23i-2536 (M.\ Ibrahim Kiani)\par\vspace{2pt}
+  \small \underline{\textbf{Supervisor:} Ms.\ Saira Qamar} \quad \textbf{SDG Alignment:} SDG 9 (Industry, Innovation, and Infrastructure)\par
+\end{center}
+\vspace{2pt}
+\noindent\rule{\textwidth}{0.8pt}
+\vspace{4pt}
+
+\section{Problem Statement \& Motivation}
+Autonomous LLM coding agents (SWE-agent, OpenHands, Claude Code) still fail on multi-file repositories because naive scaffolding relies on unstructured \code{grep/find} search and raw text diffs. Three structural interventions have each been proposed and evaluated \emph{in isolation}: \textbf{structural retrieval} (code knowledge graphs -- RepoGraph~\cite{repograph} reports a 32.8\% relative improvement; LocAgent~\cite{locagent}; CodeGraph~\cite{codegraph}), \textbf{structural editing} (AST-verified node surgery -- CodeStruct~\cite{codestruct} raises Pass@1 and cuts token use on SWE-bench Verified), and \textbf{structural repair} (traceback-to-code mapping -- TraceCoder~\cite{tracecoder}). \textbf{No study reports whether retrieval, editing, and repair compose additively, are partially redundant, or interact negatively under a fixed tool-call and token budget} -- every evaluation holds the other two pipeline stages at their naive baseline.
+
+\section{Objectives}
+\vspace{-2pt}
+\begin{enumerate}[leftmargin=1.2em]
+\item Reproduce retrieval, AST-verified editing, and traceback-driven repair as independently toggleable, budget-matched modules faithful to each technique's methodology.
+\item Integrate all three into one pipeline sharing a single context window and tool-call budget.
+\item Run a controlled $2\times2\times2$ factorial ablation on a decontamination-audited SWE-bench Pro subset, measuring resolved rate, patch-validity rate, and tool-turn/token efficiency.
+\item Statistically characterise non-additive interaction (redundant signal, budget competition, compounding error) via ANOVA and a failure taxonomy.
+\item Package the result as an installable CLI/MCP artifact.
+\end{enumerate}
+
+\section{Complex Computing Problem (CCP) Formulation}
+\vspace{-2pt}
+\begin{itemize}[leftmargin=1.2em]
+\item \textbf{Conflicting requirements:} maximising structural signal vs.\ strictly bounding token/tool-call budget per issue.
+\item \textbf{No obvious solution:} composability of the three interventions cannot be derived analytically; it requires controlled experimentation.
+\item \textbf{Depth of knowledge:} static-analysis (AST/graph algorithms), agent-tool architecture, factorial experimental design.
+\item \textbf{Beyond standard practice:} CodeStruct's release is licensed for reproduction only and frozen against modification~\cite{codestruct-repo}; producing three \emph{matched}, budget-controlled modules under one harness is the non-routine step.
+\item \textbf{Interdependence:} the three modules share one context window and turn budget.
+\item \textbf{Ill-defined cause:} \emph{why} an interaction occurs is unknown a priori; established via failure analysis.
+\end{itemize}
+
+\vspace{-2pt}
+\section{Solution Landscape}
+\vspace{-4pt}
+\begin{table}[H]
+\centering
+\scriptsize
+\begin{tabular}{@{}p{3.4cm}ccc l@{}}
+\toprule
+\textbf{System} & \textbf{Retr.} & \textbf{Edit} & \textbf{Rep.} & \textbf{Other stages, in cited evaluation} \\
+\midrule
+RepoGraph / LocAgent / CodeGraph~\cite{repograph,locagent,codegraph} & \checkmark & -- & -- & naive diff-apply editing; pass/fail-only repair \\
+CodeStruct / OpenCode / Mastra~\cite{codestruct} & -- & \checkmark & -- & naive grep retrieval; pass/fail-only repair \\
+TraceCoder / SHERLOC / CodeTracer~\cite{tracecoder} & -- & -- & \checkmark & naive grep retrieval; naive diff-apply editing \\
+DeltaCode (proposed) & \checkmark & \checkmark & \checkmark & -- (this is the joint condition) \\
+\bottomrule
+\end{tabular}
+\caption{No existing evaluation reports a joint configuration -- a stated evaluation boundary in the literature, not a missing feature.}
+\end{table}
+
+\vspace{-6pt}
+\section{Contribution Statement}
+\emph{Existing techniques have each been validated against a naive baseline while holding the other pipeline stages fixed, so their combined marginal contribution remains unmeasured. We reproduce each technique's core methodology as an independently toggleable module, integrate them into one pipeline, and run a controlled $2\times2\times2$ factorial ablation, reporting resolved rate, patch-validity rate, tool-turn efficiency, and a failure taxonomy. Every module is built from the published methodology rather than wrapped around an existing product, since isolating each factor's true marginal effect requires matched, explainable implementations that a black-box dependency would not allow.}
+
+\section{System Architecture \& Modules}
+\vspace{-4pt}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    font=\scriptsize,
+    node distance=6mm and 7mm,
+    >=Stealth,
+    % Pipeline entry -- ISO 5807 terminator (start/end)
+    terminator/.style={draw, rounded corners=4mm, fill=blue!6, thick, align=center,
+      minimum height=8mm, minimum width=16mm},
+    % Reproduced published techniques -- ISO 5807 predefined process
+    % (rectangle marking "a process defined elsewhere"); double bars added after placement
+    modulebox/.style={draw, rounded corners=1pt, fill=blue!8, thick, align=center,
+      minimum height=9.5mm, minimum width=18mm, inner xsep=3.4mm},
+    % Orchestration / execution steps -- plain ISO process rectangle
+    procbox/.style={draw, rounded corners=1pt, thick, align=center,
+      minimum height=9.5mm, minimum width=17mm},
+    % M5 harness -- ISO "preparation" hexagon (sets up / loops the run)
+    hexnode/.style={draw, regular polygon, regular polygon sides=6, fill=green!15, thick,
+      align=center, inner sep=2pt, minimum size=19mm},
+    % Results store -- ISO stored-data cylinder
+    db/.style={draw, cylinder, shape border rotate=90, aspect=0.28, fill=violet!12,
+      minimum height=9mm, minimum width=17mm, align=center, thick},
+    toggle/.style={draw, dashed, rounded corners=2pt, fill=orange!12, align=center,
+      inner sep=1.8pt, thick, font=\scriptsize},
+    arr/.style={-{Stealth[length=1.8mm,width=1.4mm]}, thick},
+    darr/.style={-{Stealth[length=1.8mm,width=1.4mm]}, thick, dashed},
+    bidarr/.style={{Stealth[length=1.8mm,width=1.4mm]}-{Stealth[length=1.8mm,width=1.4mm]}, thick, dashed}
+]
+\node[terminator] (repo) {Repo \&\\Issue};
+\node[modulebox, right=of repo] (m12) {M1--M2\\Retrieval};
+\node[modulebox, right=of m12] (m3) {M3\\Editing};
+\node[procbox, fill=green!15, right=of m3] (agent) {Agent\\Policy};
+\node[modulebox, right=of agent] (m4) {M4\\Repair};
+\node[procbox, fill=black!6, right=of m4] (docker) {Docker\\Sandbox};
+\node[toggle, above=5mm of m12] (t1) {Toggle: Retrieval};
+\node[toggle, above=5mm of m3] (t2) {Toggle: Editing};
+\node[toggle, above=5mm of m4] (t3) {Toggle: Repair};
+\node[hexnode, below=11mm of m3] (m5) {M5\\Ablation\\Harness};
+\node[db, right=10mm of m5] (rdb) {Results DB\\+ Failure Tags};
+% double side-bars on the three predefined-process modules (consistent family marker)
+\foreach \n in {m12, m3, m4}{
+  \draw[thin] ([xshift=2.6mm]\n.north west) -- ([xshift=2.6mm]\n.south west);
+  \draw[thin] ([xshift=-2.6mm]\n.north east) -- ([xshift=-2.6mm]\n.south east);
+}
+\draw[arr] (repo) -- (m12);
+\draw[arr] (m12) -- (m3);
+\draw[arr] (m3) -- (agent);
+\draw[arr] (agent) -- (m4);
+\draw[arr] (m4) -- (docker);
+\draw[darr] (t1) -- (m12.north);
+\draw[darr] (t2) -- (m3.north);
+\draw[darr] (t3) -- (m4.north);
+\draw[bidarr] (m5) -- (rdb);
+\draw[darr] (m3.south) -- ++(0,-3mm) -| (m5.north);
+\draw[darr] (m12.south) -- ++(0,-3mm) -| (m5.west);
+\draw[darr] (docker.south) -- ++(0,-19mm) -| (rdb.south);
+\end{tikzpicture}
+\caption{DeltaCode architecture, following ISO~5807 flowchart notation throughout for a consistent, standard visual language: a rounded \emph{terminator} marks the pipeline entry (Repo \& Issue); double-bar \emph{predefined-process} rectangles mark the three externally reproduced technique modules (M1--M2, M3, M4); plain \emph{process} rectangles mark orchestration/execution steps (Agent Policy, Docker Sandbox); the \emph{preparation} hexagon marks the M5 harness that sets up and loops all eight configurations; and the \emph{stored-data} cylinder marks the results store. Colour reinforces the same grouping: blue = structural technique module, green = control/orchestration, grey = execution infrastructure, violet = storage.}
+\end{figure}
+
+\vspace{-6pt}
+\textbf{M1--M2:} own tree-sitter AST extraction into a directed property graph with Personalized PageRank subgraph extraction, reproducing RepoGraph/LocAgent's methodology. \textbf{M3:} own \code{libcst} node-level transformation layer with mandatory compile-check, reproducing CodeStruct's structured-action-space approach. \textbf{M4:} parses pytest failure tracebacks, maps failing frames onto CodeKG nodes, re-injects localised context for a bounded repair budget. \textbf{M5 (core contribution):} independently toggles M1--M4, orchestrates all $2^3=8$ configurations in isolated Docker containers, tags failures by root cause; packaged as an installable CLI/MCP server. \textbf{Committed scope:} M1--M5, Python-only, compute-bounded SWE-bench Pro subset. \textbf{Optional:} multi-language support, SWE-rebench cross-validation, graph dashboard.
+
+\section{Evaluation Framework}
+\textbf{Benchmark:} SWE-bench Pro~\cite{swebenchpro}. Public set: 731 instances, 11 repositories, GPL/copyleft-licensed, downloadable via \code{datasets.load\_dataset('ScaleAI/SWE-bench\_Pro')} with Docker-based grading. \textbf{Baselines:} naive ReAct grep/diff/stdout agent and each single-factor configuration in isolation. \textbf{Metrics:} Resolved Rate (\%); Patch-Validity Rate; Tool-Turn \& Token Efficiency; two-/three-way ANOVA Interaction Effect over the $2^3$ design; qualitative Failure Taxonomy.
+
+\section{Compute Plan \& Feasibility}
+\textbf{Backbone:} Qwen3.8-27B (dense, Apache-2.0, 262K context)~\cite{qwen}, run locally at $\sim$5.0 bits/weight with quantised KV cache, confirmed to sustain $\sim$150K usable context on a single RTX 3090 (24GB). M1--M5 developed interactively via Claude Code/Codex CLI; the full ablation sweep runs on the local RTX 3090. \textbf{Sizing:} $\sim$20 tok/s, $\sim$15--20 tool-turns/issue, one rollout $\approx$12--15 GPU-min; $N{=}40 \times 8$ configs $=$ 320 rollouts $\approx$65--80 GPU-hours ($\sim$1 week near-continuous) -- feasible in the Mid-2/Final-2 window without cluster access. $N$ finalised after a FYP-1 timing pilot, stratified across repositories.
+
+\section{Work Division}
+\textbf{Ali:} M1--M2 + local inference infra. \quad \textbf{Aamir:} M3 + CI/Docker sandbox. \quad \textbf{Kiani:} M4 + M5 (ANOVA, failure taxonomy). All three jointly own Agent Policy integration and the final benchmark run.
+
+\vspace{-2pt}
+\section{Deliverables \& Timeline}
+\vspace{-4pt}
+\begin{table}[H]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.05}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.1cm} >{\raggedright\arraybackslash}p{11.8cm}@{}}
+\toprule
+\textbf{Gate} & \textbf{Committed Deliverable} \\
+\midrule
+Proposal Defense & Problem, CCP, contribution statement, solution-landscape comparison; POC on a small subset. \\
+Mid-1 & SRS/SDS baselined; M1--M2 implemented; dependency disclosure filed. \\
+Final-1 (Exit) & M1--M3 integrated end-to-end; naive baseline measured; CLI target selected. \\
+Mid-2 & M4--M5 complete; timing pilot done, $N$ finalised; full $2^3$ factorial running. \\
+Final-2 & Full benchmark run, interaction analysis, failure taxonomy; installable CLI/MCP package; final defense. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\vspace{-6pt}
+\vspace{-4pt}
+\section{Expected Outcomes}
+DeltaCode delivers: (i) faithful, independently-reproduced implementations of three published structural-agent techniques; (ii) the first controlled factorial ablation isolating their individual and interaction effects on a decontamination-audited benchmark; and (iii) an installable artefact and failure taxonomy giving practitioners empirical evidence for where structural investment pays off. \textbf{Notional client:} a developer/team operating LLM coding agents deciding where to invest a limited context/token budget.
+
+{\scriptsize
+\begin{multicols}{2}
+\begin{thebibliography}{99}
+\setlength{\itemsep}{0pt}
+\bibitem{repograph} S. Ouyang et al., ``RepoGraph'', ICLR, 2025. arXiv:2410.14684.
+\bibitem{locagent} Z. Chen et al., ``LocAgent'', ACL, 2025.
+\bibitem{codegraph} C. McHenry, ``CodeGraph'', GitHub, 2026.
+\bibitem{codestruct} M. Kim et al., ``CodeStruct'', ACL, 2026. arXiv:2604.05407.
+\bibitem{tracecoder} ``TraceCoder'', ICSE, 2026.
+\bibitem{codestruct-repo} Amazon Science, ``CodeStruct'' GitHub repo. CC-BY-NC-4.0, 2026.
+\bibitem{swebenchpro} X. Deng et al., ``SWE-bench Pro'', arXiv:2509.16941, 2025.
+\bibitem{qwen} Qwen Team, ``Qwen3.8-27B'' (Apache-2.0, dense, 262K ctx), Aug.\ 2026.
+\end{thebibliography}
+\end{multicols}
+}
+
+\end{document}

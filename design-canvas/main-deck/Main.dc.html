@@ -1,0 +1,138 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<script src="./support.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,500&family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+
+    :root{
+      --ink:#191C26; --ink-soft:#565C70; --ink-faint:#8A90A6;
+      --paper:#FFFFFF; --paper-alt:#F5F6FA; --paper-tint:#EEF1F8;
+      --line:#E4E6EF;
+      --blue:#2C5C86; --blue-tint:#E7EDF4;
+      --terracotta:#C1694F; --terracotta-tint:#F5E9E4;
+      --gold:#C7952E; --gold-tint:#F5EDDB;
+      --teal:#1E6E63; --teal-tint:#E4F0EE; --teal-deep:#123F38;
+      --shadow:rgba(25,28,38,.10);
+      --head:'Newsreader', Georgia, serif; --body:'Manrope', -apple-system, BlinkMacSystemFont, sans-serif; --mono:'IBM Plex Mono', 'Courier New', monospace;
+    }
+    *{box-sizing:border-box;}
+    html,body{margin:0;padding:0;}
+    .stage{
+      width:1280px;height:720px;position:relative;overflow:hidden;
+      background:var(--paper); font-family:var(--body); color:var(--ink);
+      -webkit-font-smoothing:antialiased;
+    }
+    .stage.alt{background:var(--paper-alt);}
+    a{color:var(--teal);} a:hover{color:var(--teal-deep);}
+    .kicker{
+      font:700 12.5px/1 var(--body); letter-spacing:.14em; text-transform:uppercase;
+      color:var(--teal); display:flex; align-items:center; gap:8px;
+    }
+    .kicker .dot{width:6px;height:6px;border-radius:50%;background:var(--teal);}
+    h1.slide-title{
+      font:600 40px/1.12 var(--head); color:var(--ink); margin:0; letter-spacing:-.01em;
+    }
+    .lede{ font:400 16px/1.5 var(--body); color:var(--ink-soft); }
+    .presenter-tag{
+      position:absolute; top:36px; right:56px; display:flex; align-items:center; gap:8px;
+      font:600 11.5px/1 var(--body); color:var(--ink-faint); letter-spacing:.04em;
+    }
+    .presenter-tag .avatar{
+      width:22px;height:22px;border-radius:50%; display:flex;align-items:center;justify-content:center;
+      background:var(--teal-tint); color:var(--teal-deep); font:700 10px/1 var(--body);
+    }
+    .footer{
+      position:absolute; left:56px; bottom:28px; right:56px; display:flex;
+      align-items:center; justify-content:space-between;
+      font:600 10px/1 var(--mono); color:var(--ink-faint); letter-spacing:.06em;
+    }
+    .footer .brand{ display:flex; align-items:center; gap:8px; }
+    .card{
+      background:var(--paper); border:1px solid var(--line); border-radius:14px;
+      box-shadow:0 10px 24px -14px var(--shadow);
+    }
+    .pill{
+      display:inline-flex; align-items:center; gap:6px; padding:4px 11px; border-radius:99px;
+      font:700 10.5px/1 var(--mono); letter-spacing:.03em;
+    }
+    .icon-badge{
+      width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none;
+    }
+    /* entrance choreography — plays once on artboard mount */
+    @keyframes fadeUp{ from{opacity:0; transform:translateY(10px);} to{opacity:1; transform:translateY(0);} }
+    .rise{ animation:fadeUp .55s cubic-bezier(.2,.7,.3,1) both; }
+    .r1{animation-delay:.02s;} .r2{animation-delay:.10s;} .r3{animation-delay:.18s;}
+    .r4{animation-delay:.26s;} .r5{animation-delay:.34s;} .r6{animation-delay:.42s;}
+    .r7{animation-delay:.50s;} .r8{animation-delay:.58s;}
+    @keyframes dash{ to{ stroke-dashoffset:0; } }
+    @keyframes pulseDot{ 0%,100%{ opacity:.35 } 50%{ opacity:1 } }
+    @keyframes travel{ 0%{ left:-6%; } 100%{ left:106%; } }
+  
+
+</style>
+</helmet>
+<div class="stage">
+
+  
+  <div style="position:absolute;inset:0;overflow:hidden;">
+    <svg width="1280" height="720" style="position:absolute;inset:0;">
+      <g opacity=".85">
+        <rect x="980" y="-60" width="210" height="210" rx="26" fill="#2C5C86" opacity=".07" transform="rotate(-4 1085 45)"/><rect x="1150" y="140" width="150" height="150" rx="26" fill="#C1694F" opacity=".07" transform="rotate(6 1225 215)"/><rect x="1080" y="320" width="120" height="120" rx="26" fill="#C7952E" opacity=".07" transform="rotate(-8 1140 380)"/><rect x="-70" y="470" width="230" height="230" rx="26" fill="#1E6E63" opacity=".07" transform="rotate(5 45 585)"/><rect x="90" y="640" width="140" height="140" rx="26" fill="#2C5C86" opacity=".07" transform="rotate(-6 160 710)"/><rect x="-40" y="120" width="130" height="130" rx="26" fill="#C7952E" opacity=".07" transform="rotate(8 25 185)"/>
+      </g>
+      <g stroke="#E4E6EF" stroke-width="1.4" stroke-dasharray="5 6" fill="none">
+        <path d="M 1085 150 L 1150 240" style="stroke-dashoffset:120;animation:dash 1.8s ease-out .3s forwards;stroke-dasharray:120;"/>
+        <path d="M 200 500 L 90 640" style="stroke-dashoffset:110;animation:dash 1.8s ease-out .5s forwards;stroke-dasharray:110;"/>
+      </g>
+    </svg>
+  </div>
+  <div style="position:absolute;left:56px;top:150px;max-width:920px;">
+    <div class="kicker rise r1"><span class="dot"></span>FAST School of Computing &nbsp;·&nbsp; BS Data Science &nbsp;·&nbsp; FYP Proposal Defense</div>
+    <div class="rise r2" style="margin-top:22px;display:flex;align-items:center;gap:20px;">
+      <svg width="56" height="56" viewBox="0 0 56 56"><rect x="0" y="0" width="25.48" height="25.48" rx="5.04" fill="#2C5C86" transform="rotate(-3 12.74 12.74)"/><rect x="30.52" y="0" width="25.48" height="25.48" rx="5.04" fill="#C1694F" transform="rotate(3 43.26 12.74)"/><rect x="0" y="30.52" width="25.48" height="25.48" rx="5.04" fill="#C7952E" transform="rotate(-3 12.74 43.26)"/><rect x="30.52" y="30.52" width="25.48" height="25.48" rx="5.04" fill="#1E6E63" transform="rotate(3 43.26 43.26)"/><g stroke="#FFFFFF" stroke-width="1.4" stroke-dasharray="2.4 2.4" opacity=".85"><line x1="28" y1="0" x2="28" y2="56"/><line x1="0" y1="28" x2="56" y2="28"/></g></svg>
+      <h1 style="font:600 84px/1 var(--head);margin:0;letter-spacing:-.02em;color:var(--ink);">Patchwork</h1>
+    </div>
+    <p class="rise r3" style="font:500 22px/1.45 var(--head);font-style:italic;color:var(--ink-soft);margin:22px 0 0;max-width:760px;">
+      Do an AI coding assistant's upgrades actually work <em style="color:var(--teal);font-style:italic;">together</em>?
+      &nbsp;A controlled experiment on retrieval, editing, and repair.
+    </p>
+    <div class="rise r4" style="margin-top:34px;height:1px;width:520px;background:var(--line);"></div>
+    <div class="rise r5" style="margin-top:30px;display:flex;gap:52px;">
+      
+        <div>
+          <div style="font:700 15px/1 var(--body);color:var(--ink);">M. Abdullah Ali</div>
+          <div style="font:500 12px/1 var(--mono);color:var(--ink-faint);margin-top:6px;">23i-2523</div>
+        </div>
+        <div>
+          <div style="font:700 15px/1 var(--body);color:var(--ink);">M. Abdullah Aamir</div>
+          <div style="font:500 12px/1 var(--mono);color:var(--ink-faint);margin-top:6px;">23i-2538</div>
+        </div>
+        <div>
+          <div style="font:700 15px/1 var(--body);color:var(--ink);">M. Ibrahim Kiani</div>
+          <div style="font:500 12px/1 var(--mono);color:var(--ink-faint);margin-top:6px;">23i-2536</div>
+        </div>
+    </div>
+    <div class="rise r6" style="margin-top:30px;font:600 13.5px/1 var(--body);color:var(--ink-soft);">
+      Supervisor&nbsp; <span style="color:var(--ink);">Ms. Saira Qamar</span>
+      &nbsp;&nbsp;·&nbsp;&nbsp; SDG Alignment&nbsp; <span style="color:var(--ink);">SDG 9 — Industry, Innovation &amp; Infrastructure</span>
+    </div>
+  </div>
+  <div class="rise r7" style="position:absolute;left:56px;bottom:34px;font:500 11.5px/1 var(--body);color:var(--ink-faint);">
+    Department of Computer Science &nbsp;·&nbsp; National University of Computer and Emerging Sciences, Islamabad
+  </div>
+</div>
+</x-dc>
+<script data-dc-script data-props='{}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

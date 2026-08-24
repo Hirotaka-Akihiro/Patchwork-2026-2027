@@ -1,0 +1,137 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<script src="./support.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,500&family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+
+    :root{
+      --ink:#191C26; --ink-soft:#565C70; --ink-faint:#8A90A6;
+      --paper:#FFFFFF; --paper-alt:#F5F6FA; --paper-tint:#EEF1F8;
+      --line:#E4E6EF;
+      --blue:#2C5C86; --blue-tint:#E7EDF4;
+      --terracotta:#C1694F; --terracotta-tint:#F5E9E4;
+      --gold:#C7952E; --gold-tint:#F5EDDB;
+      --teal:#1E6E63; --teal-tint:#E4F0EE; --teal-deep:#123F38;
+      --shadow:rgba(25,28,38,.10);
+      --head:'Newsreader', Georgia, serif; --body:'Manrope', -apple-system, BlinkMacSystemFont, sans-serif; --mono:'IBM Plex Mono', 'Courier New', monospace;
+    }
+    *{box-sizing:border-box;}
+    html,body{margin:0;padding:0;}
+    .stage{
+      width:1280px;height:720px;position:relative;overflow:hidden;
+      background:var(--paper); font-family:var(--body); color:var(--ink);
+      -webkit-font-smoothing:antialiased;
+    }
+    .stage.alt{background:var(--paper-alt);}
+    a{color:var(--teal);} a:hover{color:var(--teal-deep);}
+    .kicker{
+      font:700 12.5px/1 var(--body); letter-spacing:.14em; text-transform:uppercase;
+      color:var(--teal); display:flex; align-items:center; gap:8px;
+    }
+    .kicker .dot{width:6px;height:6px;border-radius:50%;background:var(--teal);}
+    h1.slide-title{
+      font:600 40px/1.12 var(--head); color:var(--ink); margin:0; letter-spacing:-.01em;
+    }
+    .lede{ font:400 16px/1.5 var(--body); color:var(--ink-soft); }
+    .presenter-tag{
+      position:absolute; top:36px; right:56px; display:flex; align-items:center; gap:8px;
+      font:600 11.5px/1 var(--body); color:var(--ink-faint); letter-spacing:.04em;
+    }
+    .presenter-tag .avatar{
+      width:22px;height:22px;border-radius:50%; display:flex;align-items:center;justify-content:center;
+      background:var(--teal-tint); color:var(--teal-deep); font:700 10px/1 var(--body);
+    }
+    .footer{
+      position:absolute; left:56px; bottom:28px; right:56px; display:flex;
+      align-items:center; justify-content:space-between;
+      font:600 10px/1 var(--mono); color:var(--ink-faint); letter-spacing:.06em;
+    }
+    .footer .brand{ display:flex; align-items:center; gap:8px; }
+    .card{
+      background:var(--paper); border:1px solid var(--line); border-radius:14px;
+      box-shadow:0 10px 24px -14px var(--shadow);
+    }
+    .pill{
+      display:inline-flex; align-items:center; gap:6px; padding:4px 11px; border-radius:99px;
+      font:700 10.5px/1 var(--mono); letter-spacing:.03em;
+    }
+    .icon-badge{
+      width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none;
+    }
+    /* entrance choreography — plays once on artboard mount */
+    @keyframes fadeUp{ from{opacity:0; transform:translateY(10px);} to{opacity:1; transform:translateY(0);} }
+    .rise{ animation:fadeUp .55s cubic-bezier(.2,.7,.3,1) both; }
+    .r1{animation-delay:.02s;} .r2{animation-delay:.10s;} .r3{animation-delay:.18s;}
+    .r4{animation-delay:.26s;} .r5{animation-delay:.34s;} .r6{animation-delay:.42s;}
+    .r7{animation-delay:.50s;} .r8{animation-delay:.58s;}
+    @keyframes dash{ to{ stroke-dashoffset:0; } }
+    @keyframes pulseDot{ 0%,100%{ opacity:.35 } 50%{ opacity:1 } }
+    @keyframes travel{ 0%{ left:-6%; } 100%{ left:106%; } }
+  
+
+</style>
+</helmet>
+<div class="stage">
+
+  <div class="presenter-tag rise r1"><div class="avatar">K</div>M. Ibrahim Kiani</div>
+  <div class="kicker rise r1"><span class="dot"></span>Module Breakdown</div>
+  <h1 class="slide-title rise r2" style="margin-top:10px;max-width:920px;">What each module reproduces</h1>
+  
+  <div class="card rise r2" style="position:absolute;left:56px;top:208px;width:570px;height:208px;padding:24px;">
+      <div style="display:flex;align-items:center;gap:14px;">
+        <div class="icon-badge" style="width:46px;height:46px;background:#E7EDF4;"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#2C5C86" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3 3 5v16l6-2 6 2 6-2V3l-6 2-6-2Z"/><path d="M9 3v16M15 5v16"/></svg></div>
+        <div>
+          <div style="font:700 11px/1 var(--mono);color:#2C5C86;">M1–M2</div>
+          <div style="font:700 17px/1.2 var(--body);color:var(--ink);margin-top:4px;">The Map-Maker</div>
+        </div>
+      </div>
+      <div style="font:500 12.5px/1.5 var(--body);color:var(--ink-soft);margin-top:16px;max-width:522px;">Own tree-sitter AST extraction into a directed property graph, with Personalized PageRank subgraph extraction — reproducing RepoGraph/LocAgent.</div>
+    </div><div class="card rise r3" style="position:absolute;left:654px;top:208px;width:570px;height:208px;padding:24px;">
+      <div style="display:flex;align-items:center;gap:14px;">
+        <div class="icon-badge" style="width:46px;height:46px;background:#F5E9E4;"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#C1694F" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20 15 9"/><path d="M15 9 20 4l-1.5-1.5L14 7l-2 2Z"/><circle cx="4.8" cy="19.2" r="1.1"/></svg></div>
+        <div>
+          <div style="font:700 11px/1 var(--mono);color:#C1694F;">M3</div>
+          <div style="font:700 17px/1.2 var(--body);color:var(--ink);margin-top:4px;">The Scalpel</div>
+        </div>
+      </div>
+      <div style="font:500 12.5px/1.5 var(--body);color:var(--ink-soft);margin-top:16px;max-width:522px;">Own libcst node-level transformation layer with a mandatory compile-check gate — reproducing CodeStruct's structured-action-space approach.</div>
+    </div><div class="card rise r4" style="position:absolute;left:56px;top:438px;width:570px;height:208px;padding:24px;">
+      <div style="display:flex;align-items:center;gap:14px;">
+        <div class="icon-badge" style="width:46px;height:46px;background:#F5EDDB;"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#C7952E" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="5"/><path d="M12 8V5M9 6l-1.5-2M15 6l1.5-2M7 13H3M21 13h-4M8 17l-2.5 2.5M16 17l2.5 2.5M8 9l-2-1.5M16 9l2-1.5"/></svg></div>
+        <div>
+          <div style="font:700 11px/1 var(--mono);color:#C7952E;">M4</div>
+          <div style="font:700 17px/1.2 var(--body);color:var(--ink);margin-top:4px;">The Spellchecker</div>
+        </div>
+      </div>
+      <div style="font:500 12.5px/1.5 var(--body);color:var(--ink-soft);margin-top:16px;max-width:522px;">Parses pytest failure tracebacks, maps failing frames onto graph nodes, and re-injects localised context under a bounded repair budget.</div>
+    </div><div class="card rise r5" style="position:absolute;left:654px;top:438px;width:570px;height:208px;padding:24px;">
+      <div style="display:flex;align-items:center;gap:14px;">
+        <div class="icon-badge" style="width:46px;height:46px;background:#E4F0EE;"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#1E6E63" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3h4M10 3v6l-5.5 9.5A1.5 1.5 0 0 0 5.8 21h12.4a1.5 1.5 0 0 0 1.3-2.5L14 9V3"/><path d="M8.5 14.5h7"/></svg></div>
+        <div>
+          <div style="font:700 11px/1 var(--mono);color:#1E6E63;">M5</div>
+          <div style="font:700 17px/1.2 var(--body);color:var(--ink);margin-top:4px;">The Harness</div>
+        </div>
+      </div>
+      <div style="font:500 12.5px/1.5 var(--body);color:var(--ink-soft);margin-top:16px;max-width:522px;">Independently toggles M1–M4, orchestrates all 2³=8 configurations in isolated Docker containers, tags failures by root cause; packaged as a CLI/MCP server.</div>
+    </div>
+  <div class="footer rise r8">
+    <div class="brand"><svg width="16" height="16" viewBox="0 0 16 16"><rect x="0" y="0" width="7.28" height="7.28" rx="1.44" fill="#2C5C86" transform="rotate(-3 3.64 3.64)"/><rect x="8.72" y="0" width="7.28" height="7.28" rx="1.44" fill="#C1694F" transform="rotate(3 12.360000000000001 3.64)"/><rect x="0" y="8.72" width="7.28" height="7.28" rx="1.44" fill="#C7952E" transform="rotate(-3 3.64 12.360000000000001)"/><rect x="8.72" y="8.72" width="7.28" height="7.28" rx="1.44" fill="#1E6E63" transform="rotate(3 12.360000000000001 12.360000000000001)"/></svg><span>PATCHWORK &nbsp;·&nbsp; FYP PROPOSAL DEFENSE</span></div>
+    <div>MODULES &nbsp;·&nbsp; 09</div>
+  </div>
+</div>
+</x-dc>
+<script data-dc-script data-props='{}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

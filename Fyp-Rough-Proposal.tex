@@ -51,7 +51,7 @@
 \begin{document}
 
 \begin{center}
-  {\Large\bfseries DeltaCode: A Controlled Factorial Study of Structural Retrieval, Editing,
+  {\Large\bfseries Patchwork: A Controlled Factorial Study of Structural Retrieval, Editing,
   and Repair in LLM Coding Agents}\par\vspace{4pt}
   {\bfseries\small BS Data Science Final Year Project Proposal (Stream A: Research-Derived)}\par\vspace{2pt}
   \small Department of Computer Science, FAST School of Computing \,--\, National University of Computer and Emerging Sciences, Islamabad\par\vspace{4pt}
@@ -99,7 +99,7 @@ Autonomous LLM coding agents (SWE-agent, OpenHands, Claude Code) still fail on m
 RepoGraph / LocAgent / CodeGraph~\cite{repograph,locagent,codegraph} & \checkmark & -- & -- & naive diff-apply editing; pass/fail-only repair \\
 CodeStruct / OpenCode / Mastra~\cite{codestruct} & -- & \checkmark & -- & naive grep retrieval; pass/fail-only repair \\
 TraceCoder / SHERLOC / CodeTracer~\cite{tracecoder} & -- & -- & \checkmark & naive grep retrieval; naive diff-apply editing \\
-DeltaCode (proposed) & \checkmark & \checkmark & \checkmark & -- (this is the joint condition) \\
+Patchwork (proposed) & \checkmark & \checkmark & \checkmark & -- (this is the joint condition) \\
 \bottomrule
 \end{tabular}
 \caption{No existing evaluation reports a joint configuration -- a stated evaluation boundary in the literature, not a missing feature.}
@@ -168,7 +168,7 @@ DeltaCode (proposed) & \checkmark & \checkmark & \checkmark & -- (this is the jo
 \draw[darr] (m12.south) -- ++(0,-3mm) -| (m5.west);
 \draw[darr] (docker.south) -- ++(0,-19mm) -| (rdb.south);
 \end{tikzpicture}
-\caption{DeltaCode architecture, following ISO~5807 flowchart notation throughout for a consistent, standard visual language: a rounded \emph{terminator} marks the pipeline entry (Repo \& Issue); double-bar \emph{predefined-process} rectangles mark the three externally reproduced technique modules (M1--M2, M3, M4); plain \emph{process} rectangles mark orchestration/execution steps (Agent Policy, Docker Sandbox); the \emph{preparation} hexagon marks the M5 harness that sets up and loops all eight configurations; and the \emph{stored-data} cylinder marks the results store. Colour reinforces the same grouping: blue = structural technique module, green = control/orchestration, grey = execution infrastructure, violet = storage.}
+\caption{Patchwork architecture, following ISO~5807 flowchart notation throughout for a consistent, standard visual language: a rounded \emph{terminator} marks the pipeline entry (Repo \& Issue); double-bar \emph{predefined-process} rectangles mark the three externally reproduced technique modules (M1--M2, M3, M4); plain \emph{process} rectangles mark orchestration/execution steps (Agent Policy, Docker Sandbox); the \emph{preparation} hexagon marks the M5 harness that sets up and loops all eight configurations; and the \emph{stored-data} cylinder marks the results store. Colour reinforces the same grouping: blue = structural technique module, green = control/orchestration, grey = execution infrastructure, violet = storage.}
 \end{figure}
 
 \vspace{-6pt}
@@ -207,7 +207,7 @@ Final-2 & Full benchmark run, interaction analysis, failure taxonomy; installabl
 \vspace{-6pt}
 \vspace{-4pt}
 \section{Expected Outcomes}
-DeltaCode delivers: (i) faithful, independently-reproduced implementations of three published structural-agent techniques; (ii) the first controlled factorial ablation isolating their individual and interaction effects on a decontamination-audited benchmark; and (iii) an installable artefact and failure taxonomy giving practitioners empirical evidence for where structural investment pays off. \textbf{Notional client:} a developer/team operating LLM coding agents deciding where to invest a limited context/token budget.
+Patchwork delivers: (i) faithful, independently-reproduced implementations of three published structural-agent techniques; (ii) the first controlled factorial ablation isolating their individual and interaction effects on a decontamination-audited benchmark; and (iii) an installable artefact and failure taxonomy giving practitioners empirical evidence for where structural investment pays off. \textbf{Notional client:} a developer/team operating LLM coding agents deciding where to invest a limited context/token budget.
 
 {\scriptsize
 \begin{multicols}{2}

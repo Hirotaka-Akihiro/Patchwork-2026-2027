@@ -1,0 +1,132 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<script src="./support.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,500&family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+
+    :root{
+      --ink:#191C26; --ink-soft:#565C70; --ink-faint:#8A90A6;
+      --paper:#FFFFFF; --paper-alt:#F5F6FA; --paper-tint:#EEF1F8;
+      --line:#E4E6EF;
+      --blue:#2C5C86; --blue-tint:#E7EDF4;
+      --terracotta:#C1694F; --terracotta-tint:#F5E9E4;
+      --gold:#C7952E; --gold-tint:#F5EDDB;
+      --teal:#1E6E63; --teal-tint:#E4F0EE; --teal-deep:#123F38;
+      --shadow:rgba(25,28,38,.10);
+      --head:'Newsreader', Georgia, serif; --body:'Manrope', -apple-system, BlinkMacSystemFont, sans-serif; --mono:'IBM Plex Mono', 'Courier New', monospace;
+    }
+    *{box-sizing:border-box;}
+    html,body{margin:0;padding:0;}
+    .stage{
+      width:1280px;height:720px;position:relative;overflow:hidden;
+      background:var(--paper); font-family:var(--body); color:var(--ink);
+      -webkit-font-smoothing:antialiased;
+    }
+    .stage.alt{background:var(--paper-alt);}
+    a{color:var(--teal);} a:hover{color:var(--teal-deep);}
+    .kicker{
+      font:700 12.5px/1 var(--body); letter-spacing:.14em; text-transform:uppercase;
+      color:var(--teal); display:flex; align-items:center; gap:8px;
+    }
+    .kicker .dot{width:6px;height:6px;border-radius:50%;background:var(--teal);}
+    h1.slide-title{
+      font:600 40px/1.12 var(--head); color:var(--ink); margin:0; letter-spacing:-.01em;
+    }
+    .lede{ font:400 16px/1.5 var(--body); color:var(--ink-soft); }
+    .presenter-tag{
+      position:absolute; top:36px; right:56px; display:flex; align-items:center; gap:8px;
+      font:600 11.5px/1 var(--body); color:var(--ink-faint); letter-spacing:.04em;
+    }
+    .presenter-tag .avatar{
+      width:22px;height:22px;border-radius:50%; display:flex;align-items:center;justify-content:center;
+      background:var(--teal-tint); color:var(--teal-deep); font:700 10px/1 var(--body);
+    }
+    .footer{
+      position:absolute; left:56px; bottom:28px; right:56px; display:flex;
+      align-items:center; justify-content:space-between;
+      font:600 10px/1 var(--mono); color:var(--ink-faint); letter-spacing:.06em;
+    }
+    .footer .brand{ display:flex; align-items:center; gap:8px; }
+    .card{
+      background:var(--paper); border:1px solid var(--line); border-radius:14px;
+      box-shadow:0 10px 24px -14px var(--shadow);
+    }
+    .pill{
+      display:inline-flex; align-items:center; gap:6px; padding:4px 11px; border-radius:99px;
+      font:700 10.5px/1 var(--mono); letter-spacing:.03em;
+    }
+    .icon-badge{
+      width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none;
+    }
+    /* entrance choreography — plays once on artboard mount */
+    @keyframes fadeUp{ from{opacity:0; transform:translateY(10px);} to{opacity:1; transform:translateY(0);} }
+    .rise{ animation:fadeUp .55s cubic-bezier(.2,.7,.3,1) both; }
+    .r1{animation-delay:.02s;} .r2{animation-delay:.10s;} .r3{animation-delay:.18s;}
+    .r4{animation-delay:.26s;} .r5{animation-delay:.34s;} .r6{animation-delay:.42s;}
+    .r7{animation-delay:.50s;} .r8{animation-delay:.58s;}
+    @keyframes dash{ to{ stroke-dashoffset:0; } }
+    @keyframes pulseDot{ 0%,100%{ opacity:.35 } 50%{ opacity:1 } }
+    @keyframes travel{ 0%{ left:-6%; } 100%{ left:106%; } }
+  
+
+</style>
+</helmet>
+<div class="stage">
+
+  <div class="presenter-tag rise r1"><div class="avatar">A</div>M. Abdullah Aamir</div>
+  <div class="kicker rise r1"><span class="dot"></span>Solution Landscape</div>
+  <h1 class="slide-title rise r2" style="margin-top:10px;max-width:920px;">No prior system reports the joint condition</h1>
+  <p class="lede rise r3" style="max-width:820px;margin-top:12px;">Every existing system upgraded one of these three things and left the other two at their naive baseline — a gap stated in the papers themselves, not one we noticed by accident.</p>
+  <div class="rise r2" style="position:absolute;left:0;top:214px;width:1280px;">
+    <div style="position:absolute;left:56px;font:700 12.5px/1 var(--body);letter-spacing:.03em;color:var(--ink-faint);text-transform:uppercase;">System</div>
+    <div style="position:absolute;left:486px;font:700 12.5px/1 var(--body);letter-spacing:.03em;color:var(--blue);text-transform:uppercase;">Retrieval</div>
+    <div style="position:absolute;left:616px;font:700 12.5px/1 var(--body);letter-spacing:.03em;color:var(--terracotta);text-transform:uppercase;">Editing</div>
+    <div style="position:absolute;left:746px;font:700 12.5px/1 var(--body);letter-spacing:.03em;color:#C7952E;text-transform:uppercase;">Repair</div>
+    <div style="position:absolute;left:876px;font:700 12.5px/1 var(--body);letter-spacing:.03em;color:var(--ink-faint);text-transform:uppercase;">Other stages, in cited evaluation</div>
+  </div>
+  <div class="rise r3" style="position:absolute;left:38px;top:260px;width:1204px;height:60px;background:transparent;border-radius:10px;"></div>
+      <div class="rise r3" style="position:absolute;left:56px;top:281px;font:600 14px/1 var(--body);color:var(--ink);">RepoGraph / LocAgent / CodeGraph</div>
+      <div class="rise r3" style="position:absolute;left:494px;top:282px;"><span style="display:inline-block;width:15px;height:15px;border-radius:50%;background:#2C5C86;"></span></div>
+      <div class="rise r3" style="position:absolute;left:624px;top:282px;"><span style="display:inline-block;width:15px;height:15px;border-radius:50%;border:1.8px solid #C9CEDD;box-sizing:border-box;"></span></div>
+      <div class="rise r3" style="position:absolute;left:754px;top:282px;"><span style="display:inline-block;width:15px;height:15px;border-radius:50%;border:1.8px solid #C9CEDD;box-sizing:border-box;"></span></div>
+      <div class="rise r3" style="position:absolute;left:876px;top:281px;font:500 12px/1.3 var(--body);font-style:italic;color:var(--ink-soft);max-width:340px;">naive diff-apply editing; pass/fail-only repair</div><div class="rise r4" style="position:absolute;left:38px;top:328px;width:1204px;height:60px;background:var(--paper-alt);border-radius:10px;"></div>
+      <div class="rise r4" style="position:absolute;left:56px;top:349px;font:600 14px/1 var(--body);color:var(--ink);">CodeStruct / OpenCode / Mastra</div>
+      <div class="rise r4" style="position:absolute;left:494px;top:350px;"><span style="display:inline-block;width:15px;height:15px;border-radius:50%;border:1.8px solid #C9CEDD;box-sizing:border-box;"></span></div>
+      <div class="rise r4" style="position:absolute;left:624px;top:350px;"><span style="display:inline-block;width:15px;height:15px;border-radius:50%;background:#C1694F;"></span></div>
+      <div class="rise r4" style="position:absolute;left:754px;top:350px;"><span style="display:inline-block;width:15px;height:15px;border-radius:50%;border:1.8px solid #C9CEDD;box-sizing:border-box;"></span></div>
+      <div class="rise r4" style="position:absolute;left:876px;top:349px;font:500 12px/1.3 var(--body);font-style:italic;color:var(--ink-soft);max-width:340px;">naive grep retrieval; pass/fail-only repair</div><div class="rise r5" style="position:absolute;left:38px;top:396px;width:1204px;height:60px;background:transparent;border-radius:10px;"></div>
+      <div class="rise r5" style="position:absolute;left:56px;top:417px;font:600 14px/1 var(--body);color:var(--ink);">TraceCoder / SHERLOC / CodeTracer</div>
+      <div class="rise r5" style="position:absolute;left:494px;top:418px;"><span style="display:inline-block;width:15px;height:15px;border-radius:50%;border:1.8px solid #C9CEDD;box-sizing:border-box;"></span></div>
+      <div class="rise r5" style="position:absolute;left:624px;top:418px;"><span style="display:inline-block;width:15px;height:15px;border-radius:50%;border:1.8px solid #C9CEDD;box-sizing:border-box;"></span></div>
+      <div class="rise r5" style="position:absolute;left:754px;top:418px;"><span style="display:inline-block;width:15px;height:15px;border-radius:50%;background:#C7952E;"></span></div>
+      <div class="rise r5" style="position:absolute;left:876px;top:417px;font:500 12px/1.3 var(--body);font-style:italic;color:var(--ink-soft);max-width:340px;">naive grep retrieval; naive diff-apply editing</div><div class="rise r6" style="position:absolute;left:38px;top:464px;width:1204px;height:60px;background:var(--teal-tint);border-radius:10px;box-shadow:0 8px 20px -12px var(--shadow);"></div>
+      <div class="rise r6" style="position:absolute;left:56px;top:485px;font:700 14px/1 var(--body);color:var(--teal-deep);">Patchwork (proposed)</div>
+      <div class="rise r6" style="position:absolute;left:494px;top:486px;"><span style="display:inline-block;width:15px;height:15px;border-radius:50%;background:#2C5C86;"></span></div>
+      <div class="rise r6" style="position:absolute;left:624px;top:486px;"><span style="display:inline-block;width:15px;height:15px;border-radius:50%;background:#C1694F;"></span></div>
+      <div class="rise r6" style="position:absolute;left:754px;top:486px;"><span style="display:inline-block;width:15px;height:15px;border-radius:50%;background:#C7952E;"></span></div>
+      <div class="rise r6" style="position:absolute;left:876px;top:485px;font:500 12px/1.3 var(--body);font-style:italic;color:var(--teal-deep);max-width:340px;">— this is the joint condition</div>
+  <div class="rise r8" style="position:absolute;left:56px;top:556px;display:flex;gap:26px;align-items:center;font:500 11.5px/1 var(--body);color:var(--ink-soft);">
+    <div style="display:flex;align-items:center;gap:7px;"><span style="display:inline-block;width:15px;height:15px;border-radius:50%;background:#1E6E63;"></span> has the capability</div>
+    <div style="display:flex;align-items:center;gap:7px;"><span style="display:inline-block;width:15px;height:15px;border-radius:50%;border:1.8px solid #C9CEDD;box-sizing:border-box;"></span> does not</div>
+  </div>
+  <div class="footer rise r8">
+    <div class="brand"><svg width="16" height="16" viewBox="0 0 16 16"><rect x="0" y="0" width="7.28" height="7.28" rx="1.44" fill="#2C5C86" transform="rotate(-3 3.64 3.64)"/><rect x="8.72" y="0" width="7.28" height="7.28" rx="1.44" fill="#C1694F" transform="rotate(3 12.360000000000001 3.64)"/><rect x="0" y="8.72" width="7.28" height="7.28" rx="1.44" fill="#C7952E" transform="rotate(-3 3.64 12.360000000000001)"/><rect x="8.72" y="8.72" width="7.28" height="7.28" rx="1.44" fill="#1E6E63" transform="rotate(3 12.360000000000001 12.360000000000001)"/></svg><span>PATCHWORK &nbsp;·&nbsp; FYP PROPOSAL DEFENSE</span></div>
+    <div>SOLUTION LANDSCAPE &nbsp;·&nbsp; 05</div>
+  </div>
+</div>
+</x-dc>
+<script data-dc-script data-props='{}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

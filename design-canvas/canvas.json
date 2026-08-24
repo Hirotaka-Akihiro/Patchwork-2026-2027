@@ -1,0 +1,219 @@
+{
+  "artboards": [
+    {
+      "file": "Main.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 1280,
+      "h": 720,
+      "page": "deck"
+    },
+    {
+      "file": "Agenda.dc.html",
+      "x": 1420,
+      "y": 0,
+      "w": 1280,
+      "h": 720,
+      "page": "deck"
+    },
+    {
+      "file": "Problem.dc.html",
+      "x": 2840,
+      "y": 0,
+      "w": 1280,
+      "h": 720,
+      "page": "deck"
+    },
+    {
+      "file": "CCP.dc.html",
+      "x": 4260,
+      "y": 0,
+      "w": 1280,
+      "h": 720,
+      "page": "deck"
+    },
+    {
+      "file": "Landscape.dc.html",
+      "x": 5680,
+      "y": 0,
+      "w": 1280,
+      "h": 720,
+      "page": "deck"
+    },
+    {
+      "file": "Objectives.dc.html",
+      "x": 7100,
+      "y": 0,
+      "w": 1280,
+      "h": 720,
+      "page": "deck"
+    },
+    {
+      "file": "Contribution.dc.html",
+      "x": 8520,
+      "y": 0,
+      "w": 1280,
+      "h": 720,
+      "page": "deck"
+    },
+    {
+      "file": "Architecture.dc.html",
+      "x": 9940,
+      "y": 0,
+      "w": 1280,
+      "h": 720,
+      "page": "deck"
+    },
+    {
+      "file": "Modules.dc.html",
+      "x": 11360,
+      "y": 0,
+      "w": 1280,
+      "h": 720,
+      "page": "deck"
+    },
+    {
+      "file": "Evaluation.dc.html",
+      "x": 12780,
+      "y": 0,
+      "w": 1280,
+      "h": 720,
+      "page": "deck"
+    },
+    {
+      "file": "Feasibility.dc.html",
+      "x": 14200,
+      "y": 0,
+      "w": 1280,
+      "h": 720,
+      "page": "deck"
+    },
+    {
+      "file": "WorkDivision.dc.html",
+      "x": 15620,
+      "y": 0,
+      "w": 1280,
+      "h": 720,
+      "page": "deck"
+    },
+    {
+      "file": "Timeline.dc.html",
+      "x": 17040,
+      "y": 0,
+      "w": 1280,
+      "h": 720,
+      "page": "deck"
+    },
+    {
+      "file": "Outcomes.dc.html",
+      "x": 18460,
+      "y": 0,
+      "w": 1280,
+      "h": 720,
+      "page": "deck"
+    },
+    {
+      "file": "ThankYou.dc.html",
+      "x": 19880,
+      "y": 0,
+      "w": 1280,
+      "h": 720,
+      "page": "deck"
+    },
+    {
+      "file": "QARetrieval.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 1280,
+      "h": 720,
+      "page": "qa"
+    },
+    {
+      "file": "QAEditing.dc.html",
+      "x": 1420,
+      "y": 0,
+      "w": 1280,
+      "h": 720,
+      "page": "qa"
+    },
+    {
+      "file": "QARepair.dc.html",
+      "x": 2840,
+      "y": 0,
+      "w": 1280,
+      "h": 720,
+      "page": "qa"
+    },
+    {
+      "file": "QAHarness.dc.html",
+      "x": 4260,
+      "y": 0,
+      "w": 1280,
+      "h": 720,
+      "page": "qa"
+    },
+    {
+      "file": "QAStats.dc.html",
+      "x": 5680,
+      "y": 0,
+      "w": 1280,
+      "h": 720,
+      "page": "qa"
+    },
+    {
+      "file": "QASecurity.dc.html",
+      "x": 7100,
+      "y": 0,
+      "w": 1280,
+      "h": 720,
+      "page": "qa"
+    },
+    {
+      "file": "QAWhyNot.dc.html",
+      "x": 8520,
+      "y": 0,
+      "w": 1280,
+      "h": 720,
+      "page": "qa"
+    },
+    {
+      "file": "QAGlossary.dc.html",
+      "x": 9940,
+      "y": 0,
+      "w": 1280,
+      "h": 720,
+      "page": "qa"
+    }
+  ],
+  "annotations": [
+    {
+      "id": "note-deck",
+      "x": 0,
+      "y": -110,
+      "w": 420,
+      "text": "MAIN DECK — 15 slides, 7-10 min\nAli -> Aamir -> Kiani, in order left to right."
+    },
+    {
+      "id": "note-qa",
+      "x": 0,
+      "y": -110,
+      "w": 420,
+      "text": "Q&A BACKUP — jump to any of these live when a panelist asks.",
+      "page": "qa"
+    }
+  ],
+  "pages": [
+    {
+      "id": "deck",
+      "name": "Main Deck"
+    },
+    {
+      "id": "qa",
+      "name": "Q&A Backup"
+    }
+  ],
+  "launch": {
+    "view": "canvas",
+    "page": "deck"
+  }
+}

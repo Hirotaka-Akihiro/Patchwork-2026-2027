@@ -213,7 +213,7 @@ def render_slide08_architecture(out_path='videos/anim_slide08_architecture.mp4',
                 draw.text((n['x'] + 28, n['y'] + 92), t_label, fill=t_fg, font=font_badge)
             elif key == 'policy':
                 draw_rounded_rect(draw, (n['x'] + 20, n['y'] + 85, n['x'] + 170, n['y'] + 115), radius=6, fill=(243, 232, 255))
-                draw.text((n['x'] + 28, n['y'] + 92), "150K CTX BUDGET", fill=(107, 33, 168), font=font_badge)
+                draw.text((n['x'] + 28, n['y'] + 92), "245K CTX BUDGET", fill=(107, 33, 168), font=font_badge)
             elif key == 'docker':
                 draw_rounded_rect(draw, (n['x'] + 20, n['y'] + 85, n['x'] + 170, n['y'] + 115), radius=6, fill=(238, 242, 255))
                 draw.text((n['x'] + 28, n['y'] + 92), "HIDDEN PYTEST", fill=(55, 48, 163), font=font_badge)

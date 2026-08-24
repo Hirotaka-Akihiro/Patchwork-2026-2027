@@ -56,7 +56,7 @@ def draw_rounded_rect(draw, box, radius, fill=None, outline=None, width=1):
 # Zero synthetic numbers — pure research instrumentation & dataflow
 # ==============================================================================
 def render_slide08():
-    out_path = 'videos/anim_slide08_architecture.mp4'
+    out_path = 'presentation/videos/anim_slide08_architecture.mp4'
     w, h = 1920, 800
     fps, duration = 30, 10
     total_frames = fps * duration
@@ -219,7 +219,7 @@ def render_slide08():
                 draw.text((n['x'] + 28, n['y'] + 102), t_label, fill=t_fg, font=font_badge)
             elif key == 'policy':
                 draw_rounded_rect(draw, (n['x'] + 20, n['y'] + 95, n['x'] + 185, n['y'] + 125), radius=6, fill=(243, 232, 255))
-                draw.text((n['x'] + 28, n['y'] + 102), "150K BUDGET LIMIT", fill=(107, 33, 168), font=font_badge)
+                draw.text((n['x'] + 28, n['y'] + 102), "245K CTX BUDGET", fill=(107, 33, 168), font=font_badge)
             elif key == 'docker':
                 draw_rounded_rect(draw, (n['x'] + 20, n['y'] + 95, n['x'] + 185, n['y'] + 125), radius=6, fill=(238, 242, 255))
                 draw.text((n['x'] + 28, n['y'] + 102), "HIDDEN PYTEST SUITE", fill=(55, 48, 163), font=font_badge)
@@ -233,7 +233,7 @@ def render_slide08():
 # 2. SLIDE 03: Problem (Grep Noise vs Graph Precision)
 # ==============================================================================
 def render_slide03():
-    out_path = 'videos/anim_slide03_problem.mp4'
+    out_path = 'presentation/videos/anim_slide03_problem.mp4'
     w, h = 1920, 284
     fps, duration = 30, 8
     total_frames = fps * duration
@@ -312,7 +312,7 @@ def render_slide03():
 # 3. SLIDE 21: ANOVA Interaction Dynamics
 # ==============================================================================
 def render_slide21():
-    out_path = 'videos/anim_slide21_anova.mp4'
+    out_path = 'presentation/videos/anim_slide21_anova.mp4'
     w, h = 1920, 536
     fps, duration = 30, 6
     total_frames = fps * duration
@@ -394,8 +394,8 @@ def render_slide21():
 # EMBEDDING FUNCTION
 # ==============================================================================
 def embed_into_pptx():
-    src = os.path.abspath('Patchwork-FYP-Defense-Primary.pptx')
-    dst = os.path.abspath('Patchwork-FYP-Defense-Animated.pptx')
+    src = os.path.abspath('presentation/Patchwork-FYP-Defense-Primary.pptx')
+    dst = os.path.abspath('presentation/Patchwork-FYP-Defense-Animated.pptx')
     shutil.copyfile(src, dst)
     print(f'Created fresh working copy: {dst}')
 
@@ -414,7 +414,9 @@ def embed_into_pptx():
             try: s.Delete()
             except Exception: pass
 
-        vid8 = os.path.abspath('videos/anim_slide08_architecture.mp4')
+        vid8 = os.path.abspath('presentation/videos/anim_slide08_architecture.mp4')
+        if not os.path.exists(vid8):
+            vid8 = os.path.abspath('videos/anim_slide08_architecture.mp4')
         if os.path.exists(vid8):
             v8_shape = slide8.Shapes.AddMediaObject2(vid8, False, True, 42, 118, 876, 367)
             v8_shape.Name = "Patchwork_Architecture_Loop"
@@ -436,7 +438,9 @@ def embed_into_pptx():
             try: s.Delete()
             except Exception: pass
 
-        vid3 = os.path.abspath('videos/anim_slide03_problem.mp4')
+        vid3 = os.path.abspath('presentation/videos/anim_slide03_problem.mp4')
+        if not os.path.exists(vid3):
+            vid3 = os.path.abspath('videos/anim_slide03_problem.mp4')
         if os.path.exists(vid3):
             v3_shape = slide3.Shapes.AddMediaObject2(vid3, False, True, 42, 356, 876, 130)
             v3_shape.Name = "Patchwork_Problem_Loop"
@@ -458,7 +462,9 @@ def embed_into_pptx():
             try: s.Delete()
             except Exception: pass
 
-        vid21 = os.path.abspath('videos/anim_slide21_anova.mp4')
+        vid21 = os.path.abspath('presentation/videos/anim_slide21_anova.mp4')
+        if not os.path.exists(vid21):
+            vid21 = os.path.abspath('videos/anim_slide21_anova.mp4')
         if os.path.exists(vid21):
             v21_shape = slide21.Shapes.AddMediaObject2(vid21, False, True, 42, 194, 876, 245)
             v21_shape.Name = "Patchwork_ANOVA_Loop"
@@ -471,9 +477,9 @@ def embed_into_pptx():
 
         # Save and Export verified previews
         presentation.Save()
-        out_dir = os.path.abspath('slide_images_animated')
+        out_dir = os.path.abspath('scratch/slide_images_animated')
         os.makedirs(out_dir, exist_ok=True)
-        for idx in [3, 8, 21]:
+        for idx in [3, 8, 11, 21]:
             presentation.Slides(idx).Export(os.path.join(out_dir, f'slide_{idx:02d}.png'), 'PNG', 1920, 1080)
         print(f'Successfully updated presentation and exported verified preview images to {out_dir}')
 

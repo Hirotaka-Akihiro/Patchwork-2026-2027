@@ -20,7 +20,7 @@ Autonomous LLM coding agents often fail on large, multi-file software repositori
 ## 🏛️ System Architecture (M1–M5)
 
 * **M1–M2: Structural Retrieval (The Map-Maker):** Tree-sitter AST parsing $\rightarrow$ Directed property graph $\rightarrow$ Personalized PageRank subgraph extraction.
-* **Agent Policy:** Qwen3.8-27B Local Backbone running with a bounded 150K usable context window.
+* **Agent Policy:** Qwen3.8-27B Local Backbone running with a bounded 245K usable context window (W4A16 AutoRound + KVarN 4/2-bit KV cache).
 * **M3: Structural Editing (The Scalpel):** LibCST node-level transformation layer with a mandatory syntax compile-check gate.
 * **Docker Sandbox:** Isolated multi-container execution running pytest on hidden benchmark test suites.
 * **M4: Structural Repair (The Spellchecker):** Stack trace parser mapping failing pytest frames back to AST/Graph nodes for localized repair loops.

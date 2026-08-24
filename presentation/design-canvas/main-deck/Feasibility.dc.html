@@ -89,29 +89,29 @@
       <div class="icon-badge" style="width:42px;height:42px;background:#E4F0EE;"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#1E6E63" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="7" width="10" height="10" rx="1.2"/><path d="M9 3v4M15 3v4M9 17v4M15 17v4M3 9h4M3 15h4M17 9h4M17 15h4"/></svg></div>
       <div>
         <div style="font:700 20px/1.2 var(--head);color:var(--ink);">Qwen3.8-27B</div>
-        <div style="font:500 12px/1.45 var(--body);color:var(--ink-soft);margin-top:8px;max-width:482px;">Backbone — Apache-2.0, dense, 262K context, ~5.0 bits/weight</div>
+        <div style="font:500 12px/1.45 var(--body);color:var(--ink-soft);margin-top:8px;max-width:482px;">Backbone — Apache-2.0, dense hybrid SSM/Attn, W4A16 AutoRound (~4.2 bpw)</div>
       </div>
     </div><div class="card rise r3" style="position:absolute;left:652px;top:206px;width:572px;height:132px;padding:22px 24px;display:flex;gap:16px;align-items:flex-start;">
       <div class="icon-badge" style="width:42px;height:42px;background:#E4F0EE;"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#1E6E63" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="M3 12l9 5 9-5M3 16l9 5 9-5"/></svg></div>
       <div>
-        <div style="font:700 20px/1.2 var(--head);color:var(--ink);">~150K usable context</div>
-        <div style="font:500 12px/1.45 var(--body);color:var(--ink-soft);margin-top:8px;max-width:482px;">Quantised KV cache on a single RTX 3090 (24GB)</div>
+        <div style="font:700 20px/1.2 var(--head);color:var(--ink);">245.8K usable context</div>
+        <div style="font:500 12px/1.45 var(--body);color:var(--ink-soft);margin-top:8px;max-width:482px;">KVarN 4/2-bit KV cache on a single RTX 3090 (24GB, 268K pool ceiling)</div>
       </div>
     </div><div class="card rise r4" style="position:absolute;left:56px;top:358px;width:572px;height:132px;padding:22px 24px;display:flex;gap:16px;align-items:flex-start;">
       <div class="icon-badge" style="width:42px;height:42px;background:#E4F0EE;"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#1E6E63" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></div>
       <div>
-        <div style="font:700 20px/1.2 var(--head);color:var(--ink);">~20 tok/s</div>
-        <div style="font:500 12px/1.45 var(--body);color:var(--ink-soft);margin-top:8px;max-width:482px;">Generation speed · 15–20 tool-turns per issue</div>
+        <div style="font:700 20px/1.2 var(--head);color:var(--ink);">~77–130 tok/s</div>
+        <div style="font:500 12px/1.45 var(--body);color:var(--ink-soft);margin-top:8px;max-width:482px;">DFlash2 block speculative drafting (up to 380 tok/s context reproduction)</div>
       </div>
     </div><div class="card rise r5" style="position:absolute;left:652px;top:358px;width:572px;height:132px;padding:22px 24px;display:flex;gap:16px;align-items:flex-start;">
       <div class="icon-badge" style="width:42px;height:42px;background:#E4F0EE;"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#1E6E63" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v2.4M12 18.6V21M21 12h-2.4M5.4 12H3M18.4 5.6l-1.7 1.7M7.3 16.7l-1.7 1.7M18.4 18.4l-1.7-1.7M7.3 7.3 5.6 5.6"/></svg></div>
       <div>
-        <div style="font:700 20px/1.2 var(--head);color:var(--ink);">65–80 GPU-hrs</div>
-        <div style="font:500 12px/1.45 var(--body);color:var(--ink-soft);margin-top:8px;max-width:482px;">N=40 × 8 configs = 320 rollouts (~1 week near-continuous)</div>
+        <div style="font:700 20px/1.2 var(--head);color:var(--ink);">20–36 GPU-hrs</div>
+        <div style="font:500 12px/1.45 var(--body);color:var(--ink-soft);margin-top:8px;max-width:482px;">N=40 × 8 configs = 320 rollouts (~1.5 days on 1× RTX 3090 @ 250W)</div>
       </div>
     </div>
   <div class="rise r6" style="position:absolute;left:56px;top:600px;width:1168px;font:500 12.5px/1.5 var(--body);font-style:italic;color:var(--ink-soft);">
-    M1–M5 developed interactively via Claude Code / Codex CLI; the full ablation sweep runs on the local RTX 3090 — feasible in the Mid-2 → Final-2 window without cluster access. N finalised after a FYP-1 timing pilot, stratified across repositories.
+    The full ablation sweep runs locally on our single RTX 3090 (24GB @ 250W) in ~20–36 GPU-hrs (~1.5 days) without requiring cluster access. N finalised after a FYP-1 timing pilot, stratified across repositories.
   </div>
   <div class="footer rise r8">
     <div class="brand"><svg width="16" height="16" viewBox="0 0 16 16"><rect x="0" y="0" width="7.28" height="7.28" rx="1.44" fill="#2C5C86" transform="rotate(-3 3.64 3.64)"/><rect x="8.72" y="0" width="7.28" height="7.28" rx="1.44" fill="#C1694F" transform="rotate(3 12.360000000000001 3.64)"/><rect x="0" y="8.72" width="7.28" height="7.28" rx="1.44" fill="#C7952E" transform="rotate(-3 3.64 12.360000000000001)"/><rect x="8.72" y="8.72" width="7.28" height="7.28" rx="1.44" fill="#1E6E63" transform="rotate(3 12.360000000000001 12.360000000000001)"/></svg><span>PATCHWORK &nbsp;·&nbsp; FYP PROPOSAL DEFENSE</span></div>

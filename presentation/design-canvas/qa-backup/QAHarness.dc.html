@@ -126,7 +126,7 @@
     <div class="rise r3" style="position:absolute;left:376px;top:449px;font:700 12px/1 var(--body);color:#123F38;">all three (Patchwork)</div>
   <div class="rise r5" style="position:absolute;left:760px;top:198px;width:464px;">
     <div style="font:700 13px/1.3 var(--body);color:var(--ink);">Every configuration runs isolated</div>
-    <div style="font:500 12px/1.5 var(--body);color:var(--ink-soft);margin-top:8px;">Each of the 8 rows runs in its own Docker container against the same 731-task benchmark — no shared state, no leakage between configurations.</div>
+    <div style="font:500 12px/1.5 var(--body);color:var(--ink-soft);margin-top:8px;">Each of the 8 configurations executes in isolated Docker containers across the stratified SWE-bench Pro evaluation set (N=40 per condition) — zero shared state or cross-trial leakage.</div>
     <div style="margin-top:22px;font:700 13px/1.3 var(--body);color:var(--ink);">Every result is tagged, not just scored</div>
     <div style="font:500 12px/1.5 var(--body);color:var(--ink-soft);margin-top:8px;">M5 writes resolved rate, patch-validity, and tool-turn efficiency to the results DB — and every failure gets a root-cause tag for the qualitative taxonomy.</div>
   </div>

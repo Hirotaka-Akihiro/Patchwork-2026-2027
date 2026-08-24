@@ -38,25 +38,26 @@ def polish_presentation_file(pptx_path):
             slide = p.Slides(s_idx)
             
             # Remove accidental dark smudge lines near kickers
-            to_del_smudge = [s for s in slide.Shapes if s.Top < 60 and s.Height < 4 and s.Width > 150]
+            to_del_smudge = [s for s in slide.Shapes if s.Top < 60 and s.Height < 5 and s.Width > 100]
             for s in to_del_smudge:
                 try: s.Delete()
                 except Exception: pass
                 
-            # Reset bullet dot next to kicker
-            for s in slide.Shapes:
-                if s.Name == "Shape 0" and s.Top < 60 and s.Left < 50:
-                    s.Left = 42.0
-                    s.Top = 50.6
-                    s.Width = 5.0
-                    s.Height = 5.0
-                elif s.Name == "Text 1" and s.Top < 60 and s.Left < 70:
-                    s.Left = 52.5
-                    s.Top = 45.8
-                    s.Width = 350.0
-                    s.Height = 16.5
-                    
-            # Clean Appendix badges (Slides 16-24)
+            # Reset bullet dot next to kicker (except Slide 7 which has custom handling)
+            if s_idx != 7:
+                for s in slide.Shapes:
+                    if s.Name == "Shape 0" and s.Top < 60 and s.Left < 50:
+                        s.Left = 42.0
+                        s.Top = 50.6
+                        s.Width = 5.0
+                        s.Height = 5.0
+                    elif s.Name == "Text 1" and s.Top < 60 and s.Left < 70:
+                        s.Left = 52.5
+                        s.Top = 45.8
+                        s.Width = 350.0
+                        s.Height = 16.5
+                        
+            # Clean Appendix badges (Slides 16-24): exactly ONE pill badge
             if 16 <= s_idx <= 24:
                 to_del_badge = [s for s in slide.Shapes if s.Top < 65 and s.Left < 200]
                 for s in to_del_badge:
@@ -236,6 +237,70 @@ def polish_presentation_file(pptx_path):
         tb_l2.TextFrame.TextRange.Font.Color.RGB = C_INK_SOFT
 
         # ----------------------------------------------------------------------
+        # SLIDE 6: Vertically Centered Number Badges
+        # ----------------------------------------------------------------------
+        s6 = p.Slides(6)
+        # Delete old floating text number boxes (Text 7, Text 12, Text 17, Text 22, Text 27)
+        for old_txt_num in ["Text 7", "Text 12", "Text 17", "Text 22", "Text 27"]:
+            try: s6.Shapes(old_txt_num).Delete()
+            except Exception: pass
+            
+        circle_map = [
+            (1, "Shape 6"),
+            (2, "Shape 11"),
+            (3, "Shape 16"),
+            (4, "Shape 21"),
+            (5, "Shape 26"),
+        ]
+        for num_val, shp_name in circle_map:
+            try:
+                c_shp = s6.Shapes(shp_name)
+                c_shp.Fill.Solid()
+                c_shp.Fill.ForeColor.RGB = C_TEAL
+                c_shp.Line.Visible = False
+                tf = c_shp.TextFrame
+                tf.MarginLeft = tf.MarginRight = tf.MarginTop = tf.MarginBottom = 0
+                tf.VerticalAnchor = 3 # msoAnchorMiddle
+                tr = tf.TextRange
+                tr.Text = str(num_val)
+                tr.Font.Name = "Segoe UI"
+                tr.Font.Size = 12
+                tr.Font.Bold = True
+                tr.Font.Color.RGB = C_WHITE
+                tr.ParagraphFormat.Alignment = 2 # ppAlignCenter
+            except Exception as e:
+                print(f"Slide 6 circle error: {e}")
+
+        # ----------------------------------------------------------------------
+        # SLIDE 7: Contribution Statement Edge Stripe & Kicker Dot
+        # ----------------------------------------------------------------------
+        s7 = p.Slides(7)
+        try:
+            # Delete green smudge line Shape 1 if exists
+            try: s7.Shapes("Shape 1").Delete()
+            except Exception: pass
+            
+            # Position the left edge accent stripe
+            s7_stripe = s7.Shapes("Shape 0")
+            s7_stripe.Left = 0
+            s7_stripe.Top = 0
+            s7_stripe.Width = 6.0
+            s7_stripe.Height = 540.0
+            
+            # Kicker bullet dot
+            k_dot = s7.Shapes.AddShape(9, 42.0, 50.6, 5.0, 5.0)
+            k_dot.Fill.Solid()
+            k_dot.Fill.ForeColor.RGB = C_TEAL
+            k_dot.Line.Visible = False
+            
+            s7_kicker = s7.Shapes("Text 2")
+            s7_kicker.Left = 52.5
+            s7_kicker.Top = 45.8
+            s7_kicker.Width = 350.0
+        except Exception as e:
+            print(f"Slide 7 stripe error: {e}")
+
+        # ----------------------------------------------------------------------
         # SLIDE 9: Module Breakdown
         # ----------------------------------------------------------------------
         s9 = p.Slides(9)
@@ -265,6 +330,57 @@ def polish_presentation_file(pptx_path):
                     s.TextFrame.TextRange.Text = "Notional client: a developer or team operating LLM coding agents, deciding where to invest a limited context/token budget."
 
         # ----------------------------------------------------------------------
+        # SLIDE 15: Thank You Layout & Alignment
+        # ----------------------------------------------------------------------
+        s15 = p.Slides(15)
+        try:
+            logo = s15.Shapes("Image 0")
+            logo.Left = (960.0 - logo.Width) / 2.0
+            logo.Top = 175.0
+            
+            t_thank = s15.Shapes("Text 0")
+            t_thank.Left = 180.0
+            t_thank.Width = 600.0
+            t_thank.Top = 255.0
+            t_thank.TextFrame.TextRange.ParagraphFormat.Alignment = 2 # Center
+            
+            t_disc = s15.Shapes("Text 1")
+            t_disc.Left = 180.0
+            t_disc.Width = 600.0
+            t_disc.Top = 310.0
+            t_disc.TextFrame.TextRange.Text = "Questions & Discussion"
+            t_disc.TextFrame.TextRange.Font.Name = "Segoe UI"
+            t_disc.TextFrame.TextRange.Font.Size = 14
+            t_disc.TextFrame.TextRange.Font.Italic = True
+            t_disc.TextFrame.TextRange.Font.Color.RGB = C_TEAL
+            t_disc.TextFrame.TextRange.ParagraphFormat.Alignment = 2 # Center
+            
+            t_team = s15.Shapes("Text 2")
+            t_team.Left = 180.0
+            t_team.Width = 600.0
+            t_team.Top = 345.0
+            t_team.TextFrame.TextRange.ParagraphFormat.Alignment = 2 # Center
+        except Exception as e:
+            print(f"Slide 15 polish error: {e}")
+
+        # ----------------------------------------------------------------------
+        # SLIDE 16: Academic Appendix Divider
+        # ----------------------------------------------------------------------
+        s16 = p.Slides(16)
+        try:
+            t_title = s16.Shapes("Text 2")
+            t_title.TextFrame.TextRange.Text = "Technical Appendix & Q&A Backup"
+            t_title.Width = 700.0
+            
+            t_desc = s16.Shapes("Text 3")
+            t_desc.TextFrame.TextRange.Text = "Methodological deep-dives, factorial ablation matrices, statistical validation, and system specifications."
+            t_desc.Width = 700.0
+            t_desc.TextFrame.TextRange.Font.Size = 13
+            t_desc.TextFrame.TextRange.Font.Color.RGB = C_WHITE
+        except Exception as e:
+            print(f"Slide 16 polish error: {e}")
+
+        # ----------------------------------------------------------------------
         # SLIDE 17, 18, 19, 21: Deep-Dives
         # ----------------------------------------------------------------------
         s17 = p.Slides(17)
@@ -275,132 +391,116 @@ def polish_presentation_file(pptx_path):
                     s.TextFrame.TextRange.Text = "AST → directed property graph of the repo"
 
         s21 = p.Slides(21)
-        for s in s21.Shapes:
-            if s.HasTextFrame:
-                txt = s.TextFrame.TextRange.Text
-                if "A 2×2×2 factorial" in txt or "A 2" in txt:
-                    s.TextFrame.TextRange.Text = "A 2×2×2 factorial design tests three independent on/off switches in every combination — a standard design, not something invented for this project. An ANOVA interaction effect is the statistical test for whether two switches help each other beyond their individual effects."
-                    s.TextFrame.TextRange.Font.Name = "Segoe UI"
-                    s.TextFrame.TextRange.Font.Size = 12
-                    s.TextFrame.TextRange.Font.Color.RGB = C_INK_SOFT
+        try:
+            s21.Shapes("Text 2").Top = 68.0
+            t3 = s21.Shapes("Text 3")
+            t3.Top = 115.0
+            t3.TextFrame.TextRange.Text = "A 2×2×2 factorial design tests three independent on/off switches in every combination — a standard design, not something invented for this project. An ANOVA interaction effect is the statistical test for whether two switches help each other beyond their individual effects."
+            t3.TextFrame.TextRange.Font.Name = "Segoe UI"
+            t3.TextFrame.TextRange.Font.Size = 11.5
+            t3.TextFrame.TextRange.Font.Color.RGB = C_INK_SOFT
+            
+            # Position the footer note
+            try:
+                t8 = s21.Shapes("Text 8")
+                t8.Top = 425.0
+                t8.TextFrame.TextRange.Font.Size = 10.5
+                t8.TextFrame.TextRange.Font.Color.RGB = C_INK_FAINT
+            except Exception: pass
+        except Exception as e:
+            print(f"Slide 21 layout error: {e}")
 
         # ----------------------------------------------------------------------
-        # SLIDE 20: Factorial Matrix
+        # SLIDE 24: Glossary Clean Deduplication & Footer Spacing
         # ----------------------------------------------------------------------
-        s20 = p.Slides(20)
-        to_del_20 = [s for s in s20.Shapes if 110 <= s.Top <= 500]
-        for s in to_del_20:
-            try: s.Delete()
+        s24 = p.Slides(24)
+        try:
+            # Clean old header textboxes near top
+            for s in list(s24.Shapes):
+                if 50 <= s.Top <= 95 and s.HasTextFrame:
+                    s.Delete()
+                    
+            tb_g = s24.Shapes.AddTextbox(1, 42, 68, 600, 24)
+            tb_g.TextFrame.MarginLeft = tb_g.TextFrame.MarginRight = tb_g.TextFrame.MarginTop = tb_g.TextFrame.MarginBottom = 0
+            tr_g = tb_g.TextFrame.TextRange
+            tr_g.Text = "Glossary — plain-English reference"
+            tr_g.Font.Name = "Segoe UI"
+            tr_g.Font.Size = 14
+            tr_g.Font.Italic = True
+            tr_g.Font.Color.RGB = C_INK_SOFT
+            
+            # Row 1 (Top 112)
+            try: s24.Shapes("Text 3").Top = 112.0
+            except Exception: pass
+            try:
+                t4 = s24.Shapes("Text 4")
+                t4.Top = 126.0
+                t4.TextFrame.TextRange.Text = "An AI tool (Copilot, Cursor, Claude Code) that reads, writes, and runs code on its own — not just autocomplete."
             except Exception: pass
             
-        m_top = 135
-        r_h = 26
-        c_r = 50
-        c_e = 130
-        c_p = 210
-        c_cfg = 280
-        
-        hdrs_20 = [("R", c_r), ("E", c_e), ("P", c_p), ("CONFIGURATION", c_cfg)]
-        for h_txt, h_left in hdrs_20:
-            tb = s20.Shapes.AddTextbox(1, h_left - 6, m_top, 140, 18)
-            tb.TextFrame.MarginLeft = tb.TextFrame.MarginRight = tb.TextFrame.MarginTop = tb.TextFrame.MarginBottom = 0
-            pr = tb.TextFrame.TextRange
-            pr.Text = h_txt
-            pr.Font.Name = "Segoe UI"
-            pr.Font.Size = 10
-            pr.Font.Bold = True
-            pr.Font.Color.RGB = C_INK_FAINT
+            try: s24.Shapes("Text 5").Top = 112.0
+            except Exception: pass
+            try:
+                t6 = s24.Shapes("Text 6")
+                t6.Top = 126.0
+                t6.TextFrame.TextRange.Text = "Build a map of how functions/files/classes connect, so the AI finds the right code, not just code mentioning the right words."
+            except Exception: pass
             
-        cfgs_20 = [
-            ("000: Naive Baseline",     False, False, False),
-            ("100: Retrieval Only",     True,  False, False),
-            ("010: Editing Only",       False, True,  False),
-            ("001: Repair Only",        False, False, True),
-            ("110: Ret + Edit",         True,  True,  False),
-            ("101: Ret + Rep",          True,  False, True),
-            ("011: Edit + Rep",         False, True,  True),
-            ("111: Patchwork (All)",    True,  True,  True),
-        ]
-        
-        for r_idx, (cfg_title, r_on, e_on, p_on) in enumerate(cfgs_20):
-            y_pos = m_top + 22 + r_idx * r_h
+            # Row 2 (Top 172)
+            try: s24.Shapes("Text 7").Top = 172.0
+            except Exception: pass
+            try:
+                t8 = s24.Shapes("Text 8")
+                t8.Top = 186.0
+                t8.TextFrame.TextRange.Text = "Abstract Syntax Tree — a parsed, structural representation of code, like a sentence diagram for a program."
+            except Exception: pass
             
-            row_bg = s20.Shapes.AddShape(5, 36, y_pos, 490, r_h - 3)
-            row_bg.Line.Visible = True
-            row_bg.Line.Weight = 1.5 if r_idx == 7 else 0.75
-            row_bg.Line.ForeColor.RGB = C_TEAL if r_idx == 7 else C_BORDER
-            row_bg.Fill.Solid()
-            if r_idx == 7:
-                row_bg.Fill.ForeColor.RGB = C_BG_GREEN
-            elif r_idx % 2 == 1:
-                row_bg.Fill.ForeColor.RGB = C_BG_ALT
-            else:
-                row_bg.Fill.ForeColor.RGB = C_WHITE
-                
-            for dot_left, is_on, fill_col in [(c_r, r_on, C_BLUE), (c_e, e_on, C_ORANGE), (c_p, p_on, C_GOLD)]:
-                dot = s20.Shapes.AddShape(9, dot_left, y_pos + 5, 13, 13)
-                dot.Line.Weight = 1.2
-                if is_on:
-                    dot.Fill.Solid()
-                    dot.Fill.ForeColor.RGB = fill_col
-                    dot.Line.ForeColor.RGB = fill_col
-                else:
-                    dot.Fill.Background()
-                    dot.Line.ForeColor.RGB = C_GREY_DOT
-                    
-            tb_cfg = s20.Shapes.AddTextbox(1, c_cfg, y_pos + 3, 230, 18)
-            tb_cfg.TextFrame.MarginLeft = tb_cfg.TextFrame.MarginRight = tb_cfg.TextFrame.MarginTop = tb_cfg.TextFrame.MarginBottom = 0
-            pr_c = tb_cfg.TextFrame.TextRange
-            pr_c.Text = cfg_title
-            pr_c.Font.Name = "Segoe UI"
-            pr_c.Font.Size = 11
-            pr_c.Font.Bold = (r_idx == 7)
-            pr_c.Font.Color.RGB = C_TEAL if r_idx == 7 else C_INK
-
-        # Right-Hand Explanation Cards
-        card1 = s20.Shapes.AddShape(5, 555, 135, 365, 130)
-        card1.Fill.Solid()
-        card1.Fill.ForeColor.RGB = C_WHITE
-        card1.Line.ForeColor.RGB = C_BORDER
-        card1.Line.Weight = 1
-        
-        tb1_head = s20.Shapes.AddTextbox(1, 570, 148, 335, 24)
-        tb1_head.TextFrame.MarginLeft = tb1_head.TextFrame.MarginRight = tb1_head.TextFrame.MarginTop = tb1_head.TextFrame.MarginBottom = 0
-        tb1_head.TextFrame.TextRange.Text = "Every configuration runs isolated"
-        tb1_head.TextFrame.TextRange.Font.Name = "Segoe UI"
-        tb1_head.TextFrame.TextRange.Font.Size = 13
-        tb1_head.TextFrame.TextRange.Font.Bold = True
-        tb1_head.TextFrame.TextRange.Font.Color.RGB = C_INK
-        
-        tb1_body = s20.Shapes.AddTextbox(1, 570, 178, 335, 75)
-        tb1_body.TextFrame.WordWrap = True
-        tb1_body.TextFrame.MarginLeft = tb1_body.TextFrame.MarginRight = tb1_body.TextFrame.MarginTop = tb1_body.TextFrame.MarginBottom = 0
-        tb1_body.TextFrame.TextRange.Text = "Each of the 8 configurations executes in isolated Docker containers across the stratified SWE-bench Pro evaluation set (N=40 per condition) — zero shared state or cross-trial leakage."
-        tb1_body.TextFrame.TextRange.Font.Name = "Segoe UI"
-        tb1_body.TextFrame.TextRange.Font.Size = 11.5
-        tb1_body.TextFrame.TextRange.Font.Color.RGB = C_INK_SOFT
-
-        card2 = s20.Shapes.AddShape(5, 555, 280, 365, 130)
-        card2.Fill.Solid()
-        card2.Fill.ForeColor.RGB = C_WHITE
-        card2.Line.ForeColor.RGB = C_BORDER
-        card2.Line.Weight = 1
-        
-        tb2_head = s20.Shapes.AddTextbox(1, 570, 293, 335, 24)
-        tb2_head.TextFrame.MarginLeft = tb2_head.TextFrame.MarginRight = tb2_head.TextFrame.MarginTop = tb2_head.TextFrame.MarginBottom = 0
-        tb2_head.TextFrame.TextRange.Text = "Every result is tagged, not just scored"
-        tb2_head.TextFrame.TextRange.Font.Name = "Segoe UI"
-        tb2_head.TextFrame.TextRange.Font.Size = 13
-        tb2_head.TextFrame.TextRange.Font.Bold = True
-        tb2_head.TextFrame.TextRange.Font.Color.RGB = C_INK
-        
-        tb2_body = s20.Shapes.AddTextbox(1, 570, 323, 335, 75)
-        tb2_body.TextFrame.WordWrap = True
-        tb2_body.TextFrame.MarginLeft = tb2_body.TextFrame.MarginRight = tb2_body.TextFrame.MarginTop = tb2_body.TextFrame.MarginBottom = 0
-        tb2_body.TextFrame.TextRange.Text = "M5 writes resolved rate, patch-validity, and tool-turn efficiency to the results DB — and every failure gets a root-cause tag for the qualitative failure taxonomy."
-        tb2_body.TextFrame.TextRange.Font.Name = "Segoe UI"
-        tb2_body.TextFrame.TextRange.Font.Size = 11.5
-        tb2_body.TextFrame.TextRange.Font.Color.RGB = C_INK_SOFT
+            try: s24.Shapes("Text 9").Top = 172.0
+            except Exception: pass
+            try:
+                t10 = s24.Shapes("Text 10")
+                t10.Top = 186.0
+                t10.TextFrame.TextRange.Text = "Editing code as a surgical operation on that structure, instead of blindly rewriting text."
+            except Exception: pass
+            
+            # Row 3 (Top 232)
+            try: s24.Shapes("Text 11").Top = 232.0
+            except Exception: pass
+            try: s24.Shapes("Text 12").Top = 246.0
+            except Exception: pass
+            try: s24.Shapes("Text 13").Top = 232.0
+            except Exception: pass
+            try: s24.Shapes("Text 14").Top = 246.0
+            except Exception: pass
+            
+            # Row 4 (Top 292)
+            try: s24.Shapes("Text 15").Top = 292.0
+            except Exception: pass
+            try: s24.Shapes("Text 16").Top = 306.0
+            except Exception: pass
+            try: s24.Shapes("Text 17").Top = 292.0
+            except Exception: pass
+            try: s24.Shapes("Text 18").Top = 306.0
+            except Exception: pass
+            
+            # Row 5 (Top 352)
+            try: s24.Shapes("Text 19").Top = 352.0
+            except Exception: pass
+            try:
+                t20 = s24.Shapes("Text 20")
+                t20.Top = 366.0
+                t20.TextFrame.TextRange.Text = "The statistical test for whether combining two things helps, hurts, or does nothing extra beyond their solo effects."
+            except Exception: pass
+            
+            try: s24.Shapes("Text 21").Top = 352.0
+            except Exception: pass
+            try:
+                t22 = s24.Shapes("Text 22")
+                t22.Top = 366.0
+                t22.TextFrame.TextRange.Text = "A command-line tool, and a plugin standard several production AI coding tools already support."
+            except Exception: pass
+        except Exception as e:
+            print(f"Slide 24 layout error: {e}")
 
         p.Save()
         print(f"Successfully polished and saved {pptx_path}")
@@ -410,16 +510,17 @@ def polish_presentation_file(pptx_path):
 
 def run_pipeline():
     # 1. Polish Primary Deck
-    polish_presentation_file('presentation/Patchwork-FYP-Defense-Primary.pptx')
+    primary_path = os.path.abspath('presentation/Patchwork-FYP-Defense-Primary.pptx')
+    polish_presentation_file(primary_path)
 
-    # 2. Build Animated Deck from Polished Primary
-    src = os.path.abspath('presentation/Patchwork-FYP-Defense-Primary.pptx')
-    dst = os.path.abspath('presentation/Patchwork-FYP-Defense-Animated.pptx')
-    shutil.copyfile(src, dst)
-    print(f"Created fresh animated copy: {dst}")
+    # 2. Clean Animated Deck Copy
+    animated_path = os.path.abspath('presentation/Patchwork-FYP-Defense-Animated.pptx')
+    shutil.copyfile(primary_path, animated_path)
+    print(f"Created fresh animated copy from polished primary: {animated_path}")
 
+    # 3. Embed Videos into Animated Deck
     ppt_app = win32com.client.Dispatch('PowerPoint.Application')
-    p = ppt_app.Presentations.Open(dst)
+    p = ppt_app.Presentations.Open(animated_path)
 
     try:
         # Slide 8 Video
@@ -455,17 +556,23 @@ def run_pipeline():
         # Slide 21 Video
         s21 = p.Slides(21)
         print("Embedding video on Slide 21...")
-        to_del21 = [s for s in s21.Shapes if 190 <= s.Top <= 450]
+        # Delete middle diagram shapes (Text 4, 5, 6, 7 and shape boxes)
+        to_del21 = [s for s in s21.Shapes if 150 <= s.Top <= 415 and "Text 8" not in s.Name]
         for s in to_del21:
             try: s.Delete()
             except Exception: pass
         vid21 = os.path.abspath('presentation/videos/anim_slide21_anova.mp4')
         if os.path.exists(vid21):
-            v21 = s21.Shapes.AddMediaObject2(vid21, False, True, 42, 194, 876, 245)
+            v21 = s21.Shapes.AddMediaObject2(vid21, False, True, 42, 160, 876, 250)
             try:
                 v21.AnimationSettings.PlaySettings.PlayOnEntry = True
                 v21.AnimationSettings.PlaySettings.LoopUntilStopped = True
             except Exception: pass
+            
+        # Ensure Slide 21 footer note is at Top 425
+        try:
+            s21.Shapes("Text 8").Top = 425.0
+        except Exception: pass
 
         p.Save()
 
@@ -478,21 +585,6 @@ def run_pipeline():
     finally:
         p.Close()
         ppt_app.Quit()
-
-    # Clean up redundant directories
-    for redundant_dir in [
-        os.path.abspath('scratch/all_slides'),
-        os.path.abspath('slide_images'),
-        os.path.abspath('slide_images_animated'),
-        os.path.abspath('presentation/slide_images'),
-        os.path.abspath('presentation/slide_images_animated')
-    ]:
-        if os.path.exists(redundant_dir):
-            try:
-                shutil.rmtree(redundant_dir)
-                print(f"Cleaned up redundant directory: {redundant_dir}")
-            except Exception as e:
-                print(f"Could not remove {redundant_dir}: {e}")
 
 if __name__ == '__main__':
     run_pipeline()

@@ -447,7 +447,10 @@ def embed_into_pptx():
     print(f'Created fresh working copy: {dst}')
 
     ppt_app = win32com.client.Dispatch('PowerPoint.Application')
-    presentation = ppt_app.Presentations.Open(dst, WithWindow=False)
+    try:
+        presentation = ppt_app.Presentations.Open(dst, False, False, False)
+    except Exception:
+        presentation = ppt_app.Presentations.Open(dst)
 
     try:
         # 1. Slide 8: Architecture

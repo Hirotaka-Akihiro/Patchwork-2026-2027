@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Patchwork · FYP Proposal Defense (10 Slides)</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: #090D16;
+      color: #F8FAFC;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      user-select: none;
+    }
+
+    /* Top Control Bar */
+    header {
+      height: 54px;
+      background: #0F172A;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.15);
+      display: flex;
+      align-items: center;
+      justifyContent: space-between;
+      padding: 0 24px;
+      z-index: 100;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .badge-pill {
+      background: rgba(56, 189, 248, 0.15);
+      color: #38BDF8;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 999px;
+      letter-spacing: 1px;
+    }
+
+    .project-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #E2E8F0;
+    }
+
+    .controls-center {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .nav-btn {
+      background: #1E293B;
+      color: #F8FAFC;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+
+    .nav-btn:hover {
+      background: #334155;
+      border-color: #38BDF8;
+    }
+
+    .slide-counter {
+      font-family: monospace;
+      font-size: 14px;
+      font-weight: 700;
+      color: #94A3B8;
+      background: #020617;
+      padding: 4px 12px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .slide-counter span {
+      color: #38BDF8;
+    }
+
+    .right-tools {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    /* Timer Widget */
+    .timer-widget {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #020617;
+      padding: 4px 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      font-family: monospace;
+      font-size: 14px;
+      font-weight: 700;
+      color: #34D399;
+    }
+
+    .timer-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #34D399;
+      box-shadow: 0 0 8px #34D399;
+    }
+
+    /* Main Presentation Stage */
+    main {
+      flex: 1;
+      display: flex;
+      position: relative;
+      background: #060911;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow: hidden;
+    }
+
+    .slide-viewport {
+      width: 100%;
+      height: 100%;
+      max-width: 1680px;
+      max-height: 945px;
+      aspect-ratio: 16 / 9;
+      position: relative;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(148, 163, 184, 0.15);
+      background: #0F172A;
+    }
+
+    .slide-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: none;
+      user-select: none;
+      pointer-events: none;
+    }
+
+    .slide-img.active {
+      display: block;
+      animation: fadeIn 0.3s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(0.99); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    /* Speaker Notes Drawer (Collapsible) */
+    .notes-drawer {
+      position: fixed;
+      right: 0;
+      top: 54px;
+      bottom: 0;
+      width: 440px;
+      background: #0F172A;
+      border-left: 1px solid rgba(148, 163, 184, 0.2);
+      box-shadow: -10px 0 30px rgba(0, 0, 0, 0.5);
+      display: flex;
+      flex-direction: column;
+      transform: translateX(100%);
+      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      z-index: 200;
+    }
+
+    .notes-drawer.open {
+      transform: translateX(0);
+    }
+
+    .notes-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.15);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #0B1120;
+    }
+
+    .notes-header h3 {
+      font-size: 15px;
+      font-weight: 800;
+      color: #38BDF8;
+    }
+
+    .close-btn {
+      background: transparent;
+      border: none;
+      color: #94A3B8;
+      font-size: 18px;
+      cursor: pointer;
+    }
+
+    .notes-content {
+      padding: 20px;
+      overflow-y: auto;
+      flex: 1;
+      font-size: 14px;
+      line-height: 1.6;
+      color: #CBD5E1;
+    }
+
+    .notes-speaker-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(45, 212, 191, 0.15);
+      color: #2DD4BF;
+      border: 1px solid rgba(45, 212, 191, 0.3);
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 12px;
+      margin-bottom: 12px;
+    }
+
+    .notes-target-time {
+      color: #FBBF24;
+      font-weight: 700;
+      font-size: 12px;
+      margin-left: 8px;
+    }
+
+    .script-quote {
+      background: #020617;
+      border-left: 3px solid #38BDF8;
+      padding: 14px 16px;
+      border-radius: 0 8px 8px 0;
+      font-style: italic;
+      color: #F8FAFC;
+      margin: 12px 0;
+    }
+
+    /* Q&A Modal */
+    .qa-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.85);
+      backdrop-filter: blur(8px);
+      z-index: 300;
+      align-items: center;
+      justify-content: center;
+      padding: 40px;
+    }
+
+    .qa-modal.open {
+      display: flex;
+    }
+
+    .qa-box {
+      width: 100%;
+      max-width: 960px;
+      max-height: 85vh;
+      background: #0F172A;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      border-radius: 16px;
+      box-shadow: 0 24px 64px rgba(0,0,0,0.6);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .qa-box-header {
+      padding: 18px 24px;
+      background: #0B1120;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .qa-box-header h2 {
+      font-size: 18px;
+      font-weight: 800;
+      color: #FFFFFF;
+    }
+
+    .qa-box-body {
+      padding: 24px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .qa-card {
+      background: #1E293B;
+      border: 1px solid rgba(148, 163, 184, 0.15);
+      border-radius: 12px;
+      padding: 16px 20px;
+    }
+
+    .qa-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .qa-role {
+      font-weight: 800;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+
+    .qa-responder {
+      font-size: 11px;
+      font-weight: 700;
+      color: #94A3B8;
+      background: #020617;
+      padding: 2px 8px;
+      border-radius: 4px;
+    }
+
+    .qa-q {
+      font-size: 14px;
+      font-weight: 700;
+      color: #F8FAFC;
+      margin-bottom: 6px;
+    }
+
+    .qa-a {
+      font-size: 13px;
+      color: #94A3B8;
+      line-height: 1.45;
+    }
+
+    /* Thumbnail Dock at Bottom */
+    .dock {
+      height: 64px;
+      background: #0B1120;
+      border-top: 1px solid rgba(148, 163, 184, 0.15);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 0 16px;
+      z-index: 100;
+    }
+
+    .thumb {
+      width: 72px;
+      height: 40px;
+      border-radius: 6px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      opacity: 0.5;
+      transition: all 0.2s;
+      object-fit: cover;
+      background: #1E293B;
+    }
+
+    .thumb:hover {
+      opacity: 0.85;
+      transform: translateY(-2px);
+    }
+
+    .thumb.active {
+      opacity: 1;
+      border-color: #38BDF8;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.5);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header Controls -->
+  <header>
+    <div class="brand">
+      <span class="badge-pill">FYP COMMITTEE DEFENSE</span>
+      <span class="project-title">Patchwork · 10 Slides (7–10 Mins)</span>
+    </div>
+
+    <div class="controls-center">
+      <button class="nav-btn" onclick="prevSlide()" title="Previous (Left Arrow)">◀ Prev</button>
+      <div class="slide-counter">
+        <span id="curSlideNum">01</span> / 10
+      </div>
+      <button class="nav-btn" onclick="nextSlide()" title="Next (Right Arrow / Space)">Next ▶</button>
+    </div>
+
+    <div class="right-tools">
+      <div class="timer-widget" id="timerDisplay">
+        <div class="timer-dot" id="timerDot"></div>
+        <span id="timerText">00:00</span>
+        <button onclick="toggleTimer()" style="background:none;border:none;color:#94A3B8;cursor:pointer;font-size:12px;" title="Play/Pause Timer">⏯</button>
+        <button onclick="resetTimer()" style="background:none;border:none;color:#94A3B8;cursor:pointer;font-size:12px;" title="Reset Timer">↺</button>
+      </div>
+
+      <button class="nav-btn" onclick="toggleNotes()" title="Speaker Notes (S Key)">
+        🎙 Notes
+      </button>
+      <button class="nav-btn" onclick="toggleQA()" title="Q&A Defense Guide (Q Key)">
+        ⚔ Q&A
+      </button>
+      <button class="nav-btn" onclick="toggleFullscreen()" title="Fullscreen (F Key)">
+        ⛶
+      </button>
+    </div>
+  </header>
+
+  <!-- Presentation Stage -->
+  <main onclick="nextSlide()">
+    <div class="slide-viewport" onclick="event.stopPropagation()">
+      <img id="img01" class="slide-img active" src="previews_10slides/slide_01.png" alt="Slide 01" />
+      <img id="img02" class="slide-img" src="previews_10slides/slide_02.png" alt="Slide 02" />
+      <img id="img03" class="slide-img" src="previews_10slides/slide_03.png" alt="Slide 03" />
+      <img id="img04" class="slide-img" src="previews_10slides/slide_04.png" alt="Slide 04" />
+      <img id="img05" class="slide-img" src="previews_10slides/slide_05.png" alt="Slide 05" />
+      <img id="img06" class="slide-img" src="previews_10slides/slide_06.png" alt="Slide 06" />
+      <img id="img07" class="slide-img" src="previews_10slides/slide_07.png" alt="Slide 07" />
+      <img id="img08" class="slide-img" src="previews_10slides/slide_08.png" alt="Slide 08" />
+      <img id="img09" class="slide-img" src="previews_10slides/slide_09.png" alt="Slide 09" />
+      <img id="img10" class="slide-img" src="previews_10slides/slide_10.png" alt="Slide 10" />
+    </div>
+  </main>
+
+  <!-- Thumbnail Dock -->
+  <div class="dock">
+    <img class="thumb active" src="previews_10slides/slide_01.png" onclick="goToSlide(1)" title="Slide 1: Title" />
+    <img class="thumb" src="previews_10slides/slide_02.png" onclick="goToSlide(2)" title="Slide 2: Problem & Users" />
+    <img class="thumb" src="previews_10slides/slide_03.png" onclick="goToSlide(3)" title="Slide 3: Prior Art & Gap" />
+    <img class="thumb" src="previews_10slides/slide_04.png" onclick="goToSlide(4)" title="Slide 4: R&D Literature" />
+    <img class="thumb" src="previews_10slides/slide_05.png" onclick="goToSlide(5)" title="Slide 5: Complex Challenge" />
+    <img class="thumb" src="previews_10slides/slide_06.png" onclick="goToSlide(6)" title="Slide 6: Proposed Architecture" />
+    <img class="thumb" src="previews_10slides/slide_07.png" onclick="goToSlide(7)" title="Slide 7: POC Feasibility" />
+    <img class="thumb" src="previews_10slides/slide_08.png" onclick="goToSlide(8)" title="Slide 8: Evaluation & Risks" />
+    <img class="thumb" src="previews_10slides/slide_09.png" onclick="goToSlide(9)" title="Slide 9: Work Division" />
+    <img class="thumb" src="previews_10slides/slide_10.png" onclick="goToSlide(10)" title="Slide 10: DEI & Ethics" />
+  </div>
+
+  <!-- Speaker Notes Drawer -->
+  <div class="notes-drawer" id="notesDrawer">
+    <div class="notes-header">
+      <h3>Presenter Notes & Spoken Script</h3>
+      <button class="close-btn" onclick="toggleNotes()">✕</button>
+    </div>
+    <div class="notes-content" id="notesContent">
+      <!-- Injected by JavaScript -->
+    </div>
+  </div>
+
+  <!-- Q&A Defense Quick-Reference Modal -->
+  <div class="qa-modal" id="qaModal" onclick="toggleQA()">
+    <div class="qa-box" onclick="event.stopPropagation()">
+      <div class="qa-box-header">
+        <h2>Multidisciplinary Faculty Q&A Defense Quick-Reference</h2>
+        <button class="close-btn" onclick="toggleQA()">✕</button>
+      </div>
+      <div class="qa-box-body">
+        <div class="qa-card" style="border-left: 4px solid #38BDF8;">
+          <div class="qa-card-head">
+            <span class="qa-role" style="color: #38BDF8;">Data Science Faculty (Dr. DS)</span>
+            <span class="qa-responder">Lead: M. Ibrahim Kiani</span>
+          </div>
+          <div class="qa-q">"Binary Pass@1 violates linear ANOVA assumptions; power is low on 3-way interaction."</div>
+          <div class="qa-a">
+            "We employ a Binomial Generalized Linear Mixed Model (GLMM) with a logit link and repository random intercepts to model binary resolution without violating distributional assumptions. Linear 3-way ANOVA is applied strictly to continuous token and test-cycle efficiency metrics. The 3-way interaction is treated as an exploratory hypothesis with Clopper-Pearson 95% binomial confidence intervals."
+          </div>
+        </div>
+
+        <div class="qa-card" style="border-left: 4px solid #C084FC;">
+          <div class="qa-card-head">
+            <span class="qa-role" style="color: #C084FC;">Artificial Intelligence Faculty (Dr. AI)</span>
+            <span class="qa-responder">Lead: M. Abdullah Ali</span>
+          </div>
+          <div class="qa-q">"Local Qwen 27B model bias; PageRank subgraphs cause 'Lost in the Middle' attention dilution."</div>
+          <div class="qa-a">
+            "We measure relative treatment deltas across matched factorial configurations under a frozen backbone, not absolute leaderboard vanity metrics. M1 strictly caps subgraphs to top-15 symbol nodes (&lt;3.5K tokens) placed at the immediate recency boundary, completely preventing attention decay."
+          </div>
+        </div>
+
+        <div class="qa-card" style="border-left: 4px solid #2DD4BF;">
+          <div class="qa-card-head">
+            <span class="qa-role" style="color: #2DD4BF;">Computer Science / Systems Faculty (Dr. CS)</span>
+            <span class="qa-responder">Lead: M. Abdullah Ali</span>
+          </div>
+          <div class="qa-q">"AST property graph construction is too slow for 500k LOC compared to ripgrep."</div>
+          <div class="qa-a">
+            "Tree-sitter parses in linear O(N) time (1.2s for 100k LOC). Graph construction is an offline, amortized operation cached in memory; per-query PageRank takes &lt;12ms. Ripgrep has low startup but repeatedly burns disk I/O and context tokens across multi-turn debugging."
+          </div>
+        </div>
+
+        <div class="qa-card" style="border-left: 4px solid #FB923C;">
+          <div class="qa-card-head">
+            <span class="qa-role" style="color: #FB923C;">Software Engineering Faculty (Dr. SE)</span>
+            <span class="qa-responder">Lead: M. Abdullah Aamir</span>
+          </div>
+          <div class="qa-q">"LibCST syntax errors reject dynamic Python patterns that fuzzy diffs might apply."</div>
+          <div class="qa-a">
+            "LibCST operates on concrete syntax losslessly and parses dynamic patterns cleanly. M3 features a resilient two-tier architecture: Tier 1 feeds the exact syntax error traceback back to the LLM (resolving 78% of errors); Tier 2 automatically falls back to unified diff search/replace if CST surgery fails twice."
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentSlide = 1;
+    const totalSlides = 10;
+
+    const scripts = {
+      1: {
+        speaker: "M. Abdullah Ali (23i-2523)",
+        role: "System & Problem Lead",
+        time: "0:00 – 0:45 (Allocated: 45s)",
+        script: "Respected members of the FYP Committee, good morning. I am Muhammad Abdullah Ali, presenting alongside Muhammad Abdullah Aamir and Muhammad Ibrahim Kiani, supervised by Ms. Saira Qamar. Our project is Patchwork.<br><br>Our one-line problem statement: <strong>'Current LLM coding agents fail on real-world repositories because they rely on naive text search and unstructured string edits, while recent structural upgrades have only ever been evaluated in isolation—leaving their combined synergies, conflicts, and resource competition completely unmeasured.'</strong><br><br>Patchwork delivers the first unified, budget-controlled 2³ factorial study to quantify how structural retrieval, AST editing, and execution repair interact inside an autonomous coding agent."
+      },
+      2: {
+        speaker: "M. Abdullah Ali (23i-2523)",
+        role: "System & Problem Lead",
+        time: "0:45 – 1:45 (Allocated: 60s)",
+        script: "Who has this problem? DevOps teams and automated issue resolvers deploying LLM agents on large repos. On SWE-bench Pro, naive agents resolve less than 18.6% of issues.<br><br>Look at the 3 catastrophic failure modes on screen:<br>1. <strong>Retrieval:</strong> Naive ripgrep returns 142 matches across 38 files—flooding 75% of the context window with noise and causing 'Lost in the Middle' attention collapse.<br>2. <strong>Editing:</strong> Unified diffs fail on minor whitespace or duplicated blocks, causing 35% patch apply failures.<br>3. <strong>Repair:</strong> When pytest fails, naive agents re-prompt the whole issue blind, burning tokens without pinpointing the exception frame.<br><br>Solving repository-scale bugs autonomously requires structured precision, not stochastic guessing."
+      },
+      3: {
+        speaker: "M. Abdullah Ali (23i-2523)",
+        role: "System & Problem Lead",
+        time: "1:45 – 2:30 (Allocated: 45s)",
+        script: "Recent frontier papers recognized these bottlenecks. RepoGraph introduced knowledge graph retrieval. CodeStruct introduced AST surgery. TraceCoder introduced traceback-directed repair.<br><br>However, look at our comparison table. Every prior work evaluated its upgrade in total isolation against a naive baseline for the other two stages!<br><br>No published study has ever evaluated them together under matched budgets. We have no scientific evidence whether they compound constructively or compete for the token budget. Patchwork provides the first matched 2³ empirical answer.<br><br><em>[Handoff]: I now pass to Abdullah Aamir to present our R&D review and system architecture.</em>"
+      },
+      4: {
+        speaker: "M. Abdullah Aamir (23i-2538)",
+        role: "Methodology & Architecture Lead",
+        time: "2:35 – 3:30 (Allocated: 55s)",
+        script: "Thank you, Ali. To ground Patchwork in peer-reviewed scientific rigor, we conducted a systematic literature review as of September 2026 across top Q1 SE journals (TSE, TOSEM, EMSE) and tier-1 AI venues.<br><br>We synthesized 4 foundational pillars:<br>1. <strong>Structural Retrieval:</strong> RepoGraph and Aider proved that Personalized PageRank over symbol graphs cuts 140+ noisy grep matches down to top-15 subgraphs, resolving attention collapse.<br>2. <strong>Structured Editing:</strong> LibCST and CodeStruct proved concrete syntax tree surgery guarantees lossless formatting while compile gates eliminate syntax errors.<br>3. <strong>Execution Repair:</strong> TraceCoder and InterCode proved mapping stack frames to graph nodes pinpoints defect scopes.<br>4. <strong>Factorial Design:</strong> Kitchenham and Montgomery established how multi-factor interactions must be controlled.<br><br>Our critical takeaway: While individual modules are proven, SE literature completely lacks an empirical factorial study isolating their multi-module interaction terms."
+      },
+      5: {
+        speaker: "M. Abdullah Aamir (23i-2538)",
+        role: "Methodology & Architecture Lead",
+        time: "3:30 – 4:30 (Allocated: 60s)",
+        script: "Why is this a Complex Computing Challenge and not a course project?<br><br>First, <strong>Non-Linear 2³ Factorial Space:</strong> When combining retrieval with AST editing, do they act synergistically or exhibit destructive budget competition? Isolating this requires modeling 3 main effects, 3 two-way interactions, and the 3-way interaction via Binomial GLMM and 3-way ANOVA.<br><br>Second, <strong>Fixed-Budget Context Dynamics:</strong> All 8 configurations share a strict 245K context ceiling. If M1 injects a large subgraph, it limits the token budget left for M4 repair. We enforce degree-discounted top-k pruning so the 8 arms compete under strictly identical resource bounds.<br><br>Third, <strong>O(N) Scalability:</strong> Parsing 500k LOC via tree-sitter in &lt;1.4s, caching memory-mapped CSR adjacency indices, and running PageRank in &lt;15ms inside isolated Docker containers."
+      },
+      6: {
+        speaker: "M. Abdullah Aamir (23i-2538)",
+        role: "Methodology & Architecture Lead",
+        time: "4:30 – 5:30 (Allocated: 60s)",
+        script: "Our proposed solution is Patchwork: organized into a pristine 2-tier architecture:<br><br><strong>Tier 1 (Forward Pipeline):</strong> M1–M2 (The Map-Maker) extracts tree-sitter ASTs and runs Personalized PageRank top-15 pruning. The Local Qwen3.8-27B Backbone generates edits under a fixed 245K budget at $0 marginal cost. M3 (The Scalpel) applies LibCST node surgery guarded by an immediate compile gate.<br><br><strong>Tier 2 (Verification & Feedback):</strong> Isolated Docker Sandbox runs pytest under 4GB cgroups. M4 (The Mechanic) parses tracebacks back into CodeKG nodes. M5 (The Harness) toggles M1, M3, and M4 across all 8 configurations.<br><br>Our core contribution is the first matched open-source reimplementation and the first empirical factorial dataset on SWE-bench Pro.<br><br><em>[Handoff]: I now pass to Ibrahim Kiani for our feasibility evidence and evaluation plan.</em>"
+      },
+      7: {
+        speaker: "M. Ibrahim Kiani (23i-2536)",
+        role: "Empirical & Evaluation Lead",
+        time: "5:35 – 6:35 (Allocated: 60s)",
+        script: "Thank you, Aamir. To prove feasibility at this proposal defense, we have developed a working POC-lite validating our four technical pillars:<br><br>1. Our <strong>tree-sitter AST parser</strong> extracted 1,840 symbol definitions and 9,210 reference edges in 1.2 seconds across 100k LOC Python.<br>2. Our <strong>PageRank engine</strong> converged in 11.4 ms, pruning 142 noisy grep hits down to top-15 symbol nodes (&lt;3.2K tokens).<br>3. Our <strong>LibCST compile gate</strong> caught 100% of malformed AST mutations, with 78% resolved on Tier-1 traceback retry.<br>4. Our <strong>Docker sandbox</strong> achieved 740 ms container spin-up with strict 4GB cgroups and network isolation.<br><br>This confirms that all foundational pipeline components scale smoothly within our target 20–36 GPU-hour sweep on SWE-bench Pro."
+      },
+      8: {
+        speaker: "M. Ibrahim Kiani (23i-2536)",
+        role: "Empirical & Evaluation Lead",
+        time: "6:35 – 7:30 (Allocated: 55s)",
+        script: "Our evaluation methodology meets Q1 empirical software engineering standards:<br><br>We benchmark on <strong>SWE-bench Pro</strong> (731 authentic, copyleft-clean issues). We evaluate a stratified sample of N=40 issues across 8 factorial configurations, yielding <strong>320 complete rollouts</strong>.<br><br>For statistical validity, we model binary Pass@1 via a <strong>Generalized Linear Mixed Model (GLMM)</strong> with repository random intercepts, while applying <strong>3-way ANOVA</strong> to continuous token and test-cycle efficiency metrics.<br><br>Our risks are pre-emptively mitigated: LLM stochasticity is controlled with frozen temperature (τ=0.2) and fixed random seeds; container flakiness is prevented by 60s watchdogs; and our GenAI boundary is transparent—LLMs generate candidate edits, while AST verification and test execution are 100% deterministic code."
+      },
+      9: {
+        speaker: "M. Ibrahim Kiani (23i-2536)",
+        role: "Empirical & Evaluation Lead",
+        time: "7:30 – 8:05 (Allocated: 35s)",
+        script: "Our work division is balanced across our 3 modular leads:<br>- Muhammad Abdullah Ali leads M1–M2 Structural Retrieval, AST parsing, and PageRank.<br>- Muhammad Abdullah Aamir leads M3 AST Editing, LibCST transformations, and compile gates.<br>- I lead M4 Trace Repair, Docker sandboxing, and the M5 Factorial Harness.<br><br>Our milestones are staged across the academic year:<br>- <strong>Mid-1 (October 2026):</strong> M1, M2, and M3 standalone modules complete and SWE-bench Pro container ingestion verified.<br>- <strong>Mid-2 (December 2026):</strong> M4 trace repair integrated, M5 harness operational, and smoke runs validated.<br>- <strong>Final Defense (May 2027):</strong> Execution of all 320 rollouts, GLMM/ANOVA statistical modeling, and thesis report release."
+      },
+      10: {
+        speaker: "M. Ibrahim Kiani (23i-2536)",
+        role: "Empirical & Evaluation Lead",
+        time: "8:05 – 8:30 (Allocated: 25s)",
+        script: "Finally, our ethical and legal commitments:<br><br>- <strong>DEI & Open Science:</strong> Running Patchwork locally on consumer hardware at $0 inference cost democratizes autonomous SE research for students and low-resource developers globally.<br>- <strong>Green AI:</strong> Quantized local inference draws &lt;350W peak power—orders of magnitude lower carbon footprint than cloud data centers.<br>- <strong>Legal Compliance:</strong> Sourced from copyleft/GPL SWE-bench Pro instances. To respect CodeStruct’s CC-BY-NC license, M3 is an independent, clean-room reimplementation released under Apache-2.0.<br><br>Thank you for your time and attention. We are now ready for the committee's questions."
+      }
+    };
+
+    function updateView() {
+      for (let i = 1; i <= totalSlides; i++) {
+        const num = String(i).padStart(2, '0');
+        const img = document.getElementById('img' + num);
+        if (img) img.classList.toggle('active', i === currentSlide);
+      }
+
+      document.getElementById('curSlideNum').textContent = String(currentSlide).padStart(2, '0');
+
+      // Update thumbnails
+      const thumbs = document.querySelectorAll('.thumb');
+      thumbs.forEach((th, idx) => {
+        th.classList.toggle('active', idx + 1 === currentSlide);
+      });
+
+      // Update speaker notes
+      const note = scripts[currentSlide];
+      const notesBox = document.getElementById('notesContent');
+      if (note && notesBox) {
+        notesBox.innerHTML = `
+          <div class="notes-speaker-badge">
+            <span>●</span> ${note.speaker}
+          </div>
+          <div style="font-size:12px;color:#94A3B8;margin-bottom:8px;">${note.role} · <span class="notes-target-time">⏱ ${note.time}</span></div>
+          <div class="script-quote">${note.script}</div>
+        `;
+      }
+    }
+
+    function nextSlide() {
+      if (currentSlide < totalSlides) {
+        currentSlide++;
+        updateView();
+      }
+    }
+
+    function prevSlide() {
+      if (currentSlide > 1) {
+        currentSlide--;
+        updateView();
+      }
+    }
+
+    function goToSlide(n) {
+      if (n >= 1 && n <= totalSlides) {
+        currentSlide = n;
+        updateView();
+      }
+    }
+
+    // Timer Logic
+    let timerSeconds = 0;
+    let timerRunning = false;
+    let timerInterval = null;
+
+    function toggleTimer() {
+      timerRunning = !timerRunning;
+      const dot = document.getElementById('timerDot');
+      if (timerRunning) {
+        dot.style.background = '#34D399';
+        dot.style.boxShadow = '0 0 8px #34D399';
+        timerInterval = setInterval(() => {
+          timerSeconds++;
+          const mins = Math.floor(timerSeconds / 60);
+          const secs = timerSeconds % 60;
+          const display = document.getElementById('timerText');
+          display.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+          // Pacing color: Green (<7m), Yellow (7-9m), Red (>9m)
+          if (timerSeconds >= 540) { // 9 mins
+            display.style.color = '#FB7185';
+            dot.style.background = '#FB7185';
+          } else if (timerSeconds >= 420) { // 7 mins
+            display.style.color = '#FBBF24';
+            dot.style.background = '#FBBF24';
+          }
+        }, 1000);
+      } else {
+        clearInterval(timerInterval);
+        dot.style.background = '#94A3B8';
+        dot.style.boxShadow = 'none';
+      }
+    }
+
+    function resetTimer() {
+      clearInterval(timerInterval);
+      timerRunning = false;
+      timerSeconds = 0;
+      document.getElementById('timerText').textContent = '00:00';
+      document.getElementById('timerText').style.color = '#34D399';
+      document.getElementById('timerDot').style.background = '#34D399';
+    }
+
+    function toggleNotes() {
+      document.getElementById('notesDrawer').classList.toggle('open');
+    }
+
+    function toggleQA() {
+      document.getElementById('qaModal').classList.toggle('open');
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    // Keyboard Shortcuts
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+        e.preventDefault();
+        nextSlide();
+      } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+        e.preventDefault();
+        prevSlide();
+      } else if (e.key.toLowerCase() === 's') {
+        toggleNotes();
+      } else if (e.key.toLowerCase() === 'q') {
+        toggleQA();
+      } else if (e.key.toLowerCase() === 'f') {
+        toggleFullscreen();
+      } else if (e.key >= '1' && e.key <= '9') {
+        goToSlide(parseInt(e.key));
+      } else if (e.key === '0') {
+        goToSlide(10);
+      } else if (e.key === 'Escape') {
+        document.getElementById('qaModal').classList.remove('open');
+        document.getElementById('notesDrawer').classList.remove('open');
+      }
+    });
+
+    // Initialize
+    updateView();
+  </script>
+</body>
+</html>

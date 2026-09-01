@@ -96,3 +96,9 @@ venv.bak/
 .agents/
 .cursor/
 .claude/
+
+# Agent / LLM workspace metadata (e.g. .avo)
+.avo/
+
+# Remotion render exports
+presentation/remotion/out/

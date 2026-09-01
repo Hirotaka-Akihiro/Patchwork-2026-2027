@@ -11,6 +11,13 @@ import { Slide08_EvaluationRisks } from './slides/Slide08_EvaluationRisks';
 import { Slide09_WorkDivision } from './slides/Slide09_WorkDivision';
 import { Slide10_EthicsLegal } from './slides/Slide10_EthicsLegal';
 
+// Turn 2.2a — high-fidelity looping widgets, 1920×1080 @ 60 fps, seamless loops
+// (supersede the earlier 30 fps provisional loops in src/widgets/*Loop.tsx)
+import { Widget02_ProblemUsers } from './widgets/Widget02_ProblemUsers';
+import { Widget05_ComplexChallenge } from './widgets/Widget05_ComplexChallenge';
+import { Widget06_Architecture } from './widgets/Widget06_Architecture';
+import { Widget07_POCFeasibility } from './widgets/Widget07_POCFeasibility';
+
 const SLIDE_DURATION = 150; // 5 seconds per slide at 30fps
 
 export const FullPresentation: React.FC = () => {
@@ -45,6 +52,46 @@ export const FullPresentation: React.FC = () => {
 export const RemotionRoot: React.FC = () => {
   return (
     <>
+      {/*
+       * Turn 2.2a — high-fidelity looping widgets, 1920×1080 @ 60 fps, seamless 100% periodic loops.
+       * NOTE: Remotion 4.0.x hard-rejects underscore composition IDs (validateCompositionId throws,
+       * breaking ALL compositions in the root), so the required names Widget02_ProblemUsers /
+       * Widget05_ComplexChallenge / Widget06_Architecture / Widget07_POCFeasibility are registered
+       * in their Remotion-valid hyphenated form, matching the existing Widget02-ProblemNoise convention.
+       */}
+      <Composition
+        id="Widget02-ProblemUsers"
+        component={Widget02_ProblemUsers}
+        durationInFrames={360}
+        fps={60}
+        width={1920}
+        height={1080}
+      />
+      <Composition
+        id="Widget05-ComplexChallenge"
+        component={Widget05_ComplexChallenge}
+        durationInFrames={360}
+        fps={60}
+        width={1920}
+        height={1080}
+      />
+      <Composition
+        id="Widget06-Architecture"
+        component={Widget06_Architecture}
+        durationInFrames={360}
+        fps={60}
+        width={1920}
+        height={1080}
+      />
+      <Composition
+        id="Widget07-POCFeasibility"
+        component={Widget07_POCFeasibility}
+        durationInFrames={600}
+        fps={60}
+        width={1920}
+        height={1080}
+      />
+
       {/* Full 10-Slide Sequenced Presentation */}
       <Composition
         id="FullPresentation"

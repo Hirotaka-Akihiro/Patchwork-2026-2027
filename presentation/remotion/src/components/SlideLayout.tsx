@@ -22,7 +22,7 @@ export const SlideLayout: React.FC<SlideLayoutProps> = ({
   children,
 }) => {
   const frame = useCurrentFrame();
-  const { fps, width, height } = useVideoConfig();
+  const { fps } = useVideoConfig();
 
   const entrance = spring({
     frame,
@@ -30,7 +30,7 @@ export const SlideLayout: React.FC<SlideLayoutProps> = ({
     config: { damping: 200, mass: 0.8 },
   });
 
-  const headerY = interpolate(entrance, [0, 1], [-40, 0]);
+  const headerY = interpolate(entrance, [0, 1], [-30, 0]);
   const contentOpacity = interpolate(frame, [0, 15], [0, 1], {
     extrapolateRight: 'clamp',
   });
@@ -40,9 +40,9 @@ export const SlideLayout: React.FC<SlideLayoutProps> = ({
       style={{
         width: '100%',
         height: '100%',
-        background: 'radial-gradient(ellipse at 50% 0%, #1E293B 0%, #0F172A 70%, #020617 100%)',
+        background: THEME.bg,
         color: THEME.textMain,
-        fontFamily: "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif",
+        fontFamily: "'Segoe UI', -apple-system, BlinkMacSystemFont, 'Inter', Roboto, sans-serif",
         display: 'flex',
         flexDirection: 'column',
         padding: '36px 48px',
@@ -51,7 +51,7 @@ export const SlideLayout: React.FC<SlideLayoutProps> = ({
         overflow: 'hidden',
       }}
     >
-      {/* Background Subtle Tech Grid */}
+      {/* Background Subtle Tech Architectural Grid */}
       <div
         style={{
           position: 'absolute',
@@ -60,7 +60,7 @@ export const SlideLayout: React.FC<SlideLayoutProps> = ({
           right: 0,
           bottom: 0,
           backgroundImage:
-            'linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px), linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px)',
+            'linear-gradient(to right, rgba(148, 163, 184, 0.12) 1px, transparent 1px), linear-gradient(to bottom, rgba(148, 163, 184, 0.12) 1px, transparent 1px)',
           backgroundSize: '48px 48px',
           pointerEvents: 'none',
         }}
@@ -83,19 +83,19 @@ export const SlideLayout: React.FC<SlideLayoutProps> = ({
           <span
             style={{
               fontSize: '12px',
-              letterSpacing: '1.5px',
+              letterSpacing: '1.2px',
               fontWeight: 700,
               textTransform: 'uppercase',
-              background: 'rgba(56, 189, 248, 0.15)',
+              background: THEME.blueLight,
               color: THEME.blue,
-              padding: '4px 12px',
+              padding: '5px 14px',
               borderRadius: '999px',
-              border: `1px solid rgba(56, 189, 248, 0.3)`,
+              border: `1px solid rgba(37, 99, 235, 0.25)`,
             }}
           >
             {category}
           </span>
-          <span style={{ fontSize: '14px', color: THEME.textMuted, fontWeight: 500 }}>
+          <span style={{ fontSize: '14px', color: THEME.textMuted, fontWeight: 600 }}>
             Patchwork · FYP Proposal Defense
           </span>
         </div>
@@ -107,10 +107,11 @@ export const SlideLayout: React.FC<SlideLayoutProps> = ({
               display: 'flex',
               alignItems: 'center',
               gap: '8px',
-              background: 'rgba(148, 163, 184, 0.1)',
-              padding: '4px 12px',
-              borderRadius: '8px',
+              background: THEME.bgCard,
+              padding: '5px 14px',
+              borderRadius: '999px',
               border: `1px solid ${THEME.border}`,
+              boxShadow: THEME.shadowSubtle,
             }}
           >
             <div
@@ -119,28 +120,29 @@ export const SlideLayout: React.FC<SlideLayoutProps> = ({
                 height: '8px',
                 borderRadius: '50%',
                 background: THEME.emerald,
-                boxShadow: `0 0 8px ${THEME.emerald}`,
+                boxShadow: `0 0 6px ${THEME.emerald}`,
               }}
             />
-            <span style={{ fontSize: '13px', color: THEME.textMain, fontWeight: 600 }}>
+            <span style={{ fontSize: '13px', color: THEME.textMain, fontWeight: 700 }}>
               {speaker}
             </span>
-            <span style={{ fontSize: '11px', color: THEME.textFaint }}>({speakerId})</span>
+            <span style={{ fontSize: '12px', color: THEME.textMuted, fontWeight: 500 }}>({speakerId})</span>
           </div>
 
           {/* Slide Indicator */}
           <div
             style={{
-              fontSize: '14px',
+              fontSize: '13px',
               fontWeight: 700,
               color: THEME.textMuted,
-              background: 'rgba(15, 23, 42, 0.8)',
-              padding: '4px 12px',
-              borderRadius: '8px',
+              background: THEME.bgCard,
+              padding: '5px 14px',
+              borderRadius: '999px',
               border: `1px solid ${THEME.border}`,
+              boxShadow: THEME.shadowSubtle,
             }}
           >
-            <span style={{ color: THEME.blue }}>{String(slideNumber).padStart(2, '0')}</span> /{' '}
+            <span style={{ color: THEME.blue, fontWeight: 800 }}>{String(slideNumber).padStart(2, '0')}</span> /{' '}
             {String(totalSlides).padStart(2, '0')}
           </div>
         </div>
@@ -160,8 +162,8 @@ export const SlideLayout: React.FC<SlideLayoutProps> = ({
             margin: 0,
             fontSize: '32px',
             fontWeight: 800,
-            letterSpacing: '-0.5px',
-            color: '#FFFFFF',
+            letterSpacing: '-0.6px',
+            color: THEME.textMain,
           }}
         >
           {title}
@@ -190,15 +192,14 @@ export const SlideLayout: React.FC<SlideLayoutProps> = ({
           left: 0,
           right: 0,
           height: '4px',
-          background: 'rgba(255, 255, 255, 0.05)',
+          background: 'rgba(226, 232, 240, 0.6)',
         }}
       >
         <div
           style={{
             height: '100%',
             width: `${(slideNumber / totalSlides) * 100}%`,
-            background: 'linear-gradient(90deg, #38BDF8 0%, #818CF8 100%)',
-            boxShadow: '0 0 12px rgba(56, 189, 248, 0.8)',
+            background: 'linear-gradient(90deg, #2563EB 0%, #3B82F6 100%)',
           }}
         />
       </div>

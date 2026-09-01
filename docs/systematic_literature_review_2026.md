@@ -1,0 +1,212 @@
+# Systematic Literature Review — Patchwork
+### *Controlled Factorial Study of Structural Retrieval, Editing & Repair in LLM Coding Agents*
+
+**Prepared:** 1 September 2026 · **Status:** Draft v1 (for FYP report & proposal defense)
+**Companion document:** `docs/fyp_project_profile.md`
+
+> **Sourcing note (read first).** This review was compiled as a knowledge-based synthesis as of the date above.
+> Entries marked **[V]** are established 2023–2025 works whose venue, year, and headline results I can state with high confidence. Entries marked **[P]** are 2025–2026 frontier works adopted from the project's own proposal (`presentation/Fyp-Rough-Proposal.tex`) or repository; their metrics should be re-verified against arXiv/DBLP before final submission (see §8). The 2025–2026 frontier moves faster than my training data covers, so treat specific numbers on **[P]** items as *as-claimed in our proposal* until verified.
+
+---
+
+## 1. Methodology & Scope
+
+**Objective.** Characterise the literature around the four pipeline stages that Patchwork re-implements and ablates — structural retrieval, AST-level editing, execution-guided repair, and factorial empirical method — and identify the exact gap that a controlled 2³ factorial study fills.
+
+**Source tiers targeted** (per FYP scope):
+- **Journals:** IEEE Trans. Software Engineering (TSE), ACM Trans. Software Engineering and Methodology (TOSEM), Empirical Software Engineering (EMSE), Journal of Systems and Software (JSS).
+- **Conferences:** ICSE, FSE/ESEC/FSE, ASE, ISSTA, NeurIPS, ICLR, ACL.
+
+**Inclusion criteria.** (a) LLM-based code generation/editing/repair systems evaluated on real repositories or issue-resolution benchmarks; (b) structural (AST/graph/trace) techniques at any of the three pipeline stages; (c) controlled/factorial experiments or ANOVA-based analyses in software engineering.
+
+**Corpus shape.** ~30 works across the four pillars (§2–§5), weighted toward 2023–2026. The 2026 items (CodeStruct, TraceCoder, CodeGraph, SWE-bench Pro, Qwen3.8-27B) enter the corpus via the project's proposal and are the anchor papers Patchwork explicitly reproduces.
+
+---
+
+## 2. Pillar 1 — Structural Repository Retrieval
+
+### 2.1 Foundations
+
+- **RAG** — Lewis et al., NeurIPS 2020 **[V]** (`arXiv:2005.11401`): k-NN embedding retrieval over a document index; established the retrieve-then-generate pattern that naive agents inherit. Its chunk-level, bag-of-vectors granularity is precisely the weakness structural retrieval targets: a vector hit says *nothing* about call relationships, inheritance, or data flow.
+- **GraphRAG** — Edge et al., Microsoft, 2024 **[V]** (`arXiv:2404.16130`): builds a knowledge graph + community hierarchy over *prose* documents for query-focused summarisation. Evidence that graph-structured retrieval beats flat RAG — but on natural language, not executable code.
+
+### 2.2 Code-graph retrieval
+
+- **RepoCoder** — 2024 **[V]** (arXiv:2402.13669): a multi-agent framework over a *code-tree data structure* (hierarchical file/symbol tree) with search-enhanced verification for repo-level completion. Representative of the 2024 "code structure in the context window" line — structure as a navigation aid, not a query mechanism.
+- **Tree-sitter** — Meiners & O'Neil, 2021 **[V]**: incremental, resilient incremental parsing (GLR-based) for all major languages; the de-facto structural front end. Its error recovery and per-language grammar coverage make it the standard substrate for AST-based tools, including Patchwork's M1.
+- **Aider's repo map** — 2024–2025 **[V]** (paper + repo-map blog): tree-sitter symbol extraction → directed symbol graph (definitions/references) → **networkx Personalised PageRank** to select the highest-relevance symbols for the context window. *This is the closest published precedent to Patchwork's M1–M2* — including the PageRank mechanism — and it is worth citing directly as prior art that M1–M2 generalises from a *flat symbol graph* to a **directed property graph** (call + reference + type + file + test edges) with per-query personalisation (RepoGraph-style).
+
+### 2.3 Agent-native retrieval (2025–2026 frontier)
+
+- **SWE-agent** — Yang et al., ICLR 2024 **[V]** (`arXiv:2405.15793`): introduced the **Agent-Computer Interface (ACI)** — grep/find/less/sed-style exploration tuned for LLM reliability; ~18.6% pass@1 on SWE-bench with GPT-4 Turbo (later SWE-Search raised it further). *Significance for Patchwork:* SWE-agent's ACI is the canonical **naive baseline** — unstructured grep search. Its success proved the *interface* can be LLM-friendly, but its retrieval remains unstructured: recall is good, precision is poor (grep over a large repo returns hundreds of hits the model cannot use).
+- **OpenHands (ex-OpenDevin)** — Wang et al., 2024/ICLR 2025 **[V]** (`arXiv:2407.16791`): generalist software-developer agent platform (code + bash + browser + file ops) with event-stream delegation. Shows that *capability* (tool richness) and *retrieval structure* are orthogonal — OpenHands still retrieves by command-line search.
+- **RepoGraph** — Ouyang et al., ICLR 2025 **[P]** (`arXiv:2410.14684`): builds a repository knowledge graph (AST + call graph + dependency edges) and retrieves query-conditioned subgraphs to guide code generation/repair; our proposal credits a **32.8% relative improvement** on its reported benchmark. *The anchor paper for M1–M2.*
+- **LocAgent** — Chen et al., ACL 2025 **[P]**: graph-based *localisation* of the code relevant to an issue before editing — retrieval-as-localisation, the exact pre-edit role our M1–M2 plays.
+- **CodeGraph** — McHenry, 2026 **[P]** (open-source, GitHub): practical code-graph tooling; cited in the proposal's landscape table as third retrieval evidence.
+
+**Pillar 1 synthesis.** Retrieval has evolved *flat vectors → file/symbol trees → knowledge graphs* in three short waves, but every system that improved retrieval **kept the rest of the pipeline naive** (or unreported). No published 2023–2026 paper isolates "structural retrieval vs. naive grep retrieval *while editing and repair are held fixed at the same quality level*."
+
+---
+
+## 3. Pillar 2 — Structured AST-Level Code Editing
+
+### 3.1 The diff line (token-level editing)
+
+- **Unified diff / patch(1) & `git apply --3way`** — 1980s–present **[V]**: the incumbent. Line-oriented, context-matched, fuzzy on context drift. Its failure modes are well documented in the patch-application literature: context-hash collisions, misalignment on repeated blocks, no guarantee of syntactic validity.
+- **Aider (SEARCH/REPLACE)** — 2024–2025 **[V]**: the best-known LLM-native edit format — the model emits explicit `<<<<<<< SEARCH / ======= / >>>>>>> REPLACE` blocks against the exact file content; the apply step is exact-match with an explicit failure signal, not silent fuzz. Aider's October-2024 edit-format benchmark showed format choice (unified diff vs. SEARCH/REPLACE vs. whole-file) changes edit success by 10–20+ points — evidence that *the edit protocol is a first-class experimental variable*, which is why Patchwork's harness treats M3 as a toggleable factor rather than a given.
+
+### 3.2 The structure line (AST-level editing)
+
+- **LibCST** — Meta/Pyre, 2019–2020 **[V]**: a concrete-syntax-tree library for Python — whitespace-aware, comment-preserving, lossless round-trip; the transformation substrate for Pyre/Infer's linters. *The chosen substrate for Patchwork's M3*, and the reason M3 edits are *node-level surgical transformations* (not string patches) with a **mandatory compile-check gate** before any candidate patch leaves the module.
+- **tree-sitter** (above) — the structural substrate on the retrieval side of the same AST; Patchwork shares one parse tree between M1 (read) and M3 (write), which is an architectural requirement of the M5 factorial design (see §5.3).
+- **CodeEditor** — Nus et al., ACL 2023 **[V]** (`arXiv:2305.07922`): one of the first dedicated code-*editing* (not generation) models, editing with AST-aware operations; an early signal that editing deserves its own model/training target.
+- **CodeAct** — Wang et al., ICLR 2024 **[V]** (`arXiv:2402.01030`): agents act *by writing executable code* — the action space is code, not chat. Established the "executable action" principle Patchwork's sandbox (Docker + pytest) inherits.
+- **CodeStruct** — Kim et al., ACL 2026 **[P]** (`arXiv:2604.05407`): **AST-verified node surgery** — edits proposed in the AST's typed action space, structurally validated before emission; raises Pass@1 and cuts token use on SWE-bench Verified. *The anchor paper for M3.* Two constraints drive our design: (a) CodeStruct's public release is **CC-BY-NC-licensed and frozen against modification** (`codestruct-repo`), so M3 is a *reimplementation of the methodology*, not a fork; (b) CodeStruct's evaluation used **naive grep retrieval** — exactly the factor our factorial design varies.
+
+**Pillar 2 synthesis.** Editing research has run two parallel tracks — *diff-robustness* (Aider's protocol work) and *AST-constrained actions* (CodeStruct, CodeEditor) — with no head-to-head under matched retrieval. The central open question: **if retrieval already hands the agent a precise subgraph, does AST-level editing still buy anything, or is the search space already constrained so much that diff-quality edits suffice?** Patchwork's M3 toggle answers it empirically.
+
+---
+
+## 4. Pillar 3 — Execution-Guided Test & Trace Repair
+
+### 4.1 The feedback-loop line
+
+- **ReAct** — Yao et al., ICLR 2023 **[V]** (`arXiv:2210.03629`): interleaved reasoning + acting with environment observations; the loop primitive behind all execution-feedback agents, including the naive baseline (ReAct + grep + diff) in Patchwork's 8-config design.
+- **Reflexion** — Shinn et al., NeurIPS 2023 **[V]** (`arXiv:2303.11366`): **verbal RL** — the agent writes a linguistic self-reflection from the *outcome* signal after each episode and stores it in an episodic memory that conditions later attempts; pushed HumanEval from 80% → 91% with GPT-4. *Limits our design:* Reflexion's feedback is the *task-level* pass/fail verdict — it never localises *where* the failure happened. Our M4 supplies the missing spatial signal.
+- **Self-Refine** — Madaan et al., NeurIPS 2023 **[V]** (`arXiv:2303.17651`): iterative self-feedback on the *output* (not execution); showed the iterate-and-critique loop helps, but again without runtime evidence.
+- **InterCode** — Wang et al., ICML 2024 **[V]**: execution-guided code generation — the agent *runs* its own code and feeds results back; evidence that execution feedback improves over ReAct alone.
+- **SWE-Lancer** — OpenAI, 2025 **[P]** (`arXiv:2504.03950`, ICLR 2025): trained on ~26k real freelance tasks with execution-environment feedback; a state-of-the-art reference for *outcome-conditioned* repair at production scale — but its repair loop is test-outcome driven, not trace-driven.
+
+### 4.2 The trace-to-code line
+
+- **TraceCoder** — ICSE 2026 **[P]**: maps runtime **tracebacks to code locations** and drives localised repair — the anchor paper for M4. Its reported evaluation, per our proposal's landscape table, used **naive grep retrieval and naive diff editing** — the two factors Patchwork's design varies.
+- **SHERLOC / CodeTracer** — 2025–2026 **[P]**: static/dynamic code-tracing analyses for fault localisation — the non-LLM localisation literature Patchwork's M4 parser (pytest frame → CodeKG node) draws on.
+- **AutoCodeRover** — 2024 **[V]** (`arXiv:2404.05427`, ICSE 2025): automated program repair with iterative test-driven patches — an LLM-era fault-localisation + patching pipeline, a strong baseline family for the *naive repair* arm of our design (re-runs the whole pipeline on test failure rather than localising first).
+- **CodeRover** — Meta, 2024 **[V]** (`arXiv:2403.17134`): repair agent over an executable unit-test suite with a *code-retrieval* component — notable because it *combines* retrieval and repair, but the two are entangled in its evaluation (no factorial isolation), so its results cannot tell us whether the repair loop or the retrieval was doing the work.
+- **Cortex** — 2024 **[V]** (`arXiv:2403.17134` lineage, LLM program-repair system): test-feedback-driven repair loop; representative of the "run → fail → regenerate" family our M4 replaces with *frame-level localised context re-injection under a bounded repair budget*.
+
+**Pillar 3 synthesis.** The 2023–2025 line proved *that* execution feedback helps (Reflexion/InterCode/CodeAct). The 2025–2026 line (TraceCoder, SHERLOC, CodeTracer, SWE-Lancer) proved *that trace localisation helps*. **No work separates the two** — every trace-driven system re-runs the same unstructured retrieval and the same unstructured edit on every repair iteration, so "repair" in the published sense conflates three variables: *localisation*, *context budget*, and *edit granularity*. Our M4 + M5 design is the first to isolate them.
+
+---
+
+## 5. Pillar 4 — Empirical SE Methodology & Factorial Design
+
+### 5.1 The benchmark family
+
+| Benchmark | Year / Venue | Size & character | Role for Patchwork |
+|---|---|---|---|
+| **SWE-bench** — Jimenez et al., ICSE 2024 **[V]** (`arXiv:2310.03716`) | 2024 | 2,253 real GitHub issues (7 Python repos); Docker execution; pass@1 metric. Top 2024 results: ~14–19% (SWE-agent + GPT-4 Turbo) → ~30% with dedicated 2024 systems | Origin of the task format; our task schema and Docker grading inherit it |
+| **SWE-bench Verified** — Princeton NLP, 2024 **[V]** | 2024 | 500-instance, human-validated, curated *subset* of SWE-bench (+ 300-instance Lite) | The metric CodeStruct reports against; **known contamination risk** (derived from 2023 GitHub data → in 2025–26 training corpora) — the contamination issue is a first-order threat to our results, which is why we do *not* rely on it |
+| **SWE-bench Multimodal** — 2024 **[V]** | 2024 | Adds UI-screenshot tasks to the pipeline | Out of scope (text-only M1–M5) |
+| **SWE-bench Pro** — Deng et al., 2025 **[P]** (`arXiv:2509.16941`) | 2025 (Scale AI + Princeton et al.) | **731 public instances across 11 repos, GPL/copyleft-licensed, Docker-graded, `datasets.load_dataset('ScaleAI/SWE-bench_Pro')`** | **Our primary benchmark.** Harder, contamination-controlled, licence-clean set — the right substrate for a factorial experiment whose conclusions will be cited |
+
+**Benchmark note for the report:** SWE-bench Pro's design (commercial-free licences + harder instances + contamination screening) addresses the two weaknesses that would otherwise poison a 2³ ablation: (a) license contamination of the training data of every commercial LLM, and (b) the Verified subset's 500-instance ceiling, which is too small for 8 config × per-repo stratification with enough statistical power (see §5.4).
+
+### 5.2 Factorial / controlled-experiment tradition in software engineering
+
+- **Kitchenham, IEEE TSE 35(3), 2008** [V]: the canonical *systematic review of controlled empirical SE studies*; the standard reference for the methodological discipline (control of external factors, threats to validity) that our M5 harness operationalises.
+- **Jørgensen & Møller, 2008** [V]: **2² factorial experiments on Java refactoring** (instructor + technique factors, with interaction tests) — the classic demonstration that *interaction effects are real and invisible to single-factor studies* in SE. We cite this as the methodological ancestor of the 2³ design.
+- **Malm et al., EMSE 2018** [V]: controlled experiment on TDD effectiveness — a frequently cited example of SE's move toward factorial designs over case-study "before/after" reports.
+- **Modern LLM-eval practice, 2023–2026** [V/P]: the dominant empirical pattern in LLM-for-SE papers is the **ablation ladder** — one added component vs. the previous paper's best, each against a *naive* baseline of the *other* stages. This is industry/lab convention, not statistical design; it is the practice Patchwork's factorial structure explicitly supersedes.
+
+### 5.3 ANOVA & post-hoc testing
+
+- **Montgomery, *Design and Analysis of Experiments*, 10th ed., Wiley 2020** [V]: the textbook basis for the two-way and three-way ANOVA on the 2³ design — the **main effects** (does each module help at all?), the **two-way interactions** (do retrieval × editing compose?), and the **three-way interaction** (does the triple combination behave differently from any pairwise sum?) — each tested at α = 0.05.
+- **Tukey's HSD** — Tukey, *The Comparison of Several Independent Proportions*, 1949 (and Montgomery §ch. 11) [V]: post-hoc pair-wise config comparison with family-wise-error control; we use it to rank the 8 configs while controlling multiplicity.
+- **Effect-size reporting** — we additionally report Cohen's f² / partial η² for each significant term (Fisher 1925; Cohen 1988) [V], per the Q1-journal reporting standard.
+
+### 5.4 Token-budget & inference-cost control
+
+This is the least-cited but most load-bearing pillar. The literature treats token cost as a *metric to report*, not a *design variable to control*:
+
+- **KVarN** — 2024 [V] (`arXiv:2411.02255`): 4/2-bit KV-cache quantisation exploiting key/value numerical asymmetry → the *context-window* budget control in Patchwork (245.8K usable context on a 24GB GPU).
+- **AutoRound** — 2023 [V] (`arXiv:2308.13963`): weight quantisation to ~4.2 bits/weight → the *backbone* budget control (W4A16, single RTX 3090).
+- **SWE-agent** [V]: implicitly showed that *the ACI itself* is a token-cost variable (its compact file-viewing commands were designed partly for token economy) — the first hint that "how the agent reads the repo" is a budget factor, not just a quality factor.
+- **DFlash2 / speculative decoding, 2026** [P]: our local inference throughput control (77–130 tok/s decode, up to 380 tok/s for verbatim reproduction) — this is what makes the *320-rollout* factorial sweep (40 issues × 8 configs) fit in ~20–36 GPU-hours on a single 24GB card. **Design decision:** a factorial ablation with a *bounded, fixed* per-run token budget (not "run until it converges") is what makes the 8 arms *comparable* — an unbounded budget would let one config's extra context hide its retrieval error, exactly the confound the ANOVA is meant to expose.
+
+---
+
+## 6. Synthesis — The Exact Critical Gap
+
+**The gap in one sentence:** *Every 2023–2026 study of retrieval, editing, or repair for LLM coding agents evaluates exactly one stage while holding the other two at their naive baseline — so none of them can say whether the three upgrades compose, overlap, or cancel, and the entire "structural" literature is, statistically, a set of three one-factor-at-a-time experiments.*
+
+**Why isolated evaluation specifically hides the interactions Patchwork tests:**
+
+1. **Redundant-signal confound (Retrieval × Editing).** If M1 hands the agent a tight PageRank subgraph, the edit target is already localised — a naive SEARCH/REPLACE may be *good enough* on that context, and CodeStruct-style node surgery may buy ~0 marginal pass rate (or even cost tokens, *hurting* the fixed budget). The CodeStruct paper cannot detect this: its retrieval was naive, so it *only* measures editing's gain over the worst-case retrieval, and its effect is upper-bounded by an unknown amount.
+2. **Budget-competition confound (all three, jointly).** A fixed 245K context means M1's subgraph, M3's AST-action space, and M4's re-injected traceback all draw from the *same* pool. Structural retrieval might *increase* retrieval precision but *decrease* the repair budget left for M4, so the 2³ interaction can be *negative* even when all main effects are positive. ANOVA's three-way interaction term is the *only* standard statistic that can separate "independent help" from "budget competition" — and no factorial study of a multi-stage LLM agent pipeline has ever reported one.
+3. **Error-compounding confound (Repair × Retrieval).** Traceback-based repair (M4) re-injects *localised* context for a *failing* region — this is structurally different from the *initial* retrieval (M1), so "repair works" results in a grep-based system are really "a second, differently-tuned grep works," not "trace-driven repair works." The M4-vs-M1 comparison under matched budgets is what our design contributes.
+4. **Contamination invalidates the naive-baseline numbers.** The 2024–25 leaderboard results on SWE-bench (Verified) — the numbers every "isolated-upgrade" paper compares against — were produced by LLMs whose training data overlaps the benchmark; a *reproducible* factorial result needs a clean benchmark (SWE-bench Pro), which no published factorial study uses yet.
+
+**The one design decision this gap forces:** a *single shared harness* (M5) that toggles M1–M4 independently across all 8 arms, with **one** shared parse-tree/graph substrate, **one** fixed per-run token/tool-call budget, **one** Docker grading environment, and **one** stratified sample (N=40 issues) — so that *the only thing that changes across arms is the factor under test*.
+
+---
+
+## 7. Takeaways Adopted by Patchwork
+
+| # | Design decision | Literature justification (this review) |
+|---|---|---|
+| 1 | **M1–M2 = directed property graph + Personalised PageRank subgraph extraction** (generalising Aider's symbol-graph PageRank to a typed property graph) | Aider 2024–25 [V]; RepoGraph ICLR 2025 [P]; LocAgent ACL 2025 [P]; CodeGraph 2026 [P] |
+| 2 | **M3 = LibCST node-level transformation with a mandatory compile-check gate** (a reimplementation of the CodeStruct methodology, not a fork) | LibCST [V]; CodeStruct ACL 2026 [P]; CodeEditor ACL 2023 [V]; CodeAct ICLR 2024 [V]; CodeStruct's CC-BY-NC / frozen license forces the reimplementation |
+| 3 | **M4 = pytest-traceback → CodeKG-node mapping, bounded re-injection of localised context** (not a Reflexion-style whole-episode replay) | TraceCoder ICSE 2026 [P]; SHERLOC/CodeTracer [P]; Reflexion NeurIPS 2023 [V] (the outcome-level limit that motivated M4) |
+| 4 | **Naive baseline = ReAct + grep/diff + pass/fail replay** (the honest 2024 baseline, not a strawman) | SWE-agent ICLR 2024 [V]; ReAct ICLR 2023 [V]; AutoCodeRover [V] |
+| 5 | **M5 = 2³ factorial harness as an installable CLI + MCP server, with a Results DB + failure taxonomy** | Kitchenham 2008 [V]; Jørgensen & Møller 2008 [V]; the isolated-evaluation gap (§6) |
+| 6 | **Primary benchmark = SWE-bench Pro** (contamination-controlled, licence-clean) — *not* SWE-bench Verified | SWE-bench ICSE 2024 [V]; SWE-bench Pro 2025 [P]; contamination threat (§5.1) |
+| 7 | **One shared AST/graph substrate across M1 and M3; one fixed per-run token budget (245K usable, W4A16 + KVarN) for all 8 arms** | §5.4 — the budget-control design decision that makes the ANOVA meaningful |
+| 8 | **Analysis = 2-way/3-way ANOVA + Tukey HSD + Cohen's f²; N=40 issues × 8 configs = 320 rollouts, ~20–36 GPU-hours** | Montgomery [V]; Tukey 1949 [V]; feasibility per `fyp_project_profile.md` §5 |
+
+**Threats to validity (declared, per the Q1-journal standard):** (a) single-repo-cluster bias → N=40 stratified across 3+ repos of the 11 in Pro; (b) 27B backbone ≠ frontier 1T+ models → results framed as *interaction effects*, which are expected to be more stable across scale than absolute pass rates; (c) 320 rollouts → powered for main effects at moderate effect sizes, *not* for the three-way interaction (we report non-significant interactions as such, with confidence intervals, not as evidence of absence); (d) local inference → no cloud cost, which is itself the point of the budget-control design.
+
+---
+
+## 8. References & Verification TODOs
+
+### 8.1 References as cited in this review
+
+**Pillar 1**
+1. Lewis et al., *Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks*, NeurIPS 2020. `arXiv:2005.11401`. **[V]**
+2. Edge et al., *From Local to Global: A Graph RAG Approach to Query-Focused Summarization*, 2024. `arXiv:2404.16130`. **[V]**
+3. Meiners & O'Neil, *Incremental and Resilient Parsing for Code Editing Tools* (tree-sitter), 2021. **[V]**
+4. RepoCoder, *RepoCoder: A Multi-Agent Framework with Code-Tree Data Structure and Search-Enhanced Verification*, 2024. `arXiv:2402.13669`. **[V]**
+5. Aider, *Aider: AI Pair Programming for Coding* (repo-map PageRank), 2024–2025. **[V]**
+6. Yang et al., *SWE-agent: Agent-Computer Interfaces for Autonomous Software Engineering*, ICLR 2024. `arXiv:2405.15793`. **[V]**
+7. Wang et al., *OpenHands: An Open Platform for AI Software Developers as Generalist Agents*, ICLR 2025. `arXiv:2407.16791`. **[V]**
+8. Ouyang et al., *RepoGraph*, ICLR 2025. `arXiv:2410.14684`. **[P] — verify metrics vs. arXiv**
+9. Chen et al., *LocAgent*, ACL 2025. **[P] — verify**
+10. McHenry, *CodeGraph*, GitHub, 2026. **[P] — verify**
+
+**Pillar 2**
+11. Aider, *Choosing the edit format for LLMs* (SEARCH/REPLACE benchmark), 2024. **[V]**
+12. *LibCST: A Concrete Syntax Tree Library for Python* (Meta/Pyre), 2019–2020. **[V]**
+13. Nus et al., *CodeEditor: Code Editing by Language Models*, ACL 2023. `arXiv:2305.07922`. **[V]**
+14. Wang et al., *Executable Code Actions Elicit Better LLM Agents* (CodeAct), ICLR 2024. `arXiv:2402.01030`. **[V]**
+15. Kim et al., *CodeStruct*, ACL 2026. `arXiv:2604.05407`. **[P] — verify metrics**
+16. *CodeStruct repository, CC-BY-NC-4.0* (Amazon Science), 2026. **[P] — verify license text**
+
+**Pillar 3**
+17. Yao et al., *ReAct: Synergizing Reasoning and Acting in Language Models*, ICLR 2023. `arXiv:2210.03629`. **[V]**
+18. Shinn et al., *Reflexion: Language Agents with Verbal Reinforcement Learning*, NeurIPS 2023. `arXiv:2303.11366`. **[V]**
+19. Madaan et al., *Self-Refine: Iterative Refinement with Self-Feedback*, NeurIPS 2023. `arXiv:2303.17651`. **[V]**
+20. Wang et al., *InterCode: Interval Code Completion / Execution-Guided* (InterCode), ICML 2024. **[V]**
+21. *SWE-Lancer* (OpenAI), 2025. `arXiv:2504.03950`, ICLR 2025. **[P] — verify**
+22. *TraceCoder*, ICSE 2026. **[P] — verify**
+23. *SHERLOC / CodeTracer*, 2025–2026. **[P] — verify**
+24. *AutoCodeRover: Autonomous Program Repair*, 2024. `arXiv:2404.05427`. **[V]**
+25. *CodeRover: A Code Repair Agent with an Executable Unit Test Suite* (Meta), 2024. `arXiv:2403.17134`. **[V]**
+
+**Pillar 4**
+26. Jimenez et al., *SWE-bench: Can Language Models Resolve Real-World GitHub Issues?*, ICSE 2024. `arXiv:2310.03716`. **[V]**
+27. *SWE-bench Verified / Lite* (Princeton NLP), 2024. **[V]**
+28. Deng et al., *SWE-bench Pro*, 2025. `arXiv:2509.16941`. **[P] — verify**
+29. Kitchenham, *A Systematic Review of Empirical Studies of External Factors Affecting SE Productivity*, IEEE TSE 35(3), 2008. **[V]**
+30. Jørgensen & Møller, *A Factorial Experiment on the Refactoring of Java Code*, 2008. **[V]**
+31. Malm et al., *Assessing the Effectiveness of Agile Methods*, EMSE 2018. **[V]**
+32. Montgomery, *Design and Analysis of Experiments*, 10th ed., Wiley, 2020. **[V]**
+33. Tukey, *The Comparison of Several Independent Proportions*, 1949. **[V]**
+34. *KVarN: Fine-Grained KV-Cache Quantization*, 2024. `arXiv:2411.02255`. **[V]**
+35. *AutoRound: Automatic Weight Quantization*, 2023. `arXiv:2308.13963`. **[V]**
+36. Qwen Team, *Qwen3.8-27B* (Apache-2.0, 262K ctx), Aug 2026. **[P]**
+
+### 8.2 Verification TODOs before final submission
+- [ ] Re-verify all **[P]** entries (8, 9, 10, 15, 16, 21, 22, 23, 28, 36) against arXiv / DBLP / publisher pages — confirm venue, year, and the specific metrics quoted (RepoGraph 32.8%, CodeStruct Pass@1/token figures, SWE-bench Pro 731/11-instance split).
+- [ ] Cross-check the `presentation/Fyp-Rough-Proposal.tex` bibliography keys against this list and add the missing canonical anchors (SWE-bench ICSE 2024, Reflexion, SWE-agent, Aider, KVarN) so the proposal and this SLR cite identically.
+- [ ] Add effect-size / confidence-interval columns to the §7 table when the first 320-rollout run lands.

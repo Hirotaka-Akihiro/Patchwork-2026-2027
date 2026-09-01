@@ -33,25 +33,36 @@ Autonomous LLM coding agents often fail on large, multi-file software repositori
 ```
 Patchwork-2026-2027/
 ├── .gitignore
+├── .editorconfig
+├── .gitattributes
 ├── README.md
-├── docs/                                  # Institutional guidelines & standards
-│   └── FAST_FYP_Student_Idea_Selection_Guide_School_of_Computing.pdf
+├── docs/                                  # Research, statistical models & defense preparation
+│   ├── FAST_FYP_Student_Idea_Selection_Guide_School_of_Computing.pdf
+│   ├── fyp_project_profile.md             # Project identity, team, SDG alignment & modules
+│   ├── systematic_literature_review_2026.md # Verified SOTA literature review & gap analysis
+│   ├── statistical_model_and_pptx_pipeline.md # 2³ factorial GLMM/LMM model & toolchain
+│   ├── slide_design_system.md             # Slide typography & theme design system
+│   ├── red_team_defense_analysis.md       # Anticipated committee objections & rebuttals
+│   └── speaker_script_and_timing_guide.md # 10-slide speaker rotation & timing protocol
 ├── examples/                              # Reference FYP documents & sample presentations
 │   ├── F25-112-D-GitCortex.pptx
 │   └── Markly.pdf
 └── presentation/                          # Proposal Defense Deliverables
+    ├── Patchwork_Executive_Defense.pptx   # Executive Light-Theme Defense Deck (60fps widget loops)
     ├── Patchwork-FYP-Defense-Animated.pptx # Primary Defense Deck (60fps animation loops baked in)
     ├── Patchwork-FYP-Defense-Primary.pptx  # Static Reference Deck
+    ├── Patchwork-FYP-Proposal-Defense-10Slides.pptx # Committee 10-Slide Deck
     ├── FYP_Rough_Proposal.pdf             # Proposal Document (PDF)
     ├── Fyp-Rough-Proposal.tex             # Proposal Document (LaTeX Source)
+    ├── assets/                            # Media assets, widget clips, and proposal diagram
     ├── design-canvas/                     # Canvas & slide design HTML/JSON assets
+    ├── previews/                          # 24-slide canonical previews
+    ├── previews_10slides/                 # 10-slide committee deck previews
     ├── prompts/                           # Presentation design & content briefs
-    ├── scripts/                           # Python COM rendering & embedding scripts
-    │   ├── build_animated_presentation.py # Master pipeline
-    │   ├── generate_animations.py         # 60fps MP4 video generator
-    │   └── embed_animations.py            # PowerPoint COM embedding script
-    ├── videos/                            # 60fps H.264 video loops (Architecture, Problem, ANOVA)
-    └── archive/                           # Deprecated draft decks
+    ├── remotion/                          # Remotion 4 React/TypeScript animation engine
+    ├── scripts/                           # Programmatic PPTX builders & animation pipelines
+    ├── videos/                            # 60fps H.264 video loops
+    └── archive/                           # Deprecated & superseded draft decks
 ```
 
 ---

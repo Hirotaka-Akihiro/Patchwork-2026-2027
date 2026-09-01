@@ -27,6 +27,12 @@ slide_images/
 slide_images_animated/
 *.log
 presentation/videos/test_embed.mp4
+# Node / JavaScript
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
 
 # Python / Virtual Environment
 __pycache__/

@@ -230,10 +230,30 @@ const ConduitLayer: React.FC<{ t: number; bypassM2: number }> = ({ t, bypassM2 }
         [0, 1].map((j) => {
           const p = (2 * t + s.i * 0.35 + j * 0.5) % 1;
           const x = s.x1 + (s.x2 - s.x1) * p;
+          
+          // Calculate y-coordinate: if passing M2 and M2 is bypassed, elevate along the bypass arc
+          let y = NODE_Y;
+          const arcX0 = MODULES[1].x - 130;
+          const arcX1 = MODULES[1].x + 130;
+          if (bypassM2 > 0.05 && x >= arcX0 && x <= arcX1) {
+            const u = (x - arcX0) / (arcX1 - arcX0);
+            y = NODE_Y - 4 * 78 * u * (1 - u) * bypassM2;
+          }
+
+          // Packet color: cyan during transit, emerald after passing M4 Sandbox Gate, ruby on occasional rejection
+          let pktColor = PW.cyan;
+          let pktGlow = PW.glowCyan;
+          if (s.i === 3) {
+            // Segment M4 -> M5: sandbox gate passed (emerald)
+            const isFailing = j === 1 && t > 0.7 && t < 0.9;
+            pktColor = isFailing ? PW.ruby : PW.emerald;
+            pktGlow = isFailing ? PW.glowRuby : PW.glowEmerald;
+          }
+
           return (
             <g key={`${s.i}-${j}`}>
-              <circle cx={x} cy={NODE_Y} r={9} fill={PW.cyan} opacity={0.2} />
-              <circle cx={x} cy={NODE_Y} r={5} fill={PW.cyan} style={{ filter: PW.glowCyan }} />
+              <circle cx={x} cy={y} r={9} fill={pktColor} opacity={0.2} />
+              <circle cx={x} cy={y} r={5} fill={pktColor} style={{ filter: pktGlow }} />
             </g>
           );
         }),

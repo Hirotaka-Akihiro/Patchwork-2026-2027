@@ -239,15 +239,46 @@ const FactorialCube: React.FC<{ t: number }> = ({ t }) => {
         />
       </g>
 
+      {/* Traveling Additive Signal Packet (000 -> 100 -> 110 -> 111) */}
+      {(() => {
+        const addP = (t * 2) % 1;
+        let startPt = pts[0];
+        let endPt = pts[1];
+        let subP = addP * 3;
+        if (addP < 1 / 3) {
+          startPt = pts[0];
+          endPt = pts[1];
+          subP = addP * 3;
+        } else if (addP < 2 / 3) {
+          startPt = pts[1];
+          endPt = pts[5];
+          subP = (addP - 1 / 3) * 3;
+        } else {
+          startPt = pts[5];
+          endPt = pts[7];
+          subP = (addP - 2 / 3) * 3;
+        }
+        const ax = startPt.X + (endPt.X - startPt.X) * subP;
+        const ay = startPt.Y + (endPt.Y - startPt.Y) * subP;
+        return (
+          <g>
+            <circle cx={ax} cy={ay} r={8} fill={PW.electric} opacity={0.35} />
+            <circle cx={ax} cy={ay} r={4.5} fill={PW.electric} style={{ filter: PW.glowIndigo }} />
+          </g>
+        );
+      })()}
+
       {/* 4. 8 Vertex Nodes & Auditorium Pill Badges */}
       {CONFIGS.map((c, i) => {
         const p = pts[i];
         const isBaseline = i === 0;
         const isFull = i === 7;
+        const isNode5 = i === 5;
         const o = depthOpacity(p);
 
         // Compute outward badge offset to guarantee clearance from edges
-        const dx = p.X >= cx ? 24 : -(c.badgeW + 24);
+        const baseDx = p.X >= cx ? 24 : -(c.badgeW + 24);
+        const dx = isNode5 ? -(c.badgeW + 36) : baseDx;
         const dy = p.Y >= cy ? 14 : -38;
         const badgeX = p.X + dx;
         const badgeY = p.Y + dy;

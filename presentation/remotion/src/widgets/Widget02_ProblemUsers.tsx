@@ -68,8 +68,9 @@ const RepoField: React.FC<{ t: number }> = ({ t }) => {
 };
 
 const NaivePanel: React.FC<{ t: number }> = ({ t }) => {
-  const hits = Math.round(1100 + 320 * (0.5 + 0.5 * Math.sin(TAU * t)));
-  const pct = Math.min(100, Math.round(75 + 25 * (0.5 + 0.5 * Math.sin(TAU * t))));
+  const pScan = Math.min(1, (t % 1) / 0.72);
+  const hits = Math.round(140 + 1280 * Math.pow(pScan, 0.6));
+  const pct = Math.min(100, Math.round(38 + 61 * pScan));
   const ctxColor = pct >= 90 ? PW.ruby : PW.amber;
 
   return (
@@ -264,6 +265,21 @@ const AstGraph: React.FC<{ t: number }> = ({ t }) => {
           />
         );
       })}
+
+      {/* Traveling AST Query Photon down target edge (module -> fn calculate_tax) */}
+      {(() => {
+        const modNode = pos(0);
+        const targetNode = pos(2);
+        const beamT = (2 * t) % 1;
+        const bx = modNode.x + (targetNode.x - modNode.x) * beamT;
+        const by = modNode.y + (targetNode.y - modNode.y) * beamT;
+        return (
+          <g>
+            <circle cx={bx} cy={by} r={8} fill={PW.emerald} opacity={0.3} />
+            <circle cx={bx} cy={by} r={4.5} fill={PW.emerald} style={{ filter: PW.glowEmerald }} />
+          </g>
+        );
+      })()}
 
       {/* 6 AST nodes */}
       {AST_NODES.map((n) => {

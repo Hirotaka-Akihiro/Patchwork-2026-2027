@@ -1,11 +1,12 @@
-# Patchwork: Controlled Factorial Study of Structural Retrieval, Editing & Repair in LLM Coding Agents
+# Patchwork: Autonomous Structural Program Repair System
 
 **FAST School of Computing · Department of Data Science & AI**  
 **National University of Computer and Emerging Sciences (NUCES), Islamabad**
 
+* **Declared Stream:** Stream A (Research-Derived) · Operable System Deliverable
 * **Students:** M. Abdullah Ali (23i-2523), M. Abdullah Aamir (23i-2538), M. Ibrahim Kiani (23i-2536)
 * **Supervisor:** Ms. Saira Qamar
-* **SDG Alignment:** SDG 9 — Industry, Innovation & Infrastructure
+* **SDG Alignment:** UN SDG 9 — Industry, Innovation & Infrastructure
 
 ---
 
@@ -13,18 +14,23 @@
 
 Autonomous LLM coding agents often fail on large, multi-file software repositories because naive scaffolding relies on unstructured grep search and raw text diff rewrites. While recent literature proposes individual upgrades—**Structural Retrieval** (e.g., RepoGraph/LocAgent), **Structural Editing** (e.g., CodeStruct), and **Traceback-Driven Repair** (e.g., TraceCoder)—each technique has historically been evaluated in isolation while holding all other stages at naive baselines.
 
-**Patchwork** provides the first matched, apples-to-apples reimplementation of all three techniques under a single, budget-controlled agent, and executes a full **$2^3 = 8$ factorial ablation experiment** across **SWE-bench Pro** using **ANOVA** to determine whether these upgrades act additively, synergistically, or compete for limited context budgets.
+**Patchwork** delivers an **operable, deployable autonomous software repair engine** that takes real-world GitHub issues, extracts code subgraphs via AST property graphs, executes localized LibCST AST transformations, and performs closed-loop repair inside isolated Docker containers. 
+
+Simultaneously, Patchwork provides the first matched, budget-controlled reimplementation of all three techniques under a single agent, executing a full **$2^3 = 8$ factorial ablation experiment** across **SWE-bench Pro** using **Binomial GLMM with repository random intercepts ($u_{\text{repo}}$)** to determine whether these upgrades act additively, synergistically, or compete for limited context budgets.
 
 ---
 
-## 🏛️ System Architecture (M1–M5)
+## 🏛️ System Architecture (Two Tiers, Five Modules)
 
-* **M1–M2: Structural Retrieval (The Map-Maker):** Tree-sitter AST parsing $\rightarrow$ Directed property graph $\rightarrow$ Personalized PageRank subgraph extraction.
-* **Agent Policy:** Qwen3.8-27B Local Backbone running with a bounded 245K usable context window (W4A16 AutoRound + KVarN 4/2-bit KV cache).
-* **M3: Structural Editing (The Scalpel):** LibCST node-level transformation layer with a mandatory syntax compile-check gate.
-* **Docker Sandbox:** Isolated multi-container execution running pytest on hidden benchmark test suites.
-* **M4: Structural Repair (The Spellchecker):** Stack trace parser mapping failing pytest frames back to AST/Graph nodes for localized repair loops.
-* **M5: Factorial Ablation Harness & MCP Server:** Orchestration testbench that independently toggles M1–M4 across all 8 permutations and tags failure root causes.
+* **Tier 1 — Forward Synthesis Pipeline:**
+  * **M1–M2: Structural Retrieval (The Map-Maker):** Tree-sitter AST parsing $\rightarrow$ Directed property graph $\rightarrow$ Personalized PageRank subgraph extraction (top-15 nodes, <3.5K tokens).
+  * **Backbone Policy:** Qwen3.8-27B Local Policy Model running with a bounded 245K usable context window (W4A16 AutoRound + KVarN 4/2-bit KV cache, $0/inference).
+  * **M3: Structural Editing (The Scalpel):** LibCST node-level surgery layer with a mandatory pre-disk syntax compile-check gate.
+
+* **Tier 2 — Verification & Feedback:**
+  * **Docker Sandbox:** Isolated multi-container execution (4GB cgroups, `--network none`, 60s watchdog) running pytest on hidden benchmark test suites.
+  * **M4: Structural Repair (The Mechanic):** Stack trace parser mapping failing runtime exception frames back to AST/CodeKG nodes for localized self-repair loops.
+  * **M5: Factorial Ablation Harness & MCP Server:** Orchestration testbench that independently toggles M1, M3, and M4 across all 8 configurations ($000 \to 111$) and records structured telemetry to SQLite.
 
 ---
 
@@ -32,43 +38,47 @@ Autonomous LLM coding agents often fail on large, multi-file software repositori
 
 ```
 Patchwork-2026-2027/
-├── .gitignore
 ├── .editorconfig
 ├── .gitattributes
+├── .gitignore
 ├── README.md
 ├── docs/                                  # Research, statistical models & defense preparation
 │   ├── FAST_FYP_Student_Idea_Selection_Guide_School_of_Computing.pdf
 │   ├── fyp_project_profile.md             # Project identity, team, SDG alignment & modules
-│   ├── systematic_literature_review_2026.md # Verified SOTA literature review & gap analysis
-│   ├── statistical_model_and_pptx_pipeline.md # 2³ factorial GLMM/LMM model & toolchain
-│   ├── slide_design_system.md             # Slide typography & theme design system
 │   ├── red_team_defense_analysis.md       # Anticipated committee objections & rebuttals
-│   └── speaker_script_and_timing_guide.md # 10-slide speaker rotation & timing protocol
+│   ├── slide_design_system.md             # Slide typography & theme design system
+│   ├── speaker_script_and_timing_guide.md # 10-slide speaker rotation & timing protocol
+│   ├── statistical_model_and_pptx_pipeline.md # 2³ factorial GLMM model & toolchain
+│   └── systematic_literature_review_2026.md # Verified SOTA literature review & gap analysis
 ├── examples/                              # Reference FYP documents & sample presentations
 │   ├── F25-112-D-GitCortex.pptx
 │   └── Markly.pdf
+├── patchwork-poc/                         # Engineering Proof-of-Concept
+│   ├── build_graph.py                     # Tree-sitter property graph builder
+│   ├── graph.json                         # Serialized AST graph
+│   ├── POC_Retrieval_Precision_Demo.md    # Empirical benchmark comparison against naive grep
+│   ├── rank_and_compare.py                # Personalized PageRank extractor
+│   ├── requirements.txt                   # POC Python dependencies
+│   └── requests/                          # Benchmark repository target
 └── presentation/                          # Proposal Defense Deliverables
-    ├── Patchwork_Executive_Defense.pptx   # Executive Light-Theme Defense Deck (60fps widget loops)
-    ├── Patchwork-FYP-Defense-Animated.pptx # Primary Defense Deck (60fps animation loops baked in)
-    ├── Patchwork-FYP-Defense-Primary.pptx  # Static Reference Deck
-    ├── Patchwork-FYP-Proposal-Defense-10Slides.pptx # Committee 10-Slide Deck
+    ├── Patchwork_Executive_Defense.pptx   # Canonical 10-Slide Executive Defense Deck (60fps loops)
     ├── FYP_Rough_Proposal.pdf             # Proposal Document (PDF)
     ├── Fyp-Rough-Proposal.tex             # Proposal Document (LaTeX Source)
-    ├── assets/                            # Media assets, widget clips, and proposal diagram
+    ├── assets/                            # Media assets and 60fps video clips
+    │   ├── proposal.png                   # Definitive 10-slide defense structure spec
+    │   └── videos/                        # Seamless MP4 video loops & poster frames
     ├── design-canvas/                     # Canvas & slide design HTML/JSON assets
-    ├── previews/                          # 24-slide canonical previews
-    ├── previews_10slides/                 # 10-slide committee deck previews
-    ├── prompts/                           # Presentation design & content briefs
+    ├── exports_final/                     # Full 1920x1080 PNG renders of all 10 slides
     ├── remotion/                          # Remotion 4 React/TypeScript animation engine
-    ├── scripts/                           # Programmatic PPTX builders & animation pipelines
-    ├── videos/                            # 60fps H.264 video loops
-    └── archive/                           # Deprecated & superseded draft decks
+    │   └── src/widgets/                   # Widget02, Widget05, Widget06, Widget07 source
+    └── scripts/                           # Programmatic PPTX builder & PowerPoint COM export tools
+        └── build_executive_presentation.py # Single-source-of-truth deck builder
 ```
 
 ---
 
 ## 🚀 Running the Presentation
 
-1. Open `presentation/Patchwork-FYP-Defense-Animated.pptx` in Microsoft PowerPoint.
+1. Open `presentation/Patchwork_Executive_Defense.pptx` in Microsoft PowerPoint.
 2. Press `F5` to start the slideshow.
-3. Slides 3 (Problem), 8 (Architecture), and 21 (ANOVA) will automatically play and loop their 60fps animations seamlessly in the background while the presenter speaks.
+3. Slides 02 (Problem), 05 (Complex Computing Challenge), 06 (Architecture), and 07 (Feasibility) will automatically autoplay and loop their 60fps animations seamlessly in the background without presenter intervention.

@@ -1,5 +1,5 @@
 # POC: Retrieval Precision Demo (M1-M2)
-### Patchwork (proposal codename DeltaCode) -- Proposal Defense, Slide 7
+### Patchwork -- Proposal Defense, Slide 7
 
 ## What this POC tests
 

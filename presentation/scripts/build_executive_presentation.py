@@ -44,12 +44,12 @@ CONTENT_TOP = 1.8
 CONTENT_BOTTOM = 7.0
 FOOTER_Y = 7.14
 
-# Video widget geometry (fixed by spec)
+# Video widget geometry (1200x1000 exact 1.2000 aspect ratio)
 VIDEO_LEFT = 6.8
 VIDEO_TOP = 1.8
-VIDEO_W = 5.8
-VIDEO_H = 4.7
-VIDEO_X_END = VIDEO_LEFT + VIDEO_W     # 12.6
+VIDEO_W = 5.76
+VIDEO_H = 4.80
+VIDEO_X_END = VIDEO_LEFT + VIDEO_W     # 12.56
 LEFT_COL_W = VIDEO_LEFT - MARGIN - 0.3  # 5.7 for video-slide left column
 
 # Color tokens
@@ -311,64 +311,157 @@ def add_video(slide, filename):
         poster_frame_image=poster_frame,
         mime_type="video/mp4",
     )
+    configure_video_loop_and_autoplay(slide, movie)
     return movie
 
 
 # ---------------------------------------------------------------------------
-# OpenXML timing injection: autoplay + infinite loop for embedded movies
+# OpenXML timing injection: native autoplay + infinite loop for embedded movies
 # ---------------------------------------------------------------------------
 
 
-def configure_video_loop_and_autoplay(slide, movie_shape):
-    """Injects OpenXML timing tags for autoplay and infinite looping."""
+def configure_video_loop_and_autoplay(slide, movie_shape, duration_ms=6000):
+    """Injects native Microsoft OpenXML timing tags for immediate autoplay and infinite looping."""
     try:
         sp_id = str(movie_shape.shape_id)
-        timing_xml = f'''
-        <p:timing xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"
-                  xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
-          <p:tnLst>
-            <p:par>
-              <p:cTn id="1" dur="indefinite" restart="always" nodeType="timingRoot">
-                <p:childTnLst>
-                  <p:seq concurrent="1" nextAc="seek">
-                    <p:cTn id="2" dur="indefinite" nodeType="mainSeq">
-                      <p:childTnLst>
-                        <p:par>
-                          <p:cTn id="3" fill="hold">
-                            <p:stCondLst><p:cond delay="0"/></p:stCondLst>
-                            <p:childTnLst>
-                              <p:par>
-                                <p:cTn id="4" fill="hold">
-                                  <p:stCondLst><p:cond delay="0"/></p:stCondLst>
-                                  <p:childTnLst>
-                                    <p:par>
-                                      <p:cTn id="5" presetID="1" presetClass="mediacall" presetSubtype="0" fill="hold">
-                                        <p:stCondLst><p:cond delay="0"/></p:stCondLst>
-                                        <p:childTnLst>
-                                          <p:cmd type="call" cmd="playFrom(0.0)">
-                                            <p:cBhvr>
-                                              <p:cTn id="6" dur="indefinite" repeatCount="indefinite"/>
-                                              <p:tgtEl><p:spTgt spid="{sp_id}"/></p:tgtEl>
-                                            </p:cBhvr>
-                                          </p:cmd>
-                                        </p:childTnLst>
-                                      </p:cTn>
-                                    </p:par>
-                                  </p:childTnLst>
-                                </p:cTn>
-                              </p:par>
-                            </p:childTnLst>
-                          </p:cTn>
-                        </p:par>
-                      </p:childTnLst>
-                    </p:cTn>
-                  </p:seq>
-                </p:childTnLst>
-              </p:cTn>
-            </p:par>
-          </p:tnLst>
-        </p:timing>
-        '''
+        timing_xml = f'''<p:timing xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
+	<p:tnLst>
+		<p:par>
+			<p:cTn id="1" dur="indefinite" restart="never" nodeType="tmRoot">
+				<p:childTnLst>
+					<p:seq concurrent="1" nextAc="seek">
+						<p:cTn id="2" dur="indefinite" nodeType="mainSeq">
+							<p:childTnLst>
+								<p:par>
+									<p:cTn id="3" fill="hold">
+										<p:stCondLst>
+											<p:cond delay="indefinite"/>
+											<p:cond evt="onBegin" delay="0">
+												<p:tn val="2"/>
+											</p:cond>
+										</p:stCondLst>
+										<p:childTnLst>
+											<p:par>
+												<p:cTn id="4" fill="hold">
+													<p:stCondLst>
+														<p:cond delay="0"/>
+													</p:stCondLst>
+													<p:childTnLst>
+														<p:par>
+															<p:cTn id="5" presetID="1" presetClass="mediacall" presetSubtype="0" fill="hold" nodeType="withEffect">
+																<p:stCondLst>
+																	<p:cond delay="0"/>
+																</p:stCondLst>
+																<p:childTnLst>
+																	<p:cmd type="call" cmd="playFrom(0.0)">
+																		<p:cBhvr>
+																			<p:cTn id="6" dur="{duration_ms}" fill="hold"/>
+																			<p:tgtEl>
+																				<p:spTgt spid="{sp_id}"/>
+																			</p:tgtEl>
+																		</p:cBhvr>
+																	</p:cmd>
+																</p:childTnLst>
+															</p:cTn>
+														</p:par>
+													</p:childTnLst>
+												</p:cTn>
+											</p:par>
+										</p:childTnLst>
+									</p:cTn>
+								</p:par>
+							</p:childTnLst>
+						</p:cTn>
+						<p:prevCondLst>
+							<p:cond evt="onPrev" delay="0">
+								<p:tgtEl>
+									<p:sldTgt/>
+								</p:tgtEl>
+							</p:cond>
+						</p:prevCondLst>
+						<p:nextCondLst>
+							<p:cond evt="onNext" delay="0">
+								<p:tgtEl>
+									<p:sldTgt/>
+								</p:tgtEl>
+							</p:cond>
+						</p:nextCondLst>
+					</p:seq>
+					<p:seq concurrent="1" nextAc="seek">
+						<p:cTn id="7" restart="whenNotActive" fill="hold" evtFilter="cancelBubble" nodeType="interactiveSeq">
+							<p:stCondLst>
+								<p:cond evt="onClick" delay="0">
+									<p:tgtEl>
+										<p:spTgt spid="{sp_id}"/>
+									</p:tgtEl>
+								</p:cond>
+							</p:stCondLst>
+							<p:endSync evt="end" delay="0">
+								<p:rtn val="all"/>
+							</p:endSync>
+							<p:childTnLst>
+								<p:par>
+									<p:cTn id="8" fill="hold">
+										<p:stCondLst>
+											<p:cond delay="0"/>
+										</p:stCondLst>
+										<p:childTnLst>
+											<p:par>
+												<p:cTn id="9" fill="hold">
+													<p:stCondLst>
+														<p:cond delay="0"/>
+													</p:stCondLst>
+													<p:childTnLst>
+														<p:par>
+															<p:cTn id="10" presetID="2" presetClass="mediacall" presetSubtype="0" fill="hold" nodeType="clickEffect">
+																<p:stCondLst>
+																	<p:cond delay="0"/>
+																</p:stCondLst>
+																<p:childTnLst>
+																	<p:cmd type="call" cmd="togglePause">
+																		<p:cBhvr>
+																			<p:cTn id="11" dur="1" fill="hold"/>
+																			<p:tgtEl>
+																				<p:spTgt spid="{sp_id}"/>
+																			</p:tgtEl>
+																		</p:cBhvr>
+																	</p:cmd>
+																</p:childTnLst>
+															</p:cTn>
+														</p:par>
+													</p:childTnLst>
+												</p:cTn>
+											</p:par>
+										</p:childTnLst>
+									</p:cTn>
+								</p:par>
+							</p:childTnLst>
+						</p:cTn>
+						<p:nextCondLst>
+							<p:cond evt="onClick" delay="0">
+								<p:tgtEl>
+									<p:spTgt spid="{sp_id}"/>
+								</p:tgtEl>
+							</p:cond>
+						</p:nextCondLst>
+					</p:seq>
+					<p:video>
+						<p:cMediaNode vol="80000">
+							<p:cTn id="12" repeatCount="indefinite" fill="hold" display="0">
+								<p:stCondLst>
+									<p:cond delay="indefinite"/>
+								</p:stCondLst>
+							</p:cTn>
+							<p:tgtEl>
+								<p:spTgt spid="{sp_id}"/>
+							</p:tgtEl>
+						</p:cMediaNode>
+					</p:video>
+				</p:childTnLst>
+			</p:cTn>
+		</p:par>
+	</p:tnLst>
+</p:timing>'''
         timing_el = parse_xml(timing_xml)
         existing = slide._element.find(qn("p:timing"))
         if existing is not None:
@@ -536,14 +629,14 @@ def slide01_title(prs):
 
     _, tf = textbox(s, MARGIN + 0.3, 1.35, 11.6, 1.1)
     b = TextBuilder(tf)
-    b.p("Patchwork: Controlled Factorial Study", size=40, color=SLATE_900,
+    b.p("Patchwork: Autonomous Structural Program Repair System", size=35, color=SLATE_900,
         bold=True, leading=1.05)
 
     _, tf = textbox(s, MARGIN + 0.3, 2.62, 11.2, 0.75)
     b = TextBuilder(tf)
-    b.p("The first unified, budget-controlled 2³ study of structural retrieval, AST editing, "
-        "and execution-guided repair inside an autonomous LLM coding agent.",
-        size=14, color=SLATE_700, leading=1.25)
+    b.p("Budget-controlled graph retrieval, surgical AST editing, and closed-loop Docker "
+        "verification for autonomous software issue resolution on SWE-bench Pro.",
+        size=13.5, color=SLATE_700, leading=1.25)
 
     # One-line problem card
     cy = 3.62
@@ -573,10 +666,14 @@ def slide01_title(prs):
         b.p(name, size=12, color=SLATE_900, bold=True, after=2)
         b.p(f"{roll}  ·  {role}", size=9.5, color=SLATE_500)
 
-    _, tf = textbox(s, MARGIN, 6.16, CONTENT_W, 0.3)
+    _, tf = textbox(s, MARGIN, 6.16, 5.5, 0.3)
     b = TextBuilder(tf)
     b.p([("Supervisor:  ", {"size": 10.5, "bold": True, "color": SLATE_700}),
          ("Ms. Saira Qamar", {"size": 10.5, "color": SLATE_700})])
+
+    chip(s, MARGIN + 6.0, 6.12, 5.7, 0.34,
+         "DECLARED STREAM: STREAM A (RESEARCH-DERIVED) · OPERABLE SYSTEM DELIVERABLE",
+         fill=INDIGO_TINT, text_color=INDIGO, size=8.5, radius=0.5)
 
     # Bottom stat strip
     stat_y = 6.62
@@ -626,9 +723,8 @@ def slide02_problem(prs):
     _, tf = textbox(s, L + 0.42, iy + 0.1, W - 0.68, 0.54, anchor=MSO_ANCHOR.MIDDLE)
     b = TextBuilder(tf)
     b.p([("< 18.6% ", {"size": 13, "bold": True, "color": RUBY, "font": FONT_MONO}),
-         ("of realistic SWE-bench Pro issues resolved by naive agents — a direct cost to "
-          "platform teams and automated issue resolvers.",
-          {"size": 10, "color": SLATE_700})], leading=1.2)
+         ("SWE-bench Pro solve rate for naive agents. Targets Software Engineering Platform Teams; aligns with UN SDG 9 (Resilient Digital Infrastructure & Robust Developer Automation).",
+          {"size": 9.5, "color": SLATE_700})], leading=1.2)
 
     add_video(s, "widget02_problem.mp4")
     add_notes(s, *NOTES[2])
@@ -691,11 +787,9 @@ def slide03_prior_art(prs):
     card(s, MARGIN, gy, CONTENT_W, 1.15, accent=INDIGO, fill=INDIGO_TINT, line=INDIGO)
     _, tf = textbox(s, MARGIN + 0.42, gy + 0.16, CONTENT_W - 0.75, 0.85)
     b = TextBuilder(tf)
-    b.p("The Gap", size=11, color=INDIGO, bold=True, after=3)
-    b.p("Every prior work held its other two stages naive. No published study measures whether "
-        "these three upgrades compound constructively or compete for a shared token budget — "
-        "Patchwork delivers the first matched-budget 2³ answer.",
-        size=11, color=SLATE_900, leading=1.3)
+    b.p("The Isolated-Evaluation Gap", size=11, color=INDIGO, bold=True, after=3)
+    b.p("Every prior state-of-the-art work isolated a single structural module while leaving all downstream agent stages naive. No published empirical study measures whether these three interventions compound synergistically or compete destructively under a matched 245K-token budget — Patchwork delivers the first controlled 2³ factorial evaluation.",
+        size=10.5, color=SLATE_900, leading=1.28)
     add_notes(s, *NOTES[3])
     return s
 
@@ -755,36 +849,39 @@ def slide05_challenge(prs):
     s = new_slide(prs)
     rect(s, 0, 0, SW, SH, CARD_FILL)
     header(s, "05 · Complex Computing Challenge",
-           "A Complex Computing Challenge — Not a Course Project",
+           "Complex Computing Problem (CCP) — Seoul Accord Compliance",
            page=5, speaker=SPEAKERS[5])
 
     L, W = MARGIN, LEFT_COL_W
     factors = [
-        ("Non-Linear 2³ Factorial Space", INDIGO,
-         "3 main effects, 3 two-way interactions, and 3-way interaction — do modules "
-         "compound or destructively compete? Modeled with Binomial GLMM (logit link) + ANOVA."),
-        ("Pre-Registered Hypothesis Testing", AMBER,
-         "H₀: β_REV = 0 isolates whether structural retrieval improves Pass@1; joint interaction "
-         "tests verify compounding synergy without presenting premature post-hoc results."),
-        ("O(N) Scalability & Budget Parity", EMERALD,
-         "All 8 arms share a strict 245K ceiling. Tree-sitter parses 500K LOC in <1.4s with "
-         "memory-mapped CSR adjacency and isolated Docker execution."),
+        ("Interdependent Multi-Factor Coupling (Seoul Accord #8)", INDIGO,
+         "Retrieval, editing, and repair form coupled non-linear feedback loops. A change in retrieval "
+         "precision alters candidate diff distributions, shifting syntax errors and mutating runtime stack traces. "
+         "Optimizing stages in isolation ignores resource competition and downstream failure propagation."),
+        ("Conflicting Requirements & Budget Parity (Seoul Accord #1)", AMBER,
+         "Granular AST extraction increases semantic precision but consumes tokens that compete directly "
+         "with policy reasoning. Enforcing strict 245K context and 45-minute timeout parity across all 8 "
+         "configurations isolates genuine algorithmic value from raw prompt expansion."),
+        ("Depth of Analysis & Empirical Rigor (Seoul Accord #2, #5)", EMERALD,
+         "Testing whether structural upgrades compound synergistically or interfere destructively "
+         "requires a formal 2³ factorial experiment modeled via Binomial GLMM with repository random intercepts "
+         "(u_repo) — unsolvable by standard CRUD or routine library assembly."),
     ]
-    y = CONTENT_TOP
-    h, gap = 1.06, 0.16
+    y = 1.74
+    h, gap = 1.10, 0.12
     for title, accent, body in factors:
         card(s, L, y, W, h, accent=accent)
-        _, tf = textbox(s, L + 0.42, y + 0.12, W - 0.68, h - 0.24)
+        _, tf = textbox(s, L + 0.42, y + 0.08, W - 0.68, h - 0.16)
         b = TextBuilder(tf)
-        b.p(title, size=12, color=SLATE_900, bold=True, after=3)
-        b.p(body, size=10, color=SLATE_700, leading=1.22)
+        b.p(title, size=11, color=SLATE_900, bold=True, after=2)
+        b.p(body, size=9.2, color=SLATE_700, leading=1.2)
         y += h + gap
 
     # 8 factorial arms (4 x 2 chip grid)
-    gy = y + 0.06
-    _, tf = textbox(s, L, gy, W, 0.26)
+    gy = y + 0.08
+    _, tf = textbox(s, L, gy, W, 0.24)
     b = TextBuilder(tf)
-    b.p("FACTORIAL ARMS — M1 Ret × M3 Edit × M4 Repair", size=9, color=SLATE_500, bold=True)
+    b.p("FACTORIAL DESIGN SPACE — M1 Ret × M3 Edit × M4 Repair (2³ = 8 Arms)", size=8.5, color=SLATE_500, bold=True)
     arms = [
         ("000", "CONTROL", SLATE_500),
         ("100", "RETRIEVAL", INDIGO),
@@ -795,17 +892,17 @@ def slide05_challenge(prs):
         ("011", "PAIR", SLATE_700),
         ("111", "FULL PATCHWORK", INDIGO),
     ]
-    cw = (W - 3 * 0.14) / 4
-    ch = 0.52
-    ay = gy + 0.3
+    cw = (W - 3 * 0.12) / 4
+    ch = 0.46
+    ay = gy + 0.26
     for i, (code, tag, col) in enumerate(arms):
-        ax = L + (i % 4) * (cw + 0.14)
-        ay_i = ay + (i // 4) * (ch + 0.14)
+        ax = L + (i % 4) * (cw + 0.12)
+        ay_i = ay + (i // 4) * (ch + 0.10)
         rect(s, ax, ay_i, cw, ch, WHITE, line=BORDER, rounded=True, radius=0.18)
-        _, tf = textbox(s, ax + 0.08, ay_i, cw - 0.16, ch, anchor=MSO_ANCHOR.MIDDLE)
+        _, tf = textbox(s, ax + 0.06, ay_i, cw - 0.12, ch, anchor=MSO_ANCHOR.MIDDLE)
         b = TextBuilder(tf)
-        b.p([ (code + "  ", {"size": 10.5, "bold": True, "color": col, "font": FONT_MONO}),
-              (tag, {"size": 7.5, "color": SLATE_500, "bold": True})],
+        b.p([ (code + "  ", {"size": 10, "bold": True, "color": col, "font": FONT_MONO}),
+              (tag, {"size": 7, "color": SLATE_500, "bold": True})],
             align=PP_ALIGN.CENTER, leading=1.0)
 
     add_video(s, "widget05_challenge.mp4")
@@ -867,8 +964,7 @@ def slide06_architecture(prs):
     card(s, L, cy, W, 0.62, fill=EMERALD, line=None, radius=0.16)
     _, tf = textbox(s, L + 0.28, cy + 0.06, W - 0.5, 0.5, anchor=MSO_ANCHOR.MIDDLE)
     b = TextBuilder(tf)
-    b.p("Core contribution: the first matched open-source reimplementation — and the first "
-        "empirical factorial dataset on SWE-bench Pro.",
+    b.p("Core contribution: the first budget-controlled structural orchestration pipeline and empirical factorial benchmark on SWE-bench Pro.",
         size=10, color=WHITE, bold=True, leading=1.2)
 
     add_video(s, "widget06_architecture.mp4")
@@ -926,70 +1022,87 @@ def slide07_feasibility(prs):
 def slide08_evaluation(prs):
     s = new_slide(prs)
     rect(s, 0, 0, SW, SH, WHITE)
-    header(s, "08 · Evaluation & Risks",
+    header(s, "08 · Evaluation Plan & Governance",
            "Evaluation Plan, Statistical Rigor & Risk Management",
            page=8, speaker=SPEAKERS[8])
 
-    LX, LW = MARGIN, 5.0
-    card(s, LX, CONTENT_TOP, LW, 1.46, accent=INDIGO)
-    _, tf = textbox(s, LX + 0.42, CONTENT_TOP + 0.13, LW - 0.68, 1.2)
-    b = TextBuilder(tf)
-    b.p("Benchmark & Sample", size=12.5, color=SLATE_900, bold=True, after=4)
-    b.p([("SWE-bench Pro — 731 authentic, copyleft-clean issues. ",
-          {"size": 10, "color": SLATE_700}),
-         ("Stratified sample N = 40 × 8 factorial arms = 320 complete rollouts.",
-          {"size": 10, "bold": True, "color": SLATE_900})], leading=1.3)
+    COL_W = (CONTENT_W - 0.32) / 2
+    X1 = MARGIN
+    X2 = MARGIN + COL_W + 0.32
 
-    y2 = CONTENT_TOP + 1.66
-    card(s, LX, y2, LW, 1.62, accent=EMERALD)
-    _, tf = textbox(s, LX + 0.42, y2 + 0.13, LW - 0.68, 1.36)
+    # ── LEFT COLUMN: Empirical Evaluation Plan (Q1 Standard) ────────────────
+    _, tf = textbox(s, X1, CONTENT_TOP - 0.22, COL_W, 0.26)
     b = TextBuilder(tf)
-    b.p("Statistical Rigor (Q1 Standard)", size=12.5, color=SLATE_900, bold=True, after=4)
-    b.p("Pass@1 (binary) modeled via Generalized Linear Mixed Model with repository "
-        "random intercepts.", size=10, color=SLATE_700, leading=1.3, after=4)
-    b.p("3-way ANOVA on continuous token-cost and test-cycle efficiency metrics.",
-        size=10, color=SLATE_700, leading=1.3)
+    b.p("EMPIRICAL EVALUATION PLAN  ·  Q1 SE & SEOUL ACCORD RIGOR",
+        size=9.5, color=INDIGO, bold=True)
 
-    y3 = y2 + 1.82
-    card(s, LX, y3, LW, 0.86, fill=INDIGO_TINT, line=INDIGO)
-    _, tf = textbox(s, LX + 0.42, y3 + 0.1, LW - 0.68, 0.68, anchor=MSO_ANCHOR.MIDDLE)
+    # Card 1: Benchmark & Stratified Sampling
+    c1_y = CONTENT_TOP + 0.1
+    card(s, X1, c1_y, COL_W, 2.05, accent=INDIGO)
+    _, tf = textbox(s, X1 + 0.38, c1_y + 0.14, COL_W - 0.6, 1.8)
     b = TextBuilder(tf)
-    b.p("FAST §14 Replacement Test: Replace the LLM backbone with any comparable alternative and "
-        "our claimed contribution — M1–M5 pipeline and 2³ GLMM framework — survives 100% intact. "
-        "Core-Assist; never Core-Replacement.", size=9.2, color=INDIGO, bold=True,
-        leading=1.22)
+    b.p("SWE-bench Pro Benchmark & Sampling", size=12.5, color=SLATE_900, bold=True, after=4)
+    b.p("• 731 authentic, copyleft-clean GitHub issues across diverse Python ecosystems.",
+        size=9.5, color=SLATE_700, leading=1.24, after=3)
+    b.p("• Stratified sample: N = 40 representative issues evaluated across all 8 factorial arms.",
+        size=9.5, color=SLATE_700, leading=1.24, after=3)
+    b.p([("• Total Evaluation Budget: ", {"size": 9.5, "color": SLATE_700}),
+         ("320 complete agent rollouts", {"size": 9.5, "bold": True, "color": SLATE_900}),
+         (" under matched 245K context and 45-minute timeout parity.", {"size": 9.5, "color": SLATE_700})],
+        leading=1.24)
 
-    # Risk table (right)
-    TX = 6.2
-    TW = SW - MARGIN - TX
-    _, tf = textbox(s, TX, CONTENT_TOP - 0.16, TW, 0.3)
+    # Card 2: Statistical Rigor & Hypotheses
+    c2_y = c1_y + 2.22
+    card(s, X1, c2_y, COL_W, 2.35, accent=EMERALD)
+    _, tf = textbox(s, X1 + 0.38, c2_y + 0.14, COL_W - 0.6, 2.1)
     b = TextBuilder(tf)
-    b.p("PRE-EMPTIVE RISK MITIGATION", size=9.5, color=SLATE_500, bold=True)
+    b.p("Statistical Rigor & Interaction Modeling", size=12.5, color=SLATE_900, bold=True, after=4)
+    b.p([("• Primary Response (Pass@1): ", {"size": 9.5, "bold": True, "color": SLATE_900}),
+         ("Binomial Generalized Linear Mixed Model (GLMM) with repository random intercepts (u_repo) to control for codebase heterogeneity.",
+          {"size": 9.5, "color": SLATE_700})], leading=1.24, after=4)
+    b.p([("• Efficiency Modeling: ", {"size": 9.5, "bold": True, "color": SLATE_900}),
+         ("3-way ANOVA measuring continuous token consumption and wall-clock latency across R, E, and V main effects and 2-way interactions.",
+          {"size": 9.5, "color": SLATE_700})], leading=1.24, after=4)
+    b.p([("• Hypothesis Testing: ", {"size": 9.5, "bold": True, "color": SLATE_900}),
+         ("Testing H₀: β_REV = 0 at α = 0.05 with Benjamini-Hochberg False Discovery Rate (FDR, q = 0.05) correction across 28 pairwise contrasts.",
+          {"size": 9.5, "color": SLATE_700})], leading=1.24)
 
-    tshape = s.shapes.add_table(4, 2, In(TX), In(CONTENT_TOP + 0.24), In(TW), In(3.3))
-    tbl = tshape.table
-    tbl.columns[0].width = In(TW * 0.4)
-    tbl.columns[1].width = In(TW * 0.6)
-    tbl.rows[0].height = In(0.4)
-    for r in range(1, 4):
-        tbl.rows[r].height = In(0.9)
-    style_table(tbl)
-    set_cell(tbl.cell(0, 0), "Risk", size=10.5, color=WHITE, bold=True, fill=INDIGO)
-    set_cell(tbl.cell(0, 1), "Mitigation", size=10.5, color=WHITE, bold=True, fill=INDIGO)
-    risks = [
-        ("LLM stochasticity across arms",
-         "Frozen temperature (τ = 0.2) + fixed seeds; local weights eliminate API drift."),
-        ("Container flakiness during pytest runs",
-         "60-second watchdogs with automatic restart and retry; 4GB cgroups."),
-        ("FAST §14 External Assistance",
-         "Qwen3.8-27B is Core-Assist: Replacement Test passed — swap in DeepSeek or Llama and "
-         "M1–M5, compile gate, and GLMM framework survive 100% intact."),
-    ]
-    for r, (risk, mit) in enumerate(risks, start=1):
-        set_cell(tbl.cell(r, 0), risk, size=9.5, color=SLATE_900, bold=True)
-        set_cell(tbl.cell(r, 1), mit, size=9.5, color=SLATE_700)
-        _set_cell_border(tbl.cell(r, 0))
-        _set_cell_border(tbl.cell(r, 1))
+    # ── RIGHT COLUMN: FAST §14 GenAI Boundary, Ownership & Risks ───────────
+    _, tf = textbox(s, X2, CONTENT_TOP - 0.22, COL_W, 0.26)
+    b = TextBuilder(tf)
+    b.p("GENAI BOUNDARY, OWNERSHIP & RISKS  ·  FAST §14 COMPLIANCE",
+        size=9.5, color=AMBER, bold=True)
+
+    # Card 3: External Dependency Classification (FAST §14)
+    card(s, X2, c1_y, COL_W, 2.05, accent=INDIGO)
+    _, tf = textbox(s, X2 + 0.38, c1_y + 0.14, COL_W - 0.6, 1.8)
+    b = TextBuilder(tf)
+    b.p("FAST §14 GenAI Boundary & Classification", size=12.5, color=SLATE_900, bold=True, after=4)
+    b.p([("• Support (Disclosed): ", {"size": 9.5, "bold": True, "color": SLATE_900}),
+         ("Tree-sitter, LibCST, Docker, Pytest, SQLite — standard infrastructure under open licenses.",
+          {"size": 9.5, "color": SLATE_700})], leading=1.24, after=3)
+    b.p([("• Core-Assist (Permitted): ", {"size": 9.5, "bold": True, "color": INDIGO}),
+         ("Local Qwen3.8-27B LLM policy — operates at $0 marginal cost on local workstation; outputs validated by compile and pytest gates.",
+          {"size": 9.5, "color": SLATE_700})], leading=1.24, after=3)
+    b.p([("• Core-Replacement (0%): ", {"size": 9.5, "bold": True, "color": RUBY}),
+         ("NONE. The scientific contribution is the structural orchestration pipeline and 2³ factorial framework — never the model weights.",
+          {"size": 9.5, "color": SLATE_700})], leading=1.24)
+
+    # Card 4: Replacement Test & Technical Risk Controls
+    card(s, X2, c2_y, COL_W, 2.35, accent=AMBER)
+    _, tf = textbox(s, X2 + 0.38, c2_y + 0.14, COL_W - 0.6, 2.1)
+    b = TextBuilder(tf)
+    b.p("Section 14 Replacement Test & Risk Mitigation", size=12.5, color=SLATE_900, bold=True, after=4)
+    b.p([("• Section 14 Replacement Test: ", {"size": 9.5, "bold": True, "color": EMERALD}),
+         ("If Qwen is swapped for DeepSeek-Coder, Llama-3, or Claude, Patchwork's claimed contributions — M1–M5 orchestration pipeline, compile gate, and 2³ GLMM framework — survive 100% intact.",
+          {"size": 9.5, "color": SLATE_700})], leading=1.24, after=4)
+    b.p([("• Risk 1 (LLM Stochasticity): ", {"size": 9.5, "bold": True, "color": SLATE_900}),
+         ("Frozen temperature (τ = 0.2) + fixed random seeds; offline local weights eliminate API drift.",
+          {"size": 9.5, "color": SLATE_700})], leading=1.24, after=4)
+    b.p([("• Risk 2 (Container Flakiness): ", {"size": 9.5, "bold": True, "color": SLATE_900}),
+         ("Ephemeral Docker sandboxes with 4GB cgroups, 60s hard watchdogs, and automatic restart retry.",
+          {"size": 9.5, "color": SLATE_700})], leading=1.24)
+
     add_notes(s, *NOTES[8])
     return s
 

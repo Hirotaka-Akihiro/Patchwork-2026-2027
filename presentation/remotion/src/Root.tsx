@@ -64,32 +64,32 @@ export const RemotionRoot: React.FC = () => {
         component={Widget02_ProblemUsers}
         durationInFrames={360}
         fps={60}
-        width={1920}
-        height={1080}
+        width={1200}
+        height={1000}
       />
       <Composition
         id="Widget05-ComplexChallenge"
         component={Widget05_ComplexChallenge}
         durationInFrames={360}
         fps={60}
-        width={1920}
-        height={1080}
+        width={1200}
+        height={1000}
       />
       <Composition
         id="Widget06-Architecture"
         component={Widget06_Architecture}
         durationInFrames={360}
         fps={60}
-        width={1920}
-        height={1080}
+        width={1200}
+        height={1000}
       />
       <Composition
         id="Widget07-POCFeasibility"
         component={Widget07_POCFeasibility}
-        durationInFrames={600}
+        durationInFrames={360}
         fps={60}
-        width={1920}
-        height={1080}
+        width={1200}
+        height={1000}
       />
 
       {/* Full 10-Slide Sequenced Presentation */}

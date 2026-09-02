@@ -1,16 +1,14 @@
 /*
- * widgetKit — shared kit for the four looping Remotion widgets (Turn 2.2a).
+ * widgetKit — shared design system tokens and primitives for Patchwork widgets.
  *
- * Canonical tokens from docs/slide_design_system.md §6 (Executive Light).
- * Motion grammar: expo-out entries, sine pulses with INTEGER cycles per loop
- * (sin(2π(k·t + φ)) is identical at t=0 and t=1 → 100% periodic), and a
- * master loop envelope that is exactly 0 at t=0 and t=1, so the rendered
- * frame at the end of the loop is bit-identical to the first frame.
+ * Designed for 1200 × 1000 (1.2000 aspect ratio) high-fidelity loop widgets.
+ * Strict Zero-Clutter Invariant: No debug frames, no FPS watermarks, no corner ticks,
+ * no duplicate slide titles. 100% purposeful domain visualization.
  */
 import React from 'react';
 import { useCurrentFrame, useVideoConfig } from 'remotion';
 
-/* ── Design tokens (100% parity with slide_design_system.md §6) ─────────── */
+/* ── Design tokens ──────────────────────────────────────────────────────── */
 export const PW = {
   bg: '#FFFFFF',
   elevated: '#F8FAFC',
@@ -45,24 +43,23 @@ export const PW = {
 
   white: '#FFFFFF',
 
-  shadowCard: '0 6px 30px -3px rgba(15,23,42,0.06), 0 3px 9px -1.5px rgba(15,23,42,0.03)',
-  shadowElevated: '0 18px 48px -6px rgba(15,23,42,0.08), 0 6px 18px -3px rgba(15,23,42,0.04)',
-  glowIndigo: '0 0 21px rgba(99,102,241,0.40)',
-  glowEmerald: '0 0 18px rgba(5,150,105,0.40)',
-  glowCyan: '0 0 18px rgba(14,165,233,0.45)',
-  glowRuby: '0 0 18px rgba(220,38,38,0.40)',
-  glowAmber: '0 0 16px rgba(217,119,6,0.35)',
+  shadowCard: '0 4px 24px -2px rgba(15,23,42,0.06), 0 2px 8px -1px rgba(15,23,42,0.03)',
+  shadowElevated: '0 12px 36px -4px rgba(15,23,42,0.08), 0 4px 12px -2px rgba(15,23,42,0.04)',
+  glowIndigo: '0 0 21px rgba(99,102,241,0.35)',
+  glowEmerald: '0 0 18px rgba(5,150,105,0.35)',
+  glowCyan: '0 0 18px rgba(14,165,233,0.40)',
+  glowRuby: '0 0 18px rgba(220,38,38,0.35)',
+  glowAmber: '0 0 16px rgba(217,119,6,0.30)',
 
   font: "'Inter','Segoe UI',-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-serif",
   mono: "'JetBrains Mono','Fira Code','SFMono-Regular',Consolas,monospace",
 };
 
-/* ── Math helpers (all pure & periodic-safe) ─────────────────────────────── */
+/* ── Math helpers ────────────────────────────────────────────────────────── */
 export const TAU = Math.PI * 2;
 
 export const clamp01 = (v: number): number => (v < 0 ? 0 : v > 1 ? 1 : v);
 
-/** Expo-out — the master easing from the motion grammar (§5). */
 export const easeOutExpo = (t: number): number => {
   const x = clamp01(t);
   if (x >= 1) return 1;
@@ -72,42 +69,21 @@ export const easeOutExpo = (t: number): number => {
 export const easeInOutSine = (t: number): number =>
   -(Math.cos(Math.PI * clamp01(t)) - 1) / 2;
 
-/** Eased progress of t in [a, b] → [0, 1]. */
 export const prog = (t: number, a: number, b: number, ease = easeOutExpo): number =>
   ease(clamp01((t - a) / (b - a)));
 
-/** Linear progress of t in [a, b] → [0, 1]. */
 export const lerpProg = (t: number, a: number, b: number): number =>
   clamp01((t - a) / (b - a));
 
-/**
- * Master loop envelope: 0 at t=0, smooth rise, hold, smooth fall, 0 at t=1.
- * Multiplying any one-shot animation by this makes the loop seamless: the
- * boundary frames are identical (static chrome only, orbit dot at same angle).
- */
-export const loopEnvelope = (t: number, fadeIn = 0.05, fadeOut = 0.05): number => {
-  if (t <= 0 || t >= 1) return 0;
-  if (t < fadeIn) return easeInOutSine(t / fadeIn);
-  if (t > 1 - fadeOut) return easeInOutSine((1 - t) / fadeOut);
-  return 1;
-};
-
-/** Periodic pulse in [0,1]. Integer `cycles` ⇒ identical at t=0 and t=1. */
 export const pulse = (t: number, cycles = 1, phase = 0): number =>
   0.5 + 0.5 * Math.sin(TAU * (cycles * t + phase));
 
-/** 0/1 blink with integer cycles (for carets & dots). */
 export const blink = (t: number, cycles = 3, phase = 0): number =>
   Math.sin(TAU * (cycles * t + phase)) > 0 ? 1 : 0;
 
-/** Integer-valued counter from 0 to target over [a, b], held at target. */
 export const countTo = (t: number, a: number, b: number, target: number, ease = easeOutExpo): number =>
   Math.round(ease(clamp01((t - a) / (b - a))) * target);
 
-/**
- * Smooth toggle value in [0,1]: ramps a→b up, holds, c→d down, holds.
- * Because the ramp ends at exactly 0, the state at t=1 equals the state at t=0.
- */
 export const toggleState = (
   t: number,
   onA: number,
@@ -121,7 +97,6 @@ export const toggleState = (
 
 /* ── Loop hook ───────────────────────────────────────────────────────────── */
 export interface LoopState {
-  /** Normalized loop phase 0..1 (wraps, so any multiple-of-period length loops). */
   t: number;
   frame: number;
   fps: number;
@@ -135,159 +110,108 @@ export const useLoop = (period: number): LoopState => {
   return { t, frame, fps, seconds: t * (period / fps) };
 };
 
-/* ── Shared canvas chrome (static ⇒ loop-safe) ───────────────────────────── */
+/* ── Clean Executive Card Canvas ─────────────────────────────────────────── */
 export interface WidgetCanvasProps {
-  /** Loop phase 0..1 — drives the orbit dot (full 360° per loop). */
-  t: number;
-  kicker: string;
-  kickerColor?: string;
-  title: string;
-  subtitle?: string;
-  rightBadge?: string;
+  t?: number;
+  title?: string;
+  badge?: string;
+  badgeColor?: string;
   children?: React.ReactNode;
 }
 
-const cornerTick = (x: number, y: number, sx: number, sy: number): React.ReactNode => (
-  <path
-    d={`M ${x + 30 * sx} ${y} L ${x} ${y} L ${x} ${y + 30 * sy}`}
-    fill="none"
-    stroke={PW.border}
-    strokeWidth={2}
-  />
-);
-
 export const WidgetCanvas: React.FC<WidgetCanvasProps> = ({
-  t,
-  kicker,
-  kickerColor,
   title,
-  subtitle,
-  rightBadge,
+  badge,
+  badgeColor = PW.indigo,
   children,
 }) => {
-  const angle = TAU * t - Math.PI / 2; // one full orbit per loop
-  const dotX = 22 + 16 * Math.cos(angle);
-  const dotY = 22 + 16 * Math.sin(angle);
-
   return (
     <div
       style={{
-        width: '100%',
-        height: '100%',
+        width: 1200,
+        height: 1000,
         position: 'relative',
         background: PW.bg,
         fontFamily: PW.font,
         overflow: 'hidden',
         boxSizing: 'border-box',
+        border: `1.5px solid ${PW.border}`,
+        borderRadius: 24,
+        boxShadow: PW.shadowCard,
       }}
     >
-      {/* Static dot-grid ground plane */}
+      {/* Background dot pattern */}
       <div
         style={{
           position: 'absolute',
           inset: 0,
-          backgroundImage: 'radial-gradient(circle, rgba(100,116,139,0.16) 1.1px, transparent 1.1px)',
-          backgroundSize: '44px 44px',
-          backgroundPosition: '22px 22px',
+          backgroundImage: 'radial-gradient(circle, rgba(148,163,184,0.18) 1px, transparent 1px)',
+          backgroundSize: '28px 28px',
+          backgroundPosition: '14px 14px',
+          pointerEvents: 'none',
         }}
       />
-      {/* Corner registration ticks */}
-      <svg style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }} pointerEvents="none">
-        {cornerTick(24, 24, 1, 1)}
-        {cornerTick(1896, 24, -1, 1)}
-        {cornerTick(24, 1056, 1, -1)}
-        {cornerTick(1896, 1056, -1, -1)}
-      </svg>
 
-      {/* Header */}
-      <div
-        style={{
-          position: 'absolute',
-          top: 44,
-          left: 88,
-          right: 88,
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'flex-start',
-        }}
-      >
-        <div>
-          <div
-            style={{
-              fontSize: 15,
-              fontWeight: 800,
-              letterSpacing: '0.18em',
-              textTransform: 'uppercase',
-              color: kickerColor ?? PW.electric,
-            }}
-          >
-            {kicker}
-          </div>
-          <div
-            style={{
-              fontSize: 40,
-              fontWeight: 800,
-              color: PW.ink,
-              marginTop: 6,
-              letterSpacing: '-0.01em',
-            }}
-          >
+      {/* Header bar (only rendered if title is provided) */}
+      {title ? (
+        <div
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            height: 64,
+            padding: '0 32px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            borderBottom: `1px solid ${PW.border}`,
+            background: 'rgba(255,255,255,0.92)',
+            backdropFilter: 'blur(8px)',
+            zIndex: 10,
+          }}
+        >
+          <div style={{ fontSize: 20, fontWeight: 700, color: PW.ink, letterSpacing: '-0.01em' }}>
             {title}
           </div>
-          {subtitle ? (
-            <div style={{ fontSize: 19, color: PW.muted, marginTop: 6 }}>{subtitle}</div>
-          ) : null}
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 14, paddingTop: 8 }}>
-          {rightBadge ? (
+          {badge ? (
             <span
               style={{
                 fontSize: 13,
                 fontWeight: 700,
-                color: PW.muted,
-                letterSpacing: '0.08em',
+                color: badgeColor,
+                background: `${badgeColor}12`,
+                border: `1px solid ${badgeColor}33`,
+                padding: '4px 12px',
+                borderRadius: 999,
+                letterSpacing: '0.04em',
+                textTransform: 'uppercase',
               }}
             >
-              {rightBadge}
+              {badge}
             </span>
           ) : null}
-          <svg width={44} height={44} viewBox="0 0 44 44">
-            <circle cx={22} cy={22} r={16} fill="none" stroke={PW.border} strokeWidth={2} />
-            <circle cx={dotX} cy={dotY} r={3.6} fill={PW.electric} />
-            <circle cx={22} cy={22} r={2} fill={PW.faint} />
-          </svg>
         </div>
-      </div>
+      ) : null}
 
-      {/* Header hairline */}
-      <div style={{ position: 'absolute', left: 88, right: 88, top: 124, height: 1, background: PW.border }} />
-
-      {/* Stage */}
-      <div style={{ position: 'absolute', left: 0, right: 0, top: 132, bottom: 46 }}>{children}</div>
-
-      {/* Footer */}
+      {/* Main Content Area */}
       <div
         style={{
           position: 'absolute',
-          left: 88,
-          right: 88,
-          bottom: 16,
-          display: 'flex',
-          justifyContent: 'space-between',
-          fontSize: 12.5,
-          color: PW.faint,
-          letterSpacing: '0.06em',
-          fontWeight: 600,
+          top: title ? 64 : 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          overflow: 'hidden',
         }}
       >
-        <span>Patchwork · Executive Light · Loop Widget</span>
-        <span>1920 × 1080 · 60 FPS · SEAMLESS LOOP</span>
+        {children}
       </div>
     </div>
   );
 };
 
-/* ── Small shared primitives ─────────────────────────────────────────────── */
+/* ── Pill Tag Primitive ──────────────────────────────────────────────────── */
 export interface PillProps {
   label: string;
   color: string;
@@ -295,25 +219,31 @@ export interface PillProps {
   border: string;
   opacity?: number;
   size?: number;
-  pop?: number; // 0..1 spring-like scale-in
+  pop?: number;
 }
 
-/** Full-radius pill tag (§4 primitive). `pop` scales the tag in. */
-export const Pill: React.FC<PillProps> = ({ label, color, tint, border, opacity = 1, size = 14, pop = 1 }) => (
+export const Pill: React.FC<PillProps> = ({
+  label,
+  color,
+  tint,
+  border,
+  opacity = 1,
+  size = 14,
+  pop = 1,
+}) => (
   <span
     style={{
       display: 'inline-block',
       fontSize: size,
-      fontWeight: 800,
+      fontWeight: 700,
       color,
       background: tint,
       border: `1px solid ${border}`,
       borderRadius: 999,
-      padding: `${size * 0.42}px ${size * 0.9}px`,
-      letterSpacing: '0.06em',
-      textTransform: 'uppercase',
+      padding: `${size * 0.38}px ${size * 0.85}px`,
+      letterSpacing: '0.04em',
       opacity,
-      transform: `scale(${0.6 + 0.4 * pop})`,
+      transform: `scale(${0.7 + 0.3 * pop})`,
       whiteSpace: 'nowrap',
     }}
   >

@@ -9,10 +9,12 @@
  *  - Glowing conduits carry cyan packets (2 integer traversals per loop ⇒
  *    identical packet layout at t = 0 and t = 1).
  *  - A traveling sine wave lights each node in sequence (periodic).
- *  - M2 (Local Inference) is a toggleable arm: the bypass switch cycles
- *    ENABLED → BYPASSED → ENABLED, revealing a dashed detour arc around the
- *    node. M4 (Sandbox Gate) is LOCKED ON — the one arm you never bypass.
- *  - A stratified run counter wraps 01→320 exactly once per loop.
+ *  - M2 (Local Inference) is a toggleable arm: cycles ENABLED → BYPASSED → ENABLED,
+ *    revealing a dashed detour arc around the node.
+ *  - M4 (Sandbox Gate) is LOCKED ON — the one arm you never bypass.
+ *  - Stratified run counter wraps 01→320 per loop.
+ *
+ * Zero-Blank Invariant: Fully populated at t = 0 (env = 1.0) with seamless periodic loops.
  */
 import React from 'react';
 import {
@@ -20,8 +22,6 @@ import {
   Pill,
   WidgetCanvas,
   TAU,
-  loopEnvelope,
-  prog,
   pulse,
   toggleState,
   useLoop,
@@ -88,74 +88,72 @@ const MODULES: Module[] = [
 ];
 
 const NODE_Y = 150;
-const NODE_R = 30;
+const NODE_R = 28;
 
-/* ── small geometric icon glyphs ──────────────────────────────────────────── */
+/* ── Vector icons for the 5 modules ───────────────────────────────────────── */
 const Icon: React.FC<{ m: Module }> = ({ m }) => {
-  const c = m.color;
   switch (m.id) {
-    case 'M1': // little tree
+    case 'M1':
       return (
-        <svg width={28} height={28} viewBox="0 0 28 28">
-          <line x1={14} y1={5} x2={7} y2={13} stroke={c} strokeWidth={2} />
-          <line x1={14} y1={5} x2={21} y2={13} stroke={c} strokeWidth={2} />
-          <line x1={14} y1={5} x2={14} y2={23} stroke={c} strokeWidth={2} />
-          <circle cx={14} cy={4} r={3.5} fill={c} />
-          <circle cx={7} cy={15} r={3} fill={c} opacity={0.8} />
-          <circle cx={21} cy={15} r={3} fill={c} opacity={0.8} />
-          <circle cx={14} cy={24} r={3} fill={c} opacity={0.8} />
+        <svg width={24} height={24} viewBox="0 0 24 24" fill="none" stroke={m.color} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
+          <circle cx={18} cy={5} r={3} />
+          <circle cx={6} cy={12} r={3} />
+          <circle cx={18} cy={19} r={3} />
+          <line x1={8.59} y1={13.51} x2={15.42} y2={17.49} />
+          <line x1={15.41} y1={6.51} x2={8.59} y2={10.49} />
         </svg>
       );
-    case 'M2': // chip
+    case 'M2':
       return (
-        <svg width={28} height={28} viewBox="0 0 28 28">
-          <rect x={7} y={7} width={14} height={14} rx={2.5} fill="none" stroke={c} strokeWidth={2} />
-          {[10, 14, 18].map((x) => (
-            <g key={x} stroke={c} strokeWidth={2} strokeLinecap="round">
-              <line x1={x} y1={2} x2={x} y2={7} />
-              <line x1={x} y1={21} x2={x} y2={26} />
-              <line x1={2} y1={x} x2={7} y2={x} />
-              <line x1={21} y1={x} x2={26} y2={x} />
-            </g>
-          ))}
-          <rect x={11} y={11} width={6} height={6} fill={c} />
+        <svg width={24} height={24} viewBox="0 0 24 24" fill="none" stroke={m.color} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
+          <rect x={4} y={4} width={16} height={16} rx={2} />
+          <rect x={9} y={9} width={6} height={6} />
+          <line x1={9} y1={1} x2={9} y2={4} />
+          <line x1={15} y1={1} x2={15} y2={4} />
+          <line x1={9} y1={20} x2={9} y2={23} />
+          <line x1={15} y1={20} x2={15} y2={23} />
+          <line x1={20} y1={9} x2={23} y2={9} />
+          <line x1={20} y1={15} x2={23} y2={15} />
+          <line x1={1} y1={9} x2={4} y2={9} />
+          <line x1={1} y1={15} x2={4} y2={15} />
         </svg>
       );
     case 'M3':
       return (
-        <span style={{ fontFamily: PW.mono, fontSize: 19, fontWeight: 700, color: c }}>
-          {`{ }`}
-        </span>
-      );
-    case 'M4': // shield
-      return (
-        <svg width={28} height={28} viewBox="0 0 28 28">
-          <path d="M14 2 L24 6 V14 C24 20 19 24.5 14 26 C9 24.5 4 20 4 14 V6 Z" fill="none" stroke={c} strokeWidth={2} />
-          <path d="M9.5 13.5 L13 17 L19 10.5" fill="none" stroke={c} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" />
+        <svg width={24} height={24} viewBox="0 0 24 24" fill="none" stroke={m.color} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
+          <polyline points="16 18 22 12 16 6" />
+          <polyline points="8 6 2 12 8 18" />
         </svg>
       );
-    default: // M5 bell curve
+    case 'M4':
       return (
-        <svg width={28} height={28} viewBox="0 0 28 28">
-          <line x1={2} y1={22} x2={26} y2={22} stroke={c} strokeWidth={2} opacity={0.5} />
-          <path d="M2 22 C7 22 9 5 14 5 C19 5 21 22 26 22" fill="none" stroke={c} strokeWidth={2.4} strokeLinecap="round" />
+        <svg width={24} height={24} viewBox="0 0 24 24" fill="none" stroke={m.color} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+          <polyline points="9 12 11 14 15 10" />
         </svg>
       );
+    case 'M5':
+      return (
+        <svg width={24} height={24} viewBox="0 0 24 24" fill="none" stroke={m.color} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
+          <path d="M18 20V10" />
+          <path d="M12 20V4" />
+          <path d="M6 20v-6" />
+        </svg>
+      );
+    default:
+      return null;
   }
 };
 
-/* ── toggle switch (animated) ──────────────────────────────────────────────── */
-interface ToggleProps {
-  /** 1 = knob at right (enabled/locked); 0 = knob at left (bypassed). */
+/* ── Toggle component ─────────────────────────────────────────────────────── */
+const Toggle: React.FC<{
   value: number;
   onColor: string;
   offColor: string;
   label: string;
-  stateA: string; // shown when value→1
-  stateB: string; // shown when value→0
-}
-const Toggle: React.FC<ToggleProps> = ({ value, onColor, offColor, label, stateA, stateB }) => {
-  const knobX = 6 + (1 - value) * 22;
+  stateA: string;
+  stateB: string;
+}> = ({ value, onColor, offColor, label, stateA, stateB }) => {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
       <span style={{ fontSize: 11, fontWeight: 800, color: PW.faint, letterSpacing: '0.14em' }}>{label}</span>
@@ -165,33 +163,16 @@ const Toggle: React.FC<ToggleProps> = ({ value, onColor, offColor, label, stateA
           width: 46,
           height: 24,
           borderRadius: 12,
-          background: PW.inset,
-          border: `1px solid ${PW.border}`,
+          background: value > 0.5 ? PW.tintEmerald : PW.tintAmber,
+          border: `1px solid ${value > 0.5 ? onColor : offColor}44`,
+          transition: 'background 0.2s ease',
         }}
       >
         <div
           style={{
             position: 'absolute',
-            inset: 0,
-            borderRadius: 12,
-            background: offColor,
-            opacity: value * 0.25,
-          }}
-        />
-        <div
-          style={{
-            position: 'absolute',
-            inset: 0,
-            borderRadius: 12,
-            background: onColor,
-            opacity: (1 - value) * 0.25,
-          }}
-        />
-        <div
-          style={{
-            position: 'absolute',
             top: 2.5,
-            left: knobX,
+            left: value > 0.5 ? 25 : 3,
             width: 17,
             height: 17,
             borderRadius: 999,
@@ -218,7 +199,7 @@ const Toggle: React.FC<ToggleProps> = ({ value, onColor, offColor, label, stateA
 };
 
 /* ── Conduit layer (SVG) ───────────────────────────────────────────────────── */
-const ConduitLayer: React.FC<{ t: number; env: number; bypassM2: number }> = ({ t, env, bypassM2 }) => {
+const ConduitLayer: React.FC<{ t: number; bypassM2: number }> = ({ t, bypassM2 }) => {
   const segs = [0, 1, 2, 3].map((i) => {
     const a = MODULES[i];
     const b = MODULES[i + 1];
@@ -226,7 +207,7 @@ const ConduitLayer: React.FC<{ t: number; env: number; bypassM2: number }> = ({ 
   });
 
   return (
-    <svg width={1920} height={330} style={{ position: 'absolute', left: 0, top: 30, opacity: env }}>
+    <svg width={1920} height={330} style={{ position: 'absolute', left: 0, top: 30, opacity: 1.0 }}>
       <defs>
         {segs.map((s) => (
           <linearGradient key={s.i} id={`pwSeg${s.i}`} x1="0%" y1="0%" x2="100%" y2="0%">
@@ -240,7 +221,7 @@ const ConduitLayer: React.FC<{ t: number; env: number; bypassM2: number }> = ({ 
       {segs.map((s) => (
         <g key={s.i}>
           <line x1={s.x1} y1={NODE_Y} x2={s.x2} y2={NODE_Y} stroke={PW.border} strokeWidth={6} strokeLinecap="round" />
-          <line x1={s.x1} y1={NODE_Y} x2={s.x2} y2={NODE_Y} stroke={`url(#pwSeg${s.i})`} strokeWidth={2.5} strokeLinecap="round" opacity={0.9} />
+          <line x1={s.x1} y1={NODE_Y} x2={s.x2} y2={NODE_Y} stroke={`url(#pwSeg${s.i})`} strokeWidth={2.8} strokeLinecap="round" opacity={0.9} />
         </g>
       ))}
 
@@ -251,7 +232,7 @@ const ConduitLayer: React.FC<{ t: number; env: number; bypassM2: number }> = ({ 
           const x = s.x1 + (s.x2 - s.x1) * p;
           return (
             <g key={`${s.i}-${j}`}>
-              <circle cx={x} cy={NODE_Y} r={9} fill={PW.cyan} opacity={0.18} />
+              <circle cx={x} cy={NODE_Y} r={9} fill={PW.cyan} opacity={0.2} />
               <circle cx={x} cy={NODE_Y} r={5} fill={PW.cyan} style={{ filter: PW.glowCyan }} />
             </g>
           );
@@ -263,18 +244,18 @@ const ConduitLayer: React.FC<{ t: number; env: number; bypassM2: number }> = ({ 
         d={`M ${MODULES[1].x - 130} ${NODE_Y} C ${MODULES[1].x - 110} ${NODE_Y - 92}, ${MODULES[1].x + 110} ${NODE_Y - 92}, ${MODULES[1].x + 130} ${NODE_Y}`}
         fill="none"
         stroke={PW.amber}
-        strokeWidth={3}
+        strokeWidth={3.5}
         strokeDasharray="8 7"
         strokeLinecap="round"
-        opacity={0.9 * bypassM2}
+        opacity={0.95 * bypassM2}
       />
       {bypassM2 > 0.05 ? (
         <text
           x={MODULES[1].x}
           y={NODE_Y - 72}
           textAnchor="middle"
-          fontSize={13}
-          fontWeight={800}
+          fontSize={14}
+          fontWeight={900}
           letterSpacing="2"
           fill={PW.amberDeep}
           opacity={bypassM2}
@@ -289,8 +270,8 @@ const ConduitLayer: React.FC<{ t: number; env: number; bypassM2: number }> = ({ 
         const dimmed = m.id === 'M2' ? 1 - 0.45 * bypassM2 : 1;
         return (
           <g key={m.id} opacity={dimmed}>
-            <circle cx={m.x} cy={NODE_Y} r={NODE_R + 5 + 4 * wave} fill="none" stroke={m.color} strokeWidth={1.5} opacity={0.25 + 0.4 * wave} />
-            <circle cx={m.x} cy={NODE_Y} r={NODE_R} fill={PW.white} stroke={m.color} strokeWidth={3} style={{ filter: `drop-shadow(0 3px 8px rgba(15,23,42,0.10))` }} />
+            <circle cx={m.x} cy={NODE_Y} r={NODE_R + 5 + 4 * wave} fill="none" stroke={m.color} strokeWidth={1.5} opacity={0.3 + 0.4 * wave} />
+            <circle cx={m.x} cy={NODE_Y} r={NODE_R} fill={PW.white} stroke={m.color} strokeWidth={3} style={{ filter: `drop-shadow(0 3px 8px rgba(15,23,42,0.12))` }} />
             <text x={m.x} y={NODE_Y + 6} textAnchor="middle" fontSize={18} fontWeight={900} fill={m.color}>
               {m.id}
             </text>
@@ -301,16 +282,14 @@ const ConduitLayer: React.FC<{ t: number; env: number; bypassM2: number }> = ({ 
   );
 };
 
-/* ── Module cards ──────────────────────────────────────────────────────────── */
+/* ── Module Card ──────────────────────────────────────────────────────────── */
 const ModuleCard: React.FC<{
   m: Module;
   t: number;
-  env: number;
   toggle: 'bypass' | 'locked' | null;
   bypassValue: number;
-}> = ({ m, t, env, toggle, bypassValue }) => {
-  const pop = prog(t, 0.06 + MODULES.findIndex((x) => x.id === m.id) * 0.03, 0.06 + MODULES.findIndex((x) => x.id === m.id) * 0.03 + 0.08);
-  const dim = m.id === 'M2' ? 1 - 0.5 * bypassValue : 1;
+}> = ({ m, t, toggle, bypassValue }) => {
+  const dim = m.id === 'M2' ? 1 - 0.45 * bypassValue : 1;
 
   return (
     <div
@@ -319,15 +298,14 @@ const ModuleCard: React.FC<{
         left: m.x - 150,
         top: 300,
         width: 300,
-        height: 320,
+        height: 330,
         background: PW.white,
-        border: `1px solid ${PW.border}`,
+        border: `1.5px solid ${PW.border}`,
         borderRadius: 18,
         boxShadow: PW.shadowCard,
         padding: '22px 24px',
         boxSizing: 'border-box',
-        opacity: env * pop * dim,
-        transform: `translateY(${(1 - pop) * 14}px)`,
+        opacity: dim,
         display: 'flex',
         flexDirection: 'column',
       }}
@@ -350,7 +328,7 @@ const ModuleCard: React.FC<{
         </div>
         <div>
           <div style={{ fontSize: 13, fontWeight: 800, color: m.color, letterSpacing: '0.12em' }}>{m.id} MODULE</div>
-          <div style={{ fontSize: 21, fontWeight: 800, color: PW.ink, marginTop: 1 }}>{m.name}</div>
+          <div style={{ fontSize: 20, fontWeight: 800, color: PW.ink, marginTop: 1 }}>{m.name}</div>
         </div>
       </div>
 
@@ -359,7 +337,7 @@ const ModuleCard: React.FC<{
         <div>· {m.sub2}</div>
       </div>
 
-      <div style={{ height: 1, background: PW.border, margin: '16px 0 14px' }} />
+      <div style={{ height: 1, background: PW.border, margin: '18px 0 14px' }} />
 
       {toggle === 'bypass' ? (
         <Toggle
@@ -407,7 +385,6 @@ const ModuleCard: React.FC<{
 /* ── Composition ───────────────────────────────────────────────────────────── */
 export const Widget06_Architecture: React.FC = () => {
   const { t } = useLoop(PERIOD);
-  const env = loopEnvelope(t, 0.04, 0.04);
   // M2 arm toggles: enabled → bypass (0.38–0.44) → hold → re-enable (0.78–0.84)
   const bypassM2 = toggleState(t, 0.38, 0.44, 0.78, 0.84);
   const run = (Math.floor(t * 320) % 320) + 1;
@@ -420,7 +397,7 @@ export const Widget06_Architecture: React.FC = () => {
       subtitle="one fixed Qwen 3.8-27B local model · every module can run, bypass, or be analyzed in isolation"
       rightBadge="6.0s · 60 FPS"
     >
-      <ConduitLayer t={t} env={env} bypassM2={bypassM2} />
+      <ConduitLayer t={t} bypassM2={bypassM2} />
 
       {/* run counter */}
       <div
@@ -431,7 +408,7 @@ export const Widget06_Architecture: React.FC = () => {
           display: 'flex',
           alignItems: 'center',
           gap: 10,
-          opacity: env,
+          opacity: 1.0,
         }}
       >
         <span style={{ fontSize: 11.5, fontWeight: 800, color: PW.faint, letterSpacing: '0.14em' }}>M5 HARNESS</span>
@@ -456,7 +433,6 @@ export const Widget06_Architecture: React.FC = () => {
           key={m.id}
           m={m}
           t={t}
-          env={env}
           toggle={m.id === 'M2' ? 'bypass' : m.id === 'M4' ? 'locked' : null}
           bypassValue={bypassM2}
         />
@@ -472,13 +448,13 @@ export const Widget06_Architecture: React.FC = () => {
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
-          opacity: env * prog(t, 0.2, 0.3),
+          opacity: 1.0,
         }}
       >
         <span style={{ fontSize: 16.5, color: PW.ink2, fontWeight: 700 }}>
           Every module is a standalone arm — same 27B local model, independent GLMM / ANOVA analysis.
         </span>
-        <span style={{ display: 'flex', alignItems: 'center', gap: 20, fontSize: 12.5, fontWeight: 700, color: PW.muted }}>
+        <span style={{ display: 'flex', alignItems: 'center', gap: 20, fontSize: 13, fontWeight: 700, color: PW.muted }}>
           <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
             <span style={{ width: 8, height: 8, borderRadius: 999, background: PW.cyan, boxShadow: PW.glowCyan }} />
             data in flight
@@ -500,11 +476,11 @@ export const Widget06_Architecture: React.FC = () => {
           position: 'absolute',
           left: 450,
           top: 200,
-          opacity: env * bypassM2,
+          opacity: bypassM2,
           transform: `scale(${0.8 + 0.2 * bypassM2})`,
         }}
       >
-        <Pill label="M2 off → M1 output feeds M3 directly" color={PW.amberDeep} tint={PW.tintAmber} border={PW.amber} size={12.5} />
+        <Pill label="M2 off → M1 output feeds M3 directly" color={PW.amberDeep} tint={PW.tintAmber} border={PW.amber} size={13} />
       </div>
     </WidgetCanvas>
   );

@@ -54,7 +54,7 @@ const MODULES: Module[] = [
     name: 'Local Inference',
     color: PW.blue,
     tint: PW.tintCyan,
-    sub1: 'Qwen 27B local · 245K context',
+    sub1: 'Qwen 3.8-27B local · 245K ctx',
     sub2: 'zero API calls · $0 / run',
     x: 600,
   },
@@ -82,7 +82,7 @@ const MODULES: Module[] = [
     color: PW.violet,
     tint: PW.tintViolet,
     sub1: '2³ factorial · 320 stratified runs',
-    sub2: 'β₁₂₃ test · p < 0.001',
+    sub2: 'β₁₂₃ interaction · H₀: β = 0',
     x: 1680,
   },
 ];
@@ -291,7 +291,7 @@ const ConduitLayer: React.FC<{ t: number; env: number; bypassM2: number }> = ({ 
           <g key={m.id} opacity={dimmed}>
             <circle cx={m.x} cy={NODE_Y} r={NODE_R + 5 + 4 * wave} fill="none" stroke={m.color} strokeWidth={1.5} opacity={0.25 + 0.4 * wave} />
             <circle cx={m.x} cy={NODE_Y} r={NODE_R} fill={PW.white} stroke={m.color} strokeWidth={3} style={{ filter: `drop-shadow(0 3px 8px rgba(15,23,42,0.10))` }} />
-            <text x={m.x} y={NODE_Y + 6} textAnchor="middle" fontSize={16} fontWeight={900} fill={m.color}>
+            <text x={m.x} y={NODE_Y + 6} textAnchor="middle" fontSize={18} fontWeight={900} fill={m.color}>
               {m.id}
             </text>
           </g>
@@ -349,12 +349,12 @@ const ModuleCard: React.FC<{
           <Icon m={m} />
         </div>
         <div>
-          <div style={{ fontSize: 11.5, fontWeight: 800, color: m.color, letterSpacing: '0.12em' }}>{m.id} MODULE</div>
-          <div style={{ fontSize: 19, fontWeight: 800, color: PW.ink, marginTop: 1 }}>{m.name}</div>
+          <div style={{ fontSize: 13, fontWeight: 800, color: m.color, letterSpacing: '0.12em' }}>{m.id} MODULE</div>
+          <div style={{ fontSize: 21, fontWeight: 800, color: PW.ink, marginTop: 1 }}>{m.name}</div>
         </div>
       </div>
 
-      <div style={{ marginTop: 16, fontSize: 13.5, color: PW.muted, lineHeight: 1.65 }}>
+      <div style={{ marginTop: 16, fontSize: 15.5, color: PW.ink2, fontWeight: 600, lineHeight: 1.6 }}>
         <div>· {m.sub1}</div>
         <div>· {m.sub2}</div>
       </div>
@@ -417,7 +417,7 @@ export const Widget06_Architecture: React.FC = () => {
       t={t}
       kicker="Slide 06 · Architecture"
       title="M1 → M5: a conduit pipeline of independently toggleable arms"
-      subtitle="one fixed 27B local model · every module can run, bypass, or be analyzed in isolation"
+      subtitle="one fixed Qwen 3.8-27B local model · every module can run, bypass, or be analyzed in isolation"
       rightBadge="6.0s · 60 FPS"
     >
       <ConduitLayer t={t} env={env} bypassM2={bypassM2} />
@@ -475,7 +475,7 @@ export const Widget06_Architecture: React.FC = () => {
           opacity: env * prog(t, 0.2, 0.3),
         }}
       >
-        <span style={{ fontSize: 14.5, color: PW.muted, fontWeight: 600 }}>
+        <span style={{ fontSize: 16.5, color: PW.ink2, fontWeight: 700 }}>
           Every module is a standalone arm — same 27B local model, independent GLMM / ANOVA analysis.
         </span>
         <span style={{ display: 'flex', alignItems: 'center', gap: 20, fontSize: 12.5, fontWeight: 700, color: PW.muted }}>

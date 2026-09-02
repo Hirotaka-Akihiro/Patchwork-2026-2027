@@ -58,7 +58,7 @@ export const Slide05_ComplexChallenge: React.FC = () => {
                 </span>
               </div>
               <p style={{ fontSize: '13px', color: THEME.textMuted, lineHeight: 1.45, margin: '8px 0 0 0' }}>
-                Course projects simply wire components sequentially. Patchwork isolates whether structural modules exhibit <strong>sub-additive interference</strong> or <strong>positive synergy</strong> under a formal Bernoulli Generalized Linear Mixed Model:
+                Course projects simply wire components sequentially. Patchwork tests, in a formal Binomial GLMM with logit link, whether the structural modules exhibit <strong>sub-additive interference</strong> or <strong>positive synergy</strong> under pre-registered hypotheses:
               </p>
             </div>
             <div
@@ -206,7 +206,7 @@ export const Slide05_ComplexChallenge: React.FC = () => {
               marginTop: '16px',
             }}
           >
-            <strong style={{ color: THEME.blue }}>Formal Hypothesis Test:</strong> H₀: β₁₂₃ = 0 (No 3-way interaction effect). Testing whether the complete triad (111) yields compounding performance that exceeds the linear sum of individual modules under a bounded token budget.
+            <strong style={{ color: THEME.blue }}>Pre-Registered Hypotheses (Binomial GLMM, logit link, u<sub>repo</sub> random intercept):</strong> H₀: β<sub>REV</sub> = 0 — no main effect of structural retrieval on Pass@1 — plus joint tests of multi-factor interaction terms (β₁₂, β₁₃, β₂₃, β₁₂₃). The 2³ design estimates all 8 cell means; no post-hoc results are claimed at proposal stage.
           </div>
         </div>
       </div>

@@ -104,7 +104,7 @@ const CodeColumn: React.FC<{ t: number; env: number }> = ({ t, env }) => {
         <Pill label="python" color={PW.indigo} tint={PW.tintIndigo} border={PW.indigo} size={12} />
       </div>
 
-      <div style={{ marginTop: 18, fontFamily: PW.mono, fontSize: 17, lineHeight: 1.75, flex: 1 }}>
+      <div style={{ marginTop: 18, fontFamily: PW.mono, fontSize: 19, lineHeight: 1.75, flex: 1 }}>
         {rendered.map((r, i) => (
           <div key={i} style={{ display: 'flex', gap: 14, opacity: r.shown > 0 || r.full ? 1 : 0.25 }}>
             <span style={{ color: PW.faint, width: 18, textAlign: 'right', fontSize: 13.5 }}>{i + 1}</span>
@@ -238,7 +238,7 @@ const AstColumn: React.FC<{ t: number; env: number }> = ({ t, env }) => {
           const p = prog(t, n.at, n.at + 0.04);
           const rReveal = prog(t, n.rAt, n.rAt + 0.04);
           const queryLit = n.query && rankActive;
-          const sw = 108;
+          const sw = 120;
           return (
             <g key={n.id} opacity={p} transform={`translate(${n.x}, ${n.y}) scale(${0.6 + 0.4 * p})`}>
               {queryLit ? (
@@ -254,7 +254,7 @@ const AstColumn: React.FC<{ t: number; env: number }> = ({ t, env }) => {
                 stroke={rReveal > 0.5 ? PW.cyan : n.query ? PW.electric : PW.borderCard}
                 strokeWidth={n.query ? 2.5 : 1.5}
               />
-              <text x={0} y={5} textAnchor="middle" fontSize={14} fontWeight={700} fill={rReveal > 0.5 || n.query ? PW.ink : PW.ink2} fontFamily={PW.mono}>
+              <text x={0} y={5} textAnchor="middle" fontSize={15.5} fontWeight={800} fill={rReveal > 0.5 || n.query ? PW.ink : PW.ink2} fontFamily={PW.mono}>
                 {n.label}
               </text>
               {rReveal > 0 ? (
@@ -319,7 +319,7 @@ const GateColumn: React.FC<{ t: number; env: number }> = ({ t, env }) => {
 
       <div style={{ flex: 1, marginTop: 14 }}>
         <div style={{ ...row, opacity: idle }}>
-          <span style={{ fontSize: 14.5, color: PW.faint, fontWeight: 600 }}>awaiting patch…</span>
+          <span style={{ fontSize: 16, color: PW.faint, fontWeight: 600 }}>awaiting patch…</span>
         </div>
 
         <div style={{ ...row, opacity: sParse }}>
@@ -332,7 +332,7 @@ const GateColumn: React.FC<{ t: number; env: number }> = ({ t, env }) => {
               boxShadow: PW.glowAmber,
             }}
           />
-          <span style={{ fontSize: 16, fontWeight: 700, color: PW.amberDeep }}>PARSING PATCH v2…</span>
+          <span style={{ fontSize: 18, fontWeight: 800, color: PW.amberDeep }}>PARSING PATCH v2…</span>
         </div>
 
         <div
@@ -355,7 +355,7 @@ const GateColumn: React.FC<{ t: number; env: number }> = ({ t, env }) => {
 
         <div style={{ ...row, opacity: sRepair }}>
           <span style={{ width: 10, height: 10, borderRadius: 999, background: PW.amber }} />
-          <span style={{ fontSize: 16, fontWeight: 700, color: PW.amberDeep }}>REPAIRING</span>
+          <span style={{ fontSize: 18, fontWeight: 800, color: PW.amberDeep }}>REPAIRING</span>
           {[0, 1, 2].map((j) => (
             <span
               key={j}
@@ -383,14 +383,14 @@ const GateColumn: React.FC<{ t: number; env: number }> = ({ t, env }) => {
             minHeight: 62,
           }}
         >
-          <span style={{ fontSize: 16, fontWeight: 800, color: PW.emeraldDeep }}>
+          <span style={{ fontSize: 18, fontWeight: 800, color: PW.emeraldDeep }}>
             ✓ REPAIRED · 1 edit · 0.8 ms
           </span>
         </div>
 
         <div style={{ ...row, opacity: sRoundtrip }}>
           <span style={{ width: 8, height: 8, borderRadius: 999, background: PW.emerald }} />
-          <span style={{ fontSize: 14.5, fontWeight: 700, color: PW.emeraldDeep }}>AST round-trip OK · 0 bytes lost</span>
+          <span style={{ fontSize: 16.5, fontWeight: 700, color: PW.emeraldDeep }}>AST round-trip OK · 0 bytes lost</span>
         </div>
 
         <div style={{ ...row, opacity: sSandbox }}>
@@ -403,11 +403,11 @@ const GateColumn: React.FC<{ t: number; env: number }> = ({ t, env }) => {
               boxShadow: `0 0 ${8 + 6 * pulse(t, 2)}px rgba(5,150,105,0.6)`,
             }}
           />
-          <span style={{ fontSize: 14.5, fontWeight: 700, color: PW.emeraldDeep }}>SANDBOX READY · docker 740 ms</span>
+          <span style={{ fontSize: 16.5, fontWeight: 700, color: PW.emeraldDeep }}>SANDBOX READY · docker 740 ms</span>
         </div>
       </div>
 
-      <div style={{ fontFamily: PW.mono, fontSize: 13, color: PW.faint, marginTop: 12 }}>
+      <div style={{ fontFamily: PW.mono, fontSize: 15, color: PW.faint, marginTop: 12 }}>
         libcst.parse(patch).validate()
       </div>
     </div>
@@ -495,7 +495,7 @@ const SummaryStrip: React.FC<{ t: number; env: number }> = ({ t, env }) => (
         letterSpacing: '0.05em',
       }}
     >
-      POC-LITE · 4/4 PILLARS VALIDATED
+      SPIKE · 4/4 MICRO-BENCHMARKS MEASURED
     </span>
   </div>
 );
@@ -510,7 +510,7 @@ export const Widget07_POCFeasibility: React.FC = () => {
       t={t}
       kicker="Slide 07 · Proof-of-Concept"
       title="Tree-sitter → PageRank → LibCST: live feasibility"
-      subtitle="parse · rank · gate & repair — every claim measured on 100k LOC Python"
+      subtitle="parse · rank · gate & repair — micro-benchmarks from our active feasibility spike"
       rightBadge="10.0s · 60 FPS"
     >
       <StagePills t={t} env={env} />

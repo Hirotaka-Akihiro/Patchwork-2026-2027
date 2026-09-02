@@ -65,8 +65,20 @@ const EDGES: [number, number][] = [
   [6, 7],
 ];
 
-/** Cell means of the 2³ design (in pp) — R·E·V is the interaction cell. */
-const CELL_MEANS = [4.0, 5.2, 4.8, 4.5, 6.4, 7.1, 6.9, 13.4];
+/**
+ * Hypothesis map for the 2³ design — WHAT each cell's mean is used to
+ * estimate (pre-registered quantities only; no post-hoc values are shown).
+ */
+const CELL_QUANTITIES = [
+  { label: 'baseline', quantity: 'μ₀' },
+  { label: 'main effect', quantity: 'β₁' },
+  { label: 'main effect', quantity: 'β₂' },
+  { label: 'main effect', quantity: 'β₃' },
+  { label: '2-way', quantity: 'β₁₂' },
+  { label: '2-way', quantity: 'β₁₃' },
+  { label: '2-way', quantity: 'β₂₃' },
+  { label: '3-way · H₀', quantity: 'β₁₂₃' },
+];
 
 const project = (v: Vec3, theta: number, cx: number, cy: number, s: number): Projected => {
   const cosY = Math.cos(theta);
@@ -97,7 +109,7 @@ const FactorialCube: React.FC<{ t: number; env: number }> = ({ t, env }) => {
     return project({ x: a * 2 - 1, y: b * 2 - 1, z: cbit * 2 - 1 }, theta, cx, cy, s);
   });
 
-  const depthOpacity = (p: Projected) => 0.28 + 0.5 * ((p.z / 2 + 1) / 2);
+  const depthOpacity = (p: Projected) => 0.45 + 0.55 * ((p.z / 2 + 1) / 2);
   const depthScale = (p: Projected) => 0.8 + 0.2 * ((p.z / 2 + 1) / 2);
 
   const additive: [number, number][] = [
@@ -125,7 +137,7 @@ const FactorialCube: React.FC<{ t: number; env: number }> = ({ t, env }) => {
         const B = pts[b];
         const o = Math.min(depthOpacity(A), depthOpacity(B)) * 0.8;
         return (
-          <line key={i} x1={A.X} y1={A.Y} x2={B.X} y2={B.Y} stroke={PW.borderCard} strokeWidth={2} opacity={o} />
+          <line key={i} x1={A.X} y1={A.Y} x2={B.X} y2={B.Y} stroke={PW.borderCard} strokeWidth={3.5} opacity={o} />
         );
       })}
 
@@ -159,8 +171,8 @@ const FactorialCube: React.FC<{ t: number; env: number }> = ({ t, env }) => {
         const py = A.Y + (B.Y - A.Y) * dp;
         return (
           <g>
-            <line x1={A.X} y1={A.Y} x2={B.X} y2={B.Y} stroke="url(#pwDiag)" strokeWidth={4.5} strokeLinecap="round" opacity={0.9 * o} />
-            <line x1={A.X} y1={A.Y} x2={B.X} y2={B.Y} stroke="url(#pwDiag)" strokeWidth={12} strokeLinecap="round" opacity={0.18 * o} />
+            <line x1={A.X} y1={A.Y} x2={B.X} y2={B.Y} stroke="url(#pwDiag)" strokeWidth={6} strokeLinecap="round" opacity={0.95 * o} />
+            <line x1={A.X} y1={A.Y} x2={B.X} y2={B.Y} stroke="url(#pwDiag)" strokeWidth={16} strokeLinecap="round" opacity={0.25 * o} />
             <circle cx={px} cy={py} r={7} fill={PW.cyan} style={{ filter: PW.glowCyan }} />
           </g>
         );
@@ -203,15 +215,9 @@ const FactorialCube: React.FC<{ t: number; env: number }> = ({ t, env }) => {
   );
 };
 
-/* ── Synergy callout (bottom-left) ─────────────────────────────────────────── */
-const SynergyCallout: React.FC<{ t: number; env: number }> = ({ t, env }) => {
-  const beta = countTo(t, 0.18, 0.42, 63) / 10; // +6.3 pp
-  const additive = 3.1;
-  const interaction = 9.4;
-  const barA = prog(t, 0.24, 0.5, (x) => x) * additive;
-  const barI = prog(t, 0.3, 0.56, (x) => x) * interaction;
-  const maxBar = 10;
-
+/* ── Pre-registered hypothesis card (bottom-left) ─────────────────────────── */
+const HypothesisCard: React.FC<{ t: number; env: number }> = ({ t, env }) => {
+  const reveal = prog(t, 0.2, 0.3);
   return (
     <div
       style={{
@@ -228,48 +234,38 @@ const SynergyCallout: React.FC<{ t: number; env: number }> = ({ t, env }) => {
       }}
     >
       <div style={{ fontSize: 12.5, fontWeight: 800, color: PW.emerald, letterSpacing: '0.14em' }}>
-        SYNERGY COEFFICIENT · β₁₂₃
+        PRIMARY HYPOTHESIS · PRE-REGISTERED
       </div>
-      <div style={{ fontSize: 46, fontWeight: 900, color: PW.ink, marginTop: 6, fontVariantNumeric: 'tabular-nums' }}>
-        +{beta.toFixed(1)} pp
+      <div style={{ fontSize: 42, fontWeight: 900, color: PW.ink, marginTop: 6 }}>
+        H₀: β_REV = 0
       </div>
       <div style={{ fontSize: 13.5, color: PW.muted, marginTop: 4 }}>
-        interaction effect beyond the additive (linear) baseline
+        Binomial GLMM · logit link · u_repo random intercept
       </div>
       <div style={{ display: 'flex', alignItems: 'flex-end', gap: 26, marginTop: 14 }}>
         <div>
-          <div style={{ height: `${(barA / maxBar) * 74}px`, width: 44, background: PW.electric, borderRadius: 6, transition: 'none' }} />
+          <div style={{ height: 32, width: 44, background: PW.electric, opacity: 0.5 * reveal + 0.3, borderRadius: 6 }} />
           <div style={{ fontSize: 11.5, fontWeight: 700, color: PW.muted, marginTop: 6, textAlign: 'center' }}>
-            ADDITIVE +{additive.toFixed(1)}
+            H₀: ADDITIVE
           </div>
         </div>
         <div>
-          <div
-            style={{
-              height: `${(barI / maxBar) * 74}px`,
-              width: 44,
-              background: PW.cyan,
-              borderRadius: 6,
-              boxShadow: PW.glowCyan,
-            }}
-          />
+          <div style={{ height: 68, width: 44, background: PW.cyan, borderRadius: 6, boxShadow: PW.glowCyan, opacity: 0.35 + 0.65 * reveal }} />
           <div style={{ fontSize: 11.5, fontWeight: 700, color: PW.cyan, marginTop: 6, textAlign: 'center' }}>
-            INTERACTION +{interaction.toFixed(1)}
+            H₁: β₁₂₃ ≠ 0
           </div>
         </div>
         <div style={{ fontSize: 13, color: PW.muted, lineHeight: 1.5 }}>
-          <div>
-            Δ(R·E·V) ≫ μ + ΔR + ΔE + ΔV
-          </div>
-          <div style={{ color: PW.faint }}>p &lt; 0.001 · GLMM random slope</div>
+          <div>Decision rule: reject at α = 0.05, BH-FDR q = 0.05 across 28 contrasts.</div>
+          <div style={{ color: PW.faint }}>All 8 cell means — incl. the R·E·V cell — to be estimated from the 320-rollout sweep.</div>
         </div>
       </div>
     </div>
   );
 };
 
-/* ── Cell-means strip (bottom-right) ───────────────────────────────────────── */
-const CellMeansStrip: React.FC<{ t: number; env: number }> = ({ t, env }) => {
+/* ── Hypothesis-map strip (bottom-right) ───────────────────────────────────── */
+const HypothesisStrip: React.FC<{ t: number; env: number }> = ({ t, env }) => {
   const lit = prog(t, 0.2, 0.3);
   return (
     <div
@@ -288,12 +284,12 @@ const CellMeansStrip: React.FC<{ t: number; env: number }> = ({ t, env }) => {
     >
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div style={{ fontSize: 12.5, fontWeight: 800, color: PW.muted, letterSpacing: '0.12em' }}>
-          2³ FACTORIAL DESIGN · CELL MEANS (pp)
+          2³ DESIGN · WHAT EACH CELL ESTIMATES
         </div>
-        <Pill label="8 cells · 320 runs" color={PW.indigo} tint={PW.tintIndigo} border={PW.indigo} size={12} opacity={lit} />
+        <Pill label="pre-registered · sweep pending" color={PW.indigo} tint={PW.tintIndigo} border={PW.indigo} size={12} opacity={lit} />
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(8, 1fr)', gap: 8, marginTop: 12 }}>
-        {CELL_MEANS.map((m, i) => {
+        {CELL_QUANTITIES.map((q, i) => {
           const full = i === 7;
           return (
             <div
@@ -312,17 +308,10 @@ const CellMeansStrip: React.FC<{ t: number; env: number }> = ({ t, env }) => {
               <div style={{ fontSize: 12, fontWeight: 700, color: full ? PW.emeraldDeep : PW.muted, fontFamily: PW.mono }}>
                 {CONFIGS[i].label}
               </div>
-              <div
-                style={{
-                  fontSize: 15.5,
-                  fontWeight: 800,
-                  color: full ? PW.emeraldDeep : PW.ink,
-                  marginTop: 2,
-                  fontVariantNumeric: 'tabular-nums',
-                }}
-              >
-                {m.toFixed(1)}
+              <div style={{ fontSize: 14, fontWeight: 800, color: full ? PW.emeraldDeep : PW.ink, marginTop: 2, fontFamily: PW.mono }}>
+                {q.quantity}
               </div>
+              <div style={{ fontSize: 10, fontWeight: 700, color: PW.faint, marginTop: 1 }}>{q.label}</div>
             </div>
           );
         })}
@@ -372,14 +361,14 @@ export const Widget05_ComplexChallenge: React.FC = () => {
       t={t}
       kicker="Slide 05 · Complexity Challenge"
       title="2³ = 8 — the factorial state space of (R × E × V)"
-      subtitle="Three binary treatments · one full revolution per loop · non-linear interaction on the space diagonal"
+      subtitle="R = Retrieval · E = Editing · V = Repair — pre-registered hypotheses only; results await the 320-rollout sweep"
       rightBadge="6.0s · 60 FPS"
     >
       <div style={{ position: 'absolute', left: 0, right: 0, top: 20 }}>
         <FactorialCube t={t} env={env} />
       </div>
-      <SynergyCallout t={t} env={env} />
-      <CellMeansStrip t={t} env={env} />
+      <HypothesisCard t={t} env={env} />
+      <HypothesisStrip t={t} env={env} />
       <Legend t={t} env={env} />
     </WidgetCanvas>
   );

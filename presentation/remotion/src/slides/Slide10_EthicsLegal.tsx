@@ -14,15 +14,15 @@ export const Slide10_EthicsLegal: React.FC = () => {
       title: '1. Diversity, Equity & Inclusion (DEI) Statement',
       badge: 'OPEN SCIENCE & ACCESSIBILITY',
       badgeColor: THEME.teal,
-      body: 'State-of-the-art software engineering research with LLMs is increasingly monopolized by well-funded corporate labs with $10,000s in cloud API credits. By designing Patchwork to run entirely on consumer hardware (a single 24GB GPU) with quantized open-weights models (Qwen3.8-27B) at $0 marginal inference cost, we democratize autonomous SE research for students, independent developers, and low-resource academic institutions globally.',
+      body: 'State-of-the-art software engineering research with LLMs is increasingly monopolized by well-funded corporate labs with $10,000s in cloud API credits. By designing Patchwork to run entirely on consumer hardware (a single 24GB GPU) with quantized open-weights models (Qwen3.8-27B) at $0 marginal inference cost, we democratize autonomous SE research for students, independent developers, and low-resource academic institutions globally. 780,454 tokens processed locally at $0.00 marginal cost during our feasibility spike.',
       impact: 'Zero cloud API paywalls · 100% reproducible on commodity workstation hardware',
     },
     {
       title: '2. Environmental Ethics & Green Computing',
       badge: 'CARBON FOOTPRINT REDUCTION',
       badgeColor: THEME.emerald,
-      body: 'Continuous multi-agent reasoning over frontier closed models burns megawatts in hyperscaler data centers. Patchwork utilizes W4A16 AutoRound weight quantization and KVarN KV-cache compression, pulling <350 Watts peak power on local silicon. Strict 60s timeout watchdogs prevent runaway compute loops, strictly adhering to IEEE Green AI sustainability principles.',
-      impact: 'Peak power < 350W · Orders of magnitude lower carbon emissions than cloud clusters',
+      body: 'Grounded in verified local telemetry (RTX 3090): 41.4 tok/s sustained decode (94.9 peak), 3,588 tok/s warm prefill (10,064 prefix peak), 45.5% DFlash2 draft acceptance (4.2 tokens/step), 24.1% avg KV cache, >13.5GB free VRAM headroom inside 24GB footprint, 780,454 tokens processed at $0.00 marginal cost, and <350W peak TDP — single-workstation footprint vs kilowatts per node in cloud datacenters.',
+      impact: '<350W peak TDP · 780,454 tokens @ $0.00 · 41.4 tok/s sustained decode on one RTX 3090',
     },
     {
       title: '3. Legal Compliance & Intellectual Property Integrity',

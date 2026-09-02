@@ -383,138 +383,127 @@ def configure_video_loop_and_autoplay(slide, movie_shape):
 # ---------------------------------------------------------------------------
 
 NOTES = {
-    1: ("M. Abdullah Ali (23i-2523) | System & Problem Lead [0:00 – 0:45]",
-        "Respected members of the FYP Committee, good morning. I am Muhammad Abdullah Ali, "
-        "presenting alongside Muhammad Abdullah Aamir and Muhammad Ibrahim Kiani, supervised "
-        "by Ms. Saira Qamar. Our project is Patchwork.\n\n"
-        "Our one-line problem statement is simple yet critical:\n"
-        "\"Current LLM coding agents fail on real-world repositories because they rely on naive "
-        "text search and unstructured string edits, while recent structural upgrades have only "
-        "ever been evaluated in isolation—leaving their combined synergies, conflicts, and "
-        "resource competition completely unmeasured.\"\n\n"
-        "Patchwork delivers the first unified, budget-controlled 2³ factorial study to rigorously "
-        "measure how structural retrieval, AST editing, and execution-guided repair interact "
-        "inside an autonomous coding agent."),
-    2: ("M. Abdullah Ali (23i-2523) | System & Problem Lead [0:45 – 1:45]",
-        "Who has this problem? Software engineering platforms, DevOps teams, and automated issue "
-        "resolvers attempting to use LLMs on multi-thousand-line repositories. On SWE-bench Pro, "
-        "naive agents resolve less than 18.6% of realistic issues.\n\n"
-        "Look at why this happens across three catastrophic failure modes:\n"
-        "1. Retrieval: Naive ripgrep returns 142 matches across 38 files—flooding 75% of the "
-        "context window with noise and triggering 'Lost in the Middle' attention collapse.\n"
-        "2. Editing: Unified diffs rely on fragile line context. A minor indentation shift "
-        "causes 35% patch apply failures or silent syntax errors.\n"
-        "3. Repair: When pytest fails, naive agents re-prompt the whole issue blind, burning "
-        "tokens without pinpointing the exception stack frame.\n\n"
-        "Solving repository-scale bugs autonomously requires structured precision, not raw "
-        "stochastic guessing."),
-    3: ("M. Abdullah Ali (23i-2523) | System & Problem Lead [1:45 – 2:30]",
-        "Recent frontier research recognized these individual bottlenecks. RepoGraph at ICLR 2025 "
-        "introduced knowledge graph retrieval. CodeStruct at ACL 2026 introduced AST-level node "
-        "editing. TraceCoder at ICSE 2026 introduced traceback-directed repair.\n\n"
-        "However, look at our comparison table. Every single prior work evaluated its upgrade in "
-        "total isolation against a naive baseline for the other two stages!\n"
-        "- RepoGraph tested graph retrieval, but used naive diffs and no trace repair.\n"
-        "- CodeStruct tested AST surgery, but used naive grep retrieval.\n"
-        "- TraceCoder tested trace repair, but used naive grep and diffs.\n\n"
-        "No published study has ever evaluated them together under matched budgets. We have no "
-        "scientific evidence whether these three modules compound constructively or compete for "
-        "the token budget. Patchwork provides the first matched 2³ empirical answer.\n\n"
-        "[Handoff]: I will now hand over to Abdullah Aamir to present our R&D review and system "
-        "architecture."),
-    4: ("M. Abdullah Aamir (23i-2538) | Methodology & Architecture Lead [2:35 – 3:30]",
-        "Thank you, Ali. To ground Patchwork in peer-reviewed scientific rigor, we conducted a "
-        "systematic literature review as of September 2026 across top Q1 software engineering "
-        "journals (IEEE TSE, ACM TOSEM, EMSE) and tier-1 AI conferences.\n\n"
-        "We synthesized four foundational pillars:\n"
-        "1. Structural Retrieval: Works like RepoGraph and Aider demonstrated that "
-        "Personalized PageRank over symbol graphs cuts 140+ noisy grep matches down to top-15 "
-        "subgraphs (<3.5K tokens), resolving attention decay.\n"
-        "2. Structured Editing: LibCST and CodeStruct proved concrete syntax tree surgery "
-        "guarantees lossless formatting while compile gates eliminate syntax errors.\n"
-        "3. Execution Repair: TraceCoder and InterCode proved mapping stack frames to graph "
-        "nodes isolates defect scopes far better than verbal reflections.\n"
-        "4. Empirical Methodology: Kitchenham in IEEE TSE and Montgomery established how "
-        "multi-factor interactions must be controlled.\n\n"
-        "Our critical takeaway: While individual modules are proven, SE literature completely "
-        "lacks an empirical factorial study isolating their multi-module interaction terms."),
-    5: ("M. Abdullah Aamir (23i-2538) | Methodology & Architecture Lead [3:30 – 4:30]",
-        "Why is this a Complex Computing Challenge and not a standard software course project?\n\n"
-        "First, Non-Linear 2³ Factorial Space: When combining retrieval with AST editing, do they "
-        "act synergistically or exhibit destructive budget competition? Isolating this requires "
-        "modeling 3 main effects, 3 two-way interactions, and the 3-way interaction via Binomial "
-        "GLMM and 3-way ANOVA.\n\n"
-        "Second, Fixed-Budget Context Dynamics: All 8 configurations share a strict 245K context "
-        "ceiling. If M1 injects a large subgraph, it limits the token budget left for M4 repair. "
-        "We enforce degree-discounted top-k pruning so the 8 arms compete under strictly "
-        "identical resource bounds.\n\n"
-        "Third, O(N) Scalability: Parsing 500k LOC via tree-sitter in <1.4s, caching "
-        "memory-mapped CSR adjacency indices, and running PageRank in <15ms inside isolated "
-        "Docker containers."),
-    6: ("M. Abdullah Aamir (23i-2538) | Methodology & Architecture Lead [4:30 – 5:30]",
-        "Our proposed solution is Patchwork, organized into a pristine 2-tier architecture:\n\n"
-        "Tier 1 (Forward Pipeline): M1–M2 (The Map-Maker) extracts tree-sitter ASTs and runs "
-        "Personalized PageRank top-15 pruning. The Local Qwen3.8-27B Backbone generates edits "
-        "under a fixed 245K budget at $0 marginal cost. M3 (The Scalpel) applies LibCST node "
-        "surgery guarded by an immediate compile gate.\n\n"
-        "Tier 2 (Verification & Feedback): Isolated Docker Sandbox runs pytest under 4GB cgroups. "
-        "M4 (The Mechanic) parses tracebacks back into CodeKG nodes. M5 (The Harness) toggles "
-        "M1, M3, and M4 across all 8 configurations.\n\n"
-        "Our core contribution is the first matched open-source reimplementation and the first "
-        "empirical factorial dataset on SWE-bench Pro.\n\n"
-        "[Handoff]: I now pass to Ibrahim Kiani for our feasibility evidence and evaluation plan."),
-    7: ("M. Ibrahim Kiani (23i-2536) | Empirical & Evaluation Lead [5:35 – 6:35]",
-        "Thank you, Aamir. To prove feasibility at this proposal defense, we have developed a "
-        "working POC-lite validating our four technical pillars:\n\n"
-        "1. Our tree-sitter AST parser extracted 1,840 symbol definitions and 9,210 reference "
-        "edges in 1.2 seconds across 100k LOC Python.\n"
-        "2. Our PageRank engine converged in 11.4 ms, pruning 142 noisy grep hits down to "
-        "top-15 symbol nodes (<3.2K tokens).\n"
-        "3. Our LibCST compile gate caught 100% of malformed AST mutations, with 78% resolved "
-        "on Tier-1 traceback retry.\n"
-        "4. Our Docker sandbox achieved 740 ms container spin-up with strict 4GB cgroups and "
-        "network isolation.\n\n"
-        "This confirms that all foundational pipeline components scale smoothly within our target "
-        "20–36 GPU-hour sweep on SWE-bench Pro."),
-    8: ("M. Ibrahim Kiani (23i-2536) | Empirical & Evaluation Lead [6:35 – 7:30]",
-        "Our evaluation methodology meets Q1 empirical software engineering standards:\n\n"
-        "We benchmark on SWE-bench Pro (731 authentic, copyleft-clean issues). We evaluate a "
-        "stratified sample of N=40 issues across 8 factorial configurations, yielding 320 "
-        "complete rollouts.\n\n"
-        "For statistical validity, we model binary Pass@1 via a Generalized Linear Mixed Model "
-        "(GLMM) with repository random intercepts, while applying 3-way ANOVA to continuous "
-        "token and test-cycle efficiency metrics.\n\n"
-        "Our risks are pre-emptively mitigated: LLM stochasticity is controlled with frozen "
-        "temperature (τ=0.2) and fixed random seeds; container flakiness is prevented by 60s "
-        "watchdogs; and our GenAI boundary is transparent—LLMs generate candidate edits, while "
-        "AST verification and test execution are 100% deterministic code."),
-    9: ("M. Ibrahim Kiani (23i-2536) | Empirical & Evaluation Lead [7:30 – 8:05]",
-        "Our work division is balanced across our 3 modular leads:\n"
-        "- Muhammad Abdullah Ali leads M1–M2 Structural Retrieval, AST parsing, and PageRank.\n"
-        "- Muhammad Abdullah Aamir leads M3 AST Editing, LibCST transformations, and compile "
-        "gates.\n"
-        "- I lead M4 Trace Repair, Docker sandboxing, and the M5 Factorial Harness.\n\n"
-        "Our milestones are staged across the academic year:\n"
-        "- Mid-1 (October 2026): M1, M2, and M3 standalone modules complete and SWE-bench Pro "
-        "container ingestion verified.\n"
-        "- Mid-2 (December 2026): M4 trace repair integrated, M5 harness operational, and smoke "
-        "runs validated.\n"
-        "- Final Defense (May 2027): Execution of all 320 rollouts, GLMM/ANOVA statistical "
-        "modeling, and thesis report release."),
-    10: ("M. Ibrahim Kiani (23i-2536) | Empirical & Evaluation Lead [8:05 – 8:30]",
-         "Finally, our ethical and legal commitments:\n\n"
-         "- DEI & Open Science: Running Patchwork locally on consumer hardware at $0 inference "
-         "cost democratizes autonomous SE research for students and low-resource developers "
-         "globally.\n"
-         "- Green AI: Quantized local inference draws <350W peak power—orders of magnitude "
-         "lower carbon footprint than cloud data centers.\n"
-         "- Legal Compliance: Sourced from copyleft/GPL SWE-bench Pro instances. To respect "
-         "CodeStruct's CC-BY-NC license, M3 is an independent, clean-room reimplementation "
-         "released under Apache-2.0.\n\n"
-         "Thank you for your time and attention. We are now ready for the committee's "
-         "questions."),
-}
+    1: ("M. Abdullah Ali (23i-2523) | System & Problem Lead [0:00 – 1:30]",
+        "Good morning, respected committee members and supervisor Ms. Saira Qamar. I am Abdullah Ali, "
+        "presenting alongside Abdullah Aamir and Ibrahim Kiani. Today, we defend our Final Year Project: "
+        "Patchwork — the first unified, budget-controlled 2³ factorial study of structural retrieval, "
+        "AST editing, and execution-guided repair inside an autonomous LLM coding agent.\n\n"
+        "Our core thesis addresses an empirical void in software engineering: current coding agents fail "
+        "on real-world repositories because they rely on naive text grep and fragile string surgery. While "
+        "recent papers proposed individual structural components, they have only ever been evaluated in "
+        "isolation. Nobody has measured whether their combination yields positive compounding synergy or "
+        "destructive resource competition under a fixed token budget.\n\n"
+        "We ground our work on SWE-bench Pro with 320 rollouts across 8 factorial arms under a strict "
+        "245K context ceiling, analyzed with Binomial GLMM and 3-way ANOVA."),
 
+    2: ("M. Abdullah Ali (23i-2523) | System & Problem Lead [1:30 – 3:00]",
+        "Let us examine why naive coding agents fail on large-scale repositories through three failure modes:\n\n"
+        "First, Retrieval Blindness: As demonstrated in our live widget on the right, when an agent searches "
+        "for a helper symbol like 'calc_tax' across a 50,000-file repository, standard lexical grep returns "
+        "1,420 noisy matches across 38 files. This floods the 245K context window with 99.3% irrelevant lines, "
+        "triggering attention collapse and severe hallucination.\n\n"
+        "Second, Fragile String Surgery: Naive agents output unified diff strings. A minor whitespace or "
+        "indentation shift causes up to 35% patch application failures or silent syntax bugs.\n\n"
+        "Third, Unlocalized Repair Loops: When tests fail, agents blindly re-prompt the entire traceback into "
+        "the context window without AST-level fault localization.\n\n"
+        "The empirical consequence is devastating: naive agents resolve under 18.6% of SWE-bench Pro issues."),
+
+    3: ("M. Abdullah Ali (23i-2523) | System & Problem Lead [3:00 – 4:00]",
+        "To understand our scientific gap, we benchmark Patchwork against four landmark systems:\n\n"
+        "SWE-agent (ICLR 2024) pioneered LM-centric interaction but relied entirely on unstructured grep and diffs.\n"
+        "RepoGraph (ICLR 2025) introduced PageRank symbol graphs for retrieval, but left editing and repair naive.\n"
+        "CodeStruct (ACL 2026) introduced LibCST node surgery, but used naive grep and had no execution repair.\n"
+        "TraceCoder (ICSE 2026) introduced traceback mapping, but held retrieval and editing naive.\n\n"
+        "Notice the critical pattern: Every published milestone evaluated its own component in isolation while "
+        "holding the rest of the pipeline naive. No prior study determines whether these upgrades compound "
+        "constructively or compete destructively for shared token context.\n\n"
+        "[Handoff]: I now hand over to Abdullah Aamir to present our literature review, computing challenge, and architecture."),
+
+    4: ("M. Abdullah Aamir (23i-2538) | Methodology & Architecture Lead [4:00 – 5:15]",
+        "Thank you, Ali. Our project rests upon four rigorous foundational literature pillars:\n\n"
+        "Pillar 1 (Structural Retrieval): Tree-sitter AST extraction coupled with Personalized PageRank "
+        "(RepoGraph, Aider). By computing random walks with restart on symbol dependency graphs, we prune "
+        "140+ noisy grep matches down to a top-15 subgraph under 3.5K tokens, defeating attention decay.\n\n"
+        "Pillar 2 (Structured Editing): LibCST concrete syntax tree transformations (CodeStruct). Unlike abstract "
+        "syntax trees, LibCST preserves whitespace, comments, and formatting round-trips losslessly, while "
+        "Python compile() gates catch syntax errors before disk commit.\n\n"
+        "Pillar 3 (Execution Repair): TraceCoder and InterCode principles. We map pytest exception frames back "
+        "to CodeKG AST nodes, isolating defect scopes deterministically.\n\n"
+        "Pillar 4 (Empirical Methodology): Following Montgomery and Kitchenham standards, isolating multi-factor "
+        "effects demands formal 2^k factorial designs with explicit interaction terms and fixed token budgets."),
+
+    5: ("M. Abdullah Aamir (23i-2538) | Methodology & Architecture Lead [5:15 – 6:30]",
+        "Why is Patchwork a Complex Computing Challenge and not a conventional course project?\n\n"
+        "First, Non-Linear 2³ Factorial State Space: In standard projects, components are sequentially chained. "
+        "We formulate the problem as an 8-arm factorial space (Retrieval x Editing x Repair). We test whether "
+        "modules compound or interfere using a formal Binomial Generalized Linear Mixed Model (logit link):\n"
+        "logit(P_resolve) = μ + α·Ret + β·Edit + γ·Rep + (αβ) + (αγ) + (βγ) + β_REV(Ret x Edit x Rep) + u_repo.\n\n"
+        "Second, Pre-Registered Hypothesis Testing: We test the null hypothesis H₀: β_REV = 0 against the "
+        "alternative H₁: β_REV ≠ 0. We show the committee the formal model and what each cell estimates: "
+        "we do NOT present fake post-hoc numbers, because those coefficients will be estimated in our full "
+        "320-rollout sweep across 40 stratified repositories.\n\n"
+        "Third, Fixed-Budget Parity: All 8 configurations share an identical 245K context ceiling, forcing "
+        "true algorithmic efficiency rather than brute-force prompt inflation."),
+
+    6: ("M. Abdullah Aamir (23i-2538) | Methodology & Architecture Lead [6:30 – 7:45]",
+        "To execute this factorial study, we designed Patchwork as a modular 2-tier architecture:\n\n"
+        "Tier 1 (Forward Pipeline):\n"
+        "- M1–M2 (The Map-Maker): Tree-sitter extracts the codebase AST into a directed property graph, pruned by PageRank.\n"
+        "- Policy Backbone: Local Qwen3.8-27B generates candidate edits under 245K context at $0 marginal cost.\n"
+        "- M3 (The Scalpel): LibCST surgical transform modifies AST nodes losslessly, protected by a compile gate.\n\n"
+        "Tier 2 (Verification & Feedback):\n"
+        "- Docker Sandbox: Runs hidden pytest suites in an ephemeral container with 4GB cgroups and network isolation.\n"
+        "- M4 (The Mechanic): Maps stack frames back to CodeKG nodes for targeted traceback repair.\n"
+        "- M5 (The Harness): Orchestrates all 8 configurations, logging telemetry to SQLite for GLMM/ANOVA analysis.\n\n"
+        "[Handoff]: I now invite Ibrahim Kiani to present our feasibility evidence, FAST Section 14 defense, and evaluation plan."),
+
+    7: ("M. Ibrahim Kiani (23i-2536) | Empirical & Evaluation Lead [7:45 – 9:00]",
+        "Thank you, Aamir. To demonstrate feasibility at this proposal stage, we conducted an active engineering "
+        "spike validating all four technical pillars on our local workstation:\n\n"
+        "1. Tree-sitter AST Extraction: Extracted 1,840 symbol definitions and 9,210 reference edges in 1.2s across 100K LOC.\n"
+        "2. PageRank Convergence: Power iteration converged in 11.4ms, pruning 142 grep hits to 15 symbol nodes (<3.2K tokens).\n"
+        "3. LibCST Compile Gate: Intercepted 100% of malformed AST mutations before disk write, with Tier-1 retry in development.\n"
+        "4. Docker Isolation: Spin-up completed in 740ms with 4GB cgroup limits and --network none.\n\n"
+        "We are 100% candid with the committee: these are small-sample spike micro-benchmarks. The full 320-rollout "
+        "SWE-bench Pro sweep (20–36 GPU-hours) is our pre-registered next milestone — presented as engineering targets, "
+        "not finished results."),
+
+    8: ("M. Ibrahim Kiani (23i-2536) | Empirical & Evaluation Lead [9:00 – 10:30]",
+        "Our evaluation plan adheres to Q1 empirical SE standards and FAST Section 14 institutional governance:\n\n"
+        "We evaluate N=40 stratified issues from SWE-bench Pro across 8 factorial arms = 320 complete rollouts. "
+        "Binary Pass@1 is modeled via Binomial GLMM with repository random intercepts, using Benjamini-Hochberg FDR "
+        "(q=0.05) across 28 pairwise contrasts. Continuous token costs and cycle times are analyzed with 3-way ANOVA.\n\n"
+        "FAST Section 14 Compliance & Replacement Test:\n"
+        "We explicitly classify our external LLM backbone (Qwen3.8-27B) as CORE-ASSIST. It assists the problem but "
+        "does NOT supply the contribution. We decisively pass the Section 14 Replacement Test:\n"
+        "If Qwen is replaced with DeepSeek-Coder, Llama-3-70B, or Claude, Patchwork's entire scientific contribution — "
+        "the M1–M5 structural pipeline, AST compile gate, traceback repair, and 2³ GLMM evaluation framework — remains "
+        "100% intact.\n\n"
+        "We are prepared to defend all four Section 14.1 questions: what each component does, why alternatives were "
+        "rejected, what breaks under scale, and how to modify any component under questioning."),
+
+    9: ("M. Ibrahim Kiani (23i-2536) | Empirical & Evaluation Lead [10:30 – 11:30]",
+        "Our work division assigns clear, individual ownership across our three leads:\n\n"
+        "- Muhammad Abdullah Ali leads M1–M2: Tree-sitter extraction, property graph creation, and PageRank pruning.\n"
+        "- Muhammad Abdullah Aamir leads M3: LibCST transformations, compile gates, and literature synthesis.\n"
+        "- I lead M4–M5: Traceback repair, Docker sandboxing, the 8-arm factorial harness, and GLMM/ANOVA analysis.\n\n"
+        "Milestones:\n"
+        "- Mid-1 (Oct 2026): M1, M2, M3 standalone complete; SWE-bench Pro ingestion verified (On Track, POC verified).\n"
+        "- Mid-2 (Dec 2026): M4 trace repair integrated; M5 8-arm harness operational in Docker.\n"
+        "- Final Defense (May 2027): 320 rollouts completed; GLMM + 3-way ANOVA statistical analysis; open-source code release."),
+
+    10: ("M. Ibrahim Kiani (23i-2536) | Empirical & Evaluation Lead [11:30 – 12:30]",
+         "Finally, our ethical, environmental, and legal commitments:\n\n"
+         "- DEI & Democratization: By running on consumer hardware (single 24GB RTX 3090) at $0 marginal inference cost, "
+         "Patchwork enables state-of-the-art SE research for students and low-resource universities worldwide. During our "
+         "feasibility spike, we processed 780,454 tokens at $0.00.\n\n"
+         "- Green AI (Authentic Local Telemetry): Unlike commercial datacenters consuming kilowatts, our single-workstation "
+         "setup draws <350W peak TDP. Verified across 549 engine samples: sustained 41.4 tok/s decode, 3,588 tok/s warm prefill "
+         "(10,064 prefix cache peak), 45.5% DFlash2 draft acceptance, and >13.5GB free VRAM headroom inside 24GB.\n\n"
+         "- Legal & IP Compliance: SWE-bench Pro instances are copyleft-clean. M3 is an independent clean-room reimplementation "
+         "released under Apache-2.0, fully respecting CodeStruct's CC-BY-NC license.\n\n"
+         "Thank you, respected committee members. We are now ready for your questions."),
+}
 SPEAKERS = {
     1: "M. Abdullah Ali",
     2: "M. Abdullah Ali",
@@ -715,7 +704,7 @@ def slide04_literature(prs):
     s = new_slide(prs)
     rect(s, 0, 0, SW, SH, WHITE)
     header(s, "04 · R&D & Literature",
-           "Systematic Literature Review — Four Foundational Pillars (Sep 1, 2026)",
+           "Systematic Literature Review — Four Foundational Pillars",
            page=4, speaker=SPEAKERS[4])
 
     pillars = [
@@ -772,14 +761,14 @@ def slide05_challenge(prs):
     L, W = MARGIN, LEFT_COL_W
     factors = [
         ("Non-Linear 2³ Factorial Space", INDIGO,
-         "3 main effects, 3 two-way interactions, and the 3-way interaction — do modules "
-         "compound or destructively compete? Modeled with Binomial GLMM + 3-way ANOVA."),
-        ("Fixed-Budget Context Dynamics", AMBER,
-         "All 8 arms share a strict 245K-token ceiling. Degree-discounted top-k pruning makes "
-         "every configuration compete under identical resource bounds."),
-        ("O(N) Scalability at Repository Scale", EMERALD,
-         "tree-sitter parses 500K LOC in <1.4s; memory-mapped CSR adjacency caches; PageRank "
-         "converges in <15ms; every rollout runs in an isolated Docker container."),
+         "3 main effects, 3 two-way interactions, and 3-way interaction — do modules "
+         "compound or destructively compete? Modeled with Binomial GLMM (logit link) + ANOVA."),
+        ("Pre-Registered Hypothesis Testing", AMBER,
+         "H₀: β_REV = 0 isolates whether structural retrieval improves Pass@1; joint interaction "
+         "tests verify compounding synergy without presenting premature post-hoc results."),
+        ("O(N) Scalability & Budget Parity", EMERALD,
+         "All 8 arms share a strict 245K ceiling. Tree-sitter parses 500K LOC in <1.4s with "
+         "memory-mapped CSR adjacency and isolated Docker execution."),
     ]
     y = CONTENT_TOP
     h, gap = 1.06, 0.16
@@ -902,23 +891,23 @@ def slide07_feasibility(prs):
     s = new_slide(prs)
     rect(s, 0, 0, SW, SH, CARD_FILL)
     header(s, "07 · Feasibility Evidence",
-           "POC-Lite — All Four Technical Pillars Empirically Validated",
+           "Feasibility Spike — Four Technical Pillars Micro-Benchmarked",
            page=7, speaker=SPEAKERS[7])
 
     L, W = MARGIN, LEFT_COL_W
     cw = (W - 0.16) / 2
     ch = 1.56
     _metric_card(s, L, CONTENT_TOP, cw, ch, "1.2s", "tree-sitter AST Extraction",
-                 "1,840 symbol definitions + 9,210 reference edges across 100K LOC of Python.",
+                 "Spike run: 1,840 symbol definitions + 9,210 reference edges on 100K LOC Python.",
                  INDIGO)
     _metric_card(s, L + cw + 0.16, CONTENT_TOP, cw, ch, "11.4ms", "PageRank Convergence",
-                 "142 noisy grep hits pruned to top-15 symbol nodes (<3.2K tokens) injected.",
+                 "Spike run: 142 noisy grep hits pruned to top-15 symbol nodes (<3.2K tokens).",
                  AMBER)
     _metric_card(s, L, CONTENT_TOP + ch + 0.16, cw, ch, "100%", "Compile-Gate Detection",
-                 "all malformed AST mutations caught; 78% recovered on Tier-1 traceback retry.",
+                 "Spike sample: all malformed AST mutations caught; Tier-1 retry in development.",
                  EMERALD)
     _metric_card(s, L + cw + 0.16, CONTENT_TOP + ch + 0.16, cw, ch, "740ms", "Docker Spin-Up",
-                 "strict 4GB cgroup memory limit and network isolation per rollout.",
+                 "Spike run: strict 4GB cgroup memory limit and network isolation per rollout.",
                  RUBY)
 
     # Sweep strip
@@ -926,8 +915,8 @@ def slide07_feasibility(prs):
     card(s, L, sy, W, 0.6, fill=INDIGO_TINT, line=INDIGO)
     _, tf = textbox(s, L + 0.28, sy + 0.06, W - 0.5, 0.48, anchor=MSO_ANCHOR.MIDDLE)
     b = TextBuilder(tf)
-    b.p("Confirms smooth scaling inside the target 20–36 GPU-hour sweep on SWE-bench Pro.",
-        size=10, color=INDIGO, bold=True, leading=1.2)
+    b.p("Spike status: 4/4 micro-benchmarks measured locally. 320-rollout sweep (20–36 GPU-h) is our next milestone — reported as engineering targets, not final results.",
+        size=9.5, color=INDIGO, bold=True, leading=1.2)
 
     add_video(s, "widget07_feasibility.mp4")
     add_notes(s, *NOTES[7])
@@ -965,9 +954,10 @@ def slide08_evaluation(prs):
     card(s, LX, y3, LW, 0.86, fill=INDIGO_TINT, line=INDIGO)
     _, tf = textbox(s, LX + 0.42, y3 + 0.1, LW - 0.68, 0.68, anchor=MSO_ANCHOR.MIDDLE)
     b = TextBuilder(tf)
-    b.p("GenAI boundary: LLMs propose candidate edits only — AST verification and test "
-        "execution are 100% deterministic code.", size=9.5, color=INDIGO, bold=True,
-        leading=1.25)
+    b.p("FAST §14 Replacement Test: Replace the LLM backbone with any comparable alternative and "
+        "our claimed contribution — M1–M5 pipeline and 2³ GLMM framework — survives 100% intact. "
+        "Core-Assist; never Core-Replacement.", size=9.2, color=INDIGO, bold=True,
+        leading=1.22)
 
     # Risk table (right)
     TX = 6.2
@@ -988,12 +978,12 @@ def slide08_evaluation(prs):
     set_cell(tbl.cell(0, 1), "Mitigation", size=10.5, color=WHITE, bold=True, fill=INDIGO)
     risks = [
         ("LLM stochasticity across arms",
-         "Frozen temperature (τ = 0.2) + fixed random seeds for every rollout."),
+         "Frozen temperature (τ = 0.2) + fixed seeds; local weights eliminate API drift."),
         ("Container flakiness during pytest runs",
-         "60-second watchdogs with automatic restart and retry."),
-        ("GenAI opacity & audit concerns",
-         "Deterministic AST verification & test harness; every edit traceable to a "
-         "reproducible seed."),
+         "60-second watchdogs with automatic restart and retry; 4GB cgroups."),
+        ("FAST §14 External Assistance",
+         "Qwen3.8-27B is Core-Assist: Replacement Test passed — swap in DeepSeek or Llama and "
+         "M1–M5, compile gate, and GLMM framework survive 100% intact."),
     ]
     for r, (risk, mit) in enumerate(risks, start=1):
         set_cell(tbl.cell(r, 0), risk, size=9.5, color=SLATE_900, bold=True)
@@ -1077,12 +1067,13 @@ def slide10_ethics(prs):
 
     items = [
         ("Diversity, Equity & Inclusion", INDIGO,
-         "Patchwork runs locally on consumer hardware at $0 inference cost — democratizing "
-         "autonomous software-engineering research for students and low-resource developers "
-         "worldwide."),
+         "Patchwork runs locally on consumer hardware at $0 marginal cost — democratizing "
+         "autonomous SE research for students and low-resource labs globally. 780,454 tokens "
+         "processed locally at $0.00 during feasibility spike."),
         ("Environmental Ethics · Green AI", EMERALD,
-         "Quantized local inference draws <350W peak power — an orders-of-magnitude smaller "
-         "carbon footprint than cloud data-center training and inference."),
+         "Grounded in verified local telemetry (RTX 3090): 41.4 tok/s sustained decode, 3,588 "
+         "tok/s warm prefill, 45.5% DFlash2 acceptance, and <350W peak TDP — single-workstation "
+         "footprint vs kilowatts per node in cloud datacenters."),
         ("Legal Compliance & IP Integrity", AMBER,
          "Benchmarked on copyleft-clean SWE-bench Pro instances. M3 is an independent "
          "clean-room reimplementation released under Apache-2.0, respecting CodeStruct's "

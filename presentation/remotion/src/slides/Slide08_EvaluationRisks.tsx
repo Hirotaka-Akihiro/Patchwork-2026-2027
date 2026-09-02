@@ -29,10 +29,10 @@ export const Slide08_EvaluationRisks: React.FC = () => {
       mitigation: 'Ephemeral Docker containers with --network none, 4.0GB cgroup memory limits, and strict 60s pytest watchdogs to terminate infinite loops deterministically.',
     },
     {
-      risk: '4. GenAI vs Deterministic Code Boundary',
-      severity: 'VERIFIED',
+      risk: '4. External Assistance — FAST §14 Disclosure',
+      severity: 'CORE-ASSIST · PASSED',
       color: THEME.emerald,
-      mitigation: 'GenAI is strictly confined to candidate patch generation; all AST parsing, PageRank math, compile gates, and test executions are 100% deterministic code.',
+      mitigation: 'Qwen 3.8-27B (open-weights, local) is Core-Assist: it assists the complex computing problem but does not supply the contribution. Replacement Test passed — swap in DeepSeek or Llama and the M1–M5 pipeline, AST compile gate, traceback repair, and 2³ GLMM framework survive 100% intact.',
     },
   ];
 
@@ -115,7 +115,10 @@ export const Slide08_EvaluationRisks: React.FC = () => {
                 logit(P_resolve) = β₀ + β₁M₁ + β₂M₃ + β₃M₄ + β₁₂(M₁M₃) + β₁₃(M₁M₄) + β₂₃(M₃M₄) + β₁₂₃(M₁M₃M₄) + u_repo
               </div>
               <div style={{ fontSize: '12px', color: THEME.textMuted, marginTop: '8px', lineHeight: 1.4 }}>
-                Directly models the Bernoulli pass/fail distribution without violating linear ANOVA normality assumptions. u_repo captures repository clustering.
+                Binomial GLMM (logit link) — models the Bernoulli Pass@1 distribution without violating ANOVA normality assumptions. u_repo captures repository clustering.
+              </div>
+              <div style={{ fontSize: '12px', color: '#FFFFFF', marginTop: '6px', fontFamily: 'Consolas, monospace' }}>
+                Primary: H₀: β_REV = 0 · Joint: (β₁₂, β₁₃, β₂₃, β₁₂₃) = 0 · BH-FDR q = 0.05
               </div>
             </div>
 
@@ -199,7 +202,7 @@ export const Slide08_EvaluationRisks: React.FC = () => {
               lineHeight: 1.45,
             }}
           >
-            <strong style={{ color: THEME.blue }}>Boundary Invariant:</strong> The LLM performs probabilistic candidate generation; compilers and test suites deterministically enforce all ground-truth correctness gates.
+            <strong style={{ color: THEME.blue }}>FAST §14 Replacement Test:</strong> Replace the LLM backbone with any comparable alternative and our claimed contribution — the verified M1–M5 pipeline and 2³ factorial evaluation framework — survives 100% intact. The model is Core-Assist; it is never the contribution.
           </div>
         </div>
       </div>

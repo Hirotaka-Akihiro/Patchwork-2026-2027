@@ -12,38 +12,38 @@ export const Slide07_POCFeasibility: React.FC = () => {
   const benchmarks = [
     {
       title: 'Tree-sitter AST Parsing & Symbol Resolution',
-      badge: 'VERIFIED EMPIRICALLY',
+      badge: 'SPIKE · MICRO-BENCHMARKED',
       badgeColor: THEME.teal,
       metric: '1.2s',
       metricSub: 'per 100k LOC Python',
-      snippet: 'Resolved 1,840 symbol definitions & 9,210 reference edges',
+      snippet: 'Spike run: 1,840 symbol defs & 9,210 reference edges resolved',
       detail: 'Benchmarked across open-source SWE-bench repos. Tree-sitter extracts concrete syntax trees with zero information loss in linear O(N) time, producing a clean directed property graph.',
     },
     {
       title: 'Personalized PageRank Subgraph Extraction',
-      badge: 'LATENCY VERIFIED',
+      badge: 'SPIKE · MICRO-BENCHMARKED',
       badgeColor: THEME.blue,
       metric: '11.4ms',
       metricSub: 'convergence latency',
-      snippet: 'Pruned 142 noisy hits → top-15 symbol nodes (<3.2K tokens)',
+      snippet: 'Spike run: 142 noisy hits → top-15 symbol nodes (<3.2K tokens)',
       detail: 'Power iteration with damping α=0.85 converges in 15 iterations. Memory-mapped sparse CSR representation requires <45MB RAM and isolates the defect scope in 11.4ms.',
     },
     {
       title: 'LibCST Compile Gate & Two-Tier Fallback',
-      badge: 'SYNTAX GUARANTEED',
+      badge: 'SPIKE · GATE FUNCTIONAL',
       badgeColor: THEME.orange,
       metric: '100%',
       metricSub: 'syntax catch rate',
-      snippet: 'Caught all AST malformations; 78% fixed on Tier-1 retry',
+      snippet: 'Spike sample: all malformed patches caught · Tier-1 retry in dev',
       detail: 'Enforces compile(code, "", "exec") gate before writing patches to disk. Tier-1 re-prompts the LLM with the exact syntax traceback; Tier-2 falls back safely to unified diff search/replace.',
     },
     {
       title: 'Docker Sandbox Multi-Container Isolation',
-      badge: 'DETERMINISTIC SANDBOX',
+      badge: 'SPIKE · PROTOTYPE RUN',
       badgeColor: THEME.emerald,
       metric: '740ms',
       metricSub: 'container spin-up',
-      snippet: '4.0GB cgroup memory limit, --network none, 60s watchdog',
+      snippet: 'Spike run: 4GB cgroups · --network none · 60s watchdog',
       detail: 'Ephemeral OverlayFS Copy-on-Write containers spin up in 740ms. Network isolation prevents external socket calls, while a 60s pytest watchdog guarantees host safety across 320 rollouts.',
     },
   ];
@@ -61,7 +61,7 @@ export const Slide07_POCFeasibility: React.FC = () => {
         {/* Intro */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div style={{ fontSize: '15px', color: THEME.textMuted }}>
-            Proposal-defense milestone evidence validating all four core technological pillars on authentic Python repositories.
+            Active engineering spike: four micro-benchmarks measured on our local workstation. The full SWE-bench Pro sweep is a pre-registered milestone — targets, not results.
           </div>
           <div
             style={{
@@ -75,7 +75,7 @@ export const Slide07_POCFeasibility: React.FC = () => {
               letterSpacing: '0.8px',
             }}
           >
-            STAGE: FUNCTIONAL PROTOTYPE VERIFIED
+            STAGE: SPIKE IN PROGRESS · [TODO: 320-RUN SWEEP]
           </div>
         </div>
 
@@ -161,7 +161,7 @@ export const Slide07_POCFeasibility: React.FC = () => {
         >
           <div style={{ width: '12px', height: '12px', borderRadius: '50%', background: THEME.emerald, boxShadow: `0 0 10px ${THEME.emerald}` }} />
           <div style={{ fontSize: '13px', color: '#F8FAFC', lineHeight: 1.4 }}>
-            <strong>Risk Experiment Milestone Complete:</strong> AST parsing latency, sparse PageRank convergence, syntactic AST transformation fidelity, and container sandboxing are empirically validated to scale smoothly within our target 20–36 GPU-hour sweep on SWE-bench Pro.
+            <strong>Spike Status (Proposal Stage):</strong> 4/4 micro-benchmarks measured on local workstation hardware. The full 320-rollout SWE-bench Pro sweep (20–36 GPU-hours) is a pre-registered next milestone — reported as engineering targets, not completed results.
           </div>
         </div>
       </div>

@@ -102,7 +102,7 @@ const NaivePanel: React.FC<{ t: number; env: number }> = ({ t, env }) => {
       {/* header */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
         <Pill label="Naive Grep" color={PW.ruby} tint={PW.tintRuby} border={PW.ruby} opacity={env} />
-        <span style={{ fontSize: 16, color: PW.muted, fontWeight: 600 }}>50,000-file repo · full-text scan</span>
+        <span style={{ fontSize: 17, color: PW.ink2, fontWeight: 700 }}>50,000-file repo · full-text scan</span>
       </div>
 
       {/* repo dot field */}
@@ -129,7 +129,7 @@ const NaivePanel: React.FC<{ t: number; env: number }> = ({ t, env }) => {
         }}
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-          <span style={{ fontSize: 13, color: PW.muted, fontWeight: 700, letterSpacing: '0.08em' }}>TERMINAL</span>
+          <span style={{ fontSize: 14, color: PW.muted, fontWeight: 700, letterSpacing: '0.08em' }}>TERMINAL</span>
           <span
             style={{
               fontSize: 14,
@@ -146,7 +146,7 @@ const NaivePanel: React.FC<{ t: number; env: number }> = ({ t, env }) => {
             {hits.toLocaleString('en-US')} HITS
           </span>
         </div>
-        <div style={{ fontSize: 16, color: PW.ink, marginBottom: 8 }}>
+        <div style={{ fontSize: 18, fontWeight: 700, color: PW.ink, marginBottom: 8 }}>
           <span style={{ color: PW.faint }}>$ </span>
           {CMD.slice(0, cmdChars)}
           <span style={{ color: PW.cyan, opacity: caret }}>▍</span>
@@ -163,7 +163,8 @@ const NaivePanel: React.FC<{ t: number; env: number }> = ({ t, env }) => {
                   alignItems: 'baseline',
                   opacity: p,
                   transform: `translateX(${(1 - p) * -14}px)`,
-                  fontSize: 14.5,
+                  fontSize: 18,
+                  fontWeight: 700,
                 }}
               >
                 <span
@@ -176,8 +177,8 @@ const NaivePanel: React.FC<{ t: number; env: number }> = ({ t, env }) => {
                     transform: 'translateY(1px)',
                   }}
                 />
-                <span style={{ color: i === 2 ? PW.ruby : PW.muted, minWidth: 268 }}>{h.file}</span>
-                <span style={{ color: i === 2 ? PW.rubyDeep : PW.ink2, fontStyle: i === 5 ? 'italic' : 'normal' }}>{h.line}</span>
+                <span style={{ color: i === 2 ? PW.ruby : PW.ink2, minWidth: 268, fontWeight: 700 }}>{h.file}</span>
+                <span style={{ color: i === 2 ? PW.rubyDeep : PW.ink, fontStyle: i === 5 ? 'italic' : 'normal' }}>{h.line}</span>
               </div>
             );
           })}
@@ -336,9 +337,9 @@ const AstGraph: React.FC<{ t: number; env: number }> = ({ t, env }) => {
               x={0}
               y={5}
               textAnchor="middle"
-              fontSize={14.5}
-              fontWeight={700}
-              fill={isTarget && resolve > 0.5 ? PW.emeraldDeep : PW.ink2}
+              fontSize={18}
+              fontWeight={800}
+              fill={isTarget && resolve > 0.5 ? PW.emeraldDeep : PW.ink}
               fontFamily={PW.mono}
             >
               {n.label}
@@ -349,8 +350,8 @@ const AstGraph: React.FC<{ t: number; env: number }> = ({ t, env }) => {
 
       {/* latency chip near resolved node */}
       <g opacity={lat} transform="translate(474, 106) scale(0.6 + 0.4 * easeOutExpo(lat))">
-        <rect x={0} y={-16} width={92} height={32} rx={16} fill={PW.tintEmerald} stroke={PW.emerald} strokeWidth={1.5} />
-        <text x={46} y={6} textAnchor="middle" fontSize={15} fontWeight={800} fill={PW.emeraldDeep} fontFamily={PW.mono}>
+        <rect x={0} y={-16} width={100} height={34} rx={17} fill={PW.tintEmerald} stroke={PW.emerald} strokeWidth={1.5} />
+        <text x={50} y={6} textAnchor="middle" fontSize={17} fontWeight={800} fill={PW.emeraldDeep} fontFamily={PW.mono}>
           12 ms
         </text>
       </g>
@@ -387,7 +388,7 @@ const PatchworkPanel: React.FC<{ t: number; env: number }> = ({ t, env }) => {
       {/* header */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
         <Pill label="Patchwork · AST Symbol Query" color={PW.emerald} tint={PW.tintEmerald} border={PW.emerald} opacity={env} />
-        <span style={{ fontSize: 16, color: PW.muted, fontWeight: 600 }}>one symbol · exact node</span>
+        <span style={{ fontSize: 17, color: PW.ink2, fontWeight: 700 }}>one symbol · exact node</span>
       </div>
 
       {/* query line */}
@@ -399,7 +400,8 @@ const PatchworkPanel: React.FC<{ t: number; env: number }> = ({ t, env }) => {
           borderRadius: 12,
           padding: '14px 18px',
           fontFamily: PW.mono,
-          fontSize: 17,
+          fontSize: 18,
+          fontWeight: 700,
           color: PW.ink,
         }}
       >

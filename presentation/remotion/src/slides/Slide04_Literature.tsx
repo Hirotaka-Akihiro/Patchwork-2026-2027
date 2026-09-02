@@ -48,7 +48,7 @@ export const Slide04_Literature: React.FC = () => {
     <SlideLayout
       slideNumber={4}
       totalSlides={10}
-      title="R&D: Systematic Literature Review (September 1, 2026)"
+      title="R&D: Systematic Literature Review — Four Foundational Pillars"
       category="04 · R&D & Literature"
       speaker="M. Abdullah Aamir"
       speakerId="23i-2538"

@@ -99,6 +99,7 @@ venv.bak/
 
 # Agent / LLM workspace metadata (e.g. .avo)
 .avo/
+.evo/
 
 # Remotion render exports
 presentation/remotion/out/

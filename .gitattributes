@@ -16,6 +16,9 @@
 *.rs text eol=lf
 *.go text eol=lf
 *.sh text eol=lf
+# Legacy exception: cmd.exe misbehaves with LF-only batch files (Rule 7 carve-out)
+*.bat text eol=crlf
+*.cmd text eol=crlf
 *.yml text eol=lf
 *.yaml text eol=lf
 *.toml text eol=lf

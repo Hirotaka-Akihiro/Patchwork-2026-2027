@@ -1,0 +1,368 @@
+{
+  "meta": {
+    "timestamp": "2026-09-06T22:22:47+0500",
+    "python": "3.11.9",
+    "platform": "Windows-10-10.0.26200-SP0",
+    "cpu": "AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD",
+    "ram_gb": 31.1,
+    "machine_note": "Local dev machine. All timings are wall-clock measurements (time.perf_counter) taken on this host at run time."
+  },
+  "graph": {
+    "nodes": 787,
+    "edges": 864,
+    "build_seconds": 0.108,
+    "source": "requests vendored snapshot",
+    "version": "2.34.2"
+  },
+  "issues": [
+    {
+      "id": "6628",
+      "title_or_context": "JSONDecodeError was not picklable (crashed process pools); the fix adds a __reduce__ method so the JSONDecodeError MRO pickles correctly.",
+      "keywords": [
+        "json",
+        "decode",
+        "error",
+        "pickle",
+        "reduce",
+        "deserializ"
+      ],
+      "ground_truth": {
+        "files": [
+          "src/requests/exceptions.py"
+        ],
+        "symbols": [
+          "src.requests.exceptions.JSONDecodeError.__reduce__"
+        ],
+        "provenance_quotes": [
+          {
+            "file": "src/requests/exceptions.py",
+            "line": 55,
+            "quote": "def __reduce__(self) -> tuple[Any, ...] | str:  # on class JSONDecodeError; docstring: 'The __reduce__ method called when pickling the object must be the one from the JSONDecodeError (be it json/simplejson) as it expects all the arguments for instantiation, not just one like the IOError, and the MRO would by default call the __reduce__ method from the IOError due to the inheritance order.'"
+          }
+        ]
+      },
+      "grep": {
+        "files_matched": 25,
+        "relevant_matched": 1,
+        "file_precision": 0.04,
+        "elapsed_ms": 9.0
+      },
+      "ppr": {
+        "seed_count": 54,
+        "converge_ms": 282.2,
+        "top10": [
+          {
+            "node": "src.requests.exceptions.JSONDecodeError.__reduce__",
+            "file": "src/requests/exceptions.py",
+            "score": 0.20531,
+            "is_ground_truth": true
+          },
+          {
+            "node": "src.requests.utils.guess_json_utf",
+            "file": "src/requests/utils.py",
+            "score": 0.05484,
+            "is_ground_truth": false
+          },
+          {
+            "node": "src.requests.exceptions.JSONDecodeError",
+            "file": "src/requests/exceptions.py",
+            "score": 0.04977,
+            "is_ground_truth": true
+          },
+          {
+            "node": "tests.conftest.httpbin",
+            "file": "tests/conftest.py",
+            "score": 0.04573,
+            "is_ground_truth": false
+          },
+          {
+            "node": "src.requests.models.Response.json",
+            "file": "src/requests/models.py",
+            "score": 0.03202,
+            "is_ground_truth": false
+          },
+          {
+            "node": "tests.test_requests.test_json_decode_errors_are_serializable_deserializable",
+            "file": "tests/test_requests.py",
+            "score": 0.0311,
+            "is_ground_truth": false
+          },
+          {
+            "node": "tests.testserver.server.consume_socket_content",
+            "file": "tests/testserver/server.py",
+            "score": 0.02884,
+            "is_ground_truth": false
+          },
+          {
+            "node": "src.requests.exceptions.JSONDecodeError.__init__",
+            "file": "src/requests/exceptions.py",
+            "score": 0.02333,
+            "is_ground_truth": true
+          },
+          {
+            "node": "src.requests.exceptions.InvalidJSONError",
+            "file": "src/requests/exceptions.py",
+            "score": 0.01555,
+            "is_ground_truth": true
+          },
+          {
+            "node": "tests.test_lowlevel.test_json_decode_compatibility_for_alt_utf_encodings",
+            "file": "tests/test_lowlevel.py",
+            "score": 0.01555,
+            "is_ground_truth": false
+          }
+        ],
+        "precision_file_at_10": 0.4,
+        "precision_func_at_10": 0.1,
+        "rank_of_true_fix": 1
+      }
+    },
+    {
+      "id": "3772",
+      "title_or_context": "HTTPDigestAuth.handle_401 must not attempt digest-auth on non-4xx responses; the guard 'if not 400 <= r.status_code < 500' is the fix.",
+      "keywords": [
+        "digest",
+        "401",
+        "auth",
+        "handle_401"
+      ],
+      "ground_truth": {
+        "files": [
+          "src/requests/auth.py"
+        ],
+        "symbols": [
+          "src.requests.auth.HTTPDigestAuth.handle_401"
+        ],
+        "provenance_quotes": [
+          {
+            "file": "src/requests/auth.py",
+            "line": 281,
+            "quote": "# If response is not 4xx, do not auth\n# See https://github.com/psf/requests/issues/3772\nif not 400 <= r.status_code < 500:"
+          }
+        ]
+      },
+      "grep": {
+        "files_matched": 15,
+        "relevant_matched": 1,
+        "file_precision": 0.0667,
+        "elapsed_ms": 10.5
+      },
+      "ppr": {
+        "seed_count": 71,
+        "converge_ms": 1.8,
+        "top10": [
+          {
+            "node": "tests.testserver.server.consume_socket_content",
+            "file": "tests/testserver/server.py",
+            "score": 0.04771,
+            "is_ground_truth": false
+          },
+          {
+            "node": "tests.conftest.httpbin",
+            "file": "tests/conftest.py",
+            "score": 0.04573,
+            "is_ground_truth": false
+          },
+          {
+            "node": "src.requests.cookies.RequestsCookieJar.set_cookie",
+            "file": "src/requests/cookies.py",
+            "score": 0.04265,
+            "is_ground_truth": false
+          },
+          {
+            "node": "src.requests.auth.HTTPDigestAuth",
+            "file": "src/requests/auth.py",
+            "score": 0.04224,
+            "is_ground_truth": true
+          },
+          {
+            "node": "src.requests.auth.HTTPDigestAuth.build_digest_header.KD",
+            "file": "src/requests/auth.py",
+            "score": 0.02753,
+            "is_ground_truth": true
+          },
+          {
+            "node": "src.requests.sessions.Session",
+            "file": "src/requests/sessions.py",
+            "score": 0.02736,
+            "is_ground_truth": false
+          },
+          {
+            "node": "src.requests.auth._basic_auth_str",
+            "file": "src/requests/auth.py",
+            "score": 0.024,
+            "is_ground_truth": true
+          },
+          {
+            "node": "src.requests.auth.HTTPDigestAuth.handle_401",
+            "file": "src/requests/auth.py",
+            "score": 0.02245,
+            "is_ground_truth": true
+          },
+          {
+            "node": "src.requests.utils.get_netrc_auth",
+            "file": "src/requests/utils.py",
+            "score": 0.02152,
+            "is_ground_truth": false
+          },
+          {
+            "node": "src.requests._internal_utils.to_native_string",
+            "file": "src/requests/_internal_utils.py",
+            "score": 0.0204,
+            "is_ground_truth": false
+          }
+        ],
+        "precision_file_at_10": 0.4,
+        "precision_func_at_10": 0.1,
+        "rank_of_true_fix": 8
+      }
+    },
+    {
+      "id": "1084",
+      "title_or_context": "On redirects, requests must purge Content-Length/Content-Type/Transfer-Encoding headers and clear the body; the purged_headers block in SessionRedirectMixin.resolve_redirects is the fix.",
+      "keywords": [
+        "redirect",
+        "purged",
+        "content-length",
+        "resolve_redirects"
+      ],
+      "ground_truth": {
+        "files": [
+          "src/requests/sessions.py"
+        ],
+        "symbols": [
+          "src.requests.sessions.SessionRedirectMixin.resolve_redirects"
+        ],
+        "provenance_quotes": [
+          {
+            "file": "src/requests/sessions.py",
+            "line": 249,
+            "quote": "# https://github.com/psf/requests/issues/1084\nif resp.status_code not in (codes.temporary_redirect, codes.permanent_redirect):"
+          },
+          {
+            "file": "src/requests/sessions.py",
+            "line": 254,
+            "quote": "# https://github.com/psf/requests/issues/3490\npurged_headers = (\"Content-Length\", \"Content-Type\", \"Transfer-Encoding\")"
+          }
+        ]
+      },
+      "grep": {
+        "files_matched": 16,
+        "relevant_matched": 1,
+        "file_precision": 0.0625,
+        "elapsed_ms": 9.3
+      },
+      "ppr": {
+        "seed_count": 51,
+        "converge_ms": 1.7,
+        "top10": [
+          {
+            "node": "tests.conftest.httpbin",
+            "file": "tests/conftest.py",
+            "score": 0.099,
+            "is_ground_truth": false
+          },
+          {
+            "node": "src.requests.cookies.RequestsCookieJar.set_cookie",
+            "file": "src/requests/cookies.py",
+            "score": 0.05361,
+            "is_ground_truth": false
+          },
+          {
+            "node": "tests.testserver.server.consume_socket_content",
+            "file": "tests/testserver/server.py",
+            "score": 0.03549,
+            "is_ground_truth": false
+          },
+          {
+            "node": "src.requests.sessions.SessionRedirectMixin.resolve_redirects",
+            "file": "src/requests/sessions.py",
+            "score": 0.02744,
+            "is_ground_truth": true
+          },
+          {
+            "node": "src.requests.sessions.Session",
+            "file": "src/requests/sessions.py",
+            "score": 0.01783,
+            "is_ground_truth": true
+          },
+          {
+            "node": "tests.test_requests.TestRequests.test_custom_redirect_mixin.CustomRedirectSession",
+            "file": "tests/test_requests.py",
+            "score": 0.01519,
+            "is_ground_truth": false
+          },
+          {
+            "node": "src.requests.models.Response.json",
+            "file": "src/requests/models.py",
+            "score": 0.0151,
+            "is_ground_truth": false
+          },
+          {
+            "node": "src.requests._internal_utils.to_native_string",
+            "file": "src/requests/_internal_utils.py",
+            "score": 0.01452,
+            "is_ground_truth": false
+          },
+          {
+            "node": "src.requests.sessions.SessionRedirectMixin.should_strip_auth",
+            "file": "src/requests/sessions.py",
+            "score": 0.01434,
+            "is_ground_truth": true
+          },
+          {
+            "node": "tests.test_requests.TestRequests.test_getattr_proxy_stream_follows_redirect.AttrProxy",
+            "file": "tests/test_requests.py",
+            "score": 0.01368,
+            "is_ground_truth": false
+          }
+        ],
+        "precision_file_at_10": 0.3,
+        "precision_func_at_10": 0.1,
+        "rank_of_true_fix": 4
+      }
+    }
+  ],
+  "pillars": {
+    "ast": {
+      "nodes": 787,
+      "edges": 864,
+      "build_seconds": 0.108,
+      "parser": "tree-sitter (python grammar)"
+    },
+    "pagerank": {
+      "algorithm": "networkx.pagerank (personalized, alpha=0.85)",
+      "issues_measured": 3,
+      "converge_ms": [
+        282.2,
+        1.8,
+        1.7
+      ],
+      "best_rank_of_true_fix": 1
+    },
+    "compile_gate": {
+      "target": "requests/src/requests/exceptions.py::__reduce__",
+      "total": 11,
+      "malformed_rejected": 10,
+      "original_accepted": true,
+      "elapsed_ms": 0.82,
+      "mutations": [
+        "unbalanced_paren",
+        "deleted_colon",
+        "truncated_def",
+        "corrupted_keyword",
+        "unterminated_string",
+        "dangling_operator",
+        "mismatched_bracket",
+        "removed_open_paren",
+        "bad_indent",
+        "stray_else"
+      ]
+    },
+    "docker": {
+      "status": "unavailable",
+      "reason": "docker daemon not running / not reachable",
+      "docker_version": "Docker version 29.5.3, build d1c06ef"
+    }
+  }
+}

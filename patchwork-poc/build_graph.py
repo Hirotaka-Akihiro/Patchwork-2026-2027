@@ -35,20 +35,21 @@ def extract_calls(node, source_bytes):
         stack.extend(n.children)
     return calls
 
-def walk_defs(node, source_bytes, module, name_stack, graph, file_path):
+def walk_defs(node, source_bytes, module, name_stack, graph, file_path, repo_root):
     for child in node.children:
         if child.type in ("function_definition", "class_definition"):
             name_node = child.child_by_field_name("name")
             name = source_bytes[name_node.start_byte:name_node.end_byte].decode("utf-8")
             qname = qualified_name(module, name_stack + [name])
+            rel_file = os.path.relpath(file_path, repo_root).replace(os.sep, "/")
             graph.add_node(qname, kind="function" if child.type == "function_definition" else "class",
-                            file=file_path, lineno=child.start_point[0] + 1)
+                            file=rel_file, lineno=child.start_point[0] + 1)
             if child.type == "function_definition":
                 for called_short_name in extract_calls(child, source_bytes):
                     graph.add_edge(qname, called_short_name, kind="calls")
-            walk_defs(child, source_bytes, module, name_stack + [name], graph, file_path)
+            walk_defs(child, source_bytes, module, name_stack + [name], graph, file_path, repo_root)
         else:
-            walk_defs(child, source_bytes, module, name_stack, graph, file_path)
+            walk_defs(child, source_bytes, module, name_stack, graph, file_path, repo_root)
 
 def resolve_short_edges(graph):
     short_to_qualified = {}
@@ -84,7 +85,7 @@ def build_graph(repo_root):
             except Exception as e:
                 print(f"  [skip] {file_path}: {e}")
                 continue
-            walk_defs(tree.root_node, source_bytes, module, [], graph, file_path)
+            walk_defs(tree.root_node, source_bytes, module, [], graph, file_path, repo_root)
     resolve_short_edges(graph)
     return graph
 
@@ -92,11 +93,11 @@ if __name__ == "__main__":
     if len(sys.argv) != 2:
         print("Usage: python build_graph.py <path_to_repo>")
         sys.exit(1)
-    repo_root = sys.argv[1]
+    repo_root = os.path.normpath(sys.argv[1])
     print(f"Parsing {repo_root} ...")
     g = build_graph(repo_root)
     print(f"Graph built: {g.number_of_nodes()} nodes, {g.number_of_edges()} edges")
     data = nx.node_link_data(g, edges="edges")
-    with open("graph.json", "w") as f:
+    with open("graph.json", "w", newline="\n") as f:
         json.dump(data, f, indent=2)
     print("Saved graph.json")

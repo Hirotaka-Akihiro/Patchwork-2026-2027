@@ -54,8 +54,12 @@ Patchwork-2026-2027/
 │   ├── F25-112-D-GitCortex.pptx
 │   └── Markly.pdf
 ├── patchwork-poc/                         # Engineering Proof-of-Concept
+│   ├── benchmark.py                       # Single instrumented entry point -> results.json
 │   ├── build_graph.py                     # Tree-sitter property graph builder
+│   ├── compile_gate.py                    # AST accept/reject gate (M3 pillar evidence)
+│   ├── bench_docker.py                    # Docker sandbox spin-up timing (M5 pillar)
 │   ├── graph.json                         # Serialized AST graph
+│   ├── results.json                       # Measured, machine-readable benchmark results
 │   ├── POC_Retrieval_Precision_Demo.md    # Empirical benchmark comparison against naive grep
 │   ├── rank_and_compare.py                # Personalized PageRank extractor
 │   ├── requirements.txt                   # POC Python dependencies
@@ -82,3 +86,23 @@ Patchwork-2026-2027/
 1. Open `presentation/Patchwork_Executive_Defense.pptx` in Microsoft PowerPoint.
 2. Press `F5` to start the slideshow.
 3. Slides 02 (Problem), 05 (Complex Computing Challenge), 06 (Architecture), and 07 (Feasibility) will automatically autoplay and loop their 60fps animations seamlessly in the background without presenter intervention.
+
+---
+
+## 🔬 Running the POC (Retrieval Precision Benchmark)
+
+The `patchwork-poc/` directory is a self-contained, measured proof-of-concept for the M1–M2 retrieval module. It builds a tree-sitter + networkx call graph of the vendored `psf/requests` snapshot and compares **keyword grep** against **keyword-seeded Personalized PageRank** on **three real, verifiable `psf/requests` issues** (each fix is tied to a specific symbol by a verbatim comment/docstring in the source — no internet lookups, no fabricated titles):
+
+* **#6628** — `JSONDecodeError.__reduce__` (pickling fix)
+* **#3772** — `HTTPDigestAuth.handle_401` (non-4xx guard)
+* **#1084** — `SessionRedirectMixin.resolve_redirects` (redirect header purge)
+
+`benchmark.py` is the single instrumented entry point: it times the graph build, the grep baseline, and the PPR run per issue, measures the AST / PageRank / compile-gate / Docker pillars, and writes a machine-readable `results.json` that is the single source of truth for both the web UI and the defense slide.
+
+```bash
+cd patchwork-poc
+pip install -r requirements.txt   # one-time
+python benchmark.py               # rebuilds graph.json, writes results.json
+```
+
+`build_graph.py` and `rank_and_compare.py` remain runnable standalone (`python build_graph.py ./requests`, `python rank_and_compare.py`).

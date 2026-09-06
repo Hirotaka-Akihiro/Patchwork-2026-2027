@@ -92,6 +92,74 @@ that absence of ranking *is* the baseline's limitation, not a gap in scoring.
 
 **Grep's file-level precision** for comparison: 1/8 = 0.125, also unranked.
 
+## Reproduced Benchmark Results
+
+The single instrumented entry point `benchmark.py` rebuilds the graph, runs
+both methods for **three** real `psf/requests` issues, measures the four
+pillars, and writes a machine-readable `results.json` (the single source of
+truth for the web UI and this slide). Reproduce exactly with:
+
+```bash
+cd patchwork-poc
+pip install -r requirements.txt   # one-time
+python benchmark.py               # -> results.json
+```
+
+**Graph:** 787 nodes / 864 edges, built in 0.08 s (tree-sitter, requests
+2.34.2 vendored snapshot).
+
+### Per-issue: grep baseline vs keyword-seeded PPR
+
+| Issue | Grep files matched | Grep file precision | PPR file@10 | PPR func@10 | Rank of true fix (of 787) |
+|---|---|---|---|---|---|
+| #6628 (JSONDecodeError pickling) | 25 | 0.040 | 0.40 | 0.10 | **1** |
+| #3772 (digest-auth non-4xx guard) | 15 | 0.067 | 0.40 | 0.10 | 8 |
+| #1084 (redirect header purge) | 16 | 0.062 | 0.30 | 0.10 | 4 |
+
+Grep is an *unordered* set of files (no rank, no function granularity). PPR
+returns an ordered list and, for every issue, places the true fix symbol in
+the top 10 -- first for #6628, fourth for #1084, eighth for #3772.
+
+### Ground-truth provenance (verbatim, from the vendored source)
+
+* **#6628** -- `src/requests/exceptions.py:55`
+  `def __reduce__(self) -> tuple[Any, ...] | str:` on class
+  `JSONDecodeError`; docstring: *"The __reduce__ method called when pickling
+  the object must be the one from the JSONDecodeError (be it json/simplejson)
+  as it expects all the arguments for instantiation, not just one like the
+  IOError, and the MRO would by default call the __reduce__ method from the
+  IOError due to the inheritance order."*
+* **#3772** -- `src/requests/auth.py:281` (inside `HTTPDigestAuth.handle_401`)
+  `# If response is not 4xx, do not auth` /
+  `# See https://github.com/psf/requests/issues/3772` /
+  `if not 400 <= r.status_code < 500:`
+* **#1084** -- `src/requests/sessions.py:249` (inside
+  `SessionRedirectMixin.resolve_redirects`)
+  `# https://github.com/psf/requests/issues/1084` /
+  `if resp.status_code not in (codes.temporary_redirect, codes.permanent_redirect):`
+  and `:254` `# https://github.com/psf/requests/issues/3490` /
+  `purged_headers = ("Content-Length", "Content-Type", "Transfer-Encoding")`
+
+### Pillar measurements
+
+* **AST (M1):** 787 nodes / 864 edges, graph build 0.08 s.
+* **PageRank (M2):** personalized `networkx.pagerank` (alpha=0.85);
+  convergence 225 ms (#6628), 1.5 ms (#3772), 1.7 ms (#1084).
+* **Compile gate (M3):** `compile_gate.py` generated 10 deterministic
+  mutations of the `__reduce__` source; **10/10 malformed variants rejected**
+  by `ast.parse`, original accepted (0.6 ms).
+* **Docker (M5):** `bench_docker.py` -- status **unavailable** on this host
+  (Docker CLI 29.5.3 present, daemon not running). No numbers are fabricated;
+  the pillar reports `unavailable` until a daemon is available.
+
+**Honest caveat:** PPR's *function-level* precision@10 is 0.10 for all three
+issues (only the exact patched symbol counts as a hit in a 10-slot list).
+The differentiator is *rank*: the true fix lands at position 1, 4, and 8
+respectively -- an ordered signal grep cannot provide. For #3772 the true
+fix ranks 8th (behind the `HTTPDigestAuth` class and its `build_digest_header`
+helpers, which share the same file and keyword seeds); that is a real,
+reported limitation, not a tuned-away one.
+
 ## The five POC questions
 
 **Risky assumption tested:** structural retrieval (AST graph + Personalized

@@ -452,7 +452,7 @@ carries the same **kicker (y 0.62")**, **title (y 0.92")**, **header rule (y 1.6
 |---|---|---|---|---|---|
 | Kicker / Title | 0.8" | 0.62" / 0.92" | — | — | "06 · POC-LITE / FEASIBILITY" / "Feasibility Is Measured — POC Reproduced on Committed Artifacts" |
 | Evidence row 1 | 0.8" | 2.0" | 5.7" | 1.05" | emerald pulse dot on 2 px vertical conduit; `icon-graph`; "TREE-SITTER AST EXTRACTION" 12 pt 700; metric tile inline: **`787/864`** 24 pt 800 indigo + label "nodes / call edges, ~0.1 s build (psf/requests 2.34.2)"; delta pill `POC VERIFIED` (emerald) |
-| Evidence row 2 | 0.8" | 3.2" | 5.7" | 1.05" | `icon-graph`; "PAGERANK TRUE-FIX RANKS"; **`1·4·8`** 24 pt 800 + "of 787 across 3 real issues, ~2 ms/query"; pill `POC VERIFIED` |
+| Evidence row 2 | 0.8" | 3.2" | 5.7" | 1.05" | `icon-graph`; "PAGERANK TRUE-FIX RANKS"; **`1·4·8`** 24 pt 800 + "of 787 across 3 real issues, ~5 ms/query"; pill `POC VERIFIED` |
 | Evidence row 3 | 0.8" | 4.4" | 5.7" | 1.05" | `icon-scalpel`; "AST COMPILE GATE (STDLIB AST)"; **`10/10`** 24 pt 800 ruby + "malformed mutations rejected, n=10"; pill `GATE ARMED` (amber) |
 | Evidence row 4 | 0.8" | 5.6" | 5.7" | 1.05" | `icon-wrench`; "DOCKER SANDBOX BENCH"; **`QUEUED`** 24 pt 800 amber + "CLI present, daemon not exercised in POC window"; pill `SCHEDULED` (amber) |
 | **Video widget — LIVE TRIAD** | **6.8"** | **1.95"** | **5.7"** | **4.7"** | **Tree-sitter parse → PageRank ranks → compile gate** — see §5.11 |

@@ -555,7 +555,7 @@ NOTES = {
         "retrieval risk-experiment on a vendored psf/requests 2.34.2 snapshot:\n\n"
         "1. Tree-sitter AST Extraction (M1): 787 function/class nodes and 864 call edges parsed in about 0.1 seconds.\n"
         "2. PageRank Retrieval (M2): keyword-seeded personalized PageRank ranks the verified fix at #1, #4 and #8 "
-        "of 787 across the three issues — about 2 ms per query at steady state, versus naive grep's 4-7% file precision.\n"
+        "of 787 across the three issues — about 5 ms per query at steady state, versus naive grep's 4-7% file precision.\n"
         "3. AST Compile Gate (M3 evidence): 10 out of 10 deterministic malformed mutations rejected by a stdlib-ast "
         "gate, original source accepted.\n"
         "4. Docker Sandbox Bench: honestly queued — the CLI is present, the daemon was not exercised in the POC window, "
@@ -1000,7 +1000,7 @@ def slide07_feasibility(prs):
                  "Committed POC: 787 function/class nodes + 864 call edges parsed from the vendored psf/requests 2.34.2 snapshot in ~0.1 s.",
                  INDIGO)
     _metric_card(s, L + cw + 0.16, CONTENT_TOP, cw, ch, "1·4·8", "True-Fix Ranks",
-                 "Keyword-seeded PPR ranks the verified fix #1, #4 and #8 of 787 across 3 real issues (~2 ms steady-state).",
+                 "Keyword-seeded PPR ranks the verified fix #1, #4 and #8 of 787 across 3 real issues (~5 ms/query steady-state).",
                  AMBER)
     _metric_card(s, L, CONTENT_TOP + ch + 0.16, cw, ch, "10/10", "AST Compile Gate",
                  "Every malformed mutation rejected by the stdlib-ast gate (n=10 deterministic mutations); original accepted.",

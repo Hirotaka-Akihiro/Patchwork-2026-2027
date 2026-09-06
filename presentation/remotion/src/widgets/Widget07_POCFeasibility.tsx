@@ -185,7 +185,7 @@ export const Widget07_POCFeasibility: React.FC = () => {
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
               <span style={{ fontFamily: PW.mono, fontSize: 22, fontWeight: 800, color: PW.cyan }}>
-                {(1.9 * p2).toFixed(1)} ms
+                {(5.2 * p2).toFixed(1)} ms
               </span>
               <span
                 style={{

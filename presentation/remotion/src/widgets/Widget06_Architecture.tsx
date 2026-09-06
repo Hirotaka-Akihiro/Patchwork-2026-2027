@@ -202,7 +202,7 @@ export const Widget06_Architecture: React.FC = () => {
     <WidgetCanvas
       t={t}
       title="The Patchwork Modular Architecture: Two Tiers, Five Modules"
-      badge="Autonomous Closed-Loop Pipeline"
+      badge="Designed Pipeline · Simulation"
       badgeColor={PW.indigo}
     >
       <div style={{ position: 'relative', width: '100%', height: '100%', overflow: 'hidden' }}>

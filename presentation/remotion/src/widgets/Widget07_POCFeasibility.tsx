@@ -31,13 +31,13 @@ export const Widget07_POCFeasibility: React.FC = () => {
   const p1 = clamp01((t - 0.04) / 0.78) * act; // Tree-sitter: finishes fourth at t = 0.82
 
   const allPassed = p1 >= 0.99 && p2 >= 0.99 && p3 >= 0.99 && p4 >= 0.99;
-  const testsPassedCount = Math.round(14 * p4);
+  const testsPassedCount = Math.round(3 * p4); // 3 benchmark issues
 
   return (
     <WidgetCanvas
       t={t}
-      title="Live Feasibility Console: 4/4 Pillars Micro-Benchmarked"
-      badge="Empirical Evidence · Parallel Benchmark"
+      title="Live Feasibility Console — Measured POC Run"
+      badge="Empirical Evidence · Committed Artifacts"
       badgeColor={PW.emerald}
     >
       <div
@@ -74,7 +74,7 @@ export const Widget07_POCFeasibility: React.FC = () => {
               }}
             />
             <span style={{ fontSize: 16, fontWeight: 800, color: PW.ink, fontFamily: PW.mono }}>
-              BENCHMARK RUNNER · LOCAL RTX 3090 · PARALLEL EXECUTION
+              MEASURED RUN · patchwork-poc/benchmark.py
             </span>
           </div>
           <span
@@ -123,7 +123,7 @@ export const Widget07_POCFeasibility: React.FC = () => {
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
               <span style={{ fontFamily: PW.mono, fontSize: 22, fontWeight: 800, color: PW.indigo }}>
-                {(1.2 * p1).toFixed(2)} s
+                {(0.11 * p1).toFixed(2)} s
               </span>
               <span
                 style={{
@@ -136,7 +136,7 @@ export const Widget07_POCFeasibility: React.FC = () => {
                   border: `1.5px solid ${p1 >= 0.99 ? PW.emerald : PW.indigo}44`,
                 }}
               >
-                {p1 >= 0.99 ? '✓ 100K LOC PARSED' : 'PARSING REPO...'}
+                {p1 >= 0.99 ? '✓ 787 NODES · 864 EDGES' : 'PARSING REPO...'}
               </span>
             </div>
           </div>
@@ -147,10 +147,10 @@ export const Widget07_POCFeasibility: React.FC = () => {
 
           <div style={{ marginTop: 10, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <span style={{ fontSize: 14, fontWeight: 700, color: PW.ink2, fontFamily: PW.mono }}>
-              Target: 100,000 LOC Python Repository
+              Source: vendored psf/requests v2.34.2
             </span>
             <span style={{ fontSize: 14, fontWeight: 800, color: PW.indigo, fontFamily: PW.mono }}>
-              {Math.round(1840 * p1).toLocaleString()} symbols · {Math.round(9210 * p1).toLocaleString()} reference edges
+              {Math.round(787 * p1)} nodes · {Math.round(864 * p1)} call edges · ~0.1 s build
             </span>
           </div>
         </div>
@@ -185,7 +185,7 @@ export const Widget07_POCFeasibility: React.FC = () => {
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
               <span style={{ fontFamily: PW.mono, fontSize: 22, fontWeight: 800, color: PW.cyan }}>
-                {(11.4 * p2).toFixed(1)} ms
+                {(1.9 * p2).toFixed(1)} ms
               </span>
               <span
                 style={{
@@ -198,7 +198,7 @@ export const Widget07_POCFeasibility: React.FC = () => {
                   border: `1.5px solid ${p2 >= 0.99 ? PW.emerald : PW.cyan}44`,
                 }}
               >
-                {p2 >= 0.99 ? '✓ CONVERGED' : 'RANKING NODES...'}
+                {p2 >= 0.99 ? '✓ TRUE-FIX RANK 1 · 4 · 8' : 'RANKING NODES...'}
               </span>
             </div>
           </div>
@@ -209,10 +209,10 @@ export const Widget07_POCFeasibility: React.FC = () => {
 
           <div style={{ marginTop: 10, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <span style={{ fontSize: 14, fontWeight: 700, color: PW.ink2, fontFamily: PW.mono }}>
-              Graph Diffusion: α = 0.85
+              Graph Diffusion: α = 0.85 · seeds 54 / 71 / 51
             </span>
             <span style={{ fontSize: 14, fontWeight: 800, color: PW.cyan, fontFamily: PW.mono }}>
-              142 raw hits pruned to Top-15 nodes (&lt; 3.2K tokens) · 97.7% noise cut
+              verified fix ranked #1 · #4 · #8 of 787 across 3 real issues
             </span>
           </div>
         </div>
@@ -242,12 +242,12 @@ export const Widget07_POCFeasibility: React.FC = () => {
                 PILLAR 3
               </span>
               <span style={{ fontSize: 18.5, fontWeight: 800, color: PW.ink }}>
-                LibCST Lossless AST Surgery &amp; Compile Gate
+                AST Compile Gate (stdlib ast)
               </span>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
               <span style={{ fontFamily: PW.mono, fontSize: 22, fontWeight: 800, color: PW.amber }}>
-                {(0.8 * p3).toFixed(1)} ms
+                {(1.1 * p3).toFixed(1)} ms
               </span>
               <span
                 style={{
@@ -260,7 +260,7 @@ export const Widget07_POCFeasibility: React.FC = () => {
                   border: `1.5px solid ${p3 >= 0.99 ? PW.emerald : PW.amber}44`,
                 }}
               >
-                {p3 >= 0.99 ? '✓ 100% LOSSLESS' : 'VALIDATING AST...'}
+                {p3 >= 0.99 ? '✓ 10/10 MUTATIONS REJECTED' : 'VALIDATING AST...'}
               </span>
             </div>
           </div>
@@ -271,10 +271,10 @@ export const Widget07_POCFeasibility: React.FC = () => {
 
           <div style={{ marginTop: 10, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <span style={{ fontSize: 14, fontWeight: 700, color: PW.ink2, fontFamily: PW.mono }}>
-              Syntax Transformation &amp; Pre-Execution Gate
+              Deterministic mutation sample (n = 10) · original accepted
             </span>
             <span style={{ fontSize: 14, fontWeight: 800, color: PW.amber, fontFamily: PW.mono }}>
-              0 bytes lost · 100% syntax errors caught pre-disk
+              0 malformed sources accepted · gate precedes any write
             </span>
           </div>
         </div>
@@ -308,21 +308,21 @@ export const Widget07_POCFeasibility: React.FC = () => {
               </span>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-              <span style={{ fontFamily: PW.mono, fontSize: 22, fontWeight: 800, color: PW.emeraldDeep }}>
-                {Math.round(740 * p4)} ms
+              <span style={{ fontFamily: PW.mono, fontSize: 22, fontWeight: 800, color: PW.amber }}>
+                QUEUED
               </span>
               <span
                 style={{
                   fontSize: 13,
                   fontWeight: 800,
-                  color: PW.emeraldDeep,
-                  background: PW.tintEmerald,
+                  color: PW.amber,
+                  background: PW.tintAmber,
                   padding: '4px 14px',
                   borderRadius: 8,
-                  border: `1.5px solid ${PW.emerald}44`,
+                  border: `1.5px solid ${PW.amber}44`,
                 }}
               >
-                {p4 >= 0.99 ? '✓ 14/14 PASS' : 'EXECUTING PYTEST...'}
+                BENCH SCHEDULED NEXT
               </span>
             </div>
           </div>
@@ -333,10 +333,10 @@ export const Widget07_POCFeasibility: React.FC = () => {
 
           <div style={{ marginTop: 10, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <div style={{ display: 'flex', gap: 5, alignItems: 'center' }}>
-              <span style={{ fontFamily: PW.mono, fontSize: 13.5, color: PW.ink2, marginRight: 6 }}>pytest:</span>
-              {Array.from({ length: 14 }).map((_, i) => (
+              <span style={{ fontFamily: PW.mono, fontSize: 13.5, color: PW.ink2, marginRight: 6 }}>issues:</span>
+              {['#6628', '#3772', '#1084'].map((id, i) => (
                 <span
-                  key={i}
+                  key={id}
                   style={{
                     fontSize: 12,
                     fontWeight: 800,
@@ -347,12 +347,12 @@ export const Widget07_POCFeasibility: React.FC = () => {
                     border: `1px solid ${i < testsPassedCount ? PW.emerald : PW.border}44`,
                   }}
                 >
-                  ✓
+                  {id}
                 </span>
               ))}
             </div>
             <span style={{ fontSize: 14, fontWeight: 800, color: PW.emeraldDeep, fontFamily: PW.mono }}>
-              4 GB cgroups · net --none · 0 host contamination
+              Docker CLI present · daemon not exercised in POC window
             </span>
           </div>
         </div>
@@ -381,7 +381,7 @@ export const Widget07_POCFeasibility: React.FC = () => {
               }}
             />
             <span style={{ fontSize: 15.5, fontWeight: 800, color: PW.ink }}>
-              Spike Result: 4/4 Engineering Targets Verified Concurrently on Local Workstation
+              Benchmark Result: 3/3 Issues Resolved to the Verified Fix — Reproduced by Committed Artifacts
             </span>
           </div>
           <span

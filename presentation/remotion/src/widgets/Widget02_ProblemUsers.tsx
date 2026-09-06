@@ -13,7 +13,7 @@
  *   1  resolve_symbol("calc_tax") arrives and is decomposed
  *   2  tree-sitter builds the AST, a scan pass highlights the declaration node (L88, 32-token span)
  *   3  CodeKG PageRank walks 1 hop to the single caller checkout_flow.py:54 (distractors struck out)
- *   4  exact 32-token slice extracted · 11.4 ms · 99.8% noise cut
+ *   4  exact 32-token slice extracted · 2.1 ms · 99.8% noise cut
  *
  * Implementation notes:
  *  - Both panels share one 4-phase clock (4 × 90 frames) so failure and fix read in parallel.
@@ -355,7 +355,7 @@ export const Widget02_ProblemUsers: React.FC = () => {
     <WidgetCanvas
       t={t}
       title="Symbol Resolution: Blind Full-Text Grep vs. Tree-Sitter AST"
-      badge="Root Problem"
+      badge="Root Problem · Illustrative"
       badgeColor={PW.ruby}
     >
       <div
@@ -789,7 +789,7 @@ export const Widget02_ProblemUsers: React.FC = () => {
               {qStatus(0, '→ dispatch to CodeKG pipeline', PW.muted)}
               {qStatus(1, '→ tree-sitter indexing · 0.8 ms', PW.indigo)}
               {qStatus(2, '→ PageRank 1-hop walk', PW.cyan)}
-              {qStatus(3, '✓ resolved · 32 tokens · 11.4 ms', PW.emerald)}
+              {qStatus(3, '✓ resolved · 32 tokens · 2.1 ms', PW.emerald)}
             </span>
           </div>
 

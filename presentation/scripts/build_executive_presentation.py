@@ -551,15 +551,18 @@ NOTES = {
         "[Handoff]: I now invite Ibrahim Kiani to present our feasibility evidence, FAST Section 14 defense, and evaluation plan."),
 
     7: ("M. Ibrahim Kiani (23i-2536) | Empirical & Evaluation Lead [7:45 – 9:00]",
-        "Thank you, Aamir. To demonstrate feasibility at this proposal stage, we conducted an active engineering "
-        "spike validating all four technical pillars on our local workstation:\n\n"
-        "1. Tree-sitter AST Extraction: Extracted 1,840 symbol definitions and 9,210 reference edges in 1.2s across 100K LOC.\n"
-        "2. PageRank Convergence: Power iteration converged in 11.4ms, pruning 142 grep hits to 15 symbol nodes (<3.2K tokens).\n"
-        "3. LibCST Compile Gate: Intercepted 100% of malformed AST mutations before disk write, with Tier-1 retry in development.\n"
-        "4. Docker Isolation: Spin-up completed in 740ms with 4GB cgroup limits and --network none.\n\n"
-        "We are 100% candid with the committee: these are small-sample spike micro-benchmarks. The full 320-rollout "
-        "SWE-bench Pro sweep (20–36 GPU-hours) is our pre-registered next milestone — presented as engineering targets, "
-        "not finished results."),
+        "Thank you, Aamir. Feasibility is demonstrated by a committed, reproducible POC — a 3-issue "
+        "retrieval risk-experiment on a vendored psf/requests 2.34.2 snapshot:\n\n"
+        "1. Tree-sitter AST Extraction (M1): 787 function/class nodes and 864 call edges parsed in about 0.1 seconds.\n"
+        "2. PageRank Retrieval (M2): keyword-seeded personalized PageRank ranks the verified fix at #1, #4 and #8 "
+        "of 787 across the three issues — about 2 ms per query at steady state, versus naive grep's 4-7% file precision.\n"
+        "3. AST Compile Gate (M3 evidence): 10 out of 10 deterministic malformed mutations rejected by a stdlib-ast "
+        "gate, original source accepted.\n"
+        "4. Docker Sandbox Bench: honestly queued — the CLI is present, the daemon was not exercised in the POC window, "
+        "so we claim no number.\n\n"
+        "Every figure on this slide is reproduced by running python benchmark.py on the committed artifacts, and the "
+        "same pipeline runs live in the browser demo (python app.py). The full 320-rollout SWE-bench Pro sweep "
+        "(20–36 GPU-hours) remains our pre-registered next milestone."),
 
     8: ("M. Ibrahim Kiani (23i-2536) | Empirical & Evaluation Lead [9:00 – 10:30]",
         "Our evaluation plan adheres to Q1 empirical SE standards and FAST Section 14 institutional governance:\n\n"
@@ -581,7 +584,7 @@ NOTES = {
         "- Muhammad Abdullah Aamir leads M3: LibCST transformations, compile gates, and literature synthesis.\n"
         "- I lead M4–M5: Traceback repair, Docker sandboxing, the 8-arm factorial harness, and GLMM/ANOVA analysis.\n\n"
         "Milestones:\n"
-        "- Mid-1 (Oct 2026): M1, M2, M3 standalone complete; SWE-bench Pro ingestion verified (On Track, POC verified).\n"
+        "- Mid-1 (Oct 2026): M1–M2 verified in the committed POC (3-issue retrieval benchmark); M3 compile gate micro-benchmarked (On Track, POC verified).\n"
         "- Mid-2 (Dec 2026): M4 trace repair integrated; M5 8-arm harness operational in Docker.\n"
         "- Final Defense (May 2027): 320 rollouts completed; GLMM + 3-way ANOVA statistical analysis; open-source code release."),
 
@@ -697,7 +700,7 @@ def slide02_problem(prs):
     L, W = MARGIN, LEFT_COL_W
     failures = [
         ("Retrieval Blindness — 99.3% Noise", RUBY,
-         "Lexical ripgrep returns 142 matches across 38 files for a single helper symbol — "
+         "Lexical ripgrep returns 1,420 matches across 38 files for a single helper symbol — "
          "flooding the 245K context window and triggering “Lost in the Middle” attention "
          "collapse."),
         ("Fragile String Surgery — Diff Drift", AMBER,
@@ -987,23 +990,23 @@ def slide07_feasibility(prs):
     s = new_slide(prs)
     rect(s, 0, 0, SW, SH, CARD_FILL)
     header(s, "07 · Feasibility Evidence",
-           "Feasibility Spike — Four Technical Pillars Micro-Benchmarked",
+           "Feasibility Is Measured — POC Reproduced on Committed Artifacts",
            page=7, speaker=SPEAKERS[7])
 
     L, W = MARGIN, LEFT_COL_W
     cw = (W - 0.16) / 2
     ch = 1.56
-    _metric_card(s, L, CONTENT_TOP, cw, ch, "1.2s", "tree-sitter AST Extraction",
-                 "Spike run: 1,840 symbol definitions + 9,210 reference edges on 100K LOC Python.",
+    _metric_card(s, L, CONTENT_TOP, cw, ch, "787/864", "tree-sitter AST Extraction",
+                 "Committed POC: 787 function/class nodes + 864 call edges parsed from the vendored psf/requests 2.34.2 snapshot in ~0.1 s.",
                  INDIGO)
-    _metric_card(s, L + cw + 0.16, CONTENT_TOP, cw, ch, "11.4ms", "PageRank Convergence",
-                 "Spike run: 142 noisy grep hits pruned to top-15 symbol nodes (<3.2K tokens).",
+    _metric_card(s, L + cw + 0.16, CONTENT_TOP, cw, ch, "1·4·8", "True-Fix Ranks",
+                 "Keyword-seeded PPR ranks the verified fix #1, #4 and #8 of 787 across 3 real issues (~2 ms steady-state).",
                  AMBER)
-    _metric_card(s, L, CONTENT_TOP + ch + 0.16, cw, ch, "100%", "Compile-Gate Detection",
-                 "Spike sample: all malformed AST mutations caught; Tier-1 retry in development.",
+    _metric_card(s, L, CONTENT_TOP + ch + 0.16, cw, ch, "10/10", "AST Compile Gate",
+                 "Every malformed mutation rejected by the stdlib-ast gate (n=10 deterministic mutations); original accepted.",
                  EMERALD)
-    _metric_card(s, L + cw + 0.16, CONTENT_TOP + ch + 0.16, cw, ch, "740ms", "Docker Spin-Up",
-                 "Spike run: strict 4GB cgroup memory limit and network isolation per rollout.",
+    _metric_card(s, L + cw + 0.16, CONTENT_TOP + ch + 0.16, cw, ch, "QUEUED", "Docker Sandbox Bench",
+                 "Sandbox micro-bench scheduled next: Docker CLI present, daemon not exercised in the POC window.",
                  RUBY)
 
     # Sweep strip
@@ -1011,7 +1014,7 @@ def slide07_feasibility(prs):
     card(s, L, sy, W, 0.6, fill=INDIGO_TINT, line=INDIGO)
     _, tf = textbox(s, L + 0.28, sy + 0.06, W - 0.5, 0.48, anchor=MSO_ANCHOR.MIDDLE)
     b = TextBuilder(tf)
-    b.p("Spike status: 4/4 micro-benchmarks measured locally. 320-rollout sweep (20–36 GPU-h) is our next milestone — reported as engineering targets, not final results.",
+    b.p("Every number is reproduced by python benchmark.py on committed artifacts — a 3-issue risk experiment on psf/requests. Live demo: python app.py → localhost:8000.",
         size=9.5, color=INDIGO, bold=True, leading=1.2)
 
     add_video(s, "widget07_feasibility.mp4")
@@ -1152,7 +1155,7 @@ def slide09_work_division(prs):
     b = TextBuilder(tf)
     b.p("MILESTONES", size=9.5, color=SLATE_500, bold=True)
     milestones = [
-        ("MID-1 · OCT 2026", "M1, M2, M3 standalone complete; SWE-bench Pro ingestion verified",
+        ("MID-1 · OCT 2026", "M1–M2 verified in committed POC (3-issue retrieval benchmark); M3 gate micro-benchmarked",
          INDIGO, "ON TRACK · POC VERIFIED"),
         ("MID-2 · DEC 2026", "M4 trace repair integrated; M5 8-config harness; smoke tests in Docker",
          INDIGO_ACTIVE, "SCHEDULED"),

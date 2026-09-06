@@ -450,12 +450,12 @@ carries the same **kicker (y 0.62")**, **title (y 0.92")**, **header rule (y 1.6
 
 | Element | x | y | w | h | Spec |
 |---|---|---|---|---|---|
-| Kicker / Title | 0.8" | 0.62" / 0.92" | — | — | "06 · POC-LITE / FEASIBILITY" / "Feasibility Is Proven, Not Assumed" |
-| Evidence row 1 | 0.8" | 2.0" | 5.7" | 1.05" | emerald pulse dot on 2 px vertical conduit; `icon-graph`; "TREE-SITTER AST EXTRACTION" 12 pt 700; metric tile inline: **`1.2 s`** 24 pt 800 indigo + label "100K LOC parsed"; delta pill `POC VERIFIED` (emerald) |
-| Evidence row 2 | 0.8" | 3.2" | 5.7" | 1.05" | `icon-graph`; "PAGE RANK SUBGRAPH"; **`12 ms`** 24 pt 800 + "15-node subgraph"; pill `POC VERIFIED` |
-| Evidence row 3 | 0.8" | 4.4" | 5.7" | 1.05" | `icon-scalpel`; "LIBCST COMPILE GATE"; **`0`** 24 pt 800 ruby + "syntax leaks to disk"; pill `GATE ARMED` (amber) |
-| Evidence row 4 | 0.8" | 5.6" | 5.7" | 1.05" | `icon-wrench`; "DOCKER PYTEST SANDBOX"; **`<1 s`** 24 pt 800 + "CoW overlay, 4 GB cap"; pill `POC VERIFIED` |
-| **Video widget — LIVE TRIAD** | **6.8"** | **1.95"** | **5.7"** | **4.7"** | **Tree-sitter parse → PageRank subgraph → LibCST gate** — see §5.11 |
+| Kicker / Title | 0.8" | 0.62" / 0.92" | — | — | "06 · POC-LITE / FEASIBILITY" / "Feasibility Is Measured — POC Reproduced on Committed Artifacts" |
+| Evidence row 1 | 0.8" | 2.0" | 5.7" | 1.05" | emerald pulse dot on 2 px vertical conduit; `icon-graph`; "TREE-SITTER AST EXTRACTION" 12 pt 700; metric tile inline: **`787/864`** 24 pt 800 indigo + label "nodes / call edges, ~0.1 s build (psf/requests 2.34.2)"; delta pill `POC VERIFIED` (emerald) |
+| Evidence row 2 | 0.8" | 3.2" | 5.7" | 1.05" | `icon-graph`; "PAGERANK TRUE-FIX RANKS"; **`1·4·8`** 24 pt 800 + "of 787 across 3 real issues, ~2 ms/query"; pill `POC VERIFIED` |
+| Evidence row 3 | 0.8" | 4.4" | 5.7" | 1.05" | `icon-scalpel`; "AST COMPILE GATE (STDLIB AST)"; **`10/10`** 24 pt 800 ruby + "malformed mutations rejected, n=10"; pill `GATE ARMED` (amber) |
+| Evidence row 4 | 0.8" | 5.6" | 5.7" | 1.05" | `icon-wrench`; "DOCKER SANDBOX BENCH"; **`QUEUED`** 24 pt 800 amber + "CLI present, daemon not exercised in POC window"; pill `SCHEDULED` (amber) |
+| **Video widget — LIVE TRIAD** | **6.8"** | **1.95"** | **5.7"** | **4.7"** | **Tree-sitter parse → PageRank ranks → compile gate** — see §5.11 |
 
 ---
 ### Slide 8 — Evaluation Plan & Risks *(full width, no video)*
@@ -517,10 +517,11 @@ product, not four clips.
      three bypass arcs toggle in lockstep through all 8 arm states (1.2 s per state), 8-dot
      fan-out mirrors the active arm, M5 crown glows at the loop's end.
   4. **Slide 7 — Live Triad:** three stacked 1.28"-equivalent panels: ① tree-sitter: a Python
-     file's tokens resolve into an AST (nodes pop, 300 ms stagger) → "1.2 s / 100K LOC" badge;
-     ② PageRank: graph condenses from ~200 nodes to 15 (emerald glow), "12 ms" badge; ③ LibCST:
-     a bad edit is caught at the compile gate (ruby shake, 300 ms) then the corrected edit
-     passes (emerald check). Each panel ~5.5 s, chained by a cyan in-flight connector.
+     file's tokens resolve into an AST (nodes pop, 300 ms stagger) → "787 nodes / 864 edges" badge;
+     ② PageRank: the ranked top-10 settles with the true-fix node glowing at rank 1 (emerald),
+     "1·4·8 of 787" badge; ③ compile gate (stdlib ast): a bad edit is caught at the gate
+     (ruby shake, 300 ms) then the corrected edit passes (emerald check). Each panel ~5.5 s,
+     chained by a cyan in-flight connector.
 
 ---
 ## 6. Remotion Theme Tokens

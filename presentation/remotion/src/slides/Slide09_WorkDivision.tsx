@@ -61,7 +61,7 @@ export const Slide09_WorkDivision: React.FC = () => {
     {
       name: 'Mid-1 Milestone',
       date: 'October 2026',
-      deliverable: 'M1, M2, and M3 standalone modules complete; tree-sitter caching operational; SWE-bench Pro container ingestion verified.',
+      deliverable: 'M1–M2 verified in the committed POC (3-issue retrieval benchmark, true-fix ranks 1/4/8 of 787); M3 compile gate micro-benchmarked.',
       status: 'ON TRACK (POC Verified)',
       color: THEME.teal,
     },

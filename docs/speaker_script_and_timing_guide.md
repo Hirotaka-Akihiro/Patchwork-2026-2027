@@ -123,15 +123,15 @@ Followed by: **7–10 Minute Multidisciplinary Q&A Defense**
 *Total Section Time: 3m 00s (5:30 – 8:30)*
 
 #### Slide 7: POC-Lite / Feasibility Evidence (5:30 – 6:30)
-- **Visual:** 3-panel verification evidence: (1) Tree-sitter AST extraction terminal output, (2) Subgraph PageRank visualization, (3) LibCST compile-gate check & Docker pytest container run.
+- **Visual:** 3-panel verification evidence: (1) Tree-sitter AST extraction terminal output, (2) Subgraph PageRank visualization, (3) AST compile-gate check on the mutation sample; Docker sandbox bench honestly queued.
 - **Spoken Script:**
-  > *"Thank you, Aamir. To prove feasibility at this proposal defense, we have developed a working POC-lite validating our four technical pillars:*
-  > 1. *First, our **tree-sitter AST parser** extracts full repository symbol definitions and references in 1.2 seconds across 100,000 lines of Python code.*
-  > 2. *Second, our **Personalized PageRank engine** computes seed-directed relevance scores and prunes the candidate context to exactly 15 symbol nodes in under 12 milliseconds.*
-  > 3. *Third, our **LibCST transformation module** successfully applies node surgery and validates patches against Python's AST compiler, catching syntax errors before disk emission.*
-  > 4. *Fourth, our **Docker sandbox orchestrator** executes isolated pytest containers with ephemeral Copy-on-Write overlays, enforcing 4GB memory limits and sub-second spin-up.*
+  > *"Thank you, Aamir. Feasibility is demonstrated by a committed, reproducible POC — a three-issue retrieval risk-experiment on a vendored psf/requests snapshot:*
+  > 1. *First, our **tree-sitter AST parser** extracts 787 function and class nodes with 864 call edges in about 0.1 seconds.*
+  > 2. *Second, our **Personalized PageRank engine** ranks the verified fix at number 1, 4 and 8 of 787 across the three real issues — about 2 milliseconds per query, versus 4-to-7 percent file precision from naive grep.*
+  > 3. *Third, our **AST compile gate** rejected ten out of ten deterministic malformed mutations and accepted the original source.*
+  > 4. *Fourth, the **Docker sandbox bench** is honestly queued — the CLI is present but the daemon was not exercised in the POC window, so we claim no number there.*
   >
-  > *This confirms that all foundational pipeline components are operational and ready for full factorial integration."*
+  > *Every figure on this slide is reproduced by running python benchmark.py on the committed artifacts, and the same pipeline runs live in our browser demo. The full 320-rollout sweep remains our pre-registered next milestone."*
 
 #### Slide 8: Evaluation Plan and Risks (6:30 – 7:25)
 - **Visual:** Evaluation design: 40 SWE-bench Pro tasks $\times$ 8 configs = 320 rollouts. Primary metric: GLMM Logit Pass@1. Secondary: Token & Execution Latency ANOVA. Risk & GenAI boundary matrix.
@@ -176,5 +176,5 @@ When the faculty panel questions begin, the designated speaker takes the lead wh
 |---|---|---|---|
 | **Data Science (DS)** | *"Binary Pass@1 violates linear ANOVA assumptions; power is low on 3-way interaction."* | **M. Ibrahim Kiani** | *"We use a Binomial GLMM with logit link and repo random effects for Pass@1. Linear ANOVA is applied strictly to continuous token and test-cycle metrics. 3-way interaction is treated as an exploratory hypothesis with Clopper-Pearson 95% confidence intervals."* |
 | **Artificial Intelligence (AI)** | *"Local Qwen 27B model bias; PageRank subgraphs cause 'Lost in the Middle' attention dilution."* | **M. Abdullah Ali** | *"We measure relative treatment deltas ($\Delta\text{Pass}$) under a frozen backbone, not absolute leaderboard scores. M1 strictly limits subgraphs to top-15 nodes ($<3.5\text{K}$ tokens) placed at the immediate recency boundary, avoiding attention decay."* |
-| **Computer Science (CS)** | *"AST property graph construction is too slow for 500k LOC compared to ripgrep."* | **M. Abdullah Ali** | *"Tree-sitter parses in $O(N)$ linear time ($1.2\text{s}$ for 100k LOC). Graph construction is an offline, one-time operation cached in memory; per-query PageRank takes $<12\text{ms}$, avoiding dozens of repeated ripgrep context dumps."* |
+| **Computer Science (CS)** | *"AST property graph construction is too slow for 500k LOC compared to ripgrep."* | **M. Abdullah Ali** | *"Tree-sitter parses in $O(N)$ linear time — measured at $0.1\text{s}$ for the 787-node requests snapshot in our committed POC, and linear scaling is the parser's structural property. Graph construction is an offline, one-time operation cached in memory; per-query PageRank takes ${\sim}2\text{ms}$ steady-state, avoiding dozens of repeated ripgrep context dumps."* |
 | **Software Engineering (SE)** | *"LibCST syntax errors reject dynamic Python code that fuzzy diffs might apply."* | **M. Abdullah Aamir** | *"LibCST preserves concrete syntax losslessly and handles dynamic patterns. If an AST patch fails syntax validation, Tier 1 feeds the syntax error back to the LLM; if it fails twice, Tier 2 automatically falls back to fuzzy search/replace."* |

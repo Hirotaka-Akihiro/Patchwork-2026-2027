@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Patchwork POC-Lite — Structural Retrieval, Measured</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ============================ A. HEADER ============================ -->
+  <header class="top">
+    <div>
+      <div class="kicker">Patchwork &middot; POC-Lite / Feasibility</div>
+      <h1 class="title">Structural Retrieval, Measured.</h1>
+    </div>
+    <div class="top-right">
+      <span class="pill muted" id="graphStats">graph loading&hellip;</span>
+      <span class="pill muted" id="agentBadge">agent: &mdash;</span>
+    </div>
+  </header>
+
+  <div class="err-banner" id="errBanner"></div>
+
+  <!-- ============================ B. ISSUE ROW ============================ -->
+  <section class="issue-row" id="issueRow">
+    <!-- issue pills injected by app.js -->
+    <button class="btn btn-primary" id="runBtn" style="margin-left:auto">Run pipeline</button>
+  </section>
+
+  <section class="card issue-context" id="issueContext" hidden>
+    <div class="ctx-title" id="ctxTitle"></div>
+    <div class="kw-row" id="ctxKeywords"></div>
+    <div class="gt-well" id="ctxGroundTruth"></div>
+  </section>
+
+  <!-- ============================ C. PIPELINE ============================ -->
+  <section class="pipeline" id="pipeline">
+    <div class="stage grep" id="stageGrep">
+      <div class="node"></div>
+      <div class="accent-bar"></div>
+      <h3>1 &middot; grep baseline</h3>
+      <p class="sub">keyword text search &mdash; the noise floor</p>
+      <div id="grepBody" class="mrows"></div>
+    </div>
+
+    <div class="stage" id="stageGraph">
+      <div class="node"></div>
+      <h3>2 &middot; tree-sitter graph</h3>
+      <p class="sub">AST call graph, committed artifact</p>
+      <div id="graphBody" class="mrows"></div>
+    </div>
+
+    <div class="stage" id="stagePPR">
+      <div class="node"></div>
+      <h3>3 &middot; Personalized PageRank</h3>
+      <p class="sub" id="pprSub">keyword-seeded, pure-Python</p>
+      <div id="pprMeta" class="mrows"></div>
+      <div class="bars" id="pprBars"></div>
+    </div>
+
+    <div class="stage" id="stageAgent">
+      <div class="node"></div>
+      <h3>4 &middot; Agent diagnosis</h3>
+      <p class="sub" id="agentSub">LLM triage over the ranked context</p>
+      <div class="agent-head" style="margin:0 0 8px">
+        <div class="left">
+          <span class="pill muted" id="agentModePill">auto</span>
+        </div>
+        <select class="mode-select" id="modeSelect" aria-label="agent mode">
+          <option value="auto">auto</option>
+          <option value="live">live</option>
+          <option value="cached">cached</option>
+          <option value="heuristic">heuristic</option>
+        </select>
+      </div>
+      <div class="diag-body" id="diagBody">
+        <span class="diag-empty">Press &ldquo;Run pipeline&rdquo; to execute the four stages.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================ D. FOOTER ============================ -->
+  <footer class="foot">
+    <div class="pillars" id="pillars"></div>
+    <div class="foot-note">
+      All numbers reproduced by <span class="mono">python benchmark.py</span> on the committed
+      artifacts. &nbsp; Demo: <span class="mono">python app.py</span> &rarr;
+      <span class="mono">http://127.0.0.1:8000</span>
+    </div>
+  </footer>
+
+</div>
+<script src="/app.js"></script>
+</body>
+</html>

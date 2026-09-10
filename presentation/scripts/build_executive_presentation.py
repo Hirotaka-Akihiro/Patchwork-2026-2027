@@ -477,22 +477,22 @@ def configure_video_loop_and_autoplay(slide, movie_shape, duration_ms=6000):
 
 NOTES = {
     1: ("M. Abdullah Ali (23i-2523) | System & Problem Lead [0:00 – 0:35]",
-        "Respected committee members: in computer science, code has never been plain text. Code is an "
-        "Abstract Syntax Tree — a directed graph of functions, scopes, and execution traces.\\n\\n"
-        "Yet today, standard coding agents still search code like plain text documents and edit files with "
-        "brittle line diffs, failing on over eighty percent of real defects on SWE-bench Pro.\\n\\n"
-        "I am Abdullah Ali, presenting with Abdullah Aamir on behalf of our team. We built Patchwork: an "
-        "autonomous structural repair engine and installable CLI tool that equips agents with code-graph "
-        "vision, compile-checked syntax surgery, and closed-loop Docker repair — engineered for local deployment "
-        "at zero cloud cost."),
+        "Respected committee members: anyone who has used an AI coding agent has watched it fail "
+        "in real time. It floods context with thousand-line grep searches, breaks files with 'patch failed to apply', "
+        "and apologizes while burning your tokens in blind test loops.\\n\\n"
+        "Treating code like plain text breaks down in real repositories. Over the last three years, researchers "
+        "proposed three isolated structural fixes: code knowledge graphs, AST syntax surgery, and traceback repair. "
+        "Yet every published paper evaluated their fix in a vacuum.\\n\\n"
+        "I am Abdullah Ali, presenting with Abdullah Aamir on behalf of our team. We built Patchwork: the first "
+        "research pipeline connecting M1 through M5 to conduct a controlled 2³ factorial study on SWE-bench Pro."),
 
     2: ("M. Abdullah Ali (23i-2523) | System & Problem Lead [0:35 – 1:05]",
-        "Here is the core problem Patchwork solves. When an agent searches for a helper function in a "
-        "fifty-thousand-line project, flat keyword grep returns fourteen hundred matches across thirty-eight files.\n\n"
-        
-        "This floods the model's context with ninety-nine percent irrelevant noise, causing attention collapse. "
-        "Then, when the agent attempts a fix, raw text diffs fail up to seventy-eight percent of the time due to "
-        "whitespace drift. Naive search and string surgery cripple agent reliability on real codebases."),
+        "Here is the empirical reality of those failures. In 2025, RepoGraph showed that flat keyword grep "
+        "returns fourteen hundred matches in a large codebase, with ninety-nine percent noise.\\n\\n"
+        "In 2026, CodeStruct showed that raw string diffs fail up to seventy-eight percent of the time from "
+        "whitespace and syntax drift. And TraceCoder showed that blind test reruns burn context on random edits.\\n\\n"
+        "Each failure was studied in isolation. No study has ever measured their compound interaction under a matched "
+        "token budget. At Final-1, we establish the true empirical naive baseline on SWE-bench Pro and measure the joint lift of all three."),
 
     3: ("M. Abdullah Ali (23i-2523) | System & Problem Lead [1:05 – 1:35]",
         "The software engineering community recognized these flaws. One team built code knowledge graphs. "
@@ -685,11 +685,11 @@ def slide02_problem(prs):
         y += h + gap
 
     # Bottom Impact Strip
-    card(s, L, y + 0.02, W, 0.68, fill=INDIGO_TINT, line=INDIGO, accent=RUBY)
+    card(s, L, y + 0.02, W, 0.68, fill=INDIGO_TINT, line=INDIGO, accent=INDIGO)
     _, tf = textbox(s, L + 0.35, y + 0.08, W - 0.55, 0.52, anchor=MSO_ANCHOR.MIDDLE)
     b = TextBuilder(tf)
-    b.p([("< 18.6% ", {"size": 15, "bold": True, "color": RUBY, "font": FONT_MONO}),
-         ("SWE-bench Pro solve rate for naive agents without structural repair",
+    b.p([("FINAL-1 TARGET  ", {"size": 13.5, "bold": True, "color": INDIGO, "font": FONT_MONO}),
+         ("Establish SWE-bench Pro naive baseline · Measure compound structural lift",
           {"size": 11.2, "color": SLATE_900, "bold": True})])
 
     add_video(s, "widget02_problem.mp4")

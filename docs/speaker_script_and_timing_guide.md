@@ -38,21 +38,23 @@
 ### Slide 01 · System Objectives & Contribution
 *Speaker: M. Abdullah Ali (23i-2523) | System & Problem Lead [0:00 – 0:35]*
 
-> **[THE HOOK]**  
-> *"Respected committee members: in computer science, code has never been plain text. Code is an Abstract Syntax Tree—a directed graph of functions, scopes, and execution traces.*  
+> **[THE HOOK — VIBECODING REALITY]**  
+> *"Respected committee members: anyone who has used an AI coding agent has watched it fail in real time. It floods context with thousand-line grep searches, breaks files with 'patch failed to apply', and apologizes while burning your tokens in blind test loops.*  
 > 
-> *Yet today, standard coding agents still search code like plain text documents and edit files with brittle line diffs, failing on over eighty percent of real defects on SWE-bench Pro.*  
+> *Treating code like plain text breaks down in real repositories. Over the last three years, researchers proposed three isolated structural fixes: code knowledge graphs, AST syntax surgery, and traceback repair. Yet every published paper evaluated their fix in a vacuum.*  
 > 
-> *I am Abdullah Ali, presenting with Abdullah Aamir on behalf of our team. We built Patchwork: an autonomous structural repair engine and installable CLI tool that equips agents with code-graph vision, compile-checked syntax surgery, and closed-loop Docker repair—engineered for local deployment at zero cloud cost."*
+> *I am Abdullah Ali, presenting with Abdullah Aamir on behalf of our team. We built Patchwork: the first research pipeline connecting M1 through M5 to conduct a controlled 2³ factorial study on SWE-bench Pro."*
 
 ---
 
 ### Slide 02 · The Multi-File Failure Barrier
 *Speaker: M. Abdullah Ali (23i-2523) | System & Problem Lead [0:35 – 1:05]*
 
-> *"Here is the core failure mode Patchwork solves. When an agent searches for a helper function across a repository, flat keyword grep returns fourteen hundred matches across thirty-eight files.*  
+> *"Here is the empirical reality of those failures. In 2025, RepoGraph showed that flat keyword grep returns fourteen hundred matches in a large codebase, with ninety-nine percent noise.*  
 > 
-> *This floods the context window with ninety-nine percent irrelevant noise, causing attention collapse and severe hallucination. Then, when the agent attempts a fix, raw text diffs fail up to seventy-eight percent of the time due to whitespace drift. Naive search and string surgery break down at scale."*
+> *In 2026, CodeStruct showed that raw string diffs fail up to seventy-eight percent of the time from whitespace and syntax drift. And TraceCoder showed that blind test reruns burn context on random edits.*  
+> 
+> *Each failure was studied in isolation. No study has ever measured their compound interaction under a matched token budget. At Final-1, we establish the true empirical naive baseline on SWE-bench Pro and measure the joint lift of all three."*
 
 ---
 

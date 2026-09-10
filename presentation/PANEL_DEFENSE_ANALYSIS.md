@@ -49,6 +49,11 @@ The evaluation committee represents three distinct computer science sub-discipli
   > *"Vector embeddings operate on lexical and semantic proximity in natural language space. But in a 50,000-line software repository, a bug in an authentication handler rarely 'looks' textually similar to the helper function that caused it—it is linked through call hierarchies, class inheritance, and import chains. Personalized PageRank walks the actual directed property edges of the AST graph. It localizes code based on execution dependencies rather than surface semantics, eliminating 99% of retrieval noise."*
   > **Deck Anchor**: Slide 02, Slide 03 & Slide 04.
 
+#### Attack 5: "Where are your baseline numbers? Have you actually measured Qwen on SWE-bench Pro yet?"
+- **Defense (M. Abdullah Ali / M. Abdullah Aamir)**:
+  > *"Establishing the empirical naive baseline ($000$: ReAct with flat grep, string diffs, and blind replay) for Qwen3.8-27B on SWE-bench Pro is our pre-registered exit deliverable for Final-1. What prior literature gives us are single-factor failure modes: RepoGraph (ICLR '25) established 99.3% grep noise, and CodeStruct (ACL '26) established 78% diff rejection. In Patchwork, we do not guess or borrow metrics from older models—we formally measure the naive baseline on Qwen under strict 245K budget controls at Final-1, and then isolate the exact compound lift across our 2³ factorial sweep."*
+  > **Deck Anchor**: Slide 02 & Slide 09 (Table 2 Timeline).
+
 ---
 
 ## 3. Comprehensive Panelist Dossier & Tailored Counters

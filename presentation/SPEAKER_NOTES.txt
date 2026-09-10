@@ -14,46 +14,31 @@ Stream: Stream A (Research-Derived) · Operable System
 
 THE OPENING HOOK OPTIONS (SLIDE 01)
 
-OPTION 1: THE "CODE IS NOT TEXT" AXIOM (RECOMMENDED - BEST FOR ACADEMIC CS PANEL)
-"Respected committee members: in computer science, code has never been plain text.
-Code is an Abstract Syntax Tree - a directed graph of functions, scopes, and
-execution traces.
+OPTION 1: THE VIBECODING REALITY (RECOMMENDED - VISCERAL & RELATABLE)
+"Respected committee members: anyone who has used an AI coding agent has watched it
+fail in real time. It floods context with thousand-line grep searches, breaks files
+with 'patch failed to apply', and apologizes while burning your tokens in blind test
+loops.
 
-Yet today, even frontier coding agents are forced to search repositories with raw
-keyword grep and edit files with brittle line diffs. You can give an LLM a million
-tokens of context, but if you treat code like an unstructured novel, you blind the
-model - causing naive agents to fail on over eighty percent of real-world defects
-on SWE-bench Pro.
+Treating code like plain text breaks down in real repositories. Over the last three
+years, researchers proposed three isolated structural fixes: code knowledge graphs,
+AST syntax surgery, and traceback repair. Yet every published paper evaluated their
+fix in a vacuum.
 
-I am Abdullah Ali, presenting alongside Abdullah Aamir. We built Patchwork: an
-autonomous structural program repair engine that equips coding agents with
-code-graph vision, compile-checked syntax surgery, and closed-loop Docker
-execution - delivered as an operable developer tool backed by the first
-controlled factorial benchmark."
+I am Abdullah Ali, presenting with Abdullah Aamir on behalf of our team. We built
+Patchwork: the first research pipeline connecting M1 through M5 to conduct a
+controlled 2³ factorial study on SWE-bench Pro."
 
-OPTION 2: THE MILLION-TOKEN MIRAGE (EMPIRICAL & DIRECT)
-"Respected committee: we now have AI models with million-token context windows.
-Yet on real-world multi-file benchmarks like SWE-bench Pro, naive agents still fail
-to resolve over eighty percent of defects. Why? Because more raw text does not
-solve complex bugs. Dumping entire repositories into context triggers attention
-collapse.
+OPTION 2: THE VACUUM PARADOX (PURE R&D FOCUS)
+"Respected committee: every major breakthrough in AI software engineering over the
+last three years has been evaluated in a vacuum. The paper that built code graphs
+tested them with crude text diffs. The paper that built AST surgery tested it with
+flat keyword grep. And the paper that built trace repair tested it with naive grep.
 
-The bottleneck is structural: standard scaffolding treats code like an unstructured
-document, drowning the model in noisy text and broken diffs. I am Abdullah Ali,
-presenting with Abdullah Aamir. We built Patchwork: an autonomous structural repair
-agent and installable CLI engine that replaces flat text guessing with AST knowledge
-graphs, lossless syntax editing, and closed-loop Docker repair."
-
-OPTION 3: THE SURGEON & BUTTER KNIFE ANALOGY (VISUAL & MEMORABLE)
-"Respected committee: asking an AI to fix a multi-file software defect using flat
-text grep and string diffs is like asking a surgeon to operate with a butter knife
-while blindfolded. On SWE-bench Pro, naive agents fail over eighty percent of the
-time not from a lack of intelligence, but from broken tools.
-
-I am Abdullah Ali, presenting alongside Abdullah Aamir. We built Patchwork: an
-autonomous structural program repair engine that gives coding agents an AST scalpel
-and code-graph vision, backed by the first budget-controlled factorial benchmark
-at zero cloud cost."
+No study has ever connected all three tools into a single pipeline under a matched
+budget. We literally do not know whether they compose additively, overlap redundantly,
+or compete for limited context. I am Abdullah Ali, presenting with Abdullah Aamir.
+We built Patchwork to resolve that exact question."
 
 ================================================================================
 SLIDE-BY-SLIDE WORD-FOR-WORD SCRIPT
@@ -61,34 +46,38 @@ SLIDE-BY-SLIDE WORD-FOR-WORD SCRIPT
 
 SLIDE 01 · SYSTEM OBJECTIVES & CONTRIBUTION
 Speaker: M. Abdullah Ali (23i-2523) | System & Problem Lead
-Target Time: [0:00 – 0:35] (~78 words)
+Target Time: [0:00 – 0:35] (~82 words)
 --------------------------------------------------------------------------------
-"Respected committee members: in computer science, code has never been plain text.
-Code is an Abstract Syntax Tree - a directed graph of functions, scopes, and
-execution traces.
+"Respected committee members: anyone who has used an AI coding agent has watched it
+fail in real time. It floods context with thousand-line grep searches, breaks files
+with 'patch failed to apply', and apologizes while burning your tokens in blind test
+loops.
 
-Yet today, standard coding agents still search code like plain text documents and
-edit files with brittle line diffs, failing on over eighty percent of real
-defects on SWE-bench Pro.
+Treating code like plain text breaks down in real repositories. Over the last three
+years, researchers proposed three isolated structural fixes: code knowledge graphs,
+AST syntax surgery, and traceback repair. Yet every published paper evaluated their
+fix in a vacuum.
 
 I am Abdullah Ali, presenting with Abdullah Aamir on behalf of our team. We built
-Patchwork: an autonomous structural repair engine and installable CLI tool that
-equips agents with code-graph vision, compile-checked syntax surgery, and
-closed-loop Docker repair - engineered for local deployment at zero cloud cost."
+Patchwork: the first research pipeline connecting M1 through M5 to conduct a
+controlled 2³ factorial study on SWE-bench Pro."
 
 
 SLIDE 02 · THE MULTI-FILE FAILURE BARRIER
 Speaker: M. Abdullah Ali (23i-2523) | System & Problem Lead
-Target Time: [0:35 – 1:05] (~72 words)
+Target Time: [0:35 – 1:05] (~78 words)
 --------------------------------------------------------------------------------
-"Here is the core failure mode Patchwork solves. When an agent searches for a helper
-function across a repository, flat keyword grep returns fourteen hundred matches
-across thirty-eight files.
+"Here is the empirical reality of those failures. In 2025, RepoGraph showed that flat
+keyword grep returns fourteen hundred matches in a large codebase, with ninety-nine
+percent noise.
 
-This floods the context window with ninety-nine percent irrelevant noise, causing
-attention collapse and severe hallucination. Then, when the agent attempts a fix,
-raw text diffs fail up to seventy-eight percent of the time due to whitespace drift.
-Naive search and string surgery break down at scale."
+In 2026, CodeStruct showed that raw string diffs fail up to seventy-eight percent of
+the time from whitespace and syntax drift. And TraceCoder showed that blind test
+reruns burn context on random edits.
+
+Each failure was studied in isolation. No study has ever measured their compound
+interaction under a matched token budget. At Final-1, we establish the true empirical
+naive baseline on SWE-bench Pro and measure the joint lift of all three."
 
 
 SLIDE 03 · LITERATURE LANDSCAPE & THE GAP

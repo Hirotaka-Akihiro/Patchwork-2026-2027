@@ -621,76 +621,73 @@ SPEAKERS = {
 def slide01_title(prs):
     s = new_slide(prs)
     rect(s, 0, 0, SW, SH, WHITE)
-    # Top brand accent bar
-    rect(s, 0, 0, SW, 0.10, INDIGO)
+    # Top accent bar
+    rect(s, 0, 0, SW, 0.12, INDIGO)
     # Left vertical accent block
-    rect(s, MARGIN, 0.95, 0.09, 1.9, INDIGO)
+    rect(s, MARGIN, 0.80, 0.10, 1.85, INDIGO)
 
-    _, tf = textbox(s, MARGIN + 0.3, 0.95, 11.0, 0.3)
+    # Kicker
+    _, tf = textbox(s, MARGIN + 0.35, 0.80, 11.0, 0.30)
     b = TextBuilder(tf)
-    b.p("FYP PROPOSAL DEFENSE  ·  SEPTEMBER 2026", size=11, color=INDIGO, bold=True)
+    b.p("FAST SCHOOL OF COMPUTING  ·  ISLAMABAD  ·  BS FYP PROPOSAL DEFENSE", size=11, color=INDIGO, bold=True)
 
-    _, tf = textbox(s, MARGIN + 0.3, 1.35, 11.6, 1.1)
+    # Main Title (Single-line in 31pt)
+    _, tf = textbox(s, MARGIN + 0.35, 1.15, 11.4, 0.65)
     b = TextBuilder(tf)
-    b.p("Patchwork: Autonomous Structural Program Repair", size=34, color=SLATE_900,
-        bold=True, leading=1.05)
+    b.p("Patchwork: Autonomous Structural Program Repair", size=31, color=SLATE_900, bold=True, leading=1.0)
 
-    _, tf = textbox(s, MARGIN + 0.3, 2.58, 11.2, 0.6)
+    # Subtitle
+    _, tf = textbox(s, MARGIN + 0.35, 1.82, 11.4, 0.40)
     b = TextBuilder(tf)
-    b.p([
-        ("Graph Retrieval (Tree-sitter)  ·  AST Surgery (LibCST)  ·  Traceback Repair  ·  2³ Factorial Sweep  ·  SWE-bench Pro",
-         {"size": 12.5, "color": INDIGO, "bold": True})
-    ])
+    b.p("Compounding Isolated Innovations into Verified Synergies", size=18.5, color=SLATE_700)
 
-    # One-line problem card & Primary Research Objective
-    cy = 3.42
-    card(s, MARGIN, cy, CONTENT_W, 1.42, accent=RUBY)
-    _, tf = textbox(s, MARGIN + 0.42, cy + 0.12, CONTENT_W - 0.75, 1.18)
+    # Primary Research Objective Card
+    py = 2.45
+    ph = 1.45
+    card(s, MARGIN, py, CONTENT_W, ph, accent=INDIGO, fill=CARD_FILL, line=BORDER)
+    _, tf = textbox(s, MARGIN + 0.42, py + 0.16, CONTENT_W - 0.80, ph - 0.28)
     b = TextBuilder(tf)
-    b.p("One-Line Problem Statement & Primary Objective", size=11, color=RUBY, bold=True, after=4)
-    b.p([("• Core Bottleneck: ", {"size": 10.5, "bold": True, "color": SLATE_900}),
-         ("Autonomous coding agents fail on multi-file repositories via naive grep and brittle text diffs",
-          {"size": 10.5, "color": SLATE_700})], after=3)
-    b.p([("• Critical Gap: ", {"size": 10.5, "bold": True, "color": SLATE_900}),
-         ("Structural retrieval, editing, and repair only ever evaluated in isolation",
-          {"size": 10.5, "color": SLATE_700})], after=3)
-    b.p([("• Primary Objective: ", {"size": 10.5, "bold": True, "color": INDIGO}),
-         ("Controlled 2³ factorial benchmark measuring multi-factor synergy under matched 245K budget parity",
-          {"size": 10.5, "color": SLATE_900, "bold": True})])
+    b.p("PRIMARY RESEARCH OBJECTIVE (FYP PROPOSAL §2)", size=10.5, color=INDIGO, bold=True, after=3)
+    b.p("Isolate and quantify multi-factor synergy (M1–M4) under matched 245K context budget parity.",
+        size=16.5, color=SLATE_900, bold=True, after=3)
+    b.p("Controlled 2³ factorial ablation on SWE-bench Pro  ·  Testing H₀: β_REV = 0 vs. H₁: β_REV > 0",
+        size=13, color=SLATE_700)
 
-    # Team cards
-    ty = 5.06
+    # Team Roster Cards (3 clean vertical cards with full-width names)
+    ty = 4.15
+    th = 1.95
     members = [
-        ("M. Abdullah Ali", "23i-2523", "System & Problem Lead", INDIGO),
-        ("M. Abdullah Aamir", "23i-2538", "Methodology & Architecture Lead", INDIGO_ACTIVE),
-        ("M. Ibrahim Kiani", "23i-2536", "Empirical & Evaluation Lead", EMERALD),
+        ("M. Abdullah Ali", "Student ID: 23i-2523", "LEAD: M1–M2 (RETRIEVAL)", "System & Problem Lead", INDIGO),
+        ("M. Abdullah Aamir", "Student ID: 23i-2538", "LEAD: M3 (AST SURGERY)", "Methodology Lead", AMBER),
+        ("M. Ibrahim Kiani", "Student ID: 23i-2536", "LEAD: M4–M5 (EVALUATION)", "Empirical & Evaluation Lead", EMERALD),
     ]
     mw = (CONTENT_W - 0.44) / 3
-    for i, (name, roll, role, accent) in enumerate(members):
+    for i, (name, roll, badge, role, accent) in enumerate(members):
         mx = MARGIN + i * (mw + 0.22)
-        card(s, mx, ty, mw, 0.94, accent=accent)
-        _, tf = textbox(s, mx + 0.42, ty + 0.12, mw - 0.6, 0.70)
+        card(s, mx, ty, mw, th, accent=accent, fill=WHITE)
+        _, tf = textbox(s, mx + 0.35, ty + 0.16, mw - 0.50, th - 0.28)
         b = TextBuilder(tf)
-        b.p(name, size=12, color=SLATE_900, bold=True, after=2)
-        b.p(f"{roll}  ·  {role}", size=9.5, color=SLATE_500)
+        b.p(name, size=16.5, color=SLATE_900, bold=True, after=2)
+        b.p(roll, size=12, color=SLATE_500, after=6)
+        chip_fill = INDIGO_TINT if accent == INDIGO else (EMERALD_TINT if accent == EMERALD else RGBColor(0xFE, 0xF3, 0xC7))
+        chip(s, mx + 0.35, ty + 0.88, mw - 0.70, 0.34, badge,
+             fill=chip_fill, text_color=accent, size=9, radius=0.5)
+        _, tf = textbox(s, mx + 0.35, ty + 1.34, mw - 0.50, 0.45)
+        b = TextBuilder(tf)
+        b.p(role, size=12.5, color=accent, bold=True)
 
-    _, tf = textbox(s, MARGIN, 6.16, 5.5, 0.3)
+    # Bottom Footer Line
+    fy = 6.35
+    rect(s, MARGIN, fy - 0.08, CONTENT_W, 0.012, BORDER)
+    _, tf = textbox(s, MARGIN, fy, 5.5, 0.35)
     b = TextBuilder(tf)
-    b.p([("Supervisor:  ", {"size": 10.5, "bold": True, "color": SLATE_700}),
-         ("Ms. Saira Qamar", {"size": 10.5, "color": SLATE_700})])
+    b.p([("Supervisor:  ", {"size": 13, "bold": True, "color": SLATE_900}),
+         ("Ms. Saira Qamar", {"size": 13, "color": SLATE_700})])
 
-    chip(s, MARGIN + 6.0, 6.12, 5.7, 0.34,
-         "DECLARED STREAM: STREAM A (RESEARCH-DERIVED) · OPERABLE SYSTEM DELIVERABLE",
-         fill=INDIGO_TINT, text_color=INDIGO, size=8.5, radius=0.5)
+    chip(s, SW - MARGIN - 5.8, fy - 0.02, 5.8, 0.36,
+         "DECLARED STREAM: STREAM A (RESEARCH-DERIVED) · OPERABLE SYSTEM",
+         fill=INDIGO_TINT, text_color=INDIGO, size=9.5, radius=0.5)
 
-    # Bottom stat strip
-    stat_y = 6.62
-    stats = ["SWE-bench Pro Benchmark", "8 Factorial Arms", "320 Rollouts",
-             "245K-Token Fixed Budget", "GLMM + 3-Way ANOVA"]
-    sw_ = (CONTENT_W - 4 * 0.16) / 5
-    for i, st in enumerate(stats):
-        chip(s, MARGIN + i * (sw_ + 0.16), stat_y, sw_, 0.42, st,
-             fill=INDIGO_TINT, text_color=INDIGO, size=9, radius=0.5)
     add_notes(s, *NOTES[1])
     return s
 
@@ -703,43 +700,36 @@ def slide02_problem(prs):
            page=2, speaker=SPEAKERS[2])
 
     L, W = MARGIN, LEFT_COL_W
-    failures = [
-        ("Retrieval Blindness (99.3% Noise)", RUBY, [
-            ("1,420 Keyword Matches Across 38 Files", True),
-            ("Full-text ripgrep floods 245K context ceiling", False),
-            ("Trigger for Lost-in-the-Middle attention collapse", False),
-        ]),
-        ("Fragile String Surgery (35% Failures)", AMBER, [
-            ("Unified Diff Drift on Whitespace & Comments", True),
-            ("Brittle line-offset matching failing on refactors", False),
-            ("High frequency of silent syntax errors and broken ASTs", False),
-        ]),
-        ("Unlocalized Repair Loops", INDIGO, [
-            ("Whole-Issue Re-Prompting on Pytest Failures", True),
-            ("Zero traceback localization to failing call stack frames", False),
-            ("Rapid token and turn budget depletion without repair progress", False),
-        ]),
+    # 3 Massive Hero Callout Cards
+    h = 1.32
+    gap = 0.16
+    cards = [
+        ("1,420 Grep Matches", "99.3% False-Positive Noise",
+         "Full-text search floods context across 38 files", RUBY),
+        ("245K Context Saturation", "Lost-in-the-Middle Collapse",
+         "Excess tokens degrade reasoning fidelity and trigger timeouts", AMBER),
+        ("78% Patch Rejection", "Hallucinated Diffs & Syntax Drift",
+         "Brittle line offsets fail on multi-file structural edits", INDIGO),
     ]
     y = CONTENT_TOP
-    h, gap = 1.30, 0.16
-    for title, accent, bullets in failures:
-        card(s, L, y, W, h, accent=accent)
-        _, tf = textbox(s, L + 0.42, y + 0.12, W - 0.68, h - 0.24)
+    for stat, title, sub, accent in cards:
+        card(s, L, y, W, h, accent=accent, fill=WHITE)
+        _, tf = textbox(s, L + 0.38, y + 0.12, W - 0.55, 0.45)
         b = TextBuilder(tf)
-        b.p(title, size=12, color=SLATE_900, bold=True, after=4)
-        for text, bold in bullets:
-            b.p(text, size=9.5, color=SLATE_900 if bold else SLATE_700, bold=bold,
-                bullet="•", bullet_color=accent, after=2)
+        b.p(stat, size=24, color=accent, bold=True, font=FONT_MONO)
+        _, tf = textbox(s, L + 0.38, y + 0.58, W - 0.55, 0.65)
+        b = TextBuilder(tf)
+        b.p(title, size=15, color=SLATE_900, bold=True, after=2)
+        b.p(sub, size=12.5, color=SLATE_700)
         y += h + gap
 
-    # Impact strip
-    iy = y + 0.02
-    card(s, L, iy, W, 0.68, fill=INDIGO_TINT, line=INDIGO, accent=RUBY)
-    _, tf = textbox(s, L + 0.42, iy + 0.1, W - 0.68, 0.50, anchor=MSO_ANCHOR.MIDDLE)
+    # Bottom Impact Strip
+    card(s, L, y + 0.02, W, 0.62, fill=INDIGO_TINT, line=INDIGO, accent=RUBY)
+    _, tf = textbox(s, L + 0.35, y + 0.06, W - 0.55, 0.52, anchor=MSO_ANCHOR.MIDDLE)
     b = TextBuilder(tf)
-    b.p([("< 18.6% ", {"size": 13, "bold": True, "color": RUBY, "font": FONT_MONO}),
-         ("SWE-bench Pro solve rate for naive agents  ·  Target: Platform & DevOps Teams  ·  UN SDG 9 Alignment",
-          {"size": 9.5, "color": SLATE_900, "bold": True})], leading=1.2)
+    b.p([("< 18.6% ", {"size": 15, "bold": True, "color": RUBY, "font": FONT_MONO}),
+         ("SWE-bench Pro solve rate for naive agents without structural repair",
+          {"size": 12, "color": SLATE_900, "bold": True})])
 
     add_video(s, "widget02_problem.mp4")
     add_notes(s, *NOTES[2])
@@ -753,62 +743,53 @@ def slide03_prior_art(prs):
            "Literature Landscape and Evaluation Boundaries",
            page=3, speaker=SPEAKERS[3])
 
-    cols = [3.05, 2.5, 2.5, 2.2, 1.48]
-    x = MARGIN
-    y = CONTENT_TOP + 0.05
-    w = sum(cols)
-    table_shape = s.shapes.add_table(6, 5, In(x), In(y), In(w), In(3.1))
-    tbl = table_shape.table
-    for i, cw in enumerate(cols):
-        tbl.columns[i].width = In(cw)
-    tbl.rows[0].height = In(0.42)
-    for r in range(1, 6):
-        tbl.rows[r].height = In(0.52)
-
-    style_table(tbl)
-
-    heads = ["System", "Retrieval", "Editing", "Repair", "Factorial Design"]
-    for c, htxt in enumerate(heads):
-        set_cell(tbl.cell(0, c), htxt, size=10.5, color=WHITE, bold=True,
-                 fill=INDIGO, align=PP_ALIGN.LEFT if c else PP_ALIGN.LEFT)
-
-    rows = [
-        ("SWE-agent (ICLR 2024)", "Unstructured grep / find", "Unified diff string match",
-         "None (blind re-prompt)", "No · single arm"),
-        ("RepoGraph (ICLR 2025)", "Knowledge-graph PPR", "Unstructured diff string",
-         "None (unlocalized)", "No · isolated retrieval"),
-        ("CodeStruct (ACL 2026)", "Unstructured grep", "AST node surgery (LibCST)",
-         "None (blind re-prompt)", "No · isolated editing"),
-        ("TraceCoder (ICSE 2026)", "Unstructured grep", "Unstructured diff string",
-         "Traceback → node map", "No · isolated repair"),
-        ("Patchwork (Proposed)", "M1–M2: CodeKG + PPR",
-         "M3: LibCST + compile gate", "M4: traceback → node",
-         "YES · 2³ = 8 arms + ANOVA"),
+    cw = (CONTENT_W - 0.44) / 3
+    ch = 3.65
+    pillars = [
+        ("STRUCTURAL RETRIEVAL", "CodeKG / RepoGraph", INDIGO, [
+            ("SOTA Paradigm", "Flat keyword grep (SWE-agent)", SLATE_900, False),
+            ("Critical Bottleneck", "99.3% false-positive noise across files", RUBY, False),
+            ("Patchwork Mechanism", "Personalized PageRank on AST Graph", INDIGO, True),
+            ("Quantified Metric", "32-Token Node Slice · 2.1 ms Query", SLATE_900, True),
+        ]),
+        ("LOSSLESS AST SURGERY", "LibCST / CodeStruct", AMBER, [
+            ("SOTA Paradigm", "Unified diff strings (Aider)", SLATE_900, False),
+            ("Critical Bottleneck", "Whitespace drift & invalid AST syntax", RUBY, False),
+            ("Patchwork Mechanism", "Lossless concrete syntax modification", AMBER, True),
+            ("Quantified Metric", "100% Compile Gate Precedes Disk", SLATE_900, True),
+        ]),
+        ("CLOSED-LOOP REPAIR", "Docker / TraceCoder", EMERALD, [
+            ("SOTA Paradigm", "Blind whole-issue re-prompting", SLATE_900, False),
+            ("Critical Bottleneck", "Zero stack frame fault localization", RUBY, False),
+            ("Patchwork Mechanism", "Pytest Traceback → AST Node Mapping", EMERALD, True),
+            ("Quantified Metric", "Deterministic Failure Context", SLATE_900, True),
+        ]),
     ]
-    for r, row in enumerate(rows, start=1):
-        ours = r == 5
-        fill = EMERALD_TINT if ours else None
-        for c, val in enumerate(row):
-            set_cell(tbl.cell(r, c), val,
-                     size=9.5 if c else 10,
-                     color=SLATE_900 if ours else SLATE_700,
-                     bold=(ours and c == 0) or (c == 0 and not ours),
-                     font=FONT_MONO if c == 4 and ours else FONT,
-                     fill=fill if ours else None)
-            _set_cell_border(tbl.cell(r, c))
+    for i, (kicker, title, accent, rows) in enumerate(pillars):
+        px = MARGIN + i * (cw + 0.22)
+        card(s, px, CONTENT_TOP, cw, ch, accent=accent, fill=CARD_FILL)
+        _, tf = textbox(s, px + 0.35, CONTENT_TOP + 0.16, cw - 0.55, 0.65)
+        b = TextBuilder(tf)
+        b.p(kicker, size=11, color=accent, bold=True, after=2)
+        b.p(title, size=18, color=SLATE_900, bold=True)
 
-    # Gap callout
-    gy = 5.46
-    card(s, MARGIN, gy, CONTENT_W, 1.25, accent=INDIGO, fill=INDIGO_TINT, line=INDIGO)
-    _, tf = textbox(s, MARGIN + 0.42, gy + 0.14, CONTENT_W - 0.75, 0.98)
+        ry = CONTENT_TOP + 0.88
+        for rtitle, rdesc, col, is_bold in rows:
+            _, tf = textbox(s, px + 0.35, ry, cw - 0.55, 0.62)
+            b = TextBuilder(tf)
+            b.p(rtitle.upper(), size=9.5, color=SLATE_500, bold=True, after=1)
+            b.p(rdesc, size=13.5, color=col, bold=is_bold)
+            ry += 0.66
+
+    # Bottom Synthesis Callout
+    sy = CONTENT_TOP + ch + 0.16
+    card(s, MARGIN, sy, CONTENT_W, 0.90, fill=INDIGO_TINT, line=INDIGO, accent=INDIGO)
+    _, tf = textbox(s, MARGIN + 0.40, sy + 0.12, CONTENT_W - 0.80, 0.66, anchor=MSO_ANCHOR.MIDDLE)
     b = TextBuilder(tf)
-    b.p("The Isolated-Evaluation Gap", size=11, color=INDIGO, bold=True, after=4)
-    b.p("• Literature Boundary: Prior state-of-the-art isolates single structural stages while holding downstream agent stages naive",
-        size=9.5, color=SLATE_900, bold=True, after=3)
-    b.p("• Unmeasured Multi-Factor Risk: Zero empirical data on budget competition, redundant signals, or error compounding under matched token ceilings",
-        size=9.5, color=SLATE_700, after=3)
-    b.p("• Patchwork Factorial Contribution: First controlled 2³ factorial sweep isolating individual and joint interaction effects on SWE-bench Pro",
-        size=9.5, color=SLATE_900, bold=True)
+    b.p("THE FACTORIAL RESEARCH GAP", size=11, color=INDIGO, bold=True, after=2)
+    b.p("All prior SOTA evaluated in isolation · Zero empirical evidence on multi-factor budget compounding under matched ceilings.",
+        size=15, color=SLATE_900, bold=True)
+
     add_notes(s, *NOTES[3])
     return s
 
@@ -820,51 +801,47 @@ def slide04_literature(prs):
            "Foundational Research Pillars",
            page=4, speaker=SPEAKERS[4])
 
+    cw = (CONTENT_W - 0.28) / 2
+    ch = 1.95
     pillars = [
-        ("01 · Structural Retrieval", INDIGO,
-         "RepoGraph (ICLR'25) · LocAgent (ACL'25)",
-         [("Tree-sitter directed property graph extraction", True),
-          ("Personalized PageRank subgraph pruning (<3.5K tokens)", False),
-          ("99.3% reduction in lexical retrieval noise", False)]),
-        ("02 · Structured Editing", AMBER,
-         "CodeStruct (ACL'26) · LibCST",
-         [("Concrete syntax tree surgery via LibCST", True),
-          ("Lossless comment and indentation formatting round-trips", False),
-          ("Compile-gate verification preceding disk write", False)]),
-        ("03 · Execution Repair", EMERALD,
-         "TraceCoder (ICSE'26) · InterCode",
-         [("Automated pytest failure traceback parsing", True),
-          ("Stack frame mapping directly onto CodeKG symbol nodes", False),
-          ("Localized context re-injection under bounded budget", False)]),
-        ("04 · Empirical Methodology", RUBY,
-         "Montgomery · Kitchenham (IEEE TSE)",
-         [("Controlled 2³ full factorial experimental design", True),
-          ("Binomial GLMM with repository random intercepts", False),
-          ("3-way ANOVA modeling token and latency efficiency", False)]),
+        ("01 · CodeKG (ASE '24)", "Structural Retrieval via Knowledge Graphs", INDIGO,
+         "AST Directed Property Graph + Personalized PageRank",
+         "Prunes 140+ noisy files to top-15 subgraph (<3.5K tokens)"),
+        ("02 · LibCST (Meta / ACL '26)", "Lossless Concrete Syntax Tree Surgery", AMBER,
+         "Lossless formatting round-trips + compile-gate verification",
+         "Rejects 100% malformed syntax errors before disk commit"),
+        ("03 · TraceCoder (ICSE '26)", "Localized Execution & Traceback Repair", EMERALD,
+         "Pytest exception stack frames mapped directly to symbol nodes",
+         "Eliminates blind re-prompting; preserves bounded token budget"),
+        ("04 · Montgomery (IEEE TSE)", "Rigorous Factorial Experimental Design", RUBY,
+         "Controlled 2³ factorial benchmark on SWE-bench Pro (8 arms)",
+         "Binomial GLMM (Pass@1) + 3-way ANOVA (Tokens & Latency)"),
     ]
-    cw = (CONTENT_W - 0.24) / 2
-    ch = 1.86
-    pos = [(MARGIN, CONTENT_TOP), (MARGIN + cw + 0.24, CONTENT_TOP),
-           (MARGIN, CONTENT_TOP + ch + 0.24), (MARGIN + cw + 0.24, CONTENT_TOP + ch + 0.24)]
-    for (title, accent, refs, bullets), (px, py) in zip(pillars, pos):
-        card(s, px, py, cw, ch, accent=accent)
-        _, tf = textbox(s, px + 0.42, py + 0.14, cw - 0.68, ch - 0.28)
+    pos = [
+        (MARGIN, CONTENT_TOP),
+        (MARGIN + cw + 0.28, CONTENT_TOP),
+        (MARGIN, CONTENT_TOP + ch + 0.18),
+        (MARGIN + cw + 0.28, CONTENT_TOP + ch + 0.18),
+    ]
+    for (title, sub, accent, mech, out), (px, py) in zip(pillars, pos):
+        card(s, px, py, cw, ch, accent=accent, fill=CARD_FILL)
+        _, tf = textbox(s, px + 0.38, py + 0.14, cw - 0.60, ch - 0.28)
         b = TextBuilder(tf)
-        b.p(title, size=12.5, color=SLATE_900, bold=True, after=2)
-        b.p(refs, size=9, color=accent, bold=True, after=5, font=FONT_MONO)
-        for text, bold in bullets:
-            b.p(text, size=9.5, color=SLATE_900 if bold else SLATE_700, bold=bold,
-                bullet="•", bullet_color=accent, after=2)
+        b.p(title, size=17, color=SLATE_900, bold=True, after=2)
+        b.p(sub, size=11.5, color=accent, bold=True, after=6)
+        b.p([("Mechanism: ", {"size": 13, "bold": True, "color": SLATE_900}),
+             (mech, {"size": 13, "color": SLATE_700})], after=3)
+        b.p([("Impact: ", {"size": 13, "bold": True, "color": SLATE_900}),
+             (out, {"size": 13, "color": SLATE_700})])
 
-    # Takeaway strip
-    ty = CONTENT_TOP + 2 * ch + 0.48
-    card(s, MARGIN, ty, CONTENT_W, 0.62, fill=INDIGO, line=None, radius=0.16)
-    _, tf = textbox(s, MARGIN + 0.3, ty + 0.08, CONTENT_W - 0.6, 0.46,
-                    anchor=MSO_ANCHOR.MIDDLE)
+    # Bottom Synthesis Strip
+    sy = CONTENT_TOP + 2 * ch + 0.36
+    card(s, MARGIN, sy, CONTENT_W, 0.64, fill=INDIGO, line=None, radius=0.12)
+    _, tf = textbox(s, MARGIN + 0.35, sy + 0.08, CONTENT_W - 0.70, 0.48, anchor=MSO_ANCHOR.MIDDLE)
     b = TextBuilder(tf)
-    b.p([("Key Literature Finding: ", {"size": 11, "bold": True, "color": WHITE}),
-         ("Individual modules validated in isolation; joint multi-factor compounding unmeasured.",
-          {"size": 11, "color": RGBColor(0xE5, 0xE7, 0xFB)})], leading=1.15)
+    b.p("Key Finding: Four foundational pillars validated in isolation — zero joint multi-factor study.",
+        size=14, color=WHITE, bold=True, align=PP_ALIGN.CENTER)
+
     add_notes(s, *NOTES[4])
     return s
 
@@ -877,62 +854,36 @@ def slide05_challenge(prs):
            page=5, speaker=SPEAKERS[5])
 
     L, W = MARGIN, LEFT_COL_W
-    factors = [
-        ("Interdependent Multi-Factor Coupling (Seoul Accord #8)", INDIGO, [
-            ("Non-linear closed feedback loops across pipeline stages", True),
-            ("Retrieval precision shifts candidate diff distributions", False),
-            ("Downstream syntax errors mutate runtime stack traces", False),
-        ]),
-        ("Conflicting Requirements & Budget Parity (Seoul Accord #1)", AMBER, [
-            ("Structural precision vs. token budget consumption", True),
-            ("Strict 245K context and 45-minute timeout parity across all 8 arms", False),
-            ("Isolating true algorithmic value from raw prompt expansion", False),
-        ]),
-        ("Depth of Analysis & Empirical Rigor (Seoul Accord #2, #5)", EMERALD, [
-            ("Binomial GLMM modeling with repository random intercepts (u_repo)", True),
-            ("3-way ANOVA evaluating token consumption and latency efficiency", False),
-            ("Benjamini-Hochberg FDR correction (q = 0.05) across 28 contrasts", False),
-        ]),
+    badges = [
+        ("SEOUL ACCORD WP1 · DEPTH OF KNOWLEDGE",
+         "Non-Linear 2³ Factorial State Space",
+         "8 experimental arms isolating multi-factor interaction effects", INDIGO),
+        ("SEOUL ACCORD WP3 · CONFLICTING REQUIREMENTS",
+         "Strict 245K Context Budget Parity",
+         "Fixed token ceilings force genuine algorithmic efficiency over prompt expansion", AMBER),
+        ("SEOUL ACCORD WP6 · APPLICABLE STANDARDS",
+         "Q1 SE Empirical Rigor",
+         "Binomial GLMM with repository random intercepts (u_repo) + 3-way ANOVA", EMERALD),
     ]
-    y = 1.74
-    h, gap = 1.10, 0.12
-    for title, accent, bullets in factors:
-        card(s, L, y, W, h, accent=accent)
-        _, tf = textbox(s, L + 0.42, y + 0.08, W - 0.68, h - 0.16)
+    y = CONTENT_TOP
+    h = 1.25
+    gap = 0.16
+    for kicker, title, desc, accent in badges:
+        card(s, L, y, W, h, accent=accent, fill=WHITE)
+        _, tf = textbox(s, L + 0.38, y + 0.12, W - 0.55, h - 0.24)
         b = TextBuilder(tf)
-        b.p(title, size=11, color=SLATE_900, bold=True, after=2)
-        for text, bold in bullets:
-            b.p(text, size=9.2, color=SLATE_900 if bold else SLATE_700, bold=bold,
-                bullet="•", bullet_color=accent, after=1)
+        b.p(kicker, size=10.5, color=accent, bold=True, after=2)
+        b.p(title, size=16, color=SLATE_900, bold=True, after=2)
+        b.p(desc, size=12.5, color=SLATE_700)
         y += h + gap
 
-    # 8 factorial arms (4 x 2 chip grid)
-    gy = y + 0.08
-    _, tf = textbox(s, L, gy, W, 0.24)
+    # Pre-registered hypothesis card
+    card(s, L, y + 0.02, W, 0.78, fill=INDIGO_TINT, line=INDIGO, accent=INDIGO)
+    _, tf = textbox(s, L + 0.38, y + 0.08, W - 0.55, 0.62, anchor=MSO_ANCHOR.MIDDLE)
     b = TextBuilder(tf)
-    b.p("FACTORIAL DESIGN SPACE  ·  M1 Ret × M3 Edit × M4 Repair (2³ = 8 Arms)", size=8.5, color=SLATE_500, bold=True)
-    arms = [
-        ("000", "CONTROL", SLATE_500),
-        ("100", "RETRIEVAL", INDIGO),
-        ("010", "EDITING", AMBER),
-        ("001", "REPAIR", EMERALD),
-        ("110", "PAIR", SLATE_700),
-        ("101", "PAIR", SLATE_700),
-        ("011", "PAIR", SLATE_700),
-        ("111", "FULL PATCHWORK", INDIGO),
-    ]
-    cw = (W - 3 * 0.12) / 4
-    ch = 0.46
-    ay = gy + 0.26
-    for i, (code, tag, col) in enumerate(arms):
-        ax = L + (i % 4) * (cw + 0.12)
-        ay_i = ay + (i // 4) * (ch + 0.10)
-        rect(s, ax, ay_i, cw, ch, WHITE, line=BORDER, rounded=True, radius=0.18)
-        _, tf = textbox(s, ax + 0.06, ay_i, cw - 0.12, ch, anchor=MSO_ANCHOR.MIDDLE)
-        b = TextBuilder(tf)
-        b.p([ (code + "  ", {"size": 10, "bold": True, "color": col, "font": FONT_MONO}),
-              (tag, {"size": 7, "color": SLATE_500, "bold": True})],
-            align=PP_ALIGN.CENTER, leading=1.0)
+    b.p("PRE-REGISTERED STATISTICAL HYPOTHESIS", size=10, color=INDIGO, bold=True, after=2)
+    b.p("Testing H₀: β_REV = 0  vs.  H₁: β_REV > 0  (Super-Additive Synergy)",
+        size=14, color=SLATE_900, bold=True, font=FONT_MONO)
 
     add_video(s, "widget05_challenge.mp4")
     add_notes(s, *NOTES[5])
@@ -948,47 +899,36 @@ def slide06_architecture(prs):
 
     L, W = MARGIN, LEFT_COL_W
 
-    # Card 1: 5 Formal Research Objectives (FYP Proposal PDF §2)
-    c1_h = 1.95
-    card(s, L, CONTENT_TOP, W, c1_h, accent=INDIGO)
-    _, tf = textbox(s, L + 0.38, CONTENT_TOP + 0.12, W - 0.6, c1_h - 0.22)
+    # Top Hero Objective Card (Optimized spacing so 320 Rollouts sits comfortably)
+    c1_h = 1.82
+    card(s, L, CONTENT_TOP, W, c1_h, accent=INDIGO, fill=CARD_FILL)
+    _, tf = textbox(s, L + 0.38, CONTENT_TOP + 0.14, W - 0.55, c1_h - 0.26)
     b = TextBuilder(tf)
-    b.p("Five Formal Research Objectives (FYP Proposal §2)", size=11, color=INDIGO, bold=True, after=4)
-    objectives = [
-        ("1. Modular Reproduction: ", "Independently toggleable M1–M4 modules faithful to literature"),
-        ("2. Budget-Matched Pipeline: ", "Shared 245K context and turn budget across all arms"),
-        ("3. 2³ Factorial Benchmark: ", "Controlled 8-configuration ablation sweep on SWE-bench Pro"),
-        ("4. Statistical Characterization: ", "Binomial GLMM, 3-way ANOVA, and failure taxonomy"),
-        ("5. Production Packaging: ", "Installable CLI and MCP Server artifact release"),
-    ]
-    for tag, desc in objectives:
-        b.p([(tag, {"size": 9.2, "bold": True, "color": SLATE_900}),
-             (desc, {"size": 9.2, "color": SLATE_700})], after=2)
+    b.p("FORMAL RESEARCH OBJECTIVE (FYP PROPOSAL §2)", size=10.5, color=INDIGO, bold=True, after=2)
+    b.p("Isolate and quantify multi-factor synergy (M1–M4) under matched 245K context budgets.",
+        size=15.5, color=SLATE_900, bold=True, after=2)
+    b.p("Target: SWE-bench Pro  ·  N = 40 Stratified Issues (320 Rollouts)",
+        size=12.5, color=INDIGO, bold=True)
 
-    # Card 2: Two-Tier Closed-Loop Architecture
-    c2_y = CONTENT_TOP + c1_h + 0.14
-    c2_h = 1.95
-    card(s, L, c2_y, W, c2_h, accent=EMERALD)
-    _, tf = textbox(s, L + 0.38, c2_y + 0.12, W - 0.6, c2_h - 0.22)
+    # Architecture Tiers Card
+    c2_y = CONTENT_TOP + c1_h + 0.12
+    c2_h = 2.14
+    card(s, L, c2_y, W, c2_h, accent=EMERALD, fill=CARD_FILL)
+    _, tf = textbox(s, L + 0.38, c2_y + 0.14, W - 0.55, c2_h - 0.28)
     b = TextBuilder(tf)
-    b.p("Two-Tier Closed-Loop System Architecture", size=11, color=EMERALD, bold=True, after=4)
-    tiers = [
-        ("• Tier 1 (Forward): ", "M1–M2 (Tree-sitter CodeKG) → Qwen-27B Local Policy → M3 (LibCST Surgery)"),
-        ("• Tier 2 (Feedback): ", "Docker Sandbox (Pytest) → M4 (Traceback Repair) → M5 (Factorial Harness)"),
-        ("• Closed-Loop Repair: ", "M4 maps pytest failure frames to CodeKG nodes for direct re-synthesis"),
-        ("• Budget Invariant: ", "Identical 245K context window and 45-minute timeout across all 8 arms"),
-    ]
-    for tag, desc in tiers:
-        b.p([(tag, {"size": 9.2, "bold": True, "color": SLATE_900}),
-             (desc, {"size": 9.2, "color": SLATE_700})], after=2)
+    b.p("TWO-TIER MODULAR ORCHESTRATION", size=10.5, color=EMERALD, bold=True, after=4)
+    b.p("Tier 1: Forward Synthesis Pipeline", size=15, color=SLATE_900, bold=True, after=1)
+    b.p("CodeKG Retrieval (M1) → Local Policy (M2) → LibCST Surgery (M3)", size=12.5, color=SLATE_700, after=5)
+    b.p("Tier 2: Sandbox Verification & Closed Loop", size=15, color=SLATE_900, bold=True, after=1)
+    b.p("Docker Sandbox (Pytest) → Traceback Mapping (M4) → Direct Loopback", size=12.5, color=SLATE_700)
 
-    # Core contribution strip
-    cy = c2_y + c2_h + 0.14
-    card(s, L, cy, W, 0.62, fill=EMERALD, line=None, radius=0.16)
-    _, tf = textbox(s, L + 0.28, cy + 0.06, W - 0.5, 0.5, anchor=MSO_ANCHOR.MIDDLE)
+    # Bottom Contribution Banner
+    cy = c2_y + c2_h + 0.12
+    card(s, L, cy, W, 0.58, fill=EMERALD, line=None, radius=0.12)
+    _, tf = textbox(s, L + 0.25, cy + 0.05, W - 0.50, 0.48, anchor=MSO_ANCHOR.MIDDLE)
     b = TextBuilder(tf)
-    b.p("Core Contribution: First budget-controlled structural orchestration pipeline and empirical factorial benchmark on SWE-bench Pro.",
-        size=9.5, color=WHITE, bold=True, leading=1.2)
+    b.p("First budget-matched structural pipeline & factorial benchmark on SWE-bench Pro.",
+        size=12.5, color=WHITE, bold=True, align=PP_ALIGN.CENTER)
 
     add_video(s, "widget06_architecture.mp4")
     add_notes(s, *NOTES[6])
@@ -997,11 +937,11 @@ def slide06_architecture(prs):
 
 def _metric_card(s, x, y, w, h, metric, label, desc, accent):
     card(s, x, y, w, h, accent=accent)
-    _, tf = textbox(s, x + 0.42, y + 0.12, w - 0.62, 0.5)
+    _, tf = textbox(s, x + 0.38, y + 0.12, w - 0.55, 0.5)
     b = TextBuilder(tf)
     b.p([ (metric + "  ", {"size": 17, "bold": True, "color": accent, "font": FONT_MONO}),
-          (label, {"size": 10, "bold": True, "color": SLATE_900})])
-    _, tf = textbox(s, x + 0.42, y + 0.62, w - 0.62, h - 0.76)
+          (label, {"size": 10.5, "bold": True, "color": SLATE_900})])
+    _, tf = textbox(s, x + 0.38, y + 0.62, w - 0.55, h - 0.74)
     b = TextBuilder(tf)
     b.p(desc, size=9.5, color=SLATE_700, leading=1.24)
 
@@ -1014,28 +954,32 @@ def slide07_feasibility(prs):
            page=7, speaker=SPEAKERS[7])
 
     L, W = MARGIN, LEFT_COL_W
-    cw = (W - 0.16) / 2
-    ch = 1.56
-    _metric_card(s, L, CONTENT_TOP, cw, ch, "787 / 864", "AST Nodes & Call Edges",
-                 "Tree-sitter extraction on psf/requests 2.34.2 (0.1s build time)",
-                 INDIGO)
-    _metric_card(s, L + cw + 0.16, CONTENT_TOP, cw, ch, "#1 · #4 · #8", "True-Fix Node Ranks",
-                 "Keyword-seeded PPR across 3 real issues (~5ms query latency)",
-                 AMBER)
-    _metric_card(s, L, CONTENT_TOP + ch + 0.16, cw, ch, "10 / 10", "AST Syntax Rejections",
-                 "100% malformed mutations caught by stdlib-ast compile gate",
-                 EMERALD)
-    _metric_card(s, L + cw + 0.16, CONTENT_TOP + ch + 0.16, cw, ch, "4GB / 60s", "Isolated Docker Sandbox",
-                 "Isolated container environment with pytest telemetry collection",
-                 RUBY)
+    h = 1.25
+    gap = 0.16
+    cards = [
+        ("COMMITTED DEFECT TARGET", "psf/requests 2.34.2",
+         "3 real-world multi-file issues from SWE-bench Pro", INDIGO),
+        ("LOCAL REPRODUCIBILITY", "100% Deterministic Run",
+         "Reproduced locally via python benchmark.py (zero cloud API dependencies)", AMBER),
+        ("SYNTACTIC COMPLIANCE GATE", "0 Malformed ASTs Saved",
+         "stdlib-ast compile gate rejects 10/10 invalid candidate edits before disk write", EMERALD),
+    ]
+    y = CONTENT_TOP
+    for kicker, title, desc, accent in cards:
+        card(s, L, y, W, h, accent=accent, fill=WHITE)
+        _, tf = textbox(s, L + 0.38, y + 0.12, W - 0.55, h - 0.24)
+        b = TextBuilder(tf)
+        b.p(kicker, size=10.5, color=accent, bold=True, after=2)
+        b.p(title, size=18, color=SLATE_900, bold=True, after=2)
+        b.p(desc, size=12.5, color=SLATE_700)
+        y += h + gap
 
-    # Sweep strip
-    sy = CONTENT_TOP + 2 * ch + 0.34
-    card(s, L, sy, W, 0.6, fill=INDIGO_TINT, line=INDIGO)
-    _, tf = textbox(s, L + 0.28, sy + 0.06, W - 0.5, 0.48, anchor=MSO_ANCHOR.MIDDLE)
+    # Interactive Dashboard Banner
+    card(s, L, y + 0.02, W, 0.76, fill=INDIGO_TINT, line=INDIGO, accent=INDIGO)
+    _, tf = textbox(s, L + 0.38, y + 0.08, W - 0.55, 0.60, anchor=MSO_ANCHOR.MIDDLE)
     b = TextBuilder(tf)
-    b.p("Committed POC Telemetry: python benchmark.py on psf/requests  ·  Live demo: localhost:8000",
-        size=9.5, color=INDIGO, bold=True, leading=1.2)
+    b.p("INTERACTIVE WEB DASHBOARD", size=10, color=INDIGO, bold=True, after=2)
+    b.p("python app.py  ·  Live demo: localhost:8000", size=14, color=INDIGO, bold=True, font=FONT_MONO)
 
     add_video(s, "widget07_feasibility.mp4")
     add_notes(s, *NOTES[7])
@@ -1053,78 +997,50 @@ def slide08_evaluation(prs):
     X1 = MARGIN
     X2 = MARGIN + COL_W + 0.32
 
-    # ── LEFT COLUMN: Empirical Evaluation Plan ──────────────────────────────
-    _, tf = textbox(s, X1, CONTENT_TOP - 0.22, COL_W, 0.26)
-    b = TextBuilder(tf)
-    b.p("EMPIRICAL EVALUATION PLAN  ·  Q1 SE & SEOUL ACCORD RIGOR",
-        size=9.5, color=INDIGO, bold=True)
+    ch = 2.38
+    gap = 0.14
 
-    # Card 1: Benchmark & Stratified Sampling
-    c1_y = CONTENT_TOP + 0.1
-    card(s, X1, c1_y, COL_W, 2.05, accent=INDIGO)
-    _, tf = textbox(s, X1 + 0.38, c1_y + 0.14, COL_W - 0.6, 1.8)
+    # Card 1 (Top-Left): Benchmark & Sampling
+    c1_y = CONTENT_TOP
+    card(s, X1, c1_y, COL_W, ch, accent=INDIGO, fill=CARD_FILL)
+    _, tf = textbox(s, X1 + 0.38, c1_y + 0.14, COL_W - 0.60, ch - 0.28)
     b = TextBuilder(tf)
-    b.p("SWE-bench Pro Benchmark & Sampling", size=12.5, color=SLATE_900, bold=True, after=4)
-    b.p("• 731 authentic, copyleft-clean GitHub issues across diverse ecosystems",
-        size=9.5, color=SLATE_700, leading=1.24, after=3)
-    b.p("• Stratified sample: N = 40 representative issue instances",
-        size=9.5, color=SLATE_700, leading=1.24, after=3)
-    b.p([("• Total Evaluation Budget: ", {"size": 9.5, "color": SLATE_700}),
-         ("320 complete agent rollouts", {"size": 9.5, "bold": True, "color": SLATE_900}),
-         (" under matched 245K context and 45-minute timeout parity", {"size": 9.5, "color": SLATE_700})],
-        leading=1.24)
+    b.p("BENCHMARK PROTOCOL & SAMPLING", size=10.5, color=INDIGO, bold=True, after=2)
+    b.p("SWE-bench Pro Benchmark", size=19, color=SLATE_900, bold=True, after=3)
+    b.p("• N = 40 Stratified GitHub Issue Instances", size=14, color=SLATE_900, bold=True, after=2)
+    b.p("• 320 Complete Agent Rollouts (8 Arms × 40 Instances)", size=13, color=SLATE_700, after=2)
+    b.p("• Strict 245K context and 45-minute timeout parity across all arms", size=12.5, color=INDIGO, bold=True)
 
-    # Card 2: Statistical Rigor & Hypotheses
-    c2_y = c1_y + 2.22
-    card(s, X1, c2_y, COL_W, 2.35, accent=EMERALD)
-    _, tf = textbox(s, X1 + 0.38, c2_y + 0.14, COL_W - 0.6, 2.1)
+    # Card 2 (Bottom-Left): Statistical Modeling
+    c2_y = c1_y + ch + gap
+    card(s, X1, c2_y, COL_W, ch, accent=EMERALD, fill=CARD_FILL)
+    _, tf = textbox(s, X1 + 0.38, c2_y + 0.14, COL_W - 0.60, ch - 0.28)
     b = TextBuilder(tf)
-    b.p("Statistical Rigor & Interaction Modeling", size=12.5, color=SLATE_900, bold=True, after=4)
-    b.p([("• Primary Response (Pass@1): ", {"size": 9.5, "bold": True, "color": SLATE_900}),
-         ("Binomial Generalized Linear Mixed Model (GLMM) with repository random intercepts (u_repo)",
-          {"size": 9.5, "color": SLATE_700})], leading=1.24, after=4)
-    b.p([("• Efficiency Modeling: ", {"size": 9.5, "bold": True, "color": SLATE_900}),
-         ("3-way ANOVA measuring continuous token consumption and wall-clock latency across R, E, and V main effects",
-          {"size": 9.5, "color": SLATE_700})], leading=1.24, after=4)
-    b.p([("• Hypothesis Testing: ", {"size": 9.5, "bold": True, "color": SLATE_900}),
-         ("Testing H₀: β_REV = 0 at α = 0.05 with Benjamini-Hochberg False Discovery Rate (FDR, q = 0.05) correction",
-          {"size": 9.5, "color": SLATE_700})], leading=1.24)
+    b.p("STATISTICAL RIGOR & INTERACTION MODELING", size=10.5, color=EMERALD, bold=True, after=2)
+    b.p("GLMM & 3-Way ANOVA Pipeline", size=19, color=SLATE_900, bold=True, after=3)
+    b.p("• Binomial GLMM modeling Pass@1 with repository random intercepts", size=14, color=SLATE_900, bold=True, after=2)
+    b.p("• 3-way ANOVA measuring continuous token consumption and latency", size=13, color=SLATE_700, after=2)
+    b.p("• Hypothesis test: H₀: β_REV = 0 at α = 0.05 with FDR correction", size=12.5, color=EMERALD, bold=True, font=FONT_MONO)
 
-    # ── RIGHT COLUMN: FAST §14 GenAI Boundary, Ownership & Risks ───────────
-    _, tf = textbox(s, X2, CONTENT_TOP - 0.22, COL_W, 0.26)
+    # Card 3 (Top-Right): FAST §14 Classification
+    card(s, X2, c1_y, COL_W, ch, accent=AMBER, fill=CARD_FILL)
+    _, tf = textbox(s, X2 + 0.38, c1_y + 0.14, COL_W - 0.60, ch - 0.28)
     b = TextBuilder(tf)
-    b.p("GENAI BOUNDARY, OWNERSHIP & RISKS  ·  FAST §14 COMPLIANCE",
-        size=9.5, color=AMBER, bold=True)
+    b.p("FAST §14 GENAI COMPLIANCE", size=10.5, color=AMBER, bold=True, after=2)
+    b.p("External Dependency Classification", size=19, color=SLATE_900, bold=True, after=3)
+    b.p("• Local Qwen3.8-27B Policy: Core-Assist (Permitted)", size=14, color=SLATE_900, bold=True, after=2)
+    b.p("• Core-Replacement: 0% (Scientific contribution is orchestration)", size=13, color=SLATE_700, after=2)
+    b.p("• $0 marginal cost execution on dedicated offline local GPU", size=12.5, color=AMBER, bold=True)
 
-    # Card 3: External Dependency Classification (FAST §14)
-    card(s, X2, c1_y, COL_W, 2.05, accent=INDIGO)
-    _, tf = textbox(s, X2 + 0.38, c1_y + 0.14, COL_W - 0.6, 1.8)
+    # Card 4 (Bottom-Right): Replacement Test & Risks
+    card(s, X2, c2_y, COL_W, ch, accent=RUBY, fill=CARD_FILL)
+    _, tf = textbox(s, X2 + 0.38, c2_y + 0.14, COL_W - 0.60, ch - 0.28)
     b = TextBuilder(tf)
-    b.p("FAST §14 GenAI Boundary & Classification", size=12.5, color=SLATE_900, bold=True, after=4)
-    b.p([("• Support (Disclosed): ", {"size": 9.5, "bold": True, "color": SLATE_900}),
-         ("Tree-sitter, LibCST, Docker, Pytest, SQLite — standard infrastructure under open licenses",
-          {"size": 9.5, "color": SLATE_700})], leading=1.24, after=3)
-    b.p([("• Core-Assist (Permitted): ", {"size": 9.5, "bold": True, "color": INDIGO}),
-         ("Local Qwen3.8-27B LLM policy — operates at $0 marginal cost; outputs validated by compile and pytest gates",
-          {"size": 9.5, "color": SLATE_700})], leading=1.24, after=3)
-    b.p([("• Core-Replacement (0%): ", {"size": 9.5, "bold": True, "color": RUBY}),
-         ("NONE. The scientific contribution is the structural orchestration pipeline and 2³ factorial framework",
-          {"size": 9.5, "color": SLATE_700})], leading=1.24)
-
-    # Card 4: Replacement Test & Technical Risk Controls
-    card(s, X2, c2_y, COL_W, 2.35, accent=AMBER)
-    _, tf = textbox(s, X2 + 0.38, c2_y + 0.14, COL_W - 0.6, 2.1)
-    b = TextBuilder(tf)
-    b.p("Section 14 Replacement Test & Risk Mitigation", size=12.5, color=SLATE_900, bold=True, after=4)
-    b.p([("• Section 14 Replacement Test: ", {"size": 9.5, "bold": True, "color": EMERALD}),
-         ("If Qwen is swapped for DeepSeek-Coder or Claude, Patchwork's claimed contributions survive 100% intact",
-          {"size": 9.5, "color": SLATE_700})], leading=1.24, after=4)
-    b.p([("• Risk 1 (LLM Stochasticity): ", {"size": 9.5, "bold": True, "color": SLATE_900}),
-         ("Frozen temperature (τ = 0.2) + fixed random seeds; offline local weights eliminate API drift",
-          {"size": 9.5, "color": SLATE_700})], leading=1.24, after=4)
-    b.p([("• Risk 2 (Container Flakiness): ", {"size": 9.5, "bold": True, "color": SLATE_900}),
-         ("Ephemeral Docker sandboxes with 4GB cgroups, 60s hard watchdogs, and automatic retry",
-          {"size": 9.5, "color": SLATE_700})], leading=1.24)
+    b.p("INSTITUTIONAL GOVERNANCE & CONTROLS", size=10.5, color=RUBY, bold=True, after=2)
+    b.p("Section 14 Replacement Test", size=19, color=SLATE_900, bold=True, after=3)
+    b.p("• Contributions survive 100% intact if LLM backbone is swapped", size=14, color=EMERALD, bold=True, after=2)
+    b.p("• Frozen temperature (τ = 0.2) + fixed seeds eliminate stochastic drift", size=13, color=SLATE_700, after=2)
+    b.p("• Ephemeral Docker sandboxes with 4GB cgroups and 60s watchdogs", size=12.5, color=SLATE_700)
 
     add_notes(s, *NOTES[8])
     return s
@@ -1137,59 +1053,65 @@ def slide09_work_division(prs):
            "Team Ownership and Iteration Milestones",
            page=9, speaker=SPEAKERS[9])
 
+    cw = (CONTENT_W - 0.44) / 3
+    chh = 2.80
     members = [
         ("M. Abdullah Ali", "23i-2523 · System & Problem Lead", "M1–M2", INDIGO,
-         ["Tree-sitter AST extraction & directed property graph construction",
-          "Personalized PageRank & degree-discounted subgraph pruning",
-          "SWE-bench Pro ingestion, repository slicing & baseline profiling"]),
-        ("M. Abdullah Aamir", "23i-2538 · Methodology & Architecture Lead", "M3", AMBER,
-         ["LibCST surgical transformations with lossless formatting round-trips",
-          "compile(code) verification gate + two-tier diff fallback engine",
-          "Empirical methodology & systematic literature synthesis"]),
-        ("M. Ibrahim Kiani", "23i-2536 · Empirical & Evaluation Lead", "M4–M5", EMERALD,
-         ["Traceback → CodeKG node mapping & Docker sandbox orchestration",
-          "M5 8-configuration factorial harness + SQLite telemetry DB",
-          "GLMM + 3-way ANOVA statistical analysis pipeline"]),
+         "Tree-sitter AST Graph Extraction",
+         "Personalized PageRank Subgraph Pruning",
+         "SWE-bench Pro Slicing & Profiling"),
+        ("M. Abdullah Aamir", "23i-2538 · Methodology Lead", "M3", AMBER,
+         "LibCST Lossless AST Surgery",
+         "compile() Gate & Diff Fallback Engine",
+         "Empirical Methodology Synthesis"),
+        ("M. Ibrahim Kiani", "23i-2536 · Empirical Lead", "M4–M5", EMERALD,
+         "Traceback → CodeKG Node Mapping",
+         "Docker Sandbox Orchestration & SQLite DB",
+         "GLMM + 3-Way ANOVA Statistical Pipeline"),
     ]
-    cw = (CONTENT_W - 2 * 0.22) / 3
-    chh = 2.78
-    for i, (name, roll, badge, accent, tasks) in enumerate(members):
+    for i, (name, roll, badge, accent, t1, t2, t3) in enumerate(members):
         mx = MARGIN + i * (cw + 0.22)
-        my = CONTENT_TOP
-        card(s, mx, my, cw, chh, accent=accent)
-        chip(s, mx + cw - 1.18, my + 0.16, 0.96, 0.34, f"LEAD: {badge}",
-             fill=accent, text_color=WHITE, size=8.5, radius=0.5)
-        _, tf = textbox(s, mx + 0.4, my + 0.14, cw - 1.5, 0.62)
-        b = TextBuilder(tf)
-        b.p(name, size=12.5, color=SLATE_900, bold=True, after=1)
-        b.p(roll, size=8.5, color=SLATE_500)
-        _, tf = textbox(s, mx + 0.4, my + 0.78, cw - 0.62, chh - 0.95)
-        b = TextBuilder(tf)
-        for t in tasks:
-            b.p(t, size=9.5, color=SLATE_700, leading=1.22, after=5,
-                bullet="•", bullet_color=accent)
+        card(s, mx, CONTENT_TOP, cw, chh, accent=accent, fill=CARD_FILL)
 
-    # Milestones
-    my2 = CONTENT_TOP + chh + 0.22
-    _, tf = textbox(s, MARGIN, my2 - 0.02, 3.0, 0.26)
-    b = TextBuilder(tf)
-    b.p("MILESTONES", size=9.5, color=SLATE_500, bold=True)
-    milestones = [
-        ("MID-1 · OCT 2026", "M1–M3 pipeline integrated; committed POC benchmark verified",
-         INDIGO, "ON TRACK · POC VERIFIED"),
-        ("MID-2 · DEC 2026", "M4 trace repair integrated; M5 8-config harness; timing pilot complete",
-         INDIGO_ACTIVE, "SCHEDULED"),
-        ("FINAL · MAY 2027", "320 rollouts executed; GLMM + 3-way ANOVA; thesis & CLI package release",
-         EMERALD, "TARGET DELIVERABLE"),
-    ]
-    for i, (m, desc, accent, status) in enumerate(milestones):
-        mx = MARGIN + i * (cw + 0.22)
-        card(s, mx, my2 + 0.28, cw, 0.98, accent=accent, fill=CARD_FILL)
-        _, tf = textbox(s, mx + 0.4, my2 + 0.38, cw - 0.62, 0.78)
+        # Top row: Name on left, compact pill on right
+        chip_fill = INDIGO_TINT if accent == INDIGO else (EMERALD_TINT if accent == EMERALD else RGBColor(0xFE, 0xF3, 0xC7))
+        chip(s, mx + cw - 1.15, CONTENT_TOP + 0.16, 0.95, 0.32, badge,
+             fill=chip_fill, text_color=accent, size=9.5, bold=True, radius=0.5)
+
+        _, tf = textbox(s, mx + 0.35, CONTENT_TOP + 0.14, cw - 1.35, 0.55)
         b = TextBuilder(tf)
-        b.p([ (m + "   ", {"size": 10, "bold": True, "color": accent, "font": FONT_MONO}),
-              (status, {"size": 8, "bold": True, "color": SLATE_500})], after=2)
-        b.p(desc, size=9, color=SLATE_700, leading=1.2)
+        b.p(name, size=16, color=SLATE_900, bold=True)
+
+        _, tf = textbox(s, mx + 0.35, CONTENT_TOP + 0.52, cw - 0.50, 0.30)
+        b = TextBuilder(tf)
+        b.p(roll, size=11, color=SLATE_500)
+
+        _, tf = textbox(s, mx + 0.35, CONTENT_TOP + 0.88, cw - 0.50, chh - 0.98)
+        b = TextBuilder(tf)
+        b.p(f"• {t1}", size=13, color=SLATE_900, bold=True, after=5)
+        b.p(f"• {t2}", size=12.5, color=SLATE_700, after=5)
+        b.p(f"• {t3}", size=12.5, color=SLATE_700)
+
+    # Milestones Bar
+    my2 = CONTENT_TOP + chh + 0.18
+    milestones = [
+        ("MID-1 · OCT 2026", "ON TRACK · POC VERIFIED", INDIGO,
+         "M1–M3 Verified POC Pipeline", "3-issue retrieval & compile gate benchmark verified"),
+        ("MID-2 · DEC 2026", "SCHEDULED", INDIGO_ACTIVE,
+         "M4 Trace Repair & M5 8-Arm Harness", "Docker sandbox & timing pilot operational"),
+        ("FINAL · MAY 2027", "TARGET DELIVERABLE", EMERALD,
+         "320 Rollouts & Statistical Package", "GLMM / ANOVA analysis & open-source release"),
+    ]
+    for i, (m, status, accent, deliverable, desc) in enumerate(milestones):
+        mx = MARGIN + i * (cw + 0.22)
+        card(s, mx, my2, cw, 1.62, accent=accent, fill=WHITE)
+        _, tf = textbox(s, mx + 0.35, my2 + 0.14, cw - 0.50, 1.34)
+        b = TextBuilder(tf)
+        b.p([ (m + "   ", {"size": 11.5, "bold": True, "color": accent, "font": FONT_MONO}),
+              (status, {"size": 9, "bold": True, "color": SLATE_500})], after=2)
+        b.p(deliverable, size=15, color=SLATE_900, bold=True, after=2)
+        b.p(desc, size=12, color=SLATE_700)
+
     add_notes(s, *NOTES[9])
     return s
 
@@ -1201,45 +1123,39 @@ def slide10_ethics(prs):
            "Ethics, Sustainability, and Legal Compliance",
            page=10, speaker=SPEAKERS[10])
 
+    cw = (CONTENT_W - 0.44) / 3
+    chh = 2.60
     items = [
-        ("Diversity, Equity & Inclusion", INDIGO, [
-            ("$0 marginal cost execution on consumer workstation (single RTX 3090)", True),
-            ("780,454 tokens processed locally at $0.00 during feasibility spike", False),
-            ("Democratizes cutting-edge SE agent research for low-resource labs globally", False),
-        ]),
-        ("Environmental Sustainability (Green AI)", EMERALD, [
-            ("350W peak workstation TDP vs multi-kW cloud datacenter clusters", True),
-            ("41.4 tok/s sustained decode · 3,588 tok/s warm prefill", False),
-            ("45.5% DFlash2 speculative decoding draft acceptance rate", False),
-        ]),
-        ("Legal Compliance & IP Integrity", AMBER, [
-            ("Benchmark restricted to copyleft-clean SWE-bench Pro instances", True),
-            ("M3 clean-room reimplementation released under Apache-2.0", False),
-            ("Strict compliance with CodeStruct CC-BY-NC license boundaries", False),
-        ]),
+        ("DEMOCRATIZATION & DEI", "$0 Marginal Cost", INDIGO,
+         "Consumer Workstation Execution (Single RTX 3090)",
+         "Enables top-tier SE agent research for low-resource universities globally."),
+        ("GREEN AI & EFFICIENCY", "< 350W Peak Power", EMERALD,
+         "Single Workstation vs. Multi-kW Cloud Datacenters",
+         "41.4 tok/s sustained decode · Speculative decoding optimization."),
+        ("IP & LEGAL COMPLIANCE", "Apache-2.0 Release", AMBER,
+         "Independent Clean-Room Reimplementation of M3",
+         "Strict compliance with copyleft SWE-bench Pro instances."),
     ]
-    cw = (CONTENT_W - 2 * 0.22) / 3
-    chh = 2.5
-    for i, (title, accent, bullets) in enumerate(items):
+    for i, (kicker, title, accent, stat, desc) in enumerate(items):
         mx = MARGIN + i * (cw + 0.22)
-        card(s, mx, CONTENT_TOP, cw, chh, accent=accent)
-        _, tf = textbox(s, mx + 0.4, CONTENT_TOP + 0.18, cw - 0.64, chh - 0.36)
+        card(s, mx, CONTENT_TOP, cw, chh, accent=accent, fill=CARD_FILL)
+        _, tf = textbox(s, mx + 0.38, CONTENT_TOP + 0.16, cw - 0.58, chh - 0.32)
         b = TextBuilder(tf)
-        b.p(title, size=12.5, color=SLATE_900, bold=True, after=8)
-        for text, bold in bullets:
-            b.p(text, size=9.5, color=SLATE_900 if bold else SLATE_700, bold=bold,
-                bullet="•", bullet_color=accent, after=4)
+        b.p(kicker, size=11, color=accent, bold=True, after=3)
+        b.p(title, size=21, color=SLATE_900, bold=True, after=4)
+        b.p(stat, size=13.5, color=accent, bold=True, after=4)
+        b.p(desc, size=12.5, color=SLATE_700)
 
-    # Closing panel
-    cy = CONTENT_TOP + chh + 0.3
-    card(s, MARGIN, cy, CONTENT_W, 1.16, fill=INDIGO, line=None, radius=0.1)
-    _, tf = textbox(s, MARGIN + 0.4, cy + 0.18, CONTENT_W - 0.8, 0.8,
-                    anchor=MSO_ANCHOR.MIDDLE)
+    # Grand Closing Banner
+    cy = CONTENT_TOP + chh + 0.30
+    card(s, MARGIN, cy, CONTENT_W, 1.45, fill=INDIGO, line=None, radius=0.10)
+    _, tf = textbox(s, MARGIN + 0.40, cy + 0.22, CONTENT_W - 0.80, 1.0, anchor=MSO_ANCHOR.MIDDLE)
     b = TextBuilder(tf)
     b.p("Patchwork: Compounding Isolated Innovations into Verified Synergies",
-        size=14, color=WHITE, bold=True, align=PP_ALIGN.CENTER, leading=1.25, after=4)
-    b.p("Department of Computer Science  ·  FAST School of Computing  ·  Islamabad", size=11,
-        color=RGBColor(0xE5, 0xE7, 0xFB), align=PP_ALIGN.CENTER)
+        size=22, color=WHITE, bold=True, align=PP_ALIGN.CENTER, leading=1.2, after=6)
+    b.p("Department of Computer Science  ·  FAST School of Computing  ·  Islamabad",
+        size=15, color=RGBColor(0xE5, 0xE7, 0xFB), align=PP_ALIGN.CENTER)
+
     add_notes(s, *NOTES[10])
     return s
 

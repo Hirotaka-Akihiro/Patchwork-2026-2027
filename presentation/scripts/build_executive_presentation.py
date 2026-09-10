@@ -477,15 +477,14 @@ def configure_video_loop_and_autoplay(slide, movie_shape, duration_ms=6000):
 
 NOTES = {
     1: ("M. Abdullah Ali (23i-2523) | System & Problem Lead [0:00 – 0:35]",
-        "Respected committee members, in modern software engineering, when developers deploy coding "
-        "agents on real-world multi-file repositories, naive scaffolding breaks down. Standard agents still "
-        "search code like plain text documents and edit files with brittle text diffs. On SWE-bench Pro, "
-        "naive agents fail to resolve over eighty percent of real defects.\n\n"
-        
+        "Respected committee members: in computer science, code has never been plain text. Code is an "
+        "Abstract Syntax Tree — a directed graph of functions, scopes, and execution traces.\\n\\n"
+        "Yet today, standard coding agents still search code like plain text documents and edit files with "
+        "brittle line diffs, failing on over eighty percent of real defects on SWE-bench Pro.\\n\\n"
         "I am Abdullah Ali, presenting with Abdullah Aamir on behalf of our team. We built Patchwork: an "
-        "autonomous structural repair agent and installable CLI engine that replaces flat text search and diff "
-        "surgery with AST knowledge graphs, compile-checked syntax editing, and closed-loop Docker repair — "
-        "engineered for local deployment at zero cloud cost."),
+        "autonomous structural repair engine and installable CLI tool that equips agents with code-graph "
+        "vision, compile-checked syntax surgery, and closed-loop Docker repair — engineered for local deployment "
+        "at zero cloud cost."),
 
     2: ("M. Abdullah Ali (23i-2523) | System & Problem Lead [0:35 – 1:05]",
         "Here is the core problem Patchwork solves. When an agent searches for a helper function in a "

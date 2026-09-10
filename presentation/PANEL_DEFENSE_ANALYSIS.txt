@@ -1,0 +1,208 @@
+================================================================================
+PATCHWORK: FYP PROPOSAL DEFENSE PANEL ANALYSIS
+STRATEGIC EVALUATION MANUAL & QUESTION-ANSWERING DOSSIER
+================================================================================
+Institution: FAST School of Computing, NUCES Islamabad
+Project: Patchwork (Stream A: Research-Derived · Operable System)
+Head Panel Member: Dr. Adil Majeed (Assistant Professor, CS)
+Project Supervisor: Ms. Saira Qamar (Lecturer, CS)
+================================================================================
+
+1. EXECUTIVE SUMMARY & PANEL LANDSCAPE
+
+The evaluation committee represents three distinct computer science sub-disciplines:
+
+1. THE MACHINE LEARNING & DATA SCIENCE FACTION
+   (Dr. Adil Majeed, Ms. Daniya Jadoon, Ms. Saira Qamar)
+   Demands mathematical justification for model selection, preprocessing pipelines,
+   algorithmic complexity, baseline comparisons, and statistical significance.
+
+2. THE SYSTEMS, HARDWARE & SECURITY FACTION
+   (Dr. Naveed Ahmad, Dr. Usman Habib, Mr. Abdullah Bin Zahid)
+   Scrutinizes sandbox isolation, containerization, memory limits, network security,
+   and local GPU hardware feasibility.
+
+3. THE SOFTWARE ENGINEERING, SDLC & ARCHITECTURE FACTION
+   (Ms. Bushra Fatima Tariq, Mr. Ali Umer, Ms. Sana Razzaq, Ms. Gul E Zahra, Mr. Junaid Ali Khan)
+   Evaluates system architecture, SDLC adherence, code quality, database schema,
+   requirements traceability, and practical product usability.
+
+================================================================================
+2. HEAD PANELIST PROFILE: DR. ADIL MAJEED
+================================================================================
+
+ACADEMIC & RESEARCH BACKGROUND
+- Position: Assistant Professor, Department of Computer Science, FAST-NUCES Islamabad.
+- Domains: Machine Learning, Natural Language Processing, Data Science, Predictive Analytics.
+- Evaluation Style: Known for intense, rigorous probing of the mathematical and empirical
+  rationale behind technical claims. Dislikes vague qualitative statements; expects formal
+  equations, baseline tables, hyperparameter justifications, and rigorous statistical controls.
+
+TOP 4 ATTACK VECTORS & WINNING RESPONSES
+
+ATTACK 1: "Why a 2³ factorial design and Binomial GLMM? Why not standard linear regression
+or basic ANOVA on raw pass rates?"
+DEFENSE:
+"In SWE-bench Pro, issue resolution is strictly binary: an issue is either resolved (1)
+or unresolved (0). Applying Ordinary Least Squares regression or basic ANOVA to binary data
+violates the fundamental assumptions of normality and homoscedasticity. We use a Binomial
+Generalized Linear Mixed Model with a logit link function:
+  logit(P(resolve_ij)) = mu + alpha*Ret + beta*Edit + gamma*Rep + (alpha*beta) +
+                         (alpha*gamma) + (beta*gamma) + beta_REV*(Ret*Edit*Rep) + u_repo_i
+Crucially, repositories have different baseline difficulty levels (psf/requests vs sympy).
+Modeling repository as a random intercept separates the true treatment effect of our
+structural tools from repository difficulty variance. The 2³ factorial design is
+Montgomery's standard for isolating the 3-way interaction coefficient beta_REV to test
+for genuine super-additive synergy versus negative interference under fixed token budgets."
+(Deck Anchor: Slide 05 & Slide 08)
+
+ATTACK 2: "Why Qwen3.8-27B and why frozen temperature tau = 0.2? Why not test multiple
+frontier models or proprietary APIs?"
+DEFENSE:
+"Using closed proprietary APIs introduces two fatal scientific flaws: first, commercial API
+updates are silent and non-deterministic, destroying historical reproducibility; second,
+running 320 full 245K context rollouts via commercial APIs costs upwards of $10,000.
+Qwen3.8-27B provides a state-of-the-art hybrid SSM/Attention architecture under an Apache-2.0
+license, running locally on our RTX 3090 at $0 marginal cost. We freeze sampling temperature
+at tau = 0.2 with fixed random seeds to suppress stochastic generation noise, ensuring
+observed performance deltas are driven by our structural scaffolding rather than lucky
+sampling variance."
+(Deck Anchor: Slide 08 & Slide 10)
+
+ATTACK 3: "What if the LLM has already memorized SWE-bench solutions during training?
+Isn't your evaluation contaminated?"
+DEFENSE:
+"We specifically chose SWE-bench Pro rather than standard SWE-bench. SWE-bench Pro was
+created to enforce strict data decontamination, containing newer enterprise repositories
+and private test splits. More importantly, our research design is a within-model factorial
+ablation: all 8 experimental arms run on the exact same base model weights. If memorization
+exists, it acts as a constant baseline across all arms. The interaction term beta_REV
+isolates only the marginal delta provided by graph retrieval, syntax surgery, and trace repair."
+(Deck Anchor: Slide 08)
+
+ATTACK 4: "Why Personalized PageRank on a code graph? Why not dense vector semantic search (RAG)?"
+DEFENSE:
+"Vector embeddings operate on lexical and semantic proximity in natural language space.
+But in a 50,000-line software repository, a bug in an authentication handler rarely 'looks'
+textually similar to the helper function that caused it - it is linked through call
+hierarchies, class inheritance, and import chains. Personalized PageRank walks the actual
+directed property edges of the AST graph. It localizes code based on execution dependencies
+rather than surface semantics, eliminating 99% of retrieval noise."
+(Deck Anchor: Slide 02, Slide 03 & Slide 04)
+
+================================================================================
+3. COMPREHENSIVE PANELIST DOSSIER & TAILORED COUNTERS
+================================================================================
+
+1. DR. USMAN HABIB (Associate Professor - Systems / Latency / Hardware)
+Question: "You claim 245K context on a single consumer GPU. Where is the memory bandwidth
+bottleneck, and what is your latency breakdown?"
+Answer: "We run at near-total hardware saturation on our 24GB RTX 3090: W4A16 AutoRound weight
+quantization uses ~14.2 GB VRAM, while KVarN 4/2-bit quantized KV caching consumes ~9.3 GB for
+the 245K token pool, leaving <0.5 GB of free headroom under full load. Graph traversal is not
+a bottleneck: PageRank converges in memory in 1.8 milliseconds across 787 AST nodes. Generation
+runs at 41.4 tok/s with DFlash2 block speculative drafting achieving a 45.5% acceptance rate
+(4.2 tokens/step). The primary latency cost is model prefill on large prompts, which we optimize
+using vLLM prefix caching, peaking at 3,588 tokens/second."
+(Deck Anchor: Slide 07 & Slide 10)
+
+2. DR. NAVEED AHMAD (Associate Professor - Network Security / Cloud / Sandboxing)
+Question: "Your agent generates code and executes it. How do you prevent host compromise,
+prompt injection, or rogue bash execution?"
+Answer: "Patchwork enforces a strict zero-trust containment architecture. First, candidate
+edits never touch the host filesystem: LibCST compiles modifications in-memory; if an edit
+contains invalid syntax or malicious imports, the compile gate drops it immediately before
+disk write. Second, pytest execution takes place inside ephemeral Docker containers running
+non-root, with --network none (complete network isolation from the host and Internet), a 4GB
+cgroups memory ceiling, and a 60-second kernel watchdog timer. If an infinite loop or fork-bomb
+occurs, the container is SIGKILLed automatically with zero impact on the host."
+(Deck Anchor: Slide 06 & Slide 08)
+
+3. MS. BUSHRA FATIMA TARIQ (Faculty - SDLC / SE Methodologies / Requirements)
+Question: "Is this an operable software product or just an academic paper? Where is your
+SDLC traceability?"
+Answer: "Patchwork is declared under Stream A (Research-Derived · Operable System). The primary
+engineering deliverable is an installable CLI tool and Model Context Protocol (MCP) server that
+integrates directly into developer IDEs and CI pipelines. The architecture adheres to ISO 5807
+flowchart standards. Our requirements trace directly from Proposal §2 into modular components
+M1-M5, validated through unit tests at Mid-1, integration tests in Docker at Mid-2, and full
+regression sweeps at Final Defense."
+(Deck Anchor: Slide 01, Slide 06 & Slide 09)
+
+4. MS. SANA RAZZAQ (Lecturer - DBMS / Data Engineering)
+Question: "How is evaluation telemetry stored across 320 rollouts, and how do you ensure
+ACID compliance against crashes?"
+Answer: "Module M5 persists all experimental telemetry into an ACID-compliant SQLite relational
+database using WAL (Write-Ahead Logging) mode. The schema is normalized across four tables:
+experiments, rollouts, tool_invocations, and test_results, linked via foreign keys and indexed
+on issue_id and arm_bitmask. Even if an individual rollout terminates or times out, previous
+rollout telemetry is transactionally committed, preventing data corruption across long benchmark sweeps."
+(Deck Anchor: Slide 06 & Slide 08)
+
+5. MS. SAIRA QAMAR (Lecturer & Project Supervisor - Algorithms / Data Structures)
+Question: "Walk me through the algorithmic complexity of your graph extraction and PageRank pruning."
+Answer: "Tree-sitter performs linear O(N) concrete syntax tree parsing in C, processing 787 symbols
+across the requests library in 0.108 seconds. Personalized PageRank uses power iteration on a
+sparse adjacency matrix. With V=787 nodes and E=864 edges, each iteration takes O(V + E) operations;
+at a damping factor d=0.85 and convergence tolerance epsilon=10^-6, it converges in ~12 iterations
+(~1.8 ms). This proves our structural retrieval adds zero perceptible overhead compared to LLM token generation."
+(Deck Anchor: Slide 07)
+
+6. MR. JUNAID ALI KHAN (Lecturer - Usability / API Integration)
+Question: "How does an engineer actually use this system in practice?"
+Answer: "We provide two interfaces: a production CLI command (patchwork repair --issue <id>) for
+automated CI/CD workflows, and an interactive FastAPI web dashboard (python app.py on localhost:8000)
+for live visual inspection. The dashboard allows developers to visualize the Tree-sitter AST,
+observe PageRank subgraph extraction, and inspect syntax gate compile diffs in real time."
+(Deck Anchor: Slide 07 & Slide 09)
+
+7. MS. DANIYA JADOON (Lecturer - AI / Metrics / Evaluation)
+Question: "Why is Pass@1 your primary metric? What secondary metrics capture agent efficiency?"
+Answer: "Pass@1 measures binary task completion without human intervention, which is the industry
+standard on SWE-bench. However, because Pass@1 is coarse, we evaluate three complementary
+continuous metrics analyzed via 3-way ANOVA: (1) Patch-Validity Rate (percentage of candidate edits
+that compile and apply cleanly), (2) Tool-Turn Efficiency (number of actions taken before resolving),
+and (3) Token Consumption (total prompt and generation tokens per fix)."
+(Deck Anchor: Slide 06 & Slide 08)
+
+8. MR. ABDULLAH BIN ZAHID (Lecturer - OS / Systems / Containerization)
+Question: "How do you handle multi-process concurrency and resource isolation during evaluation?"
+Answer: "Our evaluation harness M5 orchestrates issue execution sequentially on the GPU to maintain
+deterministic latency profiling, while offloading test grading to ephemeral Docker containers.
+Each container is constrained via Linux cgroups to 4GB RAM and 2 CPU cores, isolated by IPC and
+PID namespaces. A Python subprocess wrapper monitors execution with a 60-second hard deadline,
+guaranteeing that hung test suites cannot leak memory or block the benchmark pipeline."
+(Deck Anchor: Slide 06 & Slide 08)
+
+9. MR. ALI UMER (Lecturer - Architecture / SQA / Code Quality)
+Question: "Most LLM agent projects fail because they produce subtle syntax errors. How does
+Patchwork guarantee code reliability?"
+Answer: "Traditional agents use unified diff text matching (like git apply), which fails when
+line numbers drift. Patchwork uses LibCST to perform syntax surgery directly on CST nodes
+(replacing whole functions or blocks). Before saving to disk, Python's native compile() validates
+the AST. In our verified POC, 10 out of 10 malformed mutations were caught and rejected by this gate.
+Zero malformed files were saved to disk."
+(Deck Anchor: Slide 03, Slide 04 & Slide 07)
+
+10. MS. GUL E ZAHRA (Lecturer - Requirements Engineering / V&V)
+Question: "How do we know the milestones you promised in your proposal will actually be met?"
+Answer: "Our proposal committed to three phased milestones. Mid-1 committed to M1-M3 extraction,
+PageRank, and compile gates - which is already 100% verified and reproducible in our committed POC
+on psf/requests (python benchmark.py). Mid-2 committed to Docker test execution and timing pilots,
+which are scheduled for December. Final Defense in May 2027 delivers the 320-run sweep and statistical
+package. Our progress is ahead of schedule."
+(Deck Anchor: Slide 07 & Slide 09)
+
+================================================================================
+4. QUESTION ROUTING STRATEGY
+================================================================================
+Theory, SOTA, PageRank, Problem:     M. Abdullah Ali (23i-2523)
+AST, LibCST, Architecture, Compile:  M. Abdullah Aamir (23i-2538)
+GLMM, ANOVA, Docker, Telemetry, DB:  M. Ibrahim Kiani (23i-2536)
+
+Protocol:
+1. Designated lead steps forward and speaks directly.
+2. Deliver the direct answer in the very first sentence with concrete data.
+3. Reference the specific deck slide ("As demonstrated on Slide 7...").
+4. Keep answers strictly under 45 seconds.
+================================================================================

@@ -1,16 +1,17 @@
 /*
- * Widget06_Architecture — Slide 6 · "The Patchwork Modular Architecture"
+ * Widget06_Architecture — Slide 6 · "System Architecture and Research Objectives"
  *
  * 360 frames (6.0 s @ 60 fps) · 1200 × 1000 · 100% seamless loop.
  *
- * ICONIC BALANCED 4 × 2 ARCHITECTURAL GRID (ZERO DEAD SPACE):
- * - Top Tier (Forward Pipeline, L → R):
- *     [ ISSUE INTAKE ] → [ M1 RETRIEVAL ] → [ M2 LOCAL POLICY ] → [ M3 AST SURGERY ]
- * - Bottom Tier (Closed-Loop Verification & Repair, R → L):
- *     [ VERIFIED COMMIT ] ← [ M5 HARNESS ] ← [ M4 TRACE REPAIR ] ← [ DOCKER SANDBOX ]
- * - Vertical Closed-Loop Feedback Conduit: M4 loops directly UP into M2 in the same column!
- * - Large 240 × 165 px architectural cards with 18px bold titles and 14px mono specs.
- * - Dynamic failure (Ruby) and pass (Emerald) event states.
+ * EXECUTIVE, ULTRA-LEGIBLE REDESIGN FOR 30-SECOND CLASSROOM PROJECTION:
+ * - Clean 2-Tier Modular Grid (4 × 2):
+ *     Tier 1 (Forward Pipeline, L → R):
+ *       [ ISSUE INTAKE ] → [ M1 RETRIEVAL ] → [ M2 LOCAL POLICY ] → [ M3 AST SURGERY ]
+ *     Tier 2 (Closed-Loop Verification & Repair, R → L):
+ *       [ VERIFIED COMMIT ] ← [ M5 HARNESS ] ← [ M4 TRACE REPAIR ] ← [ DOCKER SANDBOX ]
+ * - Prominent Vertical Closed-Loop Feedback Conduit: M4 loops directly UP into M2!
+ * - Large 240 × 170 px architectural cards with 18px bold titles and high-contrast badges.
+ * - Bold, prominent bottom state banner (20px bold) replacing microtext console logs.
  */
 import React from 'react';
 import {
@@ -24,61 +25,52 @@ import {
 
 const PERIOD = 360;
 
-const c01 = clamp01;
-const eIn = easeInOutSine;
-const eOut = easeOutExpo;
-
-const win = (t: number, a: number, b: number, f = 0.02): number =>
-  eIn(c01((t - a) / f)) * (1 - eIn(c01((t - (b - f)) / f)));
-
-const activity = (t: number): number => win(t, 0.02, 0.985, 0.03);
-
 interface Phase {
   name: string;
-  short: string;
+  badge: string;
   color: string;
   start: number;
   end: number;
-  cap: string;
-  log: string;
+  stateText: string;
+  statusTag: string;
 }
 
 const PHASES: Phase[] = [
   {
     name: 'FORWARD SYNTHESIS',
-    short: '1 · SYNTHESIS',
+    badge: 'STAGE 1 · FORWARD PIPELINE',
     color: PW.blue,
     start: 0.0,
     end: 0.3,
-    cap: 'Forward Synthesis: Slicing SWE-bench #402 → M1 retrieval → M2 Qwen policy → M3 LibCST edit',
-    log: 'FORWARD PIPELINE: Issue #402 → Tree-sitter CodeKG (1.2s) → Qwen-27B diff → LibCST AST validated',
+    stateText: 'M1 CodeKG Retrieval → M2 Local Policy (Qwen-27B) → M3 AST Surgery',
+    statusTag: 'SYNTHESIZING PATCH',
   },
   {
-    name: 'SANDBOX EXECUTION',
-    short: '2 · VERIFY / FAIL',
+    name: 'SANDBOX VERIFICATION',
+    badge: 'STAGE 2 · DOCKER VERIFY',
     color: PW.ruby,
     start: 0.3,
     end: 0.55,
-    cap: 'Sandbox Verification: Patch enters Docker (4GB cgroups) → Pytest FAIL: AssertionError 15.00 != 15.002',
-    log: 'DOCKER SANDBOX: pytest executed in 740ms → FAIL: AssertionError at tax_service.py:91',
+    stateText: 'Docker Sandbox Execution (4GB Cgroups) → Pytest Failure Captured',
+    statusTag: 'PYTEST ASSERTION FAIL',
   },
   {
     name: 'CLOSED LOOPBACK REPAIR',
-    short: '3 · LOOPBACK REPAIR',
+    badge: 'STAGE 3 · SELF-REPAIR LOOP',
     color: PW.amber,
     start: 0.55,
     end: 0.8,
-    cap: 'Closed-Loop Repair: M4 isolates failure frame → routes feedback UP to M2 for targeted re-synthesis',
-    log: 'TRACEBACK REPAIR: tax_service.py:91 mapped to CodeKG node → M2 re-synthesizes float rounding fix',
+    stateText: 'M4 Maps Failure Frame to CodeKG Node → Direct Loopback to M2',
+    statusTag: 'TARGETED RE-SYNTHESIS',
   },
   {
-    name: 'VERIFIED PASS & COMMIT',
-    short: '4 · PASS & COMMIT',
+    name: 'VERIFIED COMMIT & LOG',
+    badge: 'STAGE 4 · HARNESS & PASS',
     color: PW.emerald,
     start: 0.8,
     end: 1.0,
-    cap: 'Verified Pass: Re-evaluated in Docker → 14/14 PASS → M5 logs Condition 111 → Atomic Git Commit',
-    log: 'FACTORIAL HARNESS: 14/14 tests pass → Condition 111 (R·E·V) logged to SQLite → Git commit emitted',
+    stateText: 'Re-Evaluation Passes 100% Tests → M5 Logs Arm 111 → Atomic Git Commit',
+    statusTag: 'VERIFIED REPAIR COMMITTED',
   },
 ];
 
@@ -95,146 +87,136 @@ interface NodeDef {
 
 const NODES_DEF: NodeDef[] = [
   // Top Row (Tier 1: Forward Pipeline, Left to Right)
-  { id: 'ISSUE', col: 0, row: 0, badge: 'IN', sub: 'ISSUE INTAKE', title: 'SWE-bench #402', tech: 'Defect Specification', color: '#64748B' },
-  { id: 'M1', col: 1, row: 0, badge: 'M1', sub: 'RETRIEVAL', title: 'CodeKG Subgraph', tech: 'Tree-sitter · PPR top-15', color: PW.blue },
-  { id: 'M2', col: 2, row: 0, badge: 'M2', sub: 'INFERENCE', title: 'Local Policy Model', tech: 'Qwen-27B · 245K Context', color: PW.indigo },
-  { id: 'M3', col: 3, row: 0, badge: 'M3', sub: 'AST SURGERY', title: 'LibCST Scalpel', tech: 'Lossless AST · Compile Gate', color: PW.cyan },
+  { id: 'ISSUE', col: 0, row: 0, badge: 'IN', sub: 'DEFECT INTAKE', title: 'SWE-bench Pro', tech: 'Task Specification', color: '#64748B' },
+  { id: 'M1', col: 1, row: 0, badge: 'M1', sub: 'RETRIEVAL', title: 'CodeKG Graph', tech: 'Tree-sitter · PPR Top-15', color: PW.blue },
+  { id: 'M2', col: 2, row: 0, badge: 'M2', sub: 'LOCAL POLICY', title: 'Qwen3.8-27B', tech: '245K Budget · $0 Cost', color: PW.indigo },
+  { id: 'M3', col: 3, row: 0, badge: 'M3', sub: 'AST SURGERY', title: 'LibCST Scalpel', tech: 'Lossless · Compile Gate', color: PW.cyan },
 
-  // Bottom Row (Tier 2: Verification, Repair & Harness, Right to Left)
-  { id: 'DOCKER', col: 3, row: 1, badge: 'SBX', sub: 'VERIFICATION', title: 'Docker Sandbox', tech: '4GB Cgroups · Pytest Gate', color: PW.emerald },
-  { id: 'M4', col: 2, row: 1, badge: 'M4', sub: 'SELF-REPAIR', title: 'Traceback Repair', tech: 'Stack Frame → CodeKG Map', color: PW.amber },
-  { id: 'M5', col: 1, row: 1, badge: 'M5', sub: 'HARNESS', title: 'Factorial Harness', tech: '2³ Orchestrator · SQLite', color: PW.violet },
+  // Bottom Row (Tier 2: Verification & Repair, Right to Left)
+  { id: 'DOCKER', col: 3, row: 1, badge: 'SBX', sub: 'VERIFICATION', title: 'Docker Sandbox', tech: '4GB Cgroups · 60s Watchdog', color: PW.ruby },
+  { id: 'M4', col: 2, row: 1, badge: 'M4', sub: 'TRACE REPAIR', title: 'Traceback Repair', tech: 'Frame → Node Mapping', color: PW.amber },
+  { id: 'M5', col: 1, row: 1, badge: 'M5', sub: 'FACTORIAL HARNESS', title: '8-Arm Harness', tech: '2³ Sweep · SQLite DB', color: PW.violet },
   { id: 'COMMIT', col: 0, row: 1, badge: 'GIT', sub: 'OUTPUT', title: 'Verified Commit', tech: 'Atomic Patch · Clean Tree', color: PW.emerald },
 ];
 
 const COL_X = [60, 340, 620, 900];
 const ROW_Y = [160, 480];
 const NODE_W = 240;
-const NODE_H = 170;
-
-const getNodeCenter = (def: NodeDef): { x: number; y: number } => ({
-  x: COL_X[def.col] + NODE_W / 2,
-  y: ROW_Y[def.row] + NODE_H / 2,
-});
+const NODE_H = 175;
 
 export const Widget06_Architecture: React.FC = () => {
   const { frame } = useLoop(PERIOD);
   const t = (frame % PERIOD) / PERIOD;
 
-  const phase = t < 0.3 ? 0 : t < 0.55 ? 1 : t < 0.8 ? 2 : 3;
-  const P = PHASES[phase];
-  const act = activity(t);
+  const phaseIdx = t < 0.3 ? 0 : t < 0.55 ? 1 : t < 0.8 ? 2 : 3;
+  const P = PHASES[phaseIdx];
 
-  // Packet animation along route
-  // Phase 1: ISSUE (0,0) → M1 (1,0) → M2 (2,0) → M3 (3,0)
-  // Phase 2: M3 (3,0) → DOCKER (3,1) → M4 (2,1)
-  // Phase 3: M4 (2,1) → M2 (2,0) [UP] → M3 (3,0) → DOCKER (3,1)
-  // Phase 4: DOCKER (3,1) → M5 (1,1) → COMMIT (0,1)
-  let packetX = 0;
-  let packetY = 0;
+  // Route packet calculations
+  let packetX = COL_X[0] + NODE_W / 2;
+  let packetY = ROW_Y[0] + NODE_H / 2;
   let activeNodeId = 'ISSUE';
 
-  if (phase === 0) {
-    const prog = (t - 0.0) / 0.3;
-    if (prog < 0.33) {
-      const p = prog / 0.33;
-      packetX = COL_X[0] + NODE_W / 2 + p * (COL_X[1] - COL_X[0]);
+  if (phaseIdx === 0) {
+    const p = (t - 0.0) / 0.3;
+    if (p < 0.33) {
+      const u = p / 0.33;
+      packetX = COL_X[0] + NODE_W / 2 + u * (COL_X[1] - COL_X[0]);
       packetY = ROW_Y[0] + NODE_H / 2;
-      activeNodeId = p < 0.5 ? 'ISSUE' : 'M1';
-    } else if (prog < 0.66) {
-      const p = (prog - 0.33) / 0.33;
-      packetX = COL_X[1] + NODE_W / 2 + p * (COL_X[2] - COL_X[1]);
+      activeNodeId = u < 0.5 ? 'ISSUE' : 'M1';
+    } else if (p < 0.66) {
+      const u = (p - 0.33) / 0.33;
+      packetX = COL_X[1] + NODE_W / 2 + u * (COL_X[2] - COL_X[1]);
       packetY = ROW_Y[0] + NODE_H / 2;
-      activeNodeId = p < 0.5 ? 'M1' : 'M2';
+      activeNodeId = u < 0.5 ? 'M1' : 'M2';
     } else {
-      const p = (prog - 0.66) / 0.34;
-      packetX = COL_X[2] + NODE_W / 2 + p * (COL_X[3] - COL_X[2]);
+      const u = (p - 0.66) / 0.34;
+      packetX = COL_X[2] + NODE_W / 2 + u * (COL_X[3] - COL_X[2]);
       packetY = ROW_Y[0] + NODE_H / 2;
-      activeNodeId = p < 0.5 ? 'M2' : 'M3';
+      activeNodeId = u < 0.5 ? 'M2' : 'M3';
     }
-  } else if (phase === 1) {
-    const prog = (t - 0.3) / 0.25;
-    if (prog < 0.5) {
-      const p = prog / 0.5;
+  } else if (phaseIdx === 1) {
+    const p = (t - 0.3) / 0.25;
+    if (p < 0.5) {
+      const u = p / 0.5;
       packetX = COL_X[3] + NODE_W / 2;
-      packetY = ROW_Y[0] + NODE_H / 2 + p * (ROW_Y[1] - ROW_Y[0]);
-      activeNodeId = p < 0.5 ? 'M3' : 'DOCKER';
+      packetY = ROW_Y[0] + NODE_H / 2 + u * (ROW_Y[1] - ROW_Y[0]);
+      activeNodeId = u < 0.5 ? 'M3' : 'DOCKER';
     } else {
-      const p = (prog - 0.5) / 0.5;
-      packetX = COL_X[3] + NODE_W / 2 - p * (COL_X[3] - COL_X[2]);
+      const u = (p - 0.5) / 0.5;
+      packetX = COL_X[3] + NODE_W / 2 - u * (COL_X[3] - COL_X[2]);
       packetY = ROW_Y[1] + NODE_H / 2;
-      activeNodeId = p < 0.5 ? 'DOCKER' : 'M4';
+      activeNodeId = u < 0.5 ? 'DOCKER' : 'M4';
     }
-  } else if (phase === 2) {
-    const prog = (t - 0.55) / 0.25;
-    if (prog < 0.4) {
-      const p = prog / 0.4;
+  } else if (phaseIdx === 2) {
+    // Loopback up from M4 to M2, then forward to M3 and DOCKER
+    const p = (t - 0.55) / 0.25;
+    if (p < 0.5) {
+      const u = p / 0.5;
       packetX = COL_X[2] + NODE_W / 2;
-      packetY = ROW_Y[1] + NODE_H / 2 - p * (ROW_Y[1] - ROW_Y[0]); // Up from M4 to M2!
-      activeNodeId = p < 0.5 ? 'M4' : 'M2';
-    } else if (prog < 0.7) {
-      const p = (prog - 0.4) / 0.3;
-      packetX = COL_X[2] + NODE_W / 2 + p * (COL_X[3] - COL_X[2]);
-      packetY = ROW_Y[0] + NODE_H / 2;
-      activeNodeId = p < 0.5 ? 'M2' : 'M3';
+      packetY = ROW_Y[1] + NODE_H / 2 - u * (ROW_Y[1] - ROW_Y[0]);
+      activeNodeId = u < 0.5 ? 'M4' : 'M2';
     } else {
-      const p = (prog - 0.7) / 0.3;
-      packetX = COL_X[3] + NODE_W / 2;
-      packetY = ROW_Y[0] + NODE_H / 2 + p * (ROW_Y[1] - ROW_Y[0]);
-      activeNodeId = p < 0.5 ? 'M3' : 'DOCKER';
+      const u = (p - 0.5) / 0.5;
+      packetX = COL_X[2] + NODE_W / 2 + u * (COL_X[3] - COL_X[2]);
+      packetY = ROW_Y[0] + NODE_H / 2;
+      activeNodeId = u < 0.5 ? 'M2' : 'M3';
     }
   } else {
-    const prog = (t - 0.8) / 0.2;
-    if (prog < 0.5) {
-      const p = prog / 0.5;
-      packetX = COL_X[3] + NODE_W / 2 - p * (COL_X[3] - COL_X[1]);
+    // Pass and commit: DOCKER -> M5 -> COMMIT
+    const p = (t - 0.8) / 0.2;
+    if (p < 0.5) {
+      const u = p / 0.5;
+      packetX = COL_X[2] + NODE_W / 2 - u * (COL_X[2] - COL_X[1]);
       packetY = ROW_Y[1] + NODE_H / 2;
-      activeNodeId = p < 0.5 ? 'DOCKER' : 'M5';
+      activeNodeId = u < 0.5 ? 'M4' : 'M5';
     } else {
-      const p = (prog - 0.5) / 0.5;
-      packetX = COL_X[1] + NODE_W / 2 - p * (COL_X[1] - COL_X[0]);
+      const u = (p - 0.5) / 0.5;
+      packetX = COL_X[1] + NODE_W / 2 - u * (COL_X[1] - COL_X[0]);
       packetY = ROW_Y[1] + NODE_H / 2;
-      activeNodeId = p < 0.5 ? 'M5' : 'COMMIT';
+      activeNodeId = u < 0.5 ? 'M5' : 'COMMIT';
     }
   }
+
+  const packetPulse = Math.sin(frame * 0.2) * 0.3 + 0.7;
 
   return (
     <WidgetCanvas
       t={t}
-      title="The Patchwork Modular Architecture: Two Tiers, Five Modules"
-      badge="Designed Pipeline · Simulation"
+      title="System Architecture: Two-Tier Closed-Loop Pipeline"
+      badge="M1–M5 Modular Orchestration"
       badgeColor={PW.indigo}
     >
       <div style={{ position: 'relative', width: '100%', height: '100%', overflow: 'hidden' }}>
-        {/* ── TOP PHASE PROGRESS BAR ─────────────────────────────────────── */}
+        
+        {/* ── TOP STAGE SELECTOR ────────────────────────────────────────── */}
         <div
           style={{
             position: 'absolute',
-            left: 36,
-            right: 36,
+            left: 32,
+            right: 32,
             top: 14,
-            display: 'grid',
-            gridTemplateColumns: 'repeat(4, 1fr)',
+            display: 'flex',
             gap: 12,
             zIndex: 10,
           }}
         >
-          {PHASES.map((p, i) => {
-            const isCur = i === phase;
-            const isDone = i < phase;
+          {PHASES.map((p, idx) => {
+            const isActive = idx === phaseIdx;
             return (
               <div
                 key={p.name}
                 style={{
-                  background: isCur ? p.color : isDone ? PW.white : PW.elevated,
-                  border: `1.5px solid ${isCur ? p.color : isDone ? PW.border : PW.border}`,
-                  borderRadius: 10,
-                  padding: '8px 12px',
+                  flex: 1,
+                  background: isActive ? p.color : PW.white,
+                  border: `2px solid ${isActive ? p.color : PW.border}`,
+                  borderRadius: 12,
+                  padding: '10px 14px',
                   display: 'flex',
                   alignItems: 'center',
-                  gap: 8,
-                  boxShadow: isCur ? `0 4px 14px ${p.color}44` : 'none',
-                  transition: 'all 0.15s ease',
+                  justifyContent: 'center',
+                  gap: 10,
+                  boxShadow: isActive ? `0 0 16px ${p.color}44` : 'none',
+                  transition: 'all 0.2s',
                 }}
               >
                 <span
@@ -242,18 +224,17 @@ export const Widget06_Architecture: React.FC = () => {
                     fontSize: 12,
                     fontWeight: 900,
                     fontFamily: PW.mono,
-                    color: isCur ? PW.white : isDone ? p.color : PW.muted,
+                    color: isActive ? PW.white : PW.muted,
                   }}
                 >
-                  0{i + 1}
+                  0{idx + 1}
                 </span>
                 <span
                   style={{
                     fontSize: 13,
                     fontWeight: 800,
-                    color: isCur ? PW.white : isDone ? PW.ink : PW.muted,
-                    whiteSpace: 'nowrap',
-                    overflow: 'hidden',
+                    color: isActive ? PW.white : PW.ink,
+                    letterSpacing: '0.02em',
                   }}
                 >
                   {p.name}
@@ -263,151 +244,104 @@ export const Widget06_Architecture: React.FC = () => {
           })}
         </div>
 
-        {/* ── CONDUIT NETWORK SVG (BACKGROUND) ───────────────────────────── */}
+        {/* ── SVG CONDUITS AND CONNECTING BEAMS ─────────────────────────── */}
         <svg
-          width={1200}
-          height={720}
-          style={{ position: 'absolute', top: 0, left: 0, pointerEvents: 'none' }}
+          width="1200"
+          height="1000"
+          style={{ position: 'absolute', left: 0, top: 0, pointerEvents: 'none' }}
         >
           <defs>
-            <marker id="arrow-blue" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
-              <path d="M 0 0 L 8 4 L 0 8 z" fill={PW.blue} />
-            </marker>
-            <marker id="arrow-amber" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
-              <path d="M 0 0 L 8 4 L 0 8 z" fill={PW.amber} />
-            </marker>
-            <marker id="arrow-emerald" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
-              <path d="M 0 0 L 8 4 L 0 8 z" fill={PW.emerald} />
-            </marker>
+            <filter id="glowPacket" x="-50%" y="-50%" width="200%" height="200%">
+              <feDropShadow dx="0" dy="0" stdDeviation="12" floodColor={P.color} floodOpacity="0.8" />
+            </filter>
           </defs>
 
-          {/* Tier 1 Horizontal Conduit: Col 0 → Col 1 → Col 2 → Col 3 */}
+          {/* Tier 1 Forward Conduit: (col 0 -> 1 -> 2 -> 3) */}
           <line
-            x1={COL_X[0] + NODE_W}
+            x1={COL_X[0] + NODE_W / 2}
             y1={ROW_Y[0] + NODE_H / 2}
-            x2={COL_X[3]}
+            x2={COL_X[3] + NODE_W / 2}
             y2={ROW_Y[0] + NODE_H / 2}
             stroke={PW.border}
-            strokeWidth={3}
+            strokeWidth={4}
             strokeDasharray="6 6"
           />
 
-          {/* Forward Drop: M3 (Col 3, Row 0) ↓ DOCKER (Col 3, Row 1) */}
+          {/* Vertical Step-down: M3 -> DOCKER */}
           <line
             x1={COL_X[3] + NODE_W / 2}
-            y1={ROW_Y[0] + NODE_H}
+            y1={ROW_Y[0] + NODE_H / 2}
             x2={COL_X[3] + NODE_W / 2}
-            y2={ROW_Y[1]}
+            y2={ROW_Y[1] + NODE_H / 2}
             stroke={PW.border}
-            strokeWidth={3}
+            strokeWidth={4}
             strokeDasharray="6 6"
           />
 
-          {/* Failure Feed: DOCKER (Col 3, Row 1) ← M4 (Col 2, Row 1) */}
+          {/* Tier 2 Return Conduit: DOCKER -> M4 -> M5 -> COMMIT */}
           <line
-            x1={COL_X[3]}
+            x1={COL_X[3] + NODE_W / 2}
             y1={ROW_Y[1] + NODE_H / 2}
-            x2={COL_X[2] + NODE_W}
+            x2={COL_X[0] + NODE_W / 2}
             y2={ROW_Y[1] + NODE_H / 2}
-            stroke={phase >= 1 ? PW.ruby : PW.border}
-            strokeWidth={3}
-            strokeDasharray={phase >= 1 ? 'none' : '6 6'}
+            stroke={PW.border}
+            strokeWidth={4}
+            strokeDasharray="6 6"
           />
 
-          {/* ── HERO LOOPBACK CONDUIT: M4 (Col 2, Row 1) ↑ M2 (Col 2, Row 0) ── */}
-          <g opacity={phase === 2 ? 1.0 : 0.45}>
-            <line
-              x1={COL_X[2] + NODE_W / 2}
-              y1={ROW_Y[1]}
-              x2={COL_X[2] + NODE_W / 2}
-              y2={ROW_Y[0] + NODE_H}
-              stroke={PW.amber}
-              strokeWidth={phase === 2 ? 4 : 2.5}
-              strokeDasharray={phase === 2 ? '8 6' : '4 4'}
-              strokeDashoffset={-frame * 3}
-            />
-            {/* Illuminated loopback badge in center */}
-            <g transform={`translate(${COL_X[2] + NODE_W / 2 - 80}, ${ROW_Y[0] + NODE_H + 35})`}>
-              <rect
-                x={0}
-                y={0}
-                width={160}
-                height={32}
-                rx={16}
-                fill={PW.white}
-                stroke={PW.amber}
-                strokeWidth={2}
-                filter="drop-shadow(0 4px 10px rgba(217,119,6,0.22))"
-              />
-              <text x={80} y={20} textAnchor="middle" fontSize={11.5} fontWeight={900} fill={PW.amber} fontFamily={PW.mono}>
-                ↺ SELF-REPAIR LOOP
-              </text>
-            </g>
-          </g>
-
-          {/* Verified Pass Conduit: DOCKER (Col 3, Row 1) ← M5 (Col 1, Row 1) ← COMMIT (Col 0, Row 1) */}
+          {/* Vertical Closed-Loop Feedback: M4 (col 2, row 1) UP TO M2 (col 2, row 0) */}
           <line
-            x1={COL_X[2]}
+            x1={COL_X[2] + NODE_W / 2}
             y1={ROW_Y[1] + NODE_H / 2}
-            x2={COL_X[0] + NODE_W}
-            y2={ROW_Y[1] + NODE_H / 2}
-            stroke={phase === 3 ? PW.emerald : PW.border}
-            strokeWidth={3}
-            strokeDasharray={phase === 3 ? 'none' : '6 6'}
+            x2={COL_X[2] + NODE_W / 2}
+            y2={ROW_Y[0] + NODE_H / 2}
+            stroke={phaseIdx === 2 ? PW.amber : PW.border}
+            strokeWidth={phaseIdx === 2 ? 5 : 3}
+            strokeDasharray={phaseIdx === 2 ? 'none' : '6 6'}
           />
 
-          {/* Moving Energy Packet (Hero) */}
-          {act > 0.05 && (
-            <g transform={`translate(${packetX}, ${packetY})`}>
-              <circle r={14} fill={P.color} opacity={0.25} />
-              <circle r={9} fill={PW.white} stroke={P.color} strokeWidth={3} filter="drop-shadow(0 0 10px rgba(79,70,229,0.6))" />
-            </g>
-          )}
+          {/* Pulsing Active Packet */}
+          <circle
+            cx={packetX}
+            cy={packetY}
+            r={16 * packetPulse}
+            fill={P.color}
+            stroke={PW.white}
+            strokeWidth={4}
+            filter="url(#glowPacket)"
+          />
         </svg>
 
-        {/* ── 4 × 2 BALANCED ARCHITECTURAL NODES ─────────────────────────── */}
-        {NODES_DEF.map((node) => {
-          const isTarget = node.id === activeNodeId;
-          const x = COL_X[node.col];
-          const y = ROW_Y[node.row];
-
-          // Dynamic status overlays
-          const isDockerFail = node.id === 'DOCKER' && phase === 1;
-          const isDockerPass = node.id === 'DOCKER' && phase === 3;
-          const isM4Active = node.id === 'M4' && phase === 2;
-          const isCommitActive = node.id === 'COMMIT' && phase === 3;
-
-          const cardBorder = isDockerFail
-            ? PW.ruby
-            : isDockerPass || isCommitActive
-            ? PW.emerald
-            : isM4Active
-            ? PW.amber
-            : isTarget
-            ? node.color
-            : PW.border;
+        {/* ── 8 ARCHITECTURAL NODE CARDS ────────────────────────────────── */}
+        {NODES_DEF.map((n) => {
+          const isActive = n.id === activeNodeId;
+          const isLoopbackActive = phaseIdx === 2 && (n.id === 'M4' || n.id === 'M2');
+          const borderColor = isActive || isLoopbackActive ? n.color : PW.border;
 
           return (
             <div
-              key={node.id}
+              key={n.id}
               style={{
                 position: 'absolute',
-                left: x,
-                top: y,
+                left: COL_X[n.col],
+                top: ROW_Y[n.row],
                 width: NODE_W,
                 height: NODE_H,
                 background: PW.white,
-                border: `${isTarget || isDockerFail || isDockerPass || isM4Active ? 2.5 : 1.5}px solid ${cardBorder}`,
-                borderRadius: 16,
-                boxShadow: isTarget ? `0 8px 24px ${node.color}33` : PW.shadowCard,
-                padding: '14px 16px',
+                border: `2.5px solid ${borderColor}`,
+                borderRadius: 18,
+                padding: '16px 18px',
+                boxSizing: 'border-box',
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'space-between',
-                transition: 'all 0.15s ease',
+                boxShadow: isActive ? `0 0 24px ${n.color}44` : PW.shadowCard,
+                transform: isActive ? 'scale(1.03)' : 'scale(1)',
+                transition: 'all 0.2s',
+                zIndex: isActive ? 5 : 2,
               }}
             >
-              {/* Node Header Row */}
+              {/* Card Top: Badge & Category */}
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span
                   style={{
@@ -415,82 +349,57 @@ export const Widget06_Architecture: React.FC = () => {
                     fontWeight: 900,
                     fontFamily: PW.mono,
                     color: PW.white,
-                    background: node.color,
-                    padding: '3px 10px',
-                    borderRadius: 6,
+                    background: n.color,
+                    padding: '4px 10px',
+                    borderRadius: 8,
                   }}
                 >
-                  {node.badge}
+                  {n.badge}
                 </span>
-                <span style={{ fontSize: 11, fontWeight: 800, color: PW.muted, letterSpacing: '0.05em' }}>
-                  {node.sub}
+                <span style={{ fontSize: 11.5, fontWeight: 800, color: PW.muted, letterSpacing: '0.04em' }}>
+                  {n.sub}
                 </span>
               </div>
 
-              {/* Node Content */}
+              {/* Card Middle: Title */}
               <div>
-                <div style={{ fontSize: 18, fontWeight: 900, color: PW.ink, marginBottom: 4 }}>
-                  {node.title}
+                <div style={{ fontSize: 19, fontWeight: 900, color: PW.ink, lineHeight: 1.2 }}>
+                  {n.title}
                 </div>
-                <div style={{ fontSize: 13, fontWeight: 700, color: PW.ink2, fontFamily: PW.mono }}>
-                  {node.tech}
+                <div
+                  style={{
+                    fontSize: 13,
+                    fontWeight: 700,
+                    color: n.color,
+                    fontFamily: PW.mono,
+                    marginTop: 6,
+                  }}
+                >
+                  {n.tech}
                 </div>
               </div>
 
-              {/* Node Footer State Pill */}
+              {/* Card Bottom: State Pill */}
               <div
                 style={{
-                  background: isDockerFail
-                    ? PW.tintRuby
-                    : isDockerPass
-                    ? PW.tintEmerald
-                    : isM4Active
-                    ? PW.tintAmber
-                    : isTarget
-                    ? `${node.color}15`
-                    : PW.inset,
+                  background: isActive ? `${n.color}18` : PW.card,
+                  border: `1px solid ${isActive ? n.color : PW.border}`,
                   borderRadius: 8,
                   padding: '5px 10px',
                   display: 'flex',
-                  alignItems: 'center',
                   justifyContent: 'space-between',
+                  alignItems: 'center',
                 }}
               >
-                <span
-                  style={{
-                    fontSize: 11.5,
-                    fontWeight: 800,
-                    color: isDockerFail
-                      ? PW.ruby
-                      : isDockerPass
-                      ? PW.emeraldDeep
-                      : isM4Active
-                      ? PW.amber
-                      : isTarget
-                      ? node.color
-                      : PW.muted,
-                  }}
-                >
-                  {isDockerFail && '⚠ PYTEST ASSERT FAIL'}
-                  {isDockerPass && '✓ 14/14 PASS VERIFIED'}
-                  {isM4Active && '↺ RE-PROMPT LOCAL M2'}
-                  {isCommitActive && '✓ ATOMIC COMMIT'}
-                  {!isDockerFail && !isDockerPass && !isM4Active && !isCommitActive && (isTarget ? 'PROCESSING' : 'READY')}
+                <span style={{ fontSize: 11, fontWeight: 800, color: isActive ? n.color : PW.muted }}>
+                  {isActive ? '▶ ACTIVE' : 'STANDBY'}
                 </span>
                 <span
                   style={{
                     width: 8,
                     height: 8,
                     borderRadius: 4,
-                    background: isDockerFail
-                      ? PW.ruby
-                      : isDockerPass
-                      ? PW.emerald
-                      : isM4Active
-                      ? PW.amber
-                      : isTarget
-                      ? node.color
-                      : PW.muted,
+                    background: isActive ? n.color : PW.muted,
                   }}
                 />
               </div>
@@ -498,54 +407,86 @@ export const Widget06_Architecture: React.FC = () => {
           );
         })}
 
-        {/* ── BOTTOM LIVE EXECUTION TELEMETRY & CONSOLE ──────────────────── */}
+        {/* ── CENTRAL CLOSED-LOOP CALLOUT BADGE ──────────────────────────── */}
         <div
           style={{
             position: 'absolute',
-            left: 36,
-            right: 36,
-            bottom: 20,
-            background: PW.elevated,
-            border: `1.5px solid ${PW.border}`,
-            borderRadius: 16,
-            padding: '14px 24px',
-            boxShadow: PW.shadowCard,
+            left: COL_X[2] + NODE_W / 2 - 85,
+            top: (ROW_Y[0] + NODE_H + ROW_Y[1]) / 2 - 18,
+            width: 170,
+            height: 36,
+            borderRadius: 18,
+            background: phaseIdx === 2 ? PW.amber : PW.white,
+            border: `2px solid ${PW.amber}`,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 8,
+            boxShadow: phaseIdx === 2 ? `0 0 16px ${PW.amber}55` : 'none',
+            zIndex: 6,
           }}
         >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <span
-                style={{
-                  width: 10,
-                  height: 10,
-                  borderRadius: 5,
-                  background: P.color,
-                  boxShadow: `0 0 10px ${P.color}`,
-                }}
-              />
-              <span style={{ fontSize: 13, fontWeight: 900, fontFamily: PW.mono, color: P.color }}>
-                LIVE RUNTIME TELEMETRY
-              </span>
-            </div>
-            <span style={{ fontSize: 12.5, fontWeight: 800, color: PW.muted, fontFamily: PW.mono }}>
-              SWE-BENCH PRO ISSUE #402 · REPO: TAX-CORE
+          <span style={{ fontSize: 14, color: phaseIdx === 2 ? PW.white : PW.amber }}>↺</span>
+          <span
+            style={{
+              fontSize: 12,
+              fontWeight: 900,
+              fontFamily: PW.mono,
+              color: phaseIdx === 2 ? PW.white : PW.amber,
+              letterSpacing: '0.04em',
+            }}
+          >
+            CLOSED-LOOP REPAIR
+          </span>
+        </div>
+
+        {/* ── BOTTOM PROMINENT STATE BANNER ──────────────────────────────── */}
+        <div
+          style={{
+            position: 'absolute',
+            left: 32,
+            right: 32,
+            bottom: 24,
+            background: PW.white,
+            border: `2px solid ${P.color}`,
+            borderRadius: 18,
+            padding: '16px 28px',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            boxShadow: `0 0 20px ${P.color}22`,
+            zIndex: 10,
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+            <span
+              style={{
+                width: 14,
+                height: 14,
+                borderRadius: 7,
+                background: P.color,
+                boxShadow: `0 0 10px ${P.color}`,
+              }}
+            />
+            <span style={{ fontSize: 17, fontWeight: 800, color: PW.ink }}>
+              {P.stateText}
             </span>
           </div>
 
-          <div
+          <span
             style={{
-              fontSize: 15.5,
-              fontWeight: 800,
-              color: PW.ink,
+              fontSize: 13.5,
+              fontWeight: 900,
               fontFamily: PW.mono,
-              background: PW.white,
-              border: `1px solid ${PW.border}`,
-              borderRadius: 10,
-              padding: '10px 16px',
+              color: P.color,
+              background: `${P.color}15`,
+              padding: '6px 16px',
+              borderRadius: 999,
+              border: `1.5px solid ${P.color}44`,
             }}
           >
-            {P.log}
-          </div>
+            {P.statusTag}
+          </span>
         </div>
       </div>
     </WidgetCanvas>

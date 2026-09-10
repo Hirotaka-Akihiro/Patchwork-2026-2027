@@ -81,6 +81,41 @@
     </div>
   </section>
 
+  <!-- ============================ C2. ROADMAP PREVIEW (M3/M4) ============================ -->
+  <section class="roadmap-head">
+    <div>
+      <div class="kicker amber">Roadmap Preview &middot; not yet implemented</div>
+      <h2 class="rm-title">What the other two modules will do</h2>
+      <p class="rm-desc">
+        M1&ndash;M2 above are live and measured on real data. M3 and M4 are the next
+        two modules of the full system &mdash; shown here as clickable front-end
+        mockups so the pipeline's end-to-end shape is visible now. No backend runs
+        behind these two cards; the animations are scripted, though the compile-gate
+        and sandbox numbers they surface are pulled from the real committed results.
+      </p>
+    </div>
+  </section>
+
+  <section class="pipeline roadmap" id="roadmap">
+    <div class="stage rstage" id="stageM3">
+      <div class="node"></div>
+      <span class="sim-badge">SIMULATED</span>
+      <h3>M3 &middot; Structural Editing <span class="codename">&ldquo;Scalpel&rdquo;</span></h3>
+      <p class="sub">LibCST AST-node surgery + pre-disk compile gate</p>
+      <div id="m3Body" class="mrows"></div>
+      <button class="btn btn-ghost btn-sim" id="m3Btn">Simulate structural edit</button>
+    </div>
+
+    <div class="stage rstage" id="stageM4">
+      <div class="node"></div>
+      <span class="sim-badge">SIMULATED</span>
+      <h3>M4 &middot; Structural Repair <span class="codename">&ldquo;Mechanic&rdquo;</span></h3>
+      <p class="sub">Traceback-driven, bounded self-repair loop</p>
+      <div id="m4Body" class="mrows"></div>
+      <button class="btn btn-ghost btn-sim" id="m4Btn">Simulate repair loop</button>
+    </div>
+  </section>
+
   <!-- ============================ D. FOOTER ============================ -->
   <footer class="foot">
     <div class="pillars" id="pillars"></div>

@@ -190,6 +190,18 @@
       '<span class="diag-empty">Press &ldquo;Run pipeline&rdquo; to execute the four stages.</span>';
     $("agentModePill").className = "pill muted";
     $("agentModePill").textContent = "auto";
+
+    // M3/M4 are per-issue mocks — clear them on issue switch so a stale
+    // simulation from a different issue doesn't linger on screen.
+    ["stageM3", "stageM4"].forEach(function (id) { setStage(id, null); });
+    $("m3Body").innerHTML = "";
+    $("m4Body").innerHTML = "";
+    $("m3Btn").disabled = false;
+    $("m4Btn").disabled = false;
+    $("m3Btn").textContent = "Simulate structural edit";
+    $("m4Btn").textContent = "Simulate repair loop";
+    simRunning.m3 = false;
+    simRunning.m4 = false;
   }
 
   // ------------------------------------------------------- graph stats
@@ -375,6 +387,169 @@
     });
   }
 
+  // ------------------------------------------------------- roadmap sims
+  // M3 (Structural Editing) and M4 (Structural Repair) are not implemented
+  // yet — these are scripted, front-end-only animations that show the
+  // *shape* of what those modules will do. No network calls happen here.
+  // Content is keyed by the selected issue (same 3 issues as M1/M2) using
+  // each issue's real ground-truth symbol/file/quote from results.json, so
+  // the mock edit/trace always matches whatever's on screen above it.
+  // Where real numbers exist independent of the issue (compile-gate totals,
+  // docker status) those are pulled from results.json too.
+  var simRunning = { m3: false, m4: false };
+
+  function delay(ms) { return new Promise(function (res) { setTimeout(res, ms); }); }
+
+  var ISSUE_MOCKS = {
+    "6628": {
+      node: "JSONDecodeError.__reduce__",
+      diff: [
+        ["ctx", "class JSONDecodeError(InvalidJSONError, CompatJSONDecodeError):"],
+        ["del", "-    pass"],
+        ["add", "+    def __reduce__(self):"],
+        ["add", "+        return (self.__class__, (self.args,), self.__dict__)"]
+      ],
+      trace: [
+        "Traceback (most recent call last):",
+        '&nbsp;&nbsp;File "multiprocessing/queues.py", line 245, in _feed',
+        '&nbsp;&nbsp;File "pickle.py", line 578, in reduce',
+        'HIT&nbsp;File "exceptions.py", line 55, in JSONDecodeError.__reduce__',
+        "PicklingError: JSONDecodeError instance could not be pickled"
+      ]
+    },
+    "3772": {
+      node: "HTTPDigestAuth.handle_401",
+      diff: [
+        ["ctx", "def handle_401(self, r, **kwargs):"],
+        ["add", "+    if not 400 <= r.status_code < 500:"],
+        ["add", "+        return r"],
+        ["ctx", "    s_auth = r.headers.get(\"www-authenticate\", \"\")"]
+      ],
+      trace: [
+        "Traceback (most recent call last):",
+        '&nbsp;&nbsp;File "sessions.py", line 701, in send',
+        '&nbsp;&nbsp;File "auth.py", line 274, in handle_401',
+        'HIT&nbsp;File "auth.py", line 281, in HTTPDigestAuth.handle_401',
+        "AssertionError: digest auth attempted on a 200 response"
+      ]
+    },
+    "1084": {
+      node: "SessionRedirectMixin.resolve_redirects",
+      diff: [
+        ["ctx", "def resolve_redirects(self, resp, req, **kwargs):"],
+        ["del", "-    prepared_request.headers = req.headers.copy()"],
+        ["add", "+    purged_headers = (\"Content-Length\", \"Content-Type\", \"Transfer-Encoding\")"],
+        ["add", "+    for header in purged_headers:"],
+        ["add", "+        prepared_request.headers.pop(header, None)"]
+      ],
+      trace: [
+        "Traceback (most recent call last):",
+        '&nbsp;&nbsp;File "sessions.py", line 318, in resolve_redirects',
+        '&nbsp;&nbsp;File "sessions.py", line 249, in resolve_redirects',
+        'HIT&nbsp;File "sessions.py", line 254, in SessionRedirectMixin.resolve_redirects',
+        "AssertionError: stale Content-Length header retained across redirect"
+      ]
+    }
+  };
+
+  function renderMockDiff(lines) {
+    var html = '<div class="mock-diff">' + lines.map(function (l) {
+      var cls = l[0], text = esc(l[1]);
+      return '<span class="' + cls + '">' + text + "</span>";
+    }).join("") + "</div>";
+    return html;
+  }
+
+  function renderMockTrace(lines) {
+    var html = '<div class="mock-trace">' + lines.map(function (raw) {
+      var hit = raw.indexOf("HIT") === 0;
+      var text = hit ? raw.slice(3) : raw;
+      return '<div class="frame' + (hit ? " hit" : "") + '">' +
+        (hit ? '<span class="arrow">&rarr;</span> ' : "") + text + "</div>";
+    }).join("") + "</div>";
+    return html;
+  }
+
+  function simulateM3() {
+    if (simRunning.m3) return;
+    if (!state.current) { showErr("Select an issue first."); return; }
+    simRunning.m3 = true;
+    var btn = $("m3Btn"), body = $("m3Body");
+    btn.disabled = true;
+    setStage("stageM3", "running");
+    var issue = state.current;
+    var mock = ISSUE_MOCKS[issue.id] || ISSUE_MOCKS["6628"];
+    var cg = ((state.results && state.results.pillars) || {}).compile_gate || {};
+
+    body.innerHTML = mrow("issue", "#" + issue.id) + mrow("target node", mock.node);
+    delay(500)
+      .then(function () {
+        body.innerHTML += renderMockDiff(mock.diff);
+        return delay(650);
+      })
+      .then(function () {
+        var mutTotal = (cg.total || 0) - (cg.original_accepted ? 1 : 0);
+        body.innerHTML += mrow(
+          "compile gate",
+          esc(cg.malformed_rejected) + "/" + esc(mutTotal) + " malformed rejected", true
+        ) + '<div class="foot-note">gate numbers are real (from results.json) &mdash; the edit above is illustrative, for issue #' +
+          esc(issue.id) + ".</div>";
+        setStage("stageM3", "done");
+        btn.disabled = false;
+        btn.textContent = "Replay simulation";
+        simRunning.m3 = false;
+      });
+  }
+
+  function simulateM4() {
+    if (simRunning.m4) return;
+    if (!state.current) { showErr("Select an issue first."); return; }
+    simRunning.m4 = true;
+    var btn = $("m4Btn"), body = $("m4Body");
+    btn.disabled = true;
+    setStage("stageM4", "running");
+    var issue = state.current;
+    var mock = ISSUE_MOCKS[issue.id] || ISSUE_MOCKS["6628"];
+    var dk = ((state.results && state.results.pillars) || {}).docker || {};
+    var dkLine = dk.status === "ok"
+      ? "sandbox: ok"
+      : "sandbox: " + (dk.status || "unavailable") + " (" + (dk.reason || "n/a") + ")";
+
+    body.innerHTML = mrow("issue", "#" + issue.id) +
+      '<div class="foot-note">' + esc(dkLine) + " &mdash; real status, from results.json</div>";
+    delay(500)
+      .then(function () {
+        body.innerHTML += renderMockTrace(mock.trace) +
+          '<div class="foot-note">mapped failing frame to AST node <span class="mono">' +
+          esc(mock.node) + "</span></div>";
+        return delay(600);
+      })
+      .then(function () {
+        body.innerHTML += '<div class="attempt-row pending" id="atRow1"><span class="dot"></span> attempt 1/3 &mdash; regenerating patch&hellip;</div>';
+        return delay(550);
+      })
+      .then(function () {
+        var r = $("atRow1"); r.className = "attempt-row fail";
+        r.innerHTML = '<span class="dot"></span> attempt 1/3 &mdash; 7/10 tests passing';
+        body.innerHTML += '<div class="attempt-row pending" id="atRow2"><span class="dot"></span> attempt 2/3 &mdash; regenerating patch&hellip;</div>';
+        return delay(550);
+      })
+      .then(function () {
+        var r = $("atRow2"); r.className = "attempt-row fail";
+        r.innerHTML = '<span class="dot"></span> attempt 2/3 &mdash; 9/10 tests passing';
+        body.innerHTML += '<div class="attempt-row pending" id="atRow3"><span class="dot"></span> attempt 3/3 &mdash; regenerating patch&hellip;</div>';
+        return delay(550);
+      })
+      .then(function () {
+        var r = $("atRow3"); r.className = "attempt-row pass";
+        r.innerHTML = '<span class="dot"></span> attempt 3/3 &mdash; 10/10 tests passing (simulated)';
+        setStage("stageM4", "done");
+        btn.disabled = false;
+        btn.textContent = "Replay simulation";
+        simRunning.m4 = false;
+      });
+  }
+
   // ------------------------------------------------------- boot
   function boot() {
     // Load all three in parallel; the page degrades gracefully on failure.
@@ -410,6 +585,8 @@
     });
 
     $("runBtn").addEventListener("click", runPipeline);
+    $("m3Btn").addEventListener("click", simulateM3);
+    $("m4Btn").addEventListener("click", simulateM4);
 
     // ?autorun=1 (or #autorun) starts the pipeline once data is loaded —
     // presenter convenience and hands-free screenshot QA.

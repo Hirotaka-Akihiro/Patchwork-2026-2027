@@ -479,20 +479,22 @@ NOTES = {
     1: ("M. Abdullah Ali (23i-2523) | System & Problem Lead [0:00 – 0:35]",
         "Respected committee members: anyone who has used an AI coding agent has watched it fail "
         "in real time. It floods context with thousand-line grep searches, breaks files with 'patch failed to apply', "
-        "and apologizes while burning your tokens in blind test loops.\\n\\n"
+        "and apologizes while burning your tokens in blind test loops.\n\n"
         "Treating code like plain text breaks down in real repositories. Over the last three years, researchers "
         "proposed three isolated structural fixes: code knowledge graphs, AST syntax surgery, and traceback repair. "
-        "Yet every published paper evaluated their fix in a vacuum.\\n\\n"
+        "Yet every published paper evaluated their fix in a vacuum.\n\n"
         "I am Abdullah Ali, presenting with Abdullah Aamir on behalf of our team. We built Patchwork: the first "
         "research pipeline connecting M1 through M5 to conduct a controlled 2³ factorial study on SWE-bench Pro."),
 
     2: ("M. Abdullah Ali (23i-2523) | System & Problem Lead [0:35 – 1:05]",
-        "Here is the empirical reality of those failures. In 2025, RepoGraph showed that flat keyword grep "
-        "returns fourteen hundred matches in a large codebase, with ninety-nine percent noise.\\n\\n"
-        "In 2026, CodeStruct showed that raw string diffs fail up to seventy-eight percent of the time from "
-        "whitespace and syntax drift. And TraceCoder showed that blind test reruns burn context on random edits.\\n\\n"
-        "Each failure was studied in isolation. No study has ever measured their compound interaction under a matched "
-        "token budget. At Final-1, we establish the true empirical naive baseline on SWE-bench Pro and measure the joint lift of all three."),
+        "Here is the empirical reality of those failures. In large codebases, flat keyword grep floods "
+        "the context with thousands of irrelevant lines — in our motivating case study, fourteen hundred matches "
+        "across thirty-eight files with over ninety-nine percent noise.\n\n"
+        "In our own measured POC on requests, flat grep produced ninety-six percent false-positive noise across "
+        "twenty-five files. Then, prior literature from CodeStruct shows that raw string diffs fail up to seventy-eight percent "
+        "of the time from whitespace and syntax drift. And TraceCoder showed that blind test reruns burn context on random edits.\n\n"
+        "Each failure was studied in isolation. At Final-1, we establish the true empirical naive baseline on "
+        "SWE-bench Pro and measure the joint lift of all three."),
 
     3: ("M. Abdullah Ali (23i-2523) | System & Problem Lead [1:05 – 1:35]",
         "The software engineering community recognized these flaws. One team built code knowledge graphs. "
@@ -503,12 +505,13 @@ NOTES = {
         "compete for the same token budget. That engineering and empirical gap is where Patchwork begins."),
 
     4: ("M. Abdullah Ali (23i-2523) | System & Problem Lead [1:35 – 2:05]",
-        "Patchwork unites four foundational pillars into a cohesive platform. First, CodeKG: pruning one "
-        "hundred and forty repository files down to a compact, top-fifteen symbol subgraph.\n\n"
+        "Patchwork unites four foundational pillars into a cohesive platform. First, RepoGraph: extracting an "
+        "AST property graph and using Personalized PageRank to prune repository symbols down to a compact, "
+        "top-fifteen subgraph under 3.5K tokens.\n\n"
         
-        "Second, LibCST: performing lossless AST surgery that validates syntax before touching disk. "
-        "Third, TraceCoder: mapping test crashes straight to failing AST nodes. And fourth, a formal "
-        "factorial design that systematically proves the exact value of each component."),
+        "Second, CodeStruct and LibCST: performing lossless AST surgery with compile-gate verification before writing to disk. "
+        "Third, TraceCoder: mapping pytest exception frames straight to failing AST nodes. And fourth, Montgomery and "
+        "Kitchenham's factorial experimental design to systematically isolate main and interaction effects."),
 
     5: ("M. Abdullah Ali (23i-2523) | System & Problem Lead [2:05 – 2:35]",
         "Why is this a complex computing challenge? Because in autonomous repair, you cannot just throw "
@@ -711,19 +714,19 @@ def slide03_prior_art(prs):
             ("SOTA Paradigm", "Flat keyword grep (SWE-agent)", SLATE_900, False),
             ("Critical Bottleneck", "Unranked keyword text flood", RUBY, False),
             ("Patchwork Mechanism", "AST Graph PageRank Subgraphs", INDIGO, True),
-            ("Quantified Metric", "32-Token Node Slice · 2.1 ms Query", SLATE_900, True),
+            ("Quantified Metric", "+32.8% Relative Lift (RepoGraph ICLR '25)", SLATE_900, True),
         ]),
         ("LOSSLESS AST SURGERY", "LibCST / CodeStruct", AMBER, [
             ("SOTA Paradigm", "Unified diff strings (Aider)", SLATE_900, False),
             ("Critical Bottleneck", "Whitespace drift & invalid AST syntax", RUBY, False),
             ("Patchwork Mechanism", "Lossless AST Node Transformations", AMBER, True),
-            ("Quantified Metric", "Pre-Commit Syntax Gate", SLATE_900, True),
+            ("Quantified Metric", "Cuts Tokens & Lifts Pass@1 (CodeStruct ACL '26)", SLATE_900, True),
         ]),
         ("CLOSED-LOOP REPAIR", "Docker / TraceCoder", EMERALD, [
             ("SOTA Paradigm", "Blind whole-issue re-prompting", SLATE_900, False),
             ("Critical Bottleneck", "Zero stack frame fault localization", RUBY, False),
             ("Patchwork Mechanism", "Pytest Trace to Symbol Mapping", EMERALD, True),
-            ("Quantified Metric", "Deterministic Failure Scope", SLATE_900, True),
+            ("Quantified Metric", "Fault-to-Frame Mapping (TraceCoder ICSE '26)", SLATE_900, True),
         ]),
     ]
     for i, (kicker, title, accent, rows) in enumerate(pillars):
@@ -765,16 +768,16 @@ def slide04_literature(prs):
     cw = (CONTENT_W - 0.28) / 2
     ch = 2.05
     pillars = [
-        ("01 · CodeKG (ASE '24)", "Structural Retrieval via Knowledge Graphs", INDIGO,
+        ("01 · RepoGraph (ICLR '25)", "Structural Retrieval via Knowledge Graphs", INDIGO,
          "AST Directed Property Graph + Personalized PageRank",
-         "Prunes 140+ files to top-15 subgraph (<3.5K tokens)"),
-        ("02 · LibCST (Meta / ACL '26)", "Lossless Concrete Syntax Tree Surgery", AMBER,
+         "Prunes repository symbols to top-15 subgraph (<3.5K tokens)"),
+        ("02 · CodeStruct / LibCST (ACL '26)", "Lossless Concrete Syntax Tree Surgery", AMBER,
          "Lossless formatting round-trips + compile-gate checks",
          "Rejects malformed syntax before disk commit"),
         ("03 · TraceCoder (ICSE '26)", "Localized Execution & Traceback Repair", EMERALD,
          "Pytest exception frames mapped directly to symbol nodes",
          "Eliminates blind re-prompting; preserves context budget"),
-        ("04 · Montgomery (IEEE TSE)", "Rigorous Factorial Experimental Design", RUBY,
+        ("04 · Montgomery / Kitchenham", "Rigorous Factorial Experimental Design", RUBY,
          "Controlled 2³ factorial benchmark on SWE-bench Pro (8 arms)",
          "Binomial GLMM (Pass@1) + 3-way ANOVA (Tokens & Latency)"),
     ]
@@ -879,9 +882,9 @@ def slide06_architecture(prs):
     b = TextBuilder(tf)
     b.p("TWO-TIER MODULAR ORCHESTRATION", size=10.5, color=EMERALD, bold=True, after=4)
     b.p("Tier 1: Forward Synthesis Pipeline", size=15, color=SLATE_900, bold=True, after=1)
-    b.p("CodeKG Retrieval (M1) → Local Policy (M2) → LibCST Surgery (M3)", size=12.5, color=SLATE_700, after=5)
+    b.p("AST Graph Retrieval (M1–M2) → Local Agent Policy → LibCST Surgery (M3)", size=12.5, color=SLATE_700, after=5)
     b.p("Tier 2: Sandbox Verification & Closed Loop", size=15, color=SLATE_900, bold=True, after=1)
-    b.p("Docker Sandbox (Pytest) → Traceback Mapping (M4) → Direct Loopback", size=12.5, color=SLATE_700)
+    b.p("Docker Sandbox (Pytest) → Traceback Repair (M4) → Closed-Loop Re-prompt", size=12.5, color=SLATE_700)
 
     # Bottom Contribution Banner
     cy = c2_y + c2_h + 0.12

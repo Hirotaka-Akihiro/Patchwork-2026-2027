@@ -50,11 +50,11 @@ Speaker: M. Abdullah Ali (23i-2523) | System & Problem Lead
 Target Time: [0:35 – 1:05] (Word Count: ~78 words)
 ================================================================================
 ```
-> *"Here is the empirical reality of those failures. In 2025, RepoGraph showed that flat keyword grep returns fourteen hundred matches in a large codebase, with ninety-nine percent noise.*  
+> *"Here is the empirical reality of those failures. In large codebases, flat keyword grep floods the context with thousands of irrelevant lines — in our motivating case study, fourteen hundred matches across thirty-eight files with over ninety-nine percent noise.*  
 > 
-> *In 2026, CodeStruct showed that raw string diffs fail up to seventy-eight percent of the time from whitespace and syntax drift. And TraceCoder showed that blind test reruns burn context on random edits.*  
+> *In our own measured POC on requests, flat grep produced ninety-six percent false-positive noise across twenty-five files. Then, prior literature from CodeStruct shows that raw string diffs fail up to seventy-eight percent of the time from whitespace and syntax drift. And TraceCoder showed that blind test reruns burn context on random edits.*  
 > 
-> *Each failure was studied in isolation. No study has ever measured their compound interaction under a matched token budget. At Final-1, we establish the true empirical naive baseline on SWE-bench Pro and measure the joint lift of all three."*
+> *Each failure was studied in isolation. At Final-1, we establish the true empirical naive baseline on SWE-bench Pro and measure the joint lift of all three."*
 
 ```
 ================================================================================
@@ -74,9 +74,9 @@ Speaker: M. Abdullah Ali (23i-2523) | System & Problem Lead
 Target Time: [1:35 – 2:05] (Word Count: ~67 words)
 ================================================================================
 ```
-> *"Patchwork unites four foundational pillars into a cohesive platform. First, CodeKG: pruning one hundred and forty repository files down to a compact, top-fifteen symbol subgraph.*  
+> *"Patchwork unites four foundational pillars into a cohesive platform. First, RepoGraph: extracting an AST property graph and using Personalized PageRank to prune repository symbols down to a compact, top-fifteen subgraph under 3.5K tokens.*  
 > 
-> *Second, LibCST: performing lossless AST surgery that validates syntax before touching disk. Third, TraceCoder: mapping test crashes straight to failing AST nodes. And fourth, a formal factorial design that systematically proves the exact value of each component."*
+> *Second, CodeStruct and LibCST: performing lossless AST surgery with compile-gate verification before writing to disk. Third, TraceCoder: mapping pytest exception frames straight to failing AST nodes. And fourth, Montgomery and Kitchenham's factorial experimental design to systematically isolate main and interaction effects."*
 
 ```
 ================================================================================

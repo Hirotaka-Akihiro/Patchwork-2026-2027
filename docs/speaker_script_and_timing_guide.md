@@ -25,7 +25,7 @@
 | :---: | :--- | :--- | :--- | :--- | :--- |
 | **01** | System Objectives & Contribution | M. Abdullah Ali | 0:35 | 0:35 | Opening Hook: Vibecoding reality (*"Oops, patch failed"*); Stream A framing |
 | **02** | The Multi-File Failure Barrier | M. Abdullah Ali | 0:30 | 1:05 | 1,420 grep matches, 99.3% noise, 78% diff failure, Final-1 baseline target |
-| **03** | Literature Landscape & The Gap | M. Abdullah Ali | 0:30 | 1:35 | Prior tools (CodeKG, LibCST, TraceCoder) evaluated in isolation; unmeasured synergy |
+| **03** | Literature Landscape & The Gap | M. Abdullah Ali | 0:30 | 1:35 | Prior tools (RepoGraph, CodeStruct, TraceCoder) evaluated in isolation; unmeasured synergy |
 | **04** | Foundational Research Pillars | M. Abdullah Ali | 0:30 | 2:05 | Graph search, syntax surgery, error mapping, and $2^3$ factorial design |
 | **05** | Complex Computing Challenge | M. Abdullah Ali | 0:30 | 2:35 | Fixed 245K budget parity, non-linear state space, pre-registered hypothesis ($H_0$ vs $H_1$) |
 | *Handoff* | *Transition to Speaker 2* | *Ali $\to$ Aamir* | 0:05 | 2:40 | *"I now hand over to Abdullah Aamir for architecture and implementation."* |
@@ -66,11 +66,11 @@
 ### Slide 02 · The Multi-File Failure Barrier
 *Speaker: M. Abdullah Ali (23i-2523) | System & Problem Lead [0:35 – 1:05]*
 
-> *"Here is the empirical reality of those failures. In 2025, RepoGraph showed that flat keyword grep returns fourteen hundred matches in a large codebase, with ninety-nine percent noise.*  
+> *"Here is the empirical reality of those failures. In large codebases, flat keyword grep floods the context with thousands of irrelevant lines — in our motivating case study, fourteen hundred matches across thirty-eight files with over ninety-nine percent noise.*  
 > 
-> *In 2026, CodeStruct showed that raw string diffs fail up to seventy-eight percent of the time from whitespace and syntax drift. And TraceCoder showed that blind test reruns burn context on random edits.*  
+> *In our own measured POC on requests, flat grep produced ninety-six percent false-positive noise across twenty-five files. Then, prior literature from CodeStruct shows that raw string diffs fail up to seventy-eight percent of the time from whitespace and syntax drift. And TraceCoder showed that blind test reruns burn context on random edits.*  
 > 
-> *Each failure was studied in isolation. No study has ever measured their compound interaction under a matched token budget. At Final-1, we establish the true empirical naive baseline on SWE-bench Pro and measure the joint lift of all three."*
+> *Each failure was studied in isolation. At Final-1, we establish the true empirical naive baseline on SWE-bench Pro and measure the joint lift of all three."*
 
 ---
 
@@ -86,9 +86,9 @@
 ### Slide 04 · Foundational Research Pillars
 *Speaker: M. Abdullah Ali (23i-2523) | System & Problem Lead [1:35 – 2:05]*
 
-> *"Patchwork unites four foundational pillars into a cohesive platform. First, CodeKG: pruning one hundred and forty repository files down to a compact, top-fifteen symbol subgraph.*  
+> *"Patchwork unites four foundational pillars into a cohesive platform. First, RepoGraph: extracting an AST property graph and using Personalized PageRank to prune repository symbols down to a compact, top-fifteen subgraph under 3.5K tokens.*  
 > 
-> *Second, LibCST: performing lossless AST surgery that validates syntax before touching disk. Third, TraceCoder: mapping test crashes straight to failing AST nodes. And fourth, a formal factorial design that systematically proves the exact value of each component."*
+> *Second, CodeStruct and LibCST: performing lossless AST surgery with compile-gate verification before writing to disk. Third, TraceCoder: mapping pytest exception frames straight to failing AST nodes. And fourth, Montgomery and Kitchenham's factorial experimental design to systematically isolate main and interaction effects."*
 
 ---
 

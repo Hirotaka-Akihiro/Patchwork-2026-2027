@@ -51,7 +51,7 @@ The evaluation committee represents three distinct computer science sub-discipli
 
 #### Attack 5: "Where are your baseline numbers? Have you actually measured Qwen on SWE-bench Pro yet?"
 - **Defense (M. Abdullah Ali / M. Abdullah Aamir)**:
-  > *"Establishing the empirical naive baseline ($000$: ReAct with flat grep, string diffs, and blind replay) for Qwen3.8-27B on SWE-bench Pro is our pre-registered exit deliverable for Final-1. What prior literature gives us are single-factor failure modes: RepoGraph (ICLR '25) established 99.3% grep noise, and CodeStruct (ACL '26) established 78% diff rejection. In Patchwork, we do not guess or borrow metrics from older models—we formally measure the naive baseline on Qwen under strict 245K budget controls at Final-1, and then isolate the exact compound lift across our 2³ factorial sweep."*
+  > *"Establishing the empirical naive baseline ($000$: ReAct with flat grep, string diffs, and blind replay) for Qwen3.8-27B on SWE-bench Pro is our pre-registered exit deliverable for Final-1 per Table 2 of our proposal. What prior literature gives us are single-factor isolated benchmarks: RepoGraph (ICLR '25) showed a +32.8% relative lift over flat retrieval, and CodeStruct (ACL '26) showed that raw diffs suffer up to 78% rejection on multi-file edits. In our own measured POC on requests, flat grep produced a 96% false-positive noise floor across 25 files. In Patchwork, we do not guess or borrow metrics from older models like GPT-4 Turbo — we formally measure the naive baseline on Qwen under strict 245K budget controls at Final-1, and then isolate the exact compound lift across our 2³ factorial sweep."*
   > **Deck Anchor**: Slide 02 & Slide 09 (Table 2 Timeline).
 
 ---

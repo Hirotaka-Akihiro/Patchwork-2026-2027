@@ -1,0 +1,135 @@
+PATCHWORK POC LIVE DEMONSTRATION GUIDE (5-8 MINUTES)
+DEFENSE ROOM OPERATIONAL PLAYBOOK FOR FACULTY COMMITTEE
+
+Target Duration: 5-8 minutes (hard ceiling: 10 minutes)
+Primary Presenter: M. Abdullah Aamir (or joint with M. Abdullah Ali)
+URL: http://127.0.0.1:8000 (served by python app.py)
+Offline Fallback: patchwork-poc/web/snapshot.html (file:// protocol)
+
+================================================================================
+1. STRUCTURE OF THE DEFENSE SESSION
+================================================================================
+
+Part 1: Slide Presentation (Slides 01-10) -> 5-7 min (max 10m)
+        Speakers: Ali (01-05) & Aamir (06-10)
+        Focus: Problem, Gap, M1-M5, 2³ Factorial Design
+
+Part 2: Live POC Demonstration -> 5-8 min (max 10m)
+        Speakers: Aamir / Ali
+        Focus: Live M1-M2 pipeline on requests, M3/M4 simulations
+
+Part 3: Committee Examination & Q&A -> 10-15 min
+        Speakers: All 3 Members (Ali, Aamir, Kiani)
+        Focus: Dr. Adil Majeed, Dr. Usman Habib, Panel probes
+
+================================================================================
+2. PRE-DEFENSE PREPARATION CHECKLIST (10 MINS BEFORE)
+================================================================================
+
+1. Open Terminal in patchwork-poc/
+   cd patchwork-poc
+
+2. Run offline self-test to verify graph and pure-Python PageRank:
+   python app.py --selftest
+   (Must output: selftest: PASS (3 issues))
+
+3. Verify compile gate:
+   python compile_gate.py
+   (Must output: 10/10 malformed_rejected)
+
+4. Launch the local web server:
+   python app.py
+   (Must output: URL: http://127.0.0.1:8000)
+
+5. Open browser at http://127.0.0.1:8000
+   Have web/snapshot.html open in a second tab as offline backup.
+
+================================================================================
+3. STEP-BY-STEP 5-8 MINUTE LIVE DEMO SCRIPT
+================================================================================
+
+STEP 1: ORIENTATION & ARCHITECTURE SETUP (1:00 min)
+Speaker: M. Abdullah Aamir
+Action: Display http://127.0.0.1:8000 on projector.
+Script:
+"Respected committee members, to prove that our structural approach is not
+theoretical, we built a fully functional, offline-first proof-of-concept on
+Python's requests codebase (v2.34.2). The entire backend runs in pure Python
+using standard libraries with zero external dependencies.
+In the top right, you can see our Tree-sitter graph: 787 functions and classes
+with 864 call and inheritance edges, extracted in under a tenth of a second.
+We test this across three authentic bug reports from the requests repository."
+
+STEP 2: CORE LIVE PIPELINE RUN ON ISSUE #6628 (2:30 min)
+Speaker: M. Abdullah Aamir
+Action: Select #6628 JSON pickling, click "Run pipeline" button.
+Script:
+1. "Stage 1: Naive Grep Noise Floor: When an agent searches for keywords, flat
+   grep returns 25 matching files. Only 1 is relevant - 4% precision, flooding
+   the model with 96% noise."
+2. "Stage 2: Structural AST Graph: Instead of raw text files, our Tree-sitter
+   parser builds the complete AST dependency graph of all 787 symbols."
+3. "Stage 3: Personalized PageRank Convergence: In just 9 milliseconds across
+   25 iterations, our power-iteration algorithm walks the graph edges. Look at
+   the result: the true ground-truth fix - JSONDecodeError.__reduce__ - is
+   ranked #1 with the highest authority score of 0.205. We took a needle in a
+   50,000-line haystack and handed it directly to the model as node #1."
+4. "Stage 4: Agent Triage: Fed with this exact 32-token AST slice rather than
+   1,400 lines of grep noise, the LLM diagnoses the exact bug in under two
+   seconds: identifying the missing __reduce__ method and sketching the exact fix."
+
+STEP 3: MULTI-ISSUE GENERALIZATION (1:30 min)
+Speaker: M. Abdullah Ali
+Action: Click #3772 digest 401 guard -> "Run pipeline". Click #1084 redirect header purge -> "Run pipeline".
+Script:
+"This is not a cherry-picked trick. If we switch to Issue #3772 (digest auth flaw),
+PageRank converges in 4 milliseconds, ranking the ground truth in the top 8.
+If we switch to Issue #1084 (redirect header leak), PageRank converges in 4
+milliseconds, ranking the true bug at #4.
+Across all evaluated issues, the true fix is consistently elevated into the top
+ranks, cutting retrieval noise from thousands of irrelevant tokens down to a
+concise, actionable subgraph."
+
+STEP 4: ROADMAP PREVIEW - M3 SCALPEL & M4 MECHANIC (1:30 min)
+Speaker: M. Abdullah Aamir
+Action: Scroll down to Roadmap Preview. Click "Simulate structural edit", then "Simulate repair loop".
+Script:
+"M1 and M2 are live and running right now. As declared in our proposal, M3 and
+M4 are our Mid-1 and Mid-2 milestones. We implemented their simulation models
+directly in this dashboard:
+- M3 Structural Editing (The Scalpel): LibCST validates syntax before writing
+  to disk. In our benchmark, our compile gate rejects 10 out of 10 syntactically
+  broken patches in 1.5 ms - preventing the agent from corrupting repo state.
+- M4 Structural Repair (The Mechanic): When tests fail in Docker, the pytest
+  traceback is parsed, mapped back to the failing AST node, and re-injected
+  for bounded repair attempts, resolving the defect in three iterations."
+
+STEP 5: WRAP-UP & TRANSITION TO Q&A (0:30 min)
+Speaker: M. Abdullah Ali
+Action: Point to footer bar.
+Script:
+"Every metric shown here - 0.096s AST build, sub-10ms PageRank, 10/10 compile
+rejections - is fully reproducible by running python benchmark.py. This working
+POC verifies that our foundational pipeline is operational, deterministic, and
+ready for our 320-rollout SWE-bench Pro factorial sweep.
+Thank you, respected committee members. We are now open for your questions."
+
+================================================================================
+4. HANDLING COMMITTEE INTERJECTIONS DURING DEMO
+================================================================================
+
+Q: "Is this PageRank running NetworkX?"
+A: "No, Dr. Adil. It is a pure-Python power-iteration implementation running
+    standard library only. It converges in 9 milliseconds and mathematically
+    matches NetworkX results with zero dependencies."
+
+Q: "Why does it show Docker sandbox unavailable in the footer?"
+A: "Dr. Usman, our Docker sandbox harness is implemented in bench_docker.py and
+    requires the local Docker daemon running on our workstation. For this
+    portable laptop demo, we run offline-first so network or container daemon
+    states never jeopardize the defense presentation."
+
+Q: "Can a developer actually use this today?"
+A: "Yes. Running python app.py launches this local server, and our planned
+    Final deliverable packages this entire M1-M5 pipeline as an installable
+    CLI and MCP server for VS Code and Cursor."

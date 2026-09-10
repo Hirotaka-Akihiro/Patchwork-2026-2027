@@ -1,6 +1,6 @@
 {
   "meta": {
-    "timestamp": "2026-09-06T22:22:47+0500",
+    "timestamp": "2026-09-10T19:22:19+0500",
     "python": "3.11.9",
     "platform": "Windows-10-10.0.26200-SP0",
     "cpu": "AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD",
@@ -10,7 +10,7 @@
   "graph": {
     "nodes": 787,
     "edges": 864,
-    "build_seconds": 0.108,
+    "build_seconds": 0.096,
     "source": "requests vendored snapshot",
     "version": "2.34.2"
   },
@@ -45,11 +45,11 @@
         "files_matched": 25,
         "relevant_matched": 1,
         "file_precision": 0.04,
-        "elapsed_ms": 9.0
+        "elapsed_ms": 9.5
       },
       "ppr": {
         "seed_count": 54,
-        "converge_ms": 282.2,
+        "converge_ms": 947.7,
         "top10": [
           {
             "node": "src.requests.exceptions.JSONDecodeError.__reduce__",
@@ -145,11 +145,11 @@
         "files_matched": 15,
         "relevant_matched": 1,
         "file_precision": 0.0667,
-        "elapsed_ms": 10.5
+        "elapsed_ms": 8.0
       },
       "ppr": {
         "seed_count": 71,
-        "converge_ms": 1.8,
+        "converge_ms": 1.7,
         "top10": [
           {
             "node": "tests.testserver.server.consume_socket_content",
@@ -250,11 +250,11 @@
         "files_matched": 16,
         "relevant_matched": 1,
         "file_precision": 0.0625,
-        "elapsed_ms": 9.3
+        "elapsed_ms": 7.7
       },
       "ppr": {
         "seed_count": 51,
-        "converge_ms": 1.7,
+        "converge_ms": 1.6,
         "top10": [
           {
             "node": "tests.conftest.httpbin",
@@ -327,16 +327,16 @@
     "ast": {
       "nodes": 787,
       "edges": 864,
-      "build_seconds": 0.108,
+      "build_seconds": 0.096,
       "parser": "tree-sitter (python grammar)"
     },
     "pagerank": {
       "algorithm": "networkx.pagerank (personalized, alpha=0.85)",
       "issues_measured": 3,
       "converge_ms": [
-        282.2,
-        1.8,
-        1.7
+        947.7,
+        1.7,
+        1.6
       ],
       "best_rank_of_true_fix": 1
     },
@@ -345,7 +345,7 @@
       "total": 11,
       "malformed_rejected": 10,
       "original_accepted": true,
-      "elapsed_ms": 0.82,
+      "elapsed_ms": 0.654,
       "mutations": [
         "unbalanced_paren",
         "deleted_colon",

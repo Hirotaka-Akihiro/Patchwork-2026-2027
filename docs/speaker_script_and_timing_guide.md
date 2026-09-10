@@ -1,14 +1,17 @@
-# FYP Proposal Defense: Official Speaker Script & Timing Guide (5 Minutes)
+# FYP Proposal Defense: Official Speaker Script & Timing Guide
 ### *Patchwork: Autonomous Structural Program Repair*
 
-> **Notice**: This document mirrors the authoritative executive defense script located at [`presentation/SPEAKER_NOTES.md`](file:///d:/Work/Patchwork-2026-2027/presentation/SPEAKER_NOTES.md) and embedded into the slide notes of [`presentation/Patchwork_Executive_Defense.pptx`](file:///d:/Work/Patchwork-2026-2027/presentation/Patchwork_Executive_Defense.pptx).
+> **Notice**: This document mirrors the authoritative executive defense script located at [`presentation/SPEAKER_NOTES.md`](file:///d:/Work/Patchwork-2026-2027/presentation/SPEAKER_NOTES.md), the slide notes of [`presentation/Patchwork_Executive_Defense.pptx`](file:///d:/Work/Patchwork-2026-2027/presentation/Patchwork_Executive_Defense.pptx), and the live demo guide at [`presentation/POC_DEFENSE_DEMO_GUIDE.md`](file:///d:/Work/Patchwork-2026-2027/presentation/POC_DEFENSE_DEMO_GUIDE.md).
 
 - **Date**: September 2026
 - **Audience**: Multidisciplinary Faculty Committee (Head: Dr. Adil Majeed, Supervisor: Ms. Saira Qamar)
-- **Target Presentation Time**: Exactly **5 Minutes 00 Seconds** (~30–35s per slide)
+- **Defense Session Structure**:
+  1. **Part 1: Slide Presentation (Slides 01–10)**: **5–7 Minutes** *(max 10m)*
+  2. **Part 2: Live POC Demonstration**: **5–8 Minutes** *(max 10m)*
+  3. **Part 3: Committee Examination & Q&A**: **10–15 Minutes**
 - **Primary Speakers**:
   1. **Speaker 1**: M. Abdullah Ali (23i-2523) — *System & Problem Lead* (Slides 01–05, ~2m 30s)
-  2. **Speaker 2**: M. Abdullah Aamir (23i-2538) — *Methodology & Architecture Lead* (Slides 06–10, ~2m 30s)
+  2. **Speaker 2**: M. Abdullah Aamir (23i-2538) — *Methodology & Architecture Lead* (Slides 06–10, ~2m 30s + Lead on POC Demo)
 - **Technical Q&A Lead**:
   3. **M. Ibrahim Kiani (23i-2536)** — *Evaluation, Docker Sandboxing & Telemetry Lead* (Leads GLMM/ANOVA & Systems Q&A)
 
@@ -16,10 +19,12 @@
 
 ## Master Timing Overview
 
+### Part 1: Presentation (5–7 Minutes)
+
 | Slide # | Slide Title | Speaker | Target Time | Cumulative | Focus & Core Message |
-| :---: | :--- | :--- | :---: | :---: | :--- |
-| **01** | System Objectives & Contribution | M. Abdullah Ali | 0:35 | 0:35 | Opening Hook: *"Code is not text; it is an AST"*; Product & Stream A framing |
-| **02** | The Multi-File Failure Barrier | M. Abdullah Ali | 0:30 | 1:05 | 1,420 grep matches, 99.3% noise, 78% diff failure, <18.6% SWE-bench solve rate |
+| :---: | :--- | :--- | :--- | :--- | :--- |
+| **01** | System Objectives & Contribution | M. Abdullah Ali | 0:35 | 0:35 | Opening Hook: Vibecoding reality (*"Oops, patch failed"*); Stream A framing |
+| **02** | The Multi-File Failure Barrier | M. Abdullah Ali | 0:30 | 1:05 | 1,420 grep matches, 99.3% noise, 78% diff failure, Final-1 baseline target |
 | **03** | Literature Landscape & The Gap | M. Abdullah Ali | 0:30 | 1:35 | Prior tools (CodeKG, LibCST, TraceCoder) evaluated in isolation; unmeasured synergy |
 | **04** | Foundational Research Pillars | M. Abdullah Ali | 0:30 | 2:05 | Graph search, syntax surgery, error mapping, and $2^3$ factorial design |
 | **05** | Complex Computing Challenge | M. Abdullah Ali | 0:30 | 2:35 | Fixed 245K budget parity, non-linear state space, pre-registered hypothesis ($H_0$ vs $H_1$) |
@@ -29,7 +34,18 @@
 | **08** | Factorial Evaluation & Governance | M. Abdullah Aamir | 0:30 | 4:10 | 40 issues $\times$ 8 arms = 320 rollouts, GLMM, and FAST §14 Core-Assist compliance |
 | **09** | Work Division & Deliverables | M. Abdullah Aamir | 0:30 | 4:40 | Ownership (Ali: M1-M2, Aamir: M3, Kiani: M4-M5), Mid-1 verified, Mid-2, Final-2 |
 | **10** | Ethics, Green AI & Closing | M. Abdullah Aamir | 0:30 | 5:10 | $0 cost on single RTX 3090, <0.5GB free VRAM, <350W TDP, grand closing |
-| **Q&A** | Committee Defense Examination | All 3 Members | 7:00–10:00 | — | Head Panelist: Dr. Adil Majeed; Supervisor: Ms. Saira Qamar |
+
+### Part 2: Live POC Demonstration (5–8 Minutes)
+*Detailed walkthrough in [`presentation/POC_DEFENSE_DEMO_GUIDE.md`](file:///d:/Work/Patchwork-2026-2027/presentation/POC_DEFENSE_DEMO_GUIDE.md)*
+- **Step 1 (1:00m)**: Setup & Tree-sitter graph overview (787 AST nodes, 864 edges in 0.096s).
+- **Step 2 (2:30m)**: Issue #6628 run — grep noise (4% precision) vs. PageRank rank #1 (`JSONDecodeError.__reduce__`).
+- **Step 3 (1:30m)**: Issue #3772 (#8) and #1084 (#4) multi-issue robustness.
+- **Step 4 (1:30m)**: Roadmap Preview — M3 LibCST compile gate (10/10 rejections) & M4 traceback repair loop.
+- **Step 5 (0:30m)**: Reproducibility verification (`python benchmark.py`) and handoff to Q&A.
+
+### Part 3: Committee Examination & Q&A (10–15 Minutes)
+- All 3 members defend their respective domains per [`presentation/PANEL_DEFENSE_ANALYSIS.md`](file:///d:/Work/Patchwork-2026-2027/presentation/PANEL_DEFENSE_ANALYSIS.md).
+- Head Panelist: Dr. Adil Majeed; Supervisor: Ms. Saira Qamar.
 
 ---
 

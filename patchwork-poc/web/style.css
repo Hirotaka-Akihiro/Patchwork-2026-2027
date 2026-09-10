@@ -56,7 +56,7 @@
 
 * { box-sizing: border-box; }
 
-html { font-size: 15px; } /* base >= 15px, legible from the back of a room */
+html { font-size: 17px; } /* base bumped for projector legibility from the back of a room */
 
 body {
   margin: 0;
@@ -76,14 +76,14 @@ body {
 
 /* ------------------------------------------------------------------ type */
 .kicker {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--indigo);
 }
 h1.title {
-  font-size: 32px;
+  font-size: 34px;
   font-weight: 700;
   letter-spacing: -0.015em;
   line-height: 1.15;
@@ -104,13 +104,13 @@ h1.title {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 26px;
+  height: 28px;
   padding: 0 13px;
   border-radius: 999px;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 700;
   letter-spacing: 0.04em;
-  border: 1px solid transparent;
+  border: 1.5px solid transparent;
   white-space: nowrap;
   transition: background .2s var(--ease), color .2s var(--ease),
               border-color .2s var(--ease), box-shadow .2s var(--ease);
@@ -126,7 +126,7 @@ h1.title {
 /* --------------------------------------------------------------- cards */
 .card {
   background: var(--elev);
-  border: 1px solid var(--border);
+  border: 2px solid var(--border-card);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
   padding: 18px 20px;
@@ -137,7 +137,7 @@ h1.title {
   padding: 12px 14px;
 }
 .card-head {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
   letter-spacing: 0.10em;
   text-transform: uppercase;
@@ -172,13 +172,13 @@ header.top {
 .issue-pill {
   cursor: pointer;
   user-select: none;
-  height: 34px;
-  padding: 0 16px;
-  font-size: 13px;
-  font-weight: 600;
+  height: 38px;
+  padding: 0 18px;
+  font-size: 14px;
+  font-weight: 700;
   border-radius: 999px;
   background: var(--elev);
-  border: 1px solid var(--border);
+  border: 2px solid var(--border-card);
   color: var(--ink2);
   display: inline-flex;
   align-items: center;
@@ -197,11 +197,11 @@ header.top {
 .btn {
   cursor: pointer;
   font-family: var(--font);
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 700;
   border-radius: 10px;
-  padding: 10px 20px;
-  border: 1px solid transparent;
+  padding: 11px 22px;
+  border: 2px solid transparent;
   transition: all .2s var(--ease);
 }
 .btn-primary {
@@ -214,31 +214,33 @@ header.top {
 .btn-ghost {
   background: var(--elev);
   color: var(--ink2);
-  border-color: var(--border);
+  border-color: var(--border-card);
 }
 .btn-ghost:hover { border-color: var(--border-card); }
 
 /* ------------------------------------------------------ issue context */
 .issue-context { margin-bottom: 22px; }
 .issue-context .ctx-title {
-  font-size: 16px;
-  font-weight: 600;
+  font-size: 17px;
+  font-weight: 700;
   color: var(--ink);
   margin: 0 0 10px;
 }
 .kw-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
 .gt-well {
   background: var(--inset);
+  border: 1.5px solid var(--border-card);
   border-radius: var(--radius-well);
   padding: 12px 14px;
   font-family: var(--mono);
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink2);
-  border-left: 2px solid var(--indigo);
+  border-left: 4px solid var(--indigo);
 }
 .gt-well .lbl {
   font-family: var(--font);
-  font-size: 11px;
+  font-size: 12px;
+  font-weight: 700;
   letter-spacing: .08em;
   text-transform: uppercase;
   color: var(--muted);
@@ -247,37 +249,35 @@ header.top {
 .gt-well .quote {
   margin-top: 8px;
   color: var(--ink2);
-  line-height: 1.45;
+  line-height: 1.5;
 }
-.gt-well .quote .src { color: var(--muted); font-size: 12px; }
+.gt-well .quote .src { color: var(--muted); font-size: 12.5px; }
 
 /* ------------------------------------------------------ pipeline strip */
 .pipeline {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  /* 2x2, not 1x4 — four stages side by side left each one too narrow to
+     read comfortably (long PPR labels, the agent's code block). Two per
+     row roughly doubles the width each stage gets. minmax(0, 1fr) — NOT
+     plain 1fr — forces both columns to stay equal width regardless of
+     content: plain 1fr tracks default to an automatic minimum size of the
+     content's max-content width, so a wide unwrapped <pre> block in the
+     Agent Diagnosis stage would otherwise blow its column out. */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
   gap: 18px;
   margin-bottom: 22px;
-}
-/* the conduit line behind the stage dots */
-.pipeline::before {
-  content: "";
-  position: absolute;
-  top: 26px;
-  left: 6%;
-  right: 6%;
-  height: 2px;
-  background: var(--border);
-  z-index: 0;
 }
 .stage {
   position: relative;
   z-index: 1;
+  min-width: 0; /* belt-and-braces: never let content push this wider than its grid track */
   background: var(--elev);
-  border: 1px solid var(--border);
+  border: 2px solid var(--border-card);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
-  padding: 16px 16px 18px;
+  padding: 20px 22px 22px;
   transition: border-color .25s var(--ease), box-shadow .25s var(--ease);
 }
 .stage .node {
@@ -293,15 +293,15 @@ header.top {
   transition: all .25s var(--ease);
 }
 .stage h3 {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: .10em;
+  font-size: 13.5px;
+  font-weight: 800;
+  letter-spacing: .08em;
   text-transform: uppercase;
   color: var(--ink2);
   margin: 0 0 4px;
 }
 .stage .sub {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--muted);
   margin: 0 0 12px;
   min-height: 16px;
@@ -313,7 +313,7 @@ header.top {
   border-color: var(--electric);
   animation: pulse 1.1s var(--ease) infinite;
 }
-.stage.done { border-color: var(--border); }
+.stage.done { border-color: var(--border-card); }
 .stage.done .node {
   background: var(--emerald);
   border-color: var(--emerald);
@@ -330,15 +330,15 @@ header.top {
   justify-content: space-between;
   align-items: baseline;
   gap: 8px;
-  font-size: 13px;
-  padding: 3px 0;
+  font-size: 14px;
+  padding: 4px 0;
 }
 .mrow .k { color: var(--ink2); }
-.mrow .v { font-weight: 800; color: var(--ink); font-feature-settings: "tnum"; }
-.mrow .v.brand { color: var(--indigo); }
+.mrow .v { font-size: 15px; font-weight: 800; color: var(--ink); font-feature-settings: "tnum"; }
+.mrow .v.brand { color: var(--indigo); font-size: 16px; }
 .stage .foot-note {
   margin-top: 10px;
-  font-size: 11px;
+  font-size: 12.5px;
   color: var(--muted);
 }
 
@@ -362,11 +362,11 @@ header.top {
 .bars { margin-top: 10px; }
 .bar-row {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 8px;
   align-items: center;
-  padding: 3px 0;
-  font-size: 12px;
+  padding: 4px 0;
+  font-size: 13px;
 }
 .bar-row .lbl {
   color: var(--ink2);
@@ -374,18 +374,20 @@ header.top {
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--mono);
-  font-size: 11.5px;
+  font-size: 12.5px;
+  font-weight: 600;
 }
 .bar-row .score {
-  font-weight: 700;
+  font-weight: 800;
   color: var(--ink);
   font-feature-settings: "tnum";
-  font-size: 11.5px;
+  font-size: 12.5px;
 }
 .bar-track {
   grid-column: 1 / -1;
-  height: 8px;
+  height: 9px;
   background: var(--inset);
+  border: 1px solid var(--border-card);
   border-radius: 5px;
   overflow: hidden;
 }
@@ -401,11 +403,11 @@ header.top {
 .bar-row .gt-tag {
   display: inline-block;
   margin-left: 6px;
-  font-size: 10px;
-  font-weight: 700;
+  font-size: 10.5px;
+  font-weight: 800;
   color: var(--emerald);
   background: var(--tint-emerald);
-  border: 1px solid rgba(5,150,105,.4);
+  border: 1.5px solid rgba(5,150,105,.55);
   border-radius: 999px;
   padding: 0 6px;
   letter-spacing: .04em;
@@ -424,43 +426,48 @@ header.top {
 .agent-head .left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .mode-select {
   font-family: var(--font);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 700;
   color: var(--ink2);
   background: var(--elev);
-  border: 1px solid var(--border);
+  border: 2px solid var(--border-card);
   border-radius: 8px;
   padding: 7px 10px;
   cursor: pointer;
 }
-.mode-select:hover { border-color: var(--border-card); }
+.mode-select:hover { border-color: var(--ink2); }
 .diag-body {
   background: var(--inset);
+  border: 1.5px solid var(--border-card);
   border-radius: var(--radius-well);
   padding: 16px 18px;
   font-family: var(--mono);
-  font-size: 14px;
-  line-height: 1.55;
+  font-size: 14.5px;
+  line-height: 1.6;
   color: var(--ink2);
   min-height: 60px;
   max-height: 340px;
   overflow: auto;
+  overflow-wrap: anywhere; /* wrap long tokens instead of forcing the column wide */
 }
-.diag-body b, .diag-body strong { color: var(--ink); font-weight: 700; }
+.diag-body b, .diag-body strong { color: var(--ink); font-weight: 800; }
 .diag-body code {
   background: var(--elev);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-card);
   border-radius: 4px;
   padding: 1px 5px;
-  font-size: 13px;
+  font-size: 13.5px;
   color: var(--ink);
+  word-break: break-word;
 }
 .diag-body pre {
   background: var(--elev);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-card);
   border-radius: 8px;
   padding: 10px 12px;
   overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
   margin: 8px 0;
 }
 .diag-body pre code { background: none; border: none; padding: 0; }
@@ -485,7 +492,7 @@ header.top {
   margin: 6px 0 6px;
 }
 .rm-desc {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--muted);
   line-height: 1.55;
   max-width: 800px;
@@ -493,12 +500,9 @@ header.top {
 }
 
 .pipeline.roadmap {
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   margin-bottom: 26px;
 }
-.pipeline.roadmap::before { background: repeating-linear-gradient(
-    90deg, var(--border) 0 8px, transparent 8px 14px
-  ); }
 
 .rstage {
   position: relative;
@@ -514,12 +518,12 @@ header.top {
   position: absolute;
   top: 14px;
   right: 16px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: .08em;
   color: var(--amber);
   background: var(--tint-amber);
-  border: 1px solid rgba(217,119,6,.4);
+  border: 1.5px solid rgba(217,119,6,.55);
   border-radius: 999px;
   padding: 3px 9px;
 }
@@ -537,14 +541,17 @@ header.top {
 /* mock diff block used by the M3 simulation */
 .mock-diff {
   font-family: var(--mono);
-  font-size: 12px;
-  line-height: 1.6;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.65;
   background: var(--inset);
+  border: 1.5px solid var(--border-card);
   border-radius: var(--radius-well);
   padding: 10px 12px;
   margin-top: 8px;
   overflow-x: auto;
-  white-space: pre;
+  white-space: pre-wrap;
+  word-break: break-word;
 }
 .mock-diff .del { color: var(--ruby); background: var(--tint-ruby); display: block; }
 .mock-diff .add { color: var(--emerald); background: var(--tint-emerald); display: block; }
@@ -553,23 +560,27 @@ header.top {
 /* mock trace list used by the M4 simulation */
 .mock-trace {
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: 13px;
+  font-weight: 600;
   color: var(--ink2);
   background: var(--inset);
+  border: 1.5px solid var(--border-card);
   border-radius: var(--radius-well);
   padding: 10px 12px;
   margin-top: 8px;
+  overflow-wrap: anywhere;
 }
 .mock-trace .frame { padding: 2px 0; }
-.mock-trace .frame.hit { color: var(--ink); font-weight: 700; }
-.mock-trace .frame .arrow { color: var(--amber); }
+.mock-trace .frame.hit { color: var(--ink); font-weight: 800; }
+.mock-trace .frame .arrow { color: var(--amber); font-weight: 800; }
 
 .attempt-row {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 12.5px;
-  padding: 3px 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  padding: 4px 0;
 }
 .attempt-row .dot {
   width: 8px; height: 8px; border-radius: 50%;
@@ -595,48 +606,44 @@ footer.foot {
 }
 .pillar {
   background: var(--elev);
-  border: 1px solid var(--border);
+  border: 2px solid var(--border-card);
   border-radius: 10px;
   padding: 10px 14px;
-  min-width: 150px;
+  min-width: 160px;
 }
 .pillar .pl-lbl {
-  font-size: 11px;
+  font-size: 12px;
+  font-weight: 700;
   letter-spacing: .08em;
   text-transform: uppercase;
   color: var(--muted);
   margin-bottom: 4px;
 }
 .pillar .pl-val {
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 800;
   color: var(--indigo);
   font-feature-settings: "tnum";
 }
-.pillar .pl-sub { font-size: 12px; color: var(--ink2); }
-.foot-note { font-size: 12px; color: var(--muted); line-height: 1.6; }
-.foot-note .mono { color: var(--ink2); }
+.pillar .pl-sub { font-size: 13px; font-weight: 600; color: var(--ink2); }
+.foot-note { font-size: 13px; color: var(--muted); line-height: 1.6; }
+.foot-note .mono { color: var(--ink2); font-weight: 700; }
 
 /* ------------------------------------------------------ error / status */
 .err-banner {
   background: var(--tint-ruby);
-  border: 1px solid rgba(220,38,38,.4);
+  border: 2px solid rgba(220,38,38,.55);
   color: var(--ruby);
   border-radius: 10px;
   padding: 10px 14px;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 700;
   margin-bottom: 16px;
   display: none;
 }
 .err-banner.show { display: block; }
 
 /* ------------------------------------------------------ responsive */
-@media (max-width: 900px) {
-  .pipeline { grid-template-columns: 1fr 1fr; }
-  .pipeline::before { display: none; }
-  .stage .node { display: none; }
-}
 @media (max-width: 560px) {
   .pipeline { grid-template-columns: 1fr; }
   h1.title { font-size: 26px; }

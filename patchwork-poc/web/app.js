@@ -220,7 +220,6 @@
     var ast = p.ast || {};
     var pg = p.pagerank || {};
     var cg = p.compile_gate || {};
-    var dk = p.docker || {};
     var conv = (pg.converge_ms || []).map(function (x) { return x + "ms"; }).join(" / ");
     var items = [];
     items.push(
@@ -242,13 +241,6 @@
       '<div class="pl-val">' + esc(cg.malformed_rejected) + "/" + esc(mutTotal) +
       '</div><div class="pl-sub">malformed mutations rejected' +
       (cg.original_accepted ? " · original accepted" : "") + "</div></div>"
-    );
-    var dkCls = dk.status === "ok" ? "emerald" : "amber";
-    items.push(
-      '<div class="pillar"><div class="pl-lbl">Docker sandbox</div>' +
-      '<div class="pl-val" style="color:var(--' + (dk.status === "ok" ? "emerald" : "amber") +
-      ')">' + esc(dk.status || "n/a") + '</div>' +
-      '<div class="pl-sub">' + esc(dk.reason || "") + "</div></div>"
     );
     $("pillars").innerHTML = items.join("");
   }
@@ -274,8 +266,7 @@
         mrow("relevant", g.relevant_matched) +
         mrow("file precision", g.file_precision) +
         mrow("elapsed", g.elapsed_ms + " ms") +
-        '<div class="foot-note">1 of ' + g.files_matched +
-        ' matches is the fix &mdash; the rest is noise.</div>';
+        '<div class="foot-note">Unranked &mdash; just a pile of files.</div>';
       setStage("stageGrep", "done");
 
       // Stage 2: graph (from /api/graph)

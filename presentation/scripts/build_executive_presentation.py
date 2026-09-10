@@ -483,8 +483,9 @@ NOTES = {
         "Treating code like plain text breaks down in real repositories. Over the last three years, researchers "
         "proposed three isolated structural fixes: code knowledge graphs, lossless CST surgery, and traceback repair. "
         "Yet every published paper evaluated their fix in a vacuum.\n\n"
-        "I am Abdullah Ali, presenting with Abdullah Aamir on behalf of our team. We built Patchwork: the first "
-        "research pipeline connecting M1 through M5 to conduct a controlled 2³ factorial study on SWE-bench Pro."),
+        "I am Abdullah Ali, presenting with Abdullah Aamir and Ibrahim Kiani. We propose Patchwork: a research platform "
+        "connecting M1 through M5 to conduct the first controlled 2³ factorial study on SWE-bench Pro, backed by a working "
+        "proof-of-concept that we will demonstrate live today."),
 
     2: ("M. Abdullah Ali (23i-2523) | System & Problem Lead [0:35 – 1:05]",
         "Here is the empirical reality of those failures. In large codebases, flat keyword grep floods "
@@ -492,14 +493,13 @@ NOTES = {
         "across thirty-eight files with over ninety-nine percent noise.\n\n"
         "In our own measured POC on requests, flat grep produced ninety-six percent false-positive noise across "
         "twenty-five files. Then, prior literature from CodeStruct shows that raw string diffs fail up to seventy-eight percent "
-        "of the time from whitespace and syntax drift. And TraceCoder showed that blind test reruns burn context on random edits.\n\n"
+        "of the time on multi-file edits from whitespace and syntax drift. And TraceCoder showed that blind test reruns burn context on random edits.\n\n"
         "Each failure was studied in isolation. At Final-1, we establish the true empirical naive baseline on "
         "SWE-bench Pro and measure the joint lift of all three."),
 
     3: ("M. Abdullah Ali (23i-2523) | System & Problem Lead [1:05 – 1:35]",
-        "The software engineering community recognized these flaws. One team built code knowledge graphs. "
+        "The software engineering community recognized these flaws. One team built code knowledge graphs for retrieval. "
         "Another built lossless Concrete Syntax Tree surgery. A third fed execution traces back to the model.\n\n"
-        
         "However, every prior system was evaluated in complete isolation, keeping other stages naive. "
         "No one has built an integrated pipeline to test whether these tools compound constructively or "
         "compete for the same token budget. That engineering and empirical gap is where Patchwork begins."),
@@ -508,7 +508,6 @@ NOTES = {
         "Patchwork unites four foundational pillars into a cohesive platform. First, RepoGraph: extracting an "
         "AST property graph and using Personalized PageRank to prune repository symbols down to a compact, "
         "top-fifteen subgraph under 3.5K tokens.\n\n"
-        
         "Second, CodeStruct and LibCST: performing lossless Concrete Syntax Tree, or CST, surgery. Unlike standard "
         "ASTs which discard whitespace and comments, LibCST preserves original formatting while an in-memory compile "
         "gate validates syntax before writing to disk. Third, TraceCoder: mapping pytest exception frames straight to "
@@ -519,7 +518,6 @@ NOTES = {
         "Why is this a complex computing challenge? Because in autonomous repair, you cannot just throw "
         "more tools at the model. Under a fixed context budget, graph retrieval and error logs compete directly "
         "for memory with the model's reasoning space.\n\n"
-        
         "This creates a non-linear optimization problem across eight system configurations. We formulate a "
         "pre-registered hypothesis to prove whether combining structural search, surgery, and repair achieves "
         "true super-additive synergy.\n\n"
@@ -528,32 +526,29 @@ NOTES = {
     6: ("M. Abdullah Aamir (23i-2538) | Methodology & Architecture Lead [2:35 – 3:05]",
         "Thank you, Ali. Patchwork operates as a two-tier autonomous repair engine. When a defect report "
         "arrives, Tier One parses the repository into an AST property graph, extracts the relevant code subgraph, "
-        "and generates a syntax-validated edit.\n\n"
+        "and generates a syntax-validated CST edit.\n\n"
         "Tier Two then verifies the patch inside an isolated Docker sandbox. If tests fail, the traceback "
-        "loops directly back to the policy for targeted re-synthesis. We benchmark this complete pipeline across "
-        "forty SWE-bench Pro defects with three hundred and twenty total rollouts."),
+        "loops directly back to the policy for targeted re-synthesis. Our evaluation design benchmarks this complete "
+        "pipeline across forty stratified SWE-bench Pro defects with three hundred and twenty total rollouts across all eight arms."),
 
     7: ("M. Abdullah Aamir (23i-2538) | Methodology & Architecture Lead [3:05 – 3:35]",
-        "Patchwork is already operable and verified in our committed repository. Testing on Python's requests "
+        "Our core architectural feasibility is already verified by our committed proof-of-concept. Testing on Python's requests "
         "library, our Tree-sitter engine parsed seven hundred and eighty-seven functions in a tenth of a second.\n\n"
-        
         "Personalized PageRank successfully localized the true bug to the top ranks, and our compile gate rejected "
-        "ten out of ten malformed syntax edits before disk write. You can test the live interactive dashboard right "
-        "now on our local server."),
+        "ten out of ten malformed syntax edits before disk write. We will demonstrate this live right after the slides "
+        "on our local server."),
 
     8: ("M. Abdullah Aamir (23i-2538) | Methodology & Architecture Lead [3:35 – 4:05]",
         "Our evaluation methodology enforces strict scientific rigor. We benchmark forty stratified issues "
         "across all eight factorial configurations under identical 245K context and 45-minute timeout parity.\n\n"
-        
         "Under FAST Section 14 guidelines, our local LLM is strictly classified as Core-Assist. If you swap Qwen "
-        "for Llama or DeepSeek, Patchwork's core contribution — our structural graph pipeline, AST compile gate, "
+        "for Llama or DeepSeek, Patchwork's core contribution — our structural graph pipeline, CST compile gate, "
         "traceback repair, and factorial framework — remains one hundred percent intact."),
 
     9: ("M. Abdullah Aamir (23i-2538) | Methodology & Architecture Lead [4:05 – 4:35]",
         "Our project assigns clear individual ownership. Ali owns graph extraction and PageRank search. "
         "I own LibCST concrete syntax tree surgery and compile gates. Ibrahim Kiani leads Docker sandboxing, "
         "telemetry logging, and statistical modeling.\n\n"
-        
         "Our Mid-1 deliverable is already verified by our working proof-of-concept. Mid-2 delivers the automated "
         "Docker harness, and our Final Defense provides the complete 320-run benchmark package and open-source CLI release."),
 
@@ -561,10 +556,9 @@ NOTES = {
          "Finally, real-world accessibility and green AI. While proprietary agents require thousands of dollars "
          "in cloud API credits, Patchwork runs completely on a single desktop GPU at zero marginal cost, drawing less "
          "power than a desktop workstation.\n\n"
-        
          "We maximize hardware efficiency with less than half a gigabyte of free memory under full load. Patchwork "
-         "delivers an operable, privacy-preserving repair agent for developers and universities. Respected committee, "
-         "thank you, and we welcome your questions."),
+         "delivers an operable, privacy-preserving repair platform for developers and researchers. Respected committee, "
+         "this concludes our presentation, and we now invite you to our live demonstration of the working proof-of-concept on localhost:8000."),
 }
 SPEAKERS = {
     1: "M. Abdullah Ali",

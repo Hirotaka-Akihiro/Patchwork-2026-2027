@@ -19,12 +19,12 @@
 > 
 > *Treating code like plain text breaks down in real repositories. Over the last three years, researchers proposed three isolated structural fixes: code knowledge graphs, lossless CST surgery, and traceback repair. Yet every published paper evaluated their fix in a vacuum.*  
 > 
-> *I am Abdullah Ali, presenting with Abdullah Aamir on behalf of our team. We built Patchwork: the first research pipeline connecting M1 through M5 to conduct a controlled 2³ factorial study on SWE-bench Pro."*
+> *I am Abdullah Ali, presenting with Abdullah Aamir and Ibrahim Kiani. We propose Patchwork: a research platform connecting M1 through M5 to conduct the first controlled 2³ factorial study on SWE-bench Pro, backed by a working proof-of-concept that we will demonstrate live today."*
 
 #### Option 2: The Vacuum Paradox (Pure R&D Focus)
 > *"Respected committee: every major breakthrough in AI software engineering over the last three years has been evaluated in a vacuum. The paper that built code graphs tested them with crude text diffs. The paper that built CST surgery tested it with flat keyword grep. And the paper that built trace repair tested it with naive grep.*  
 > 
-> *No study has ever connected all three tools into a single pipeline under a matched budget. We literally do not know whether they compose additively, overlap redundantly, or compete for limited context. I am Abdullah Ali, presenting with Abdullah Aamir. We built Patchwork to resolve that exact question."*
+> *No study has ever connected all three tools into a single pipeline under a matched budget. We literally do not know whether they compose additively, overlap redundantly, or compete for limited context. I am Abdullah Ali, presenting with Abdullah Aamir and Ibrahim Kiani. We propose Patchwork to resolve that exact question."*
 
 ---
 
@@ -41,7 +41,7 @@ Target Time: [0:00 – 0:35] (Word Count: ~82 words)
 > 
 > *Treating code like plain text breaks down in real repositories. Over the last three years, researchers proposed three isolated structural fixes: code knowledge graphs, lossless CST surgery, and traceback repair. Yet every published paper evaluated their fix in a vacuum.*  
 > 
-> *I am Abdullah Ali, presenting with Abdullah Aamir on behalf of our team. We built Patchwork: the first research pipeline connecting M1 through M5 to conduct a controlled 2³ factorial study on SWE-bench Pro."*
+> *I am Abdullah Ali, presenting with Abdullah Aamir and Ibrahim Kiani. We propose Patchwork: a research platform connecting M1 through M5 to conduct the first controlled 2³ factorial study on SWE-bench Pro, backed by a working proof-of-concept that we will demonstrate live today."*
 
 ```
 ================================================================================
@@ -98,9 +98,9 @@ Speaker: M. Abdullah Aamir (23i-2538) | Methodology & Architecture Lead
 Target Time: [2:35 – 3:05] (Word Count: ~77 words)
 ================================================================================
 ```
-> *"Thank you, Ali. Patchwork operates as a two-tier autonomous repair engine. When a defect report arrives, Tier One parses the repository into an AST property graph, extracts the relevant code subgraph, and generates a syntax-validated edit.*  
+> *"Thank you, Ali. Patchwork operates as a two-tier autonomous repair engine. When a defect report arrives, Tier One parses the repository into an AST property graph, extracts the relevant code subgraph, and generates a syntax-validated CST edit.*  
 > 
-> *Tier Two then verifies the patch inside an isolated Docker sandbox. If tests fail, the traceback loops directly back to the policy for targeted re-synthesis. We benchmark this complete pipeline across forty SWE-bench Pro defects with three hundred and twenty total rollouts."*
+> *Tier Two then verifies the patch inside an isolated Docker sandbox. If tests fail, the traceback loops directly back to the policy for targeted re-synthesis. Our evaluation design benchmarks this complete pipeline across forty stratified SWE-bench Pro defects with three hundred and twenty total rollouts across all eight arms."*
 
 ```
 ================================================================================
@@ -109,9 +109,9 @@ Speaker: M. Abdullah Aamir (23i-2538) | Methodology & Architecture Lead
 Target Time: [3:05 – 3:35] (Word Count: ~70 words)
 ================================================================================
 ```
-> *"Patchwork is already operable and verified in our committed repository. Testing on Python's requests library, our Tree-sitter engine parsed seven hundred and eighty-seven functions in a tenth of a second.*  
+> *"Our core architectural feasibility is already verified by our committed proof-of-concept. Testing on Python's requests library, our Tree-sitter engine parsed seven hundred and eighty-seven functions in a tenth of a second.*  
 > 
-> *Personalized PageRank successfully localized the true bug to the top ranks, and our compile gate rejected ten out of ten malformed syntax edits before disk write. You can test the live interactive dashboard right now on our local server."*
+> *Personalized PageRank successfully localized the true bug to the top ranks, and our compile gate rejected ten out of ten malformed syntax edits before disk write. We will demonstrate this live right after the slides on our local server."*
 
 ```
 ================================================================================
@@ -122,7 +122,7 @@ Target Time: [3:35 – 4:05] (Word Count: ~72 words)
 ```
 > *"Our evaluation methodology enforces strict scientific rigor. We benchmark forty stratified issues across all eight factorial configurations under identical 245K context and 45-minute timeout parity.*  
 > 
-> *Under FAST Section 14 guidelines, our local LLM is strictly classified as Core-Assist. If you swap Qwen for Llama or DeepSeek, Patchwork's core contribution—our structural graph pipeline, AST compile gate, traceback repair, and factorial framework—remains one hundred percent intact."*
+> *Under FAST Section 14 guidelines, our local LLM is strictly classified as Core-Assist. If you swap Qwen for Llama or DeepSeek, Patchwork's core contribution—our structural graph pipeline, CST compile gate, traceback repair, and factorial framework—remains one hundred percent intact."*
 
 ```
 ================================================================================
@@ -144,7 +144,7 @@ Target Time: [4:35 – 5:05] (Word Count: ~75 words)
 ```
 > *"Finally, real-world accessibility and green AI. While proprietary agents require thousands of dollars in cloud API credits, Patchwork runs completely on a single desktop GPU at zero marginal cost, drawing less power than a desktop workstation.*  
 > 
-> *We maximize hardware efficiency with less than half a gigabyte of free memory under full load. Patchwork delivers an operable, privacy-preserving repair agent for developers and universities. Respected committee, thank you, and we welcome your questions."*
+> *We maximize hardware efficiency with less than half a gigabyte of free memory under full load. Patchwork delivers an operable, privacy-preserving repair platform for developers and researchers. Respected committee, this concludes our slide presentation, and we now invite you to our live demonstration of the working proof-of-concept on localhost:8000."*
 
 ---
 

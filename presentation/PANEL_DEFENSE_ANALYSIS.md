@@ -54,6 +54,11 @@ The evaluation committee represents three distinct computer science sub-discipli
   > *"Establishing the empirical naive baseline ($000$: ReAct with flat grep, string diffs, and blind replay) for Qwen3.8-27B on SWE-bench Pro is our pre-registered exit deliverable for Final-1 per Table 2 of our proposal. What prior literature gives us are single-factor isolated benchmarks: RepoGraph (ICLR '25) showed a +32.8% relative lift over flat retrieval, and CodeStruct (ACL '26) showed that raw diffs suffer up to 78% rejection on multi-file edits. In our own measured POC on requests, flat grep produced a 96% false-positive noise floor across 25 files. In Patchwork, we do not guess or borrow metrics from older models like GPT-4 Turbo — we formally measure the naive baseline on Qwen under strict 245K budget controls at Final-1, and then isolate the exact compound lift across our 2³ factorial sweep."*
   > **Deck Anchor**: Slide 02 & Slide 09 (Table 2 Timeline).
 
+#### Attack 6: "Why LibCST (Concrete Syntax Tree) for editing instead of standard Python AST or raw unified diffs?"
+- **Defense (M. Abdullah Aamir)**:
+  > *"Python's built-in `ast` module parses code into an Abstract Syntax Tree, which discards syntactic trivia: comments, inline documentation, blank lines, indentation style, and trailing commas. When you modify an AST and serialize it back to source code via `ast.unparse()`, it reformats the entire file, destroying existing formatting and producing massive multi-hundred-line git diff noise across untouched code. That breaks CI style checks and causes merge conflicts. LibCST constructs a Concrete Syntax Tree (CST) that retains 100% of formatting, comments, and whitespace trivia. We perform lossless node-level surgery on the target function or statement only. We then pass the modified source through an in-memory `ast.parse` compile gate to verify syntactic validity before writing to disk."*
+  > **Deck Anchor**: Slide 03, Slide 04 & Slide 07.
+
 ---
 
 ## 3. Comprehensive Panelist Dossier & Tailored Counters

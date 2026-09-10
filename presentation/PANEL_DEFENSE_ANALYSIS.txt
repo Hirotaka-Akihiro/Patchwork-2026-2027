@@ -102,6 +102,18 @@ we formally measure the naive baseline on Qwen under strict 245K budget controls
 the exact compound lift across our 2³ factorial sweep."
 (Deck Anchor: Slide 02 & Slide 09)
 
+ATTACK 6: "Why LibCST (Concrete Syntax Tree) for editing instead of standard Python AST or raw unified diffs?"
+DEFENSE:
+"Python's built-in ast module parses code into an Abstract Syntax Tree, which discards syntactic trivia:
+comments, inline documentation, blank lines, indentation style, and trailing commas. When you modify an AST
+and serialize it back to source code via ast.unparse(), it reformats the entire file, destroying existing
+formatting and producing massive multi-hundred-line git diff noise across untouched code. That breaks CI style
+checks and causes merge conflicts. LibCST constructs a Concrete Syntax Tree (CST) that retains 100% of formatting,
+comments, and whitespace trivia. We perform lossless node-level surgery on the target function or statement only.
+We then pass the modified source through an in-memory ast.parse compile gate to verify syntactic validity before
+writing to disk."
+(Deck Anchor: Slide 03, Slide 04 & Slide 07)
+
 ================================================================================
 3. COMPREHENSIVE PANELIST DOSSIER & TAILORED COUNTERS
 ================================================================================

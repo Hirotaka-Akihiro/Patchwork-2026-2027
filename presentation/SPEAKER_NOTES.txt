@@ -22,7 +22,7 @@ loops.
 
 Treating code like plain text breaks down in real repositories. Over the last three
 years, researchers proposed three isolated structural fixes: code knowledge graphs,
-AST syntax surgery, and traceback repair. Yet every published paper evaluated their
+lossless CST surgery, and traceback repair. Yet every published paper evaluated their
 fix in a vacuum.
 
 I am Abdullah Ali, presenting with Abdullah Aamir on behalf of our team. We built
@@ -32,7 +32,7 @@ controlled 2³ factorial study on SWE-bench Pro."
 OPTION 2: THE VACUUM PARADOX (PURE R&D FOCUS)
 "Respected committee: every major breakthrough in AI software engineering over the
 last three years has been evaluated in a vacuum. The paper that built code graphs
-tested them with crude text diffs. The paper that built AST surgery tested it with
+tested them with crude text diffs. The paper that built CST surgery tested it with
 flat keyword grep. And the paper that built trace repair tested it with naive grep.
 
 No study has ever connected all three tools into a single pipeline under a matched
@@ -55,7 +55,7 @@ loops.
 
 Treating code like plain text breaks down in real repositories. Over the last three
 years, researchers proposed three isolated structural fixes: code knowledge graphs,
-AST syntax surgery, and traceback repair. Yet every published paper evaluated their
+lossless CST surgery, and traceback repair. Yet every published paper evaluated their
 fix in a vacuum.
 
 I am Abdullah Ali, presenting with Abdullah Aamir on behalf of our team. We built
@@ -86,8 +86,8 @@ Speaker: M. Abdullah Ali (23i-2523) | System & Problem Lead
 Target Time: [1:05 – 1:35] (~72 words)
 --------------------------------------------------------------------------------
 "The research community recognized these individual bottlenecks. One team built
-code knowledge graphs for retrieval. Another built AST syntax editing. A third
-fed test execution traces back to the model.
+code knowledge graphs for retrieval. Another built lossless Concrete Syntax Tree surgery.
+A third fed test execution traces back to the model.
 
 However, every prior milestone was evaluated in complete isolation, keeping all
 other pipeline stages naive. No one has measured whether these tools compound
@@ -102,10 +102,12 @@ Target Time: [1:35 – 2:05] (~67 words)
 RepoGraph: extracting an AST property graph and using Personalized PageRank to prune
 repository symbols down to a compact, top-fifteen subgraph under 3.5K tokens.
 
-Second, CodeStruct and LibCST: performing lossless AST surgery with compile-gate
-verification before writing to disk. Third, TraceCoder: mapping pytest exception frames
-straight to failing AST nodes. And fourth, Montgomery and Kitchenham's factorial
-experimental design to systematically isolate main and interaction effects."
+Second, CodeStruct and LibCST: performing lossless Concrete Syntax Tree, or CST,
+surgery. Unlike standard ASTs which discard whitespace and comments, LibCST preserves
+original formatting while an in-memory compile gate validates syntax before writing
+to disk. Third, TraceCoder: mapping pytest exception frames straight to failing AST
+nodes. And fourth, Montgomery and Kitchenham's factorial experimental design to
+systematically isolate main and interaction effects."
 
 
 SLIDE 05 · COMPLEX COMPUTING PROBLEM FORMULATION
@@ -171,7 +173,7 @@ Speaker: M. Abdullah Aamir (23i-2538) | Methodology & Architecture Lead
 Target Time: [4:05 – 4:35] (~68 words)
 --------------------------------------------------------------------------------
 "Our project assigns clear individual ownership. Ali owns graph extraction and
-PageRank search. I own LibCST syntax surgery and compile gates. Ibrahim Kiani
+PageRank search. I own LibCST concrete syntax tree surgery and compile gates. Ibrahim Kiani
 leads Docker sandboxing, telemetry logging, and statistical modeling.
 
 Our Mid-1 deliverable is already verified by our working proof-of-concept. Mid-2

@@ -57,7 +57,7 @@
 > **[THE HOOK — VIBECODING REALITY]**  
 > *"Respected committee members: anyone who has used an AI coding agent has watched it fail in real time. It floods context with thousand-line grep searches, breaks files with 'patch failed to apply', and apologizes while burning your tokens in blind test loops.*  
 > 
-> *Treating code like plain text breaks down in real repositories. Over the last three years, researchers proposed three isolated structural fixes: code knowledge graphs, AST syntax surgery, and traceback repair. Yet every published paper evaluated their fix in a vacuum.*  
+> *Treating code like plain text breaks down in real repositories. Over the last three years, researchers proposed three isolated structural fixes: code knowledge graphs, lossless CST surgery, and traceback repair. Yet every published paper evaluated their fix in a vacuum.*  
 > 
 > *I am Abdullah Ali, presenting with Abdullah Aamir on behalf of our team. We built Patchwork: the first research pipeline connecting M1 through M5 to conduct a controlled 2³ factorial study on SWE-bench Pro."*
 
@@ -77,7 +77,7 @@
 ### Slide 03 · Literature Landscape & The Gap
 *Speaker: M. Abdullah Ali (23i-2523) | System & Problem Lead [1:05 – 1:35]*
 
-> *"The research community recognized these individual bottlenecks. One team built code knowledge graphs for retrieval. Another built AST syntax editing. A third fed test execution traces back to the model.*  
+> *"The research community recognized these individual bottlenecks. One team built code knowledge graphs for retrieval. Another built lossless Concrete Syntax Tree surgery. A third fed test execution traces back to the model.*  
 > 
 > *However, every prior milestone was evaluated in complete isolation, keeping all other pipeline stages naive. No one has measured whether these tools compound constructively or compete for the same token budget. That engineering and empirical gap is where Patchwork begins."*
 
@@ -88,7 +88,7 @@
 
 > *"Patchwork unites four foundational pillars into a cohesive platform. First, RepoGraph: extracting an AST property graph and using Personalized PageRank to prune repository symbols down to a compact, top-fifteen subgraph under 3.5K tokens.*  
 > 
-> *Second, CodeStruct and LibCST: performing lossless AST surgery with compile-gate verification before writing to disk. Third, TraceCoder: mapping pytest exception frames straight to failing AST nodes. And fourth, Montgomery and Kitchenham's factorial experimental design to systematically isolate main and interaction effects."*
+> *Second, CodeStruct and LibCST: performing lossless Concrete Syntax Tree, or CST, surgery. Unlike standard ASTs which discard whitespace and comments, LibCST preserves original formatting while an in-memory compile gate validates syntax before writing to disk. Third, TraceCoder: mapping pytest exception frames straight to failing AST nodes. And fourth, Montgomery and Kitchenham's factorial experimental design to systematically isolate main and interaction effects."*
 
 ---
 
@@ -133,7 +133,7 @@
 ### Slide 09 · Work Division & Deliverables
 *Speaker: M. Abdullah Aamir (23i-2538) | Methodology & Architecture Lead [4:05 – 4:35]*
 
-> *"Our project assigns clear individual ownership. Ali owns graph extraction and PageRank search. I own LibCST syntax surgery and compile gates. Ibrahim Kiani leads Docker sandboxing, telemetry logging, and statistical modeling.*  
+> *"Our project assigns clear individual ownership. Ali owns graph extraction and PageRank search. I own LibCST concrete syntax tree surgery and compile gates. Ibrahim Kiani leads Docker sandboxing, telemetry logging, and statistical modeling.*  
 > 
 > *Our Mid-1 deliverable is already verified by our working proof-of-concept. Mid-2 delivers the automated Docker harness, and our Final Defense provides the complete 320-run benchmark package and open-source CLI release."*
 

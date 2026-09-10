@@ -481,7 +481,7 @@ NOTES = {
         "in real time. It floods context with thousand-line grep searches, breaks files with 'patch failed to apply', "
         "and apologizes while burning your tokens in blind test loops.\n\n"
         "Treating code like plain text breaks down in real repositories. Over the last three years, researchers "
-        "proposed three isolated structural fixes: code knowledge graphs, AST syntax surgery, and traceback repair. "
+        "proposed three isolated structural fixes: code knowledge graphs, lossless CST surgery, and traceback repair. "
         "Yet every published paper evaluated their fix in a vacuum.\n\n"
         "I am Abdullah Ali, presenting with Abdullah Aamir on behalf of our team. We built Patchwork: the first "
         "research pipeline connecting M1 through M5 to conduct a controlled 2³ factorial study on SWE-bench Pro."),
@@ -498,7 +498,7 @@ NOTES = {
 
     3: ("M. Abdullah Ali (23i-2523) | System & Problem Lead [1:05 – 1:35]",
         "The software engineering community recognized these flaws. One team built code knowledge graphs. "
-        "Another built AST syntax editing. A third fed execution traces back to the model.\n\n"
+        "Another built lossless Concrete Syntax Tree surgery. A third fed execution traces back to the model.\n\n"
         
         "However, every prior system was evaluated in complete isolation, keeping other stages naive. "
         "No one has built an integrated pipeline to test whether these tools compound constructively or "
@@ -509,9 +509,11 @@ NOTES = {
         "AST property graph and using Personalized PageRank to prune repository symbols down to a compact, "
         "top-fifteen subgraph under 3.5K tokens.\n\n"
         
-        "Second, CodeStruct and LibCST: performing lossless AST surgery with compile-gate verification before writing to disk. "
-        "Third, TraceCoder: mapping pytest exception frames straight to failing AST nodes. And fourth, Montgomery and "
-        "Kitchenham's factorial experimental design to systematically isolate main and interaction effects."),
+        "Second, CodeStruct and LibCST: performing lossless Concrete Syntax Tree, or CST, surgery. Unlike standard "
+        "ASTs which discard whitespace and comments, LibCST preserves original formatting while an in-memory compile "
+        "gate validates syntax before writing to disk. Third, TraceCoder: mapping pytest exception frames straight to "
+        "failing AST nodes. And fourth, Montgomery and Kitchenham's factorial experimental design to systematically "
+        "isolate main and interaction effects."),
 
     5: ("M. Abdullah Ali (23i-2523) | System & Problem Lead [2:05 – 2:35]",
         "Why is this a complex computing challenge? Because in autonomous repair, you cannot just throw "
@@ -549,8 +551,8 @@ NOTES = {
 
     9: ("M. Abdullah Aamir (23i-2538) | Methodology & Architecture Lead [4:05 – 4:35]",
         "Our project assigns clear individual ownership. Ali owns graph extraction and PageRank search. "
-        "I own LibCST syntax surgery and compile gates. Ibrahim Kiani leads Docker sandboxing, telemetry logging, "
-        "and statistical modeling.\n\n"
+        "I own LibCST concrete syntax tree surgery and compile gates. Ibrahim Kiani leads Docker sandboxing, "
+        "telemetry logging, and statistical modeling.\n\n"
         
         "Our Mid-1 deliverable is already verified by our working proof-of-concept. Mid-2 delivers the automated "
         "Docker harness, and our Final Defense provides the complete 320-run benchmark package and open-source CLI release."),
@@ -716,10 +718,10 @@ def slide03_prior_art(prs):
             ("Patchwork Mechanism", "AST Graph PageRank Subgraphs", INDIGO, True),
             ("Quantified Metric", "+32.8% Relative Lift (RepoGraph ICLR '25)", SLATE_900, True),
         ]),
-        ("LOSSLESS AST SURGERY", "LibCST / CodeStruct", AMBER, [
+        ("LOSSLESS CST SURGERY", "LibCST / CodeStruct", AMBER, [
             ("SOTA Paradigm", "Unified diff strings (Aider)", SLATE_900, False),
             ("Critical Bottleneck", "Whitespace drift & invalid AST syntax", RUBY, False),
-            ("Patchwork Mechanism", "Lossless AST Node Transformations", AMBER, True),
+            ("Patchwork Mechanism", "Lossless CST Node Transformations", AMBER, True),
             ("Quantified Metric", "Cuts Tokens & Lifts Pass@1 (CodeStruct ACL '26)", SLATE_900, True),
         ]),
         ("CLOSED-LOOP REPAIR", "Docker / TraceCoder", EMERALD, [
@@ -882,7 +884,7 @@ def slide06_architecture(prs):
     b = TextBuilder(tf)
     b.p("TWO-TIER MODULAR ORCHESTRATION", size=10.5, color=EMERALD, bold=True, after=4)
     b.p("Tier 1: Forward Synthesis Pipeline", size=15, color=SLATE_900, bold=True, after=1)
-    b.p("AST Graph Retrieval (M1–M2) → Local Agent Policy → LibCST Surgery (M3)", size=12.5, color=SLATE_700, after=5)
+    b.p("AST Graph Retrieval (M1–M2) → Local Agent Policy → LibCST CST Surgery (M3)", size=12.5, color=SLATE_700, after=5)
     b.p("Tier 2: Sandbox Verification & Closed Loop", size=15, color=SLATE_900, bold=True, after=1)
     b.p("Docker Sandbox (Pytest) → Traceback Repair (M4) → Closed-Loop Re-prompt", size=12.5, color=SLATE_700)
 
@@ -1025,7 +1027,7 @@ def slide09_work_division(prs):
          "Subgraph Pruning via PageRank",
          "SWE-bench Pro Slicing & Profiling"),
         ("M. Abdullah Aamir", "23i-2538 · Methodology Lead", "M3", AMBER,
-         "LibCST Lossless AST Surgery",
+         "LibCST Lossless CST Surgery",
          "compile() Gate & Diff Fallback Engine",
          "Empirical Methodology Synthesis"),
         ("M. Ibrahim Kiani", "23i-2536 · Empirical Lead", "M4–M5", EMERALD,

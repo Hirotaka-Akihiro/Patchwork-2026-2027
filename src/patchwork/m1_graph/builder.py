@@ -163,9 +163,7 @@ class _Builder:
         node_id = f"{EXTERNAL}#{name}"
         if node_id not in self._external:
             self._external.add(node_id)
-            self._add_node(
-                Node(node_id, kind, Span(EXTERNAL, 0, 0, 1, 0, 1, 0), docstring=None)
-            )
+            self._add_node(Node(node_id, kind, Span(EXTERNAL, 0, 0, 1, 0, 1, 0), docstring=None))
         return node_id
 
     def _module_node_id(self, module_name: str) -> str | None:

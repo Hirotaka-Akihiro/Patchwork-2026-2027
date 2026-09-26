@@ -33,10 +33,7 @@ def test_nested_functions_resolve(tmp_path) -> None:
     _write(
         tmp_path,
         "mod.py",
-        "def outer():\n"
-        "    def inner():\n"
-        "        return 1\n"
-        "    inner()\n",
+        "def outer():\n    def inner():\n        return 1\n    inner()\n",
     )
     g = build_graph(tmp_path)
     e = _find(g, "mod.py#outer", "mod.py#outer.inner")
@@ -48,11 +45,7 @@ def test_intra_class_call_resolves(tmp_path) -> None:
     _write(
         tmp_path,
         "mod.py",
-        "class A:\n"
-        "    def m(self):\n"
-        "        return self.n()\n"
-        "    def n(self):\n"
-        "        return 2\n",
+        "class A:\n    def m(self):\n        return self.n()\n    def n(self):\n        return 2\n",
     )
     g = build_graph(tmp_path)
     e = _find(g, "mod.py#A.m", "mod.py#A.n")

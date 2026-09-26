@@ -1,6 +1,6 @@
 {
   "corpus": "psf/requests 2.34.2 (benchmarks/corpora/requests)",
-  "source": "benchmarks/E1.md (labels verified against upstream psf/requests git history, 2026-09-26)",
+  "source": "benchmarks/E1.md (labels verified against upstream psf/requests git history, 2026-09-27)",
   "issues": [
     {
       "issue_id": "6628",
@@ -25,6 +25,62 @@
       "expected_files": ["src/requests/sessions.py"],
       "expected_funcs": ["src/requests/sessions.py#SessionRedirectMixin.resolve_redirects"],
       "fix_commit": "88177ec33fa0846aea0ecb121ffbb041c5f09cdc"
+    },
+    {
+      "issue_id": "2408",
+      "title": "Wrong digest header creation when server has qop=\"auth,auth-int\"",
+      "text_file": "issue-2408.txt",
+      "expected_files": ["src/requests/auth.py"],
+      "expected_funcs": ["src/requests/auth.py#HTTPDigestAuth.build_digest_header"],
+      "fix_commit": "677bbe30d7b26b006d8b38107e1db9cbd429ac2f"
+    },
+    {
+      "issue_id": "2654",
+      "title": "utils.get_netrc_auth silently fails when netrc exists but fails to parse",
+      "text_file": "issue-2654.txt",
+      "expected_files": ["src/requests/utils.py"],
+      "expected_funcs": ["src/requests/utils.py#get_netrc_auth"],
+      "fix_commit": "a560e094279c755b7a9bd5f3d29c303155ed8b27"
+    },
+    {
+      "issue_id": "3017",
+      "title": "Whitepace characters surrounding a URL should be ignored",
+      "text_file": "issue-3017.txt",
+      "expected_files": ["src/requests/models.py"],
+      "expected_funcs": ["src/requests/models.py#PreparedRequest.prepare_url"],
+      "fix_commit": "7977cd98085580862b682061863d378a0cc4cb27"
+    },
+    {
+      "issue_id": "3659",
+      "title": "URL proxy auth with empty passwords doesn't emit auth header.",
+      "text_file": "issue-3659.txt",
+      "expected_files": ["src/requests/adapters.py"],
+      "expected_funcs": ["src/requests/adapters.py#HTTPAdapter.proxy_headers"],
+      "fix_commit": "c97a530638bba86576f3e40b49cb0e061b790bdd"
+    },
+    {
+      "issue_id": "6586",
+      "title": "The Content-Length header for string `data` counts Unicode characters in the string when it should count encoded bytes",
+      "text_file": "issue-6586.txt",
+      "expected_files": ["src/requests/utils.py"],
+      "expected_funcs": ["src/requests/utils.py#super_len"],
+      "fix_commit": "3fd309a5c14e4cfbd96bea6c8e71b4958fe090bb"
+    },
+    {
+      "issue_id": "6711",
+      "title": "breaking aws s3 usage with requests 2.32.0",
+      "text_file": "issue-6711.txt",
+      "expected_files": ["src/requests/adapters.py"],
+      "expected_funcs": ["src/requests/adapters.py#HTTPAdapter.request_url"],
+      "fix_commit": "96ef1dec123e8ecef55e77fad36f783d99d37bdc"
+    },
+    {
+      "issue_id": "7003",
+      "title": "When using RequestsCookieJar to set a cookie with an empty string ('') or 0 as the value, it cannot be retrieved properly afterward.",
+      "text_file": "issue-7003.txt",
+      "expected_files": ["src/requests/cookies.py"],
+      "expected_funcs": ["src/requests/cookies.py#RequestsCookieJar._find_no_duplicates"],
+      "fix_commit": "0561fc7cc08fd5b77769d914a778532d36d51b01"
     }
   ]
 }

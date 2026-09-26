@@ -1,5 +1,7 @@
 # Statistical Modeling Framework & Programmatic PPTX/Remotion Pipeline
 
+> **[SUPERSEDED 2026-09-26]** Historical design doc. Current decisions live in docs/sds.md: rollout timeout = 45 min (F2); GLMM intercept structure deferred to M5 pre-registration (F4); SWE-bench Pro framing corrected — 1,865 problems/41 repos total, 731/11 = public split (F1). Retained for the PPTX pipeline section only.
+
 > **Patchwork-2026-2027** · Turn 1.3 · Authoritative Reference for Slide 8 (Statistical Modeling) and Phase 2/3 Toolchain
 > **Status**: Final · 2026-09-01
 

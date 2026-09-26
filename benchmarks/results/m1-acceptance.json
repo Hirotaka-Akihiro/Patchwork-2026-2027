@@ -1,0 +1,64 @@
+{
+  "corpora": [
+    {
+      "build_wall_s": 0.08082,
+      "cli_wall_s": 0.32,
+      "edge_counts": {
+        "calls": 2684,
+        "contains": 634,
+        "defines": 81,
+        "imports": 501
+      },
+      "edges": 3900,
+      "exit": 0,
+      "files_ok": 37,
+      "files_skipped": [],
+      "files_total": 37,
+      "name": "corpus_a_requests",
+      "node_counts": {
+        "class": 83,
+        "field": 81,
+        "function": 862,
+        "module": 256
+      },
+      "nodes": 1282,
+      "resolution": {
+        "resolved": 440,
+        "unresolved": 2244
+      },
+      "root": "benchmarks/corpora/requests",
+      "stdout": "files: 37/37 ok, 0 skipped\nnodes: 1282\nedges: 3900\nresolution: resolved=440 unresolved=2244 (2684 calls)\nwall: 0.159s"
+    },
+    {
+      "build_wall_s": 0.907089,
+      "cli_wall_s": 2.129,
+      "edge_counts": {
+        "calls": 31632,
+        "contains": 5319,
+        "defines": 530,
+        "imports": 4239
+      },
+      "edges": 41720,
+      "exit": 0,
+      "files_ok": 419,
+      "files_skipped": [],
+      "files_total": 419,
+      "name": "corpus_b_qutebrowser",
+      "node_counts": {
+        "class": 802,
+        "field": 530,
+        "function": 7316,
+        "module": 1010
+      },
+      "nodes": 9658,
+      "resolution": {
+        "ambiguous": 107,
+        "resolved": 3426,
+        "unresolved": 28099
+      },
+      "root": "corpus_b_qutebrowser@03fa9383",
+      "stdout": "files: 419/419 ok, 0 skipped\nnodes: 9658\nedges: 41720\nresolution: ambiguous=107 resolved=3426 unresolved=28099 (31632 calls)\nwall: 1.747s"
+    }
+  ],
+  "generated": "2026-09-26T12:15:51Z"
+}

@@ -1,8 +1,9 @@
 """M1 golden-corpus test: vendored requests 2.34.2 (corpus-a, Apache-2.0).
 
 Offline: builds the frozen snapshot under ``benchmarks/corpora/requests`` and
-asserts POC-parity lower bounds (787 nodes / 864 edges), that every ``calls``
-edge carries a resolution status, and that two builds hash identically.
+asserts lower bounds from the 2026-09-26 acceptance run (``benchmarks/results/``),
+that every ``calls`` edge carries a resolution status, and that two builds hash
+identically.
 """
 
 from __future__ import annotations
@@ -16,8 +17,8 @@ CORPUS = Path(__file__).resolve().parents[2] / "benchmarks" / "corpora" / "reque
 
 def test_corpus_a_golden_counts() -> None:
     g = build_graph(CORPUS)
-    assert len(g.nodes()) >= 787
-    assert len(g.edges()) >= 864
+    assert len(g.nodes()) >= 1200
+    assert len(g.edges()) >= 3500
 
 
 def test_corpus_a_every_calls_edge_has_status() -> None:

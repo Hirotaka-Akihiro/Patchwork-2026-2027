@@ -23,6 +23,7 @@ Icon?
 
 # Temporary preview & scratch caches
 scratch/
+.scratch/
 slide_images/
 slide_images_animated/
 *.log
@@ -102,4 +103,5 @@ venv.bak/
 .evo/
 
 # Remotion render exports
-presentation/remotion/out/
+defense/deck/remotion/out/
+defense/deck/remotion/node_modules/

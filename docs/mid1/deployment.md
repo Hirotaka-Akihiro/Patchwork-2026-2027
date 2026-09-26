@@ -21,6 +21,14 @@
 | **First deployment** | **Final-1** | Docker container running M1–M3 end-to-end on a **held-out SWE-bench-Pro instance** | **Planned** (this is the Final-1 "first deployment attempted" gate) |
 | **MCP server** | Final-2 | MCP tool server exposing `m1 build` / `m2 rank` to LLM coding agents | **Planned** (thin adapter over the same API; SDS §4.3) |
 
+**Primary runtime tier (design center):** Patchwork runs **workstation-first**.
+Every evaluation gate and deployment — the Final-1 Docker run, M5's
+320-rollout factorial, SWE-bench-Pro grading, live LLM stages — executes on
+the RTX 3090 host (local vLLM, Qwen3.8-27B) with Docker. The Mid-1 live demo
+is a *derived* concern, not a design driver: M1/M2 are LLM-free and
+deterministic, so they demonstrably run on any machine. No component is
+shaped around demo hardware.
+
 ## 2. The pip-installable CLI (implemented)
 
 - **Package**: `patchwork` 0.1.0, MIT, `requires-python >=3.12`,

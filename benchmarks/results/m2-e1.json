@@ -1,0 +1,178 @@
+{
+  "aggregate": {
+    "file_at_1": 1.0,
+    "file_at_10": 1.0,
+    "func_at_10": 0.333333,
+    "func_mrr": 0.166667,
+    "n_issues": 3
+  },
+  "ci_level": 0.95,
+  "file_at_1_ci": {
+    "hi": 1.0,
+    "lo": 1.0,
+    "n_boot": 1000,
+    "n_samples": 3,
+    "point": 1.0
+  },
+  "func_mrr_ci": {
+    "hi": 0.5,
+    "lo": 0.0,
+    "n_boot": 1000,
+    "n_samples": 3,
+    "point": 0.166667
+  },
+  "gate_thresholds": {
+    "file_at_1": 0.6666666666666666,
+    "func_mrr": 0.5
+  },
+  "gates": {
+    "file_at_1": true,
+    "func_mrr": false
+  },
+  "generated": "2026-09-26T18:37:50Z",
+  "issues": [
+    {
+      "expected_files": [
+        "src/requests/exceptions.py"
+      ],
+      "expected_funcs": [
+        "src/requests/exceptions.py#JSONDecodeError.__reduce__"
+      ],
+      "fix_commit": "3ff3ff21dd45957c9e143cd500291959bb15f690",
+      "issue_id": "6628",
+      "metrics": {
+        "file_at_1": true,
+        "file_at_10": true,
+        "func_at_10": true,
+        "func_mrr": 0.5,
+        "issue_id": "6628",
+        "true_fix_rank": 2
+      },
+      "title": "[BUG] JSONDecodeError can't be deserialized - invalid JSON raises a BrokenProcessPool and crashes the entire process pool",
+      "top5": [
+        {
+          "node_id": "src/requests/exceptions.py#JSONDecodeError.__init__",
+          "rank": 1,
+          "score": 0.04995
+        },
+        {
+          "node_id": "src/requests/exceptions.py#JSONDecodeError.__reduce__",
+          "rank": 2,
+          "score": 0.04995
+        },
+        {
+          "node_id": "src/requests/exceptions.py#JSONDecodeError",
+          "rank": 3,
+          "score": 0.044401
+        },
+        {
+          "node_id": "src/requests/utils.py#guess_json_utf",
+          "rank": 4,
+          "score": 0.032238
+        },
+        {
+          "node_id": "src/requests/api.py#request",
+          "rank": 5,
+          "score": 0.028416
+        }
+      ],
+      "wall_s": 0.00524
+    },
+    {
+      "expected_files": [
+        "src/requests/auth.py"
+      ],
+      "expected_funcs": [
+        "src/requests/auth.py#HTTPDigestAuth.handle_401"
+      ],
+      "fix_commit": "8a58427d8aa73d6af81b6e5f6fd934b3386ef3de",
+      "issue_id": "3772",
+      "metrics": {
+        "file_at_1": true,
+        "file_at_10": true,
+        "func_at_10": false,
+        "func_mrr": 0.0,
+        "issue_id": "3772",
+        "true_fix_rank": null
+      },
+      "title": "Digest Auth will auth regardless of status code",
+      "top5": [
+        {
+          "node_id": "src/requests/auth.py#HTTPDigestAuth.build_digest_header.KD",
+          "rank": 1,
+          "score": 0.033173
+        },
+        {
+          "node_id": "src/requests/_internal_utils.py#to_native_string",
+          "rank": 2,
+          "score": 0.032114
+        },
+        {
+          "node_id": "src/requests/auth.py#_basic_auth_str",
+          "rank": 3,
+          "score": 0.028957
+        },
+        {
+          "node_id": "src/requests/sessions.py#Session.request",
+          "rank": 4,
+          "score": 0.027102
+        },
+        {
+          "node_id": "src/requests/auth.py#HTTPDigestAuth.build_digest_header",
+          "rank": 5,
+          "score": 0.024235
+        }
+      ],
+      "wall_s": 0.004906
+    },
+    {
+      "expected_files": [
+        "src/requests/sessions.py"
+      ],
+      "expected_funcs": [
+        "src/requests/sessions.py#SessionRedirectMixin.resolve_redirects"
+      ],
+      "fix_commit": "88177ec33fa0846aea0ecb121ffbb041c5f09cdc",
+      "issue_id": "1084",
+      "metrics": {
+        "file_at_1": true,
+        "file_at_10": true,
+        "func_at_10": false,
+        "func_mrr": 0.0,
+        "issue_id": "1084",
+        "true_fix_rank": null
+      },
+      "title": "POST and PUT on 307 redirect will re-POST without body",
+      "top5": [
+        {
+          "node_id": "src/requests/sessions.py#Session.request",
+          "rank": 1,
+          "score": 0.043893
+        },
+        {
+          "node_id": "src/requests/api.py#request",
+          "rank": 2,
+          "score": 0.040067
+        },
+        {
+          "node_id": "src/requests/sessions.py#Session",
+          "rank": 3,
+          "score": 0.03955
+        },
+        {
+          "node_id": "src/requests/exceptions.py#UnrewindableBodyError",
+          "rank": 4,
+          "score": 0.022102
+        },
+        {
+          "node_id": "src/requests/sessions.py#merge_setting",
+          "rank": 5,
+          "score": 0.020556
+        }
+      ],
+      "wall_s": 0.00537
+    }
+  ],
+  "n_boot": 1000,
+  "total_wall_s": 0.018449
+}

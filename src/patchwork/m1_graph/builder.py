@@ -39,8 +39,10 @@ from .language import get_parser
 EXTERNAL = "<external>"
 
 
-def _text(node: tree_sitter.Node) -> str:
-    return node.text.decode("utf-8", "replace") if node is not None else ""
+def _text(node: tree_sitter.Node | None) -> str:
+    if node is None or node.text is None:
+        return ""
+    return node.text.decode("utf-8", "replace")
 
 
 def _span(path: str, node: tree_sitter.Node) -> Span:

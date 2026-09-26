@@ -1,0 +1,30 @@
+{
+  "corpus": "psf/requests 2.34.2 (benchmarks/corpora/requests)",
+  "source": "benchmarks/E1.md (labels verified against upstream psf/requests git history, 2026-09-26)",
+  "issues": [
+    {
+      "issue_id": "6628",
+      "title": "[BUG] JSONDecodeError can't be deserialized - invalid JSON raises a BrokenProcessPool and crashes the entire process pool",
+      "text_file": "issue-6628.txt",
+      "expected_files": ["src/requests/exceptions.py"],
+      "expected_funcs": ["src/requests/exceptions.py#JSONDecodeError.__reduce__"],
+      "fix_commit": "3ff3ff21dd45957c9e143cd500291959bb15f690"
+    },
+    {
+      "issue_id": "3772",
+      "title": "Digest Auth will auth regardless of status code",
+      "text_file": "issue-3772.txt",
+      "expected_files": ["src/requests/auth.py"],
+      "expected_funcs": ["src/requests/auth.py#HTTPDigestAuth.handle_401"],
+      "fix_commit": "8a58427d8aa73d6af81b6e5f6fd934b3386ef3de"
+    },
+    {
+      "issue_id": "1084",
+      "title": "POST and PUT on 307 redirect will re-POST without body",
+      "text_file": "issue-1084.txt",
+      "expected_files": ["src/requests/sessions.py"],
+      "expected_funcs": ["src/requests/sessions.py#SessionRedirectMixin.resolve_redirects"],
+      "fix_commit": "88177ec33fa0846aea0ecb121ffbb041c5f09cdc"
+    }
+  ]
+}

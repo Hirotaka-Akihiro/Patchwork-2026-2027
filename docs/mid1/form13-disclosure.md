@@ -15,7 +15,6 @@
 | Tool / API / model | Used in which part? | Category | Student contribution beyond tool | Validation / risk control |
 |---|---|---|---|---|
 | tree-sitter / tree-sitter-python (MIT) | M1: parsing Python sources to CSTs | Support | Graph schema design; scope-aware resolution algorithm; span semantics | Unit tests incl. ambiguity + failure fixtures; determinism hash test |
-| networkx (BSD-3) | M2: personalized PageRank ranking | Support | Seed-mapping design; token-budget sub-allocation; evaluation protocol | E1 metrics + CIs |
 | LibCST (MIT) | M3: node-level source edits *(planned)* | Support | Edit-action space design; compile-gate policy | Compile gate + sandbox tests (Mid-2) |
 | SWE-bench Pro harness (MIT) + dataset (public split) | M5: evaluation instances + harness | Support | Stratified N=40 sampling; factorial design; metric definitions | Pre-registered analysis plan; failure taxonomy |
 | uv / ruff / pytest / pyright | Build, lint, test tooling | Support | Toolchain configuration; CI pipeline | CI green gate on every push |

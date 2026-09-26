@@ -24,8 +24,14 @@
 |---|---|---|---|---|
 | tree-sitter | 0.26.0 | MIT | Support | M1: incremental, error-tolerant parsing of Python sources (read side) |
 | tree-sitter-python | 0.25.0 | MIT | Support | M1: Python grammar for the tree-sitter parser |
-| networkx | 3.7 | BSD-3 | Support | M2: `pagerank(personalization=…)` seeded PageRank ranking |
 | libcst | *(not yet a dep; lands with M3)* | MIT (a few files dual PSF/Apache-2.0) | Support | M3: node-level source edits + compile gate (write side) |
+
+> Note (2026-09-26, M2 close): **networkx was removed** — M2's seeded
+> Personalized PageRank is an in-repo pure-Python power iteration
+> (`m2_retrieval/rank.py`) mirroring `networkx.pagerank` semantics, because
+> networkx 3.x's `pagerank` hard-dispatches to scipy (a heavyweight dep for
+> one operation). Dependency-free PPR keeps the wheel minimal and the
+> ranking deterministic offline.
 
 ## 2. Dev dependencies (`[dev]` extra; never shipped)
 

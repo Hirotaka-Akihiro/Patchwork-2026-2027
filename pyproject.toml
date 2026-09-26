@@ -9,7 +9,6 @@ authors = [{ name = "Patchwork FYP team" }]
 dependencies = [
     "tree-sitter>=0.23",
     "tree-sitter-python>=0.23",
-    "networkx>=3.3",
 ]
 
 [project.optional-dependencies]
@@ -39,3 +38,7 @@ select = ["E", "F", "I", "UP", "B"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.pyright]
+include = ["src", "tests"]
+exclude = ["**/__pycache__", "benchmarks", "scratch", ".scratch", "defense", "docs"]

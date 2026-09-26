@@ -139,6 +139,9 @@ class Graph:
     def node(self, node_id: str) -> Node:
         return self._nodes[node_id]
 
+    def has_node(self, node_id: str) -> bool:
+        return node_id in self._nodes
+
     def nodes(self) -> list[Node]:
         return sorted(self._nodes.values(), key=lambda n: n.id)
 
@@ -162,6 +165,47 @@ class Graph:
             "nodes": [n.to_dict() for n in self.nodes()],
             "edges": [e.to_dict() for e in self.edges()],
         }
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> Graph:
+        """Reconstruct a :class:`Graph` from its :meth:`to_dict` representation.
+
+        Inverse of :meth:`to_dict`. Node and edge order in the source dict is
+        preserved; the graph's own invariants (unique node IDs, edges
+        referencing known nodes, calls-edge resolution) are re-checked on
+        insertion, so a malformed dict fails loudly.
+        """
+        g = cls()
+        for nd in data.get("nodes", []):
+            span = nd["span"]
+            g.add_node(
+                Node(
+                    id=nd["id"],
+                    kind=NodeKind(nd["kind"]),
+                    span=Span(
+                        path=span["path"],
+                        start_byte=span["start_byte"],
+                        end_byte=span["end_byte"],
+                        start_line=span["start_line"],
+                        start_col=span["start_col"],
+                        end_line=span["end_line"],
+                        end_col=span["end_col"],
+                    ),
+                    docstring=nd.get("docstring"),
+                )
+            )
+        for ed in data.get("edges", []):
+            resolution = ed.get("resolution")
+            g.add_edge(
+                Edge(
+                    src=ed["src"],
+                    dst=ed["dst"],
+                    kind=EdgeKind(ed["kind"]),
+                    resolution=CallResolution(resolution) if resolution is not None else None,
+                    candidates=tuple(ed.get("candidates", ())),
+                )
+            )
+        return g
 
     def to_json(self) -> str:
         return json.dumps(self.to_dict(), sort_keys=True, separators=(",", ":"), ensure_ascii=True)

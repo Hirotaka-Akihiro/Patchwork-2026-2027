@@ -8,7 +8,7 @@ import time
 from pathlib import Path
 
 from patchwork import __version__
-from patchwork.m1_graph import build_graph, build_report
+from patchwork.m1_graph import Graph, build_graph, build_report
 
 
 def _add_m1(subparsers: argparse._SubParsersAction) -> None:
@@ -24,10 +24,29 @@ def _add_m1(subparsers: argparse._SubParsersAction) -> None:
 
 
 def _add_m2(subparsers: argparse._SubParsersAction) -> None:
-    m2 = subparsers.add_parser("m2", help="Module 2: retrieval (not implemented)")
-    m2.add_subparsers(dest="m2_command", required=True).add_parser(
-        "search", help="Search (not implemented)"
+    m2 = subparsers.add_parser("m2", help="Module 2: retrieval (seeded-PPR ranking)")
+    m2_sub = m2.add_subparsers(dest="m2_command", required=True)
+
+    rank_cmd = m2_sub.add_parser("rank", help="Rank graph nodes for an issue text file")
+    rank_cmd.add_argument("issue_file", type=Path, help="Issue text file (title + body)")
+    rank_cmd.add_argument(
+        "--graph", type=Path, required=True, help="Graph JSON file (from m1 build --out)"
     )
+    rank_cmd.add_argument(
+        "--top-k", type=int, default=15, help="Number of nodes to return (default 15)"
+    )
+
+    eval_cmd = m2_sub.add_parser("eval", help="Run the E1 labeled evaluation")
+    eval_cmd.add_argument(
+        "--graph", type=Path, required=True, help="Graph JSON file (from m1 build --out)"
+    )
+    eval_cmd.add_argument(
+        "--e1",
+        type=Path,
+        required=True,
+        help="E1 labels directory (labels.json + issue text files)",
+    )
+    eval_cmd.add_argument("--out", type=Path, default=None, help="Write results JSON here")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -42,6 +61,15 @@ def build_parser() -> argparse.ArgumentParser:
 def _write_json(path: Path, payload: object) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(payload, sort_keys=True, indent=2) + "\n", encoding="utf-8")
+
+
+def _load_graph(path: Path) -> Graph:
+    """Load a graph from a JSON file (written by ``m1 build --out``)."""
+    if not path.is_file():
+        print(f"error: graph file not found: {path}", flush=True)
+        raise SystemExit(2)
+    data = json.loads(path.read_text(encoding="utf-8"))
+    return Graph.from_dict(data)
 
 
 def _cmd_m1_build(args: argparse.Namespace) -> int:
@@ -73,6 +101,60 @@ def _cmd_m1_build(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_m2_rank(args: argparse.Namespace) -> int:
+    """Rank graph nodes for an issue text file."""
+    from patchwork.m2_retrieval import map_seeds, prepare_retrieval_graph, rank
+
+    issue_path: Path = args.issue_file
+    if not issue_path.is_file():
+        print(f"error: issue file not found: {issue_path}", flush=True)
+        return 2
+
+    graph = _load_graph(args.graph)
+    issue_text = issue_path.read_text(encoding="utf-8")
+
+    t0 = time.perf_counter()
+    # Same graph preparation as the E1 evaluation: rank/eval share semantics.
+    filtered = prepare_retrieval_graph(graph)
+    seed_result = map_seeds(filtered, issue_text)
+    ranked = rank(filtered, seed_result, top_k=args.top_k)
+    wall = time.perf_counter() - t0
+
+    print(f"issue: {issue_path.name}")
+    print(f"seeds: {len(seed_result.seeds)}  unresolved: {seed_result.unresolved}")
+    print(f"top-{args.top_k}:")
+    for rn in ranked:
+        print(f"  {rn.rank:2d}  {rn.node_id:60s}  {rn.score:.6f}")
+    print(f"wall: {wall:.3f}s")
+    return 0
+
+
+def _cmd_m2_eval(args: argparse.Namespace) -> int:
+    """Run the E1 labeled evaluation."""
+    from patchwork.m2_retrieval import e1_result_to_dict, run_e1
+
+    graph = _load_graph(args.graph)
+    e1_dir: Path = args.e1
+    if not e1_dir.is_dir():
+        print(f"error: E1 directory not found: {e1_dir}", flush=True)
+        return 2
+
+    t0 = time.perf_counter()
+    result = run_e1(graph, e1_dir)
+    wall = time.perf_counter() - t0
+
+    payload = e1_result_to_dict(result)
+    payload["total_wall_s"] = round(wall, 6)
+    payload["generated"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+
+    if args.out is not None:
+        _write_json(args.out, payload)
+
+    # Print metrics JSON to stdout.
+    print(json.dumps(payload, sort_keys=True, indent=2))
+    return 0
+
+
 def app(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -81,6 +163,10 @@ def app(argv: list[str] | None = None) -> int:
             return _cmd_m1_build(args)
         print(f"m1 {args.m1_command}: not implemented")
     elif args.module == "m2":
+        if args.m2_command == "rank":
+            return _cmd_m2_rank(args)
+        elif args.m2_command == "eval":
+            return _cmd_m2_eval(args)
         print(f"m2 {args.m2_command}: not implemented")
     return 0
 

@@ -8,7 +8,7 @@
 | **Status** | DRAFT-for-Mid-1 |
 
 > Source-of-truth basis: `uv.lock` (versions, as of 2026-09-26),
-> `pyproject.toml` (declared deps), `docs/form13-disclosure.md` (v0.2.0,
+> `pyproject.toml` (declared deps), `docs/mid1/form13-disclosure.md` (v0.2.0,
 > categories per Handbook C.14), `benchmarks/README.md` (corpora).
 > **Rule (NFR-6):** this register, Form 13, and the AI-usage log are
 > updated in the *same commit* as the work they describe.

@@ -26,6 +26,6 @@
 ## Fallback & risk notes
 - LLM-live modes are optional: cached and heuristic modes keep the system fully offline (demo constraint).
 - Nothing in the runtime dependency set is GPL/NC-licensed; GPL contact is corpus-only (qutebrowser, SWE-bench Pro public split), which does not distribute into our package.
-- AI usage log: see `docs/ai-usage-log.md` (maintained in the same commits as the work it describes).
+- AI usage log: see `docs/mid1/ai-usage-log.md` (maintained in the same commits as the work it describes).
 
 **Member signatures / dates:** ______________________ (fill at submission; supervisor countersign session before Mid-1)

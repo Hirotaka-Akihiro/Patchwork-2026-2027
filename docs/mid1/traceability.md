@@ -8,7 +8,7 @@
 | **Status** | DRAFT-for-Mid-1 |
 
 > Matrix: FR/NFR → design element (module/file) → test → status.
-> Requirements text lives in `docs/srs.md` (v0.1, same date). M1 rows are
+> Requirements text lives in `docs/mid1/srs.md` (v0.1, same date). M1 rows are
 > filled from the implemented, tagged code (`m1-complete`, 2026-09-26);
 > M2–M5 rows are TODO until their phases open (roadmap issue #3).
 
@@ -34,7 +34,7 @@
 | **NFR-3** Reliability (zero crashes, all skips reported) | `src/patchwork/m1_graph/ingest.py` (undecodable → `SkippedFile`, never raises); `src/patchwork/m1_graph/builder.py` (syntax-error → `files_skipped`, never raises) | `tests/m1/test_graph.py::test_ingest_tolerates_bad_encoding`; `tests/m1/test_builder.py::test_syntax_error_file_skipped`; both acceptance runs: 0 skipped, exit 0 | **Met** (documented edge case for Mid-1) |
 | **NFR-4** Security (no secrets committed, offline default) | `.gitignore` (`.env`, `scratch/`, `.scratch/`); `defense/poc/patchwork-poc/.env.example` (template only; real `.env` gitignored); offline-first design (Form 13 fallback note) | Manual audit: no `.env` in git tree; `uv run pytest` runs fully offline (no network in CI) | **Met** (re-verified at each milestone) |
 | **NFR-5** Precision (M2 ≥ POC ranks 1/8/4) | `src/patchwork/m2_retrieval/` (scaffold) | TODO — parity test on the 3 reference issues; MRR + top-k with bootstrap CIs on both corpora | **TODO** (M2 phase) |
-| **NFR-6** Maintainability (ruff + pyright clean, CI green, disclosure current) | `pyproject.toml` (ruff config); `.github/workflows/ci.yml`; `docs/form13-disclosure.md` + `docs/ai-usage-log.md` (updated in same commit as the work) | CI green on every push; Form 13 v0.2.0 filed 2026-09-26 | **Met** (maintained as-we-work) |
+| **NFR-6** Maintainability (ruff + pyright clean, CI green, disclosure current) | `pyproject.toml` (ruff config); `.github/workflows/ci.yml`; `docs/mid1/form13-disclosure.md` + `docs/mid1/ai-usage-log.md` (updated in same commit as the work) | CI green on every push; Form 13 v0.2.0 filed 2026-09-26 | **Met** (maintained as-we-work) |
 
 ## Coverage notes
 

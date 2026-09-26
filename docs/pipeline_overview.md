@@ -1,5 +1,7 @@
 # Patchwork — Pipeline, Step by Step
 
+> **[SUPERSEDED 2026-09-26]** Historical narrative. Current design lives in [docs/mid1/sds.md](mid1/sds.md).
+
 What actually happens, in order, when Patchwork is given a bug report and a
 repo. Each step has a one-line note on why it's not what a normal coding
 agent does.

@@ -7,9 +7,9 @@
 | **Authors** | FYP group (23i-2523, 23i-2538, 23i-2536) |
 | **Status** | DRAFT-for-Mid-1 |
 
-> Source-of-truth basis: `docs/srs.md` (v0.1, same date) for the FR/NFR set;
+> Source-of-truth basis: `docs/mid1/srs.md` (v0.1, same date) for the FR/NFR set;
 > the implemented M1 code (`src/patchwork/m1_graph/`, tag `m1-complete`);
-> `docs/pipeline_overview.md`; `docs/form13-disclosure.md` (categories);
+> `docs/pipeline_overview.md` (historical narrative); `docs/mid1/form13-disclosure.md` (categories);
 > `docs/systematic_literature_review_2026.md` (alternatives rationale);
 > `scratch/issues/roadmap.md` (claims-reconciliation register F1–F7).
 > Where this document and the SRS conflict, the SRS wins (roadmap hierarchy).
@@ -21,7 +21,7 @@ component decomposition, the data (graph) design, the external interfaces,
 the failure-handling policy, the deployment topology, and the
 alternatives-and-rationale record. It is a *design* document, not a
 requirements document — every requirement it references is cited by FR/NFR
-ID from `docs/srs.md`.
+ID from `docs/mid1/srs.md`.
 
 The single load-bearing design decision (SLR §6, §7 takeaway 7) is that
 **one shared node-ID / span substrate** is used across M1 (read) and M3
@@ -167,7 +167,7 @@ Acceptance evidence: both corpora built with 0 skipped, 0 crashes
 
 ## 6. Deployment topology
 
-See `docs/deployment.md`. Summary: pip-installable CLI now; Docker-based
+See `docs/mid1/deployment.md`. Summary: pip-installable CLI now; Docker-based
 first deployment at Final-1 (M1–M3 on a held-out SWE-bench-Pro instance);
 MCP server at Final-2.
 
@@ -248,6 +248,6 @@ M3 and re-locatable by M4 without re-parsing.
 
 ## 9. Traceability
 
-FR/NFR → design-element mapping lives in `docs/traceability.md` (v0.1,
+FR/NFR → design-element mapping lives in `docs/mid1/traceability.md` (v0.1,
 same date). This SDS is the "design element" column's source for M1
 (closed) and the design intent for M2–M5 (open).

@@ -7,8 +7,8 @@
 | **Authors** | FYP group (23i-2523, 23i-2538, 23i-2536) |
 | **Status** | DRAFT-for-Mid-1 |
 
-> Source-of-truth basis: `docs/srs.md` (FR-7/FR-8, NFR-4),
-> `docs/sds.md` (v0.1, same date), `pyproject.toml`,
+> Source-of-truth basis: `docs/mid1/srs.md` (FR-7/FR-8, NFR-4),
+> `docs/mid1/sds.md` (v0.1, same date), `pyproject.toml`,
 > `scratch/issues/roadmap.md` (Final-1 / Final-2 gates),
 > `defense/poc/patchwork-poc/bench_docker.py` (isolation profile).
 > This is a *plan* document: what is marked **implemented** exists in the

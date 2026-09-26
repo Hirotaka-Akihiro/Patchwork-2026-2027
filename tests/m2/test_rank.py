@@ -1,0 +1,102 @@
+"""M2 ranking: keyword-seeded Personalized PageRank (offline, tiny graph)."""
+
+from __future__ import annotations
+
+import pytest
+
+from patchwork.m2_retrieval import (
+    DAMPING,
+    RetrievalError,
+    Seed,
+    SeedResult,
+    map_seeds,
+    rank,
+)
+
+from ._fixtures import build_rank_graph, build_seed_graph
+
+
+def test_seed_mass_dominates_plain_pagerank() -> None:
+    g = build_rank_graph()
+    # "hub" has the highest plain PageRank (3 in-edges); "leaf" is near the
+    # bottom. Seeding "leaf" must make it rank first.
+    res = rank(g, {"leaf": 1.0}, top_k=6)
+    assert res[0].node_id == "leaf"
+    # The plain-PR leader "hub" should be pushed well down the list.
+    order = [rn.node_id for rn in res]
+    assert order.index("hub") > order.index("leaf")
+
+
+def test_top_k_ordered_and_ranked() -> None:
+    g = build_rank_graph()
+    res = rank(g, {"leaf": 1.0}, top_k=4)
+    assert len(res) == 4
+    # scores strictly non-increasing
+    scores = [rn.score for rn in res]
+    assert all(scores[i] >= scores[i + 1] for i in range(len(scores) - 1))
+    # 1-based ranks in order
+    assert [rn.rank for rn in res] == [1, 2, 3, 4]
+
+
+def test_deterministic_same_input_same_output() -> None:
+    g = build_rank_graph()
+    a = rank(g, {"leaf": 1.0}, top_k=6)
+    b = rank(g, {"leaf": 1.0}, top_k=6)
+    assert a == b
+    # also deterministic across a freshly built (identical) graph
+    c = rank(build_rank_graph(), {"leaf": 1.0}, top_k=6)
+    assert a == c
+
+
+def test_accepts_seedresult_and_seed_list() -> None:
+    g = build_rank_graph()
+    from_seedresult = rank(g, SeedResult(seeds=[Seed("leaf", 1.0)], unresolved=[]), top_k=6)
+    from_list = rank(g, [Seed("leaf", 1.0)], top_k=6)
+    from_dict = rank(g, {"leaf": 1.0}, top_k=6)
+    assert from_seedresult == from_list == from_dict
+
+
+def test_weighted_seeds_change_ranking() -> None:
+    g = build_rank_graph()
+    # Seed "hub" strongly: it should now rank first (it is a seed).
+    res = rank(g, {"hub": 1.0}, top_k=6)
+    assert res[0].node_id == "hub"
+
+
+def test_empty_seeds_raise_loudly() -> None:
+    g = build_rank_graph()
+    with pytest.raises(RetrievalError, match="no seed nodes"):
+        rank(g, {}, top_k=5)
+    with pytest.raises(RetrievalError, match="no seed nodes"):
+        rank(g, SeedResult(seeds=[], unresolved=["x"]), top_k=5)
+    with pytest.raises(RetrievalError, match="no seed nodes"):
+        rank(g, [Seed("leaf", 0.0)], top_k=5)  # zero-weight seed is dropped
+
+
+def test_nonpositive_top_k_raises() -> None:
+    g = build_rank_graph()
+    with pytest.raises(RetrievalError, match="top_k"):
+        rank(g, {"leaf": 1.0}, top_k=0)
+    with pytest.raises(RetrievalError, match="top_k"):
+        rank(g, {"leaf": 1.0}, top_k=-1)
+
+
+def test_empty_graph_raises() -> None:
+    from patchwork.m1_graph import Graph
+
+    with pytest.raises(RetrievalError, match="no nodes"):
+        rank(Graph(), {"leaf": 1.0}, top_k=5)
+
+
+def test_damping_constant_is_spec_value() -> None:
+    assert DAMPING == 0.85
+
+
+def test_end_to_end_map_then_rank() -> None:
+    g = build_seed_graph()
+    res = map_seeds(g, "greet")
+    assert res.seeds, "expected at least one seed from 'greet'"
+    ranked = rank(g, res, top_k=3)
+    assert ranked, "expected a non-empty ranking"
+    # the top seed should appear in the ranking
+    assert ranked[0].node_id == res.seeds[0].node_id

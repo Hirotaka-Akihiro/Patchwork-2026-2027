@@ -32,7 +32,7 @@ packages = ["src/patchwork"]
 [tool.ruff]
 line-length = 100
 src = ["src"]
-extend-exclude = ["defense", "docs", "scratch", ".scratch"]
+extend-exclude = ["defense", "docs", "scratch", ".scratch", "benchmarks/corpora"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]

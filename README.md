@@ -29,7 +29,7 @@ src/patchwork/          # the product
 tests/                  # pytest suite (m1/ + smoke)
 benchmarks/corpora/     # vendored benchmark corpora (requests; qutebrowser via fetch_corpora.sh)
 docs/                   # research, statistical model, Form 13 disclosure, AI usage log
-defense/                # FROZEN defense artifacts (deck, proposal, POC) — do not modify
+defense/                # FROZEN defense artifacts (defense-era evidence) — do not modify
 ```
 
 ## Quickstart

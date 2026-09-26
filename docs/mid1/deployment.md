@@ -9,8 +9,7 @@
 
 > Source-of-truth basis: `docs/mid1/srs.md` (FR-7/FR-8, NFR-4),
 > `docs/mid1/sds.md` (v0.1, same date), `pyproject.toml`,
-> `scratch/issues/roadmap.md` (Final-1 / Final-2 gates),
-> `defense/poc/patchwork-poc/bench_docker.py` (isolation profile).
+> `scratch/issues/roadmap.md` (Final-1 / Final-2 gates).
 > This is a *plan* document: what is marked **implemented** exists in the
 > repo today; what is marked **planned/TODO** does not yet.
 
@@ -60,7 +59,7 @@ failure.
   Final-1).
 - **Install**: `pip install .` of the `patchwork` wheel (validates the
   packaging path in §2 inside the container).
-- **Isolation profile** (carried over from the POC `bench_docker.py`):
+- **Isolation profile**:
   memory-capped (4 GB), `--network none`, timeout-bounded. This is the
   same profile the M5 sandbox will use, so the Final-1 deployment doubles
   as the sandbox design validation.

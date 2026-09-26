@@ -62,7 +62,7 @@ Corpora are **not** package dependencies and are never part of the
 
 | Corpus | Version / pin | License | Distribution |
 |---|---|---|---|
-| corpus-a: `psf/requests` | 2.34.2 (vendored snapshot, `benchmarks/corpora/requests/`) | Apache-2.0 | **Vendored** in-repo with its original license file (permissive; safe to redistribute). Contamination threat declared (widely-seen codebase) — results framed as pipeline-parity diagnostics only. |
+| corpus-a: `psf/requests` | 2.34.2 (vendored snapshot, `benchmarks/corpora/requests/`) | Apache-2.0 | **Vendored** in-repo with its original license file (permissive; safe to redistribute). Contamination threat declared (widely-seen codebase) — results framed as component diagnostics only. |
 | corpus-b: `qutebrowser/qutebrowser` | pinned sha `03fa9383833c6262b08a5f7c4930143e39327173` (first qutebrowser base commit of the SWE-bench Pro public split) | **GPL-3.0** | **Corpus-only, never distributed**: fetched to a *temporary* clone via `benchmarks/fetch_corpora.sh` (depth-1, provenance file recorded, removed on exit). No GPL code is committed to or shipped with the MIT-licensed package. |
 
 ## 5. License-compliance summary

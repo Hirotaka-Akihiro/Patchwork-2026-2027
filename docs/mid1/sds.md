@@ -48,8 +48,8 @@ Public API (from `m1_graph/__init__.py`): `build_graph(root) -> Graph`,
 ### 2.2 M2 — retrieval & context assembly (`src/patchwork/m2_retrieval/`) — planned
 
 Scaffold only (module docstring placeholder). Per issue #2, it will contain:
-- **seed mapping** — issue text → seed node IDs (supersedes the POC's
-  substring-only seeding); unresolved seeds are reported, not dropped.
+- **seed mapping** — issue text → seed node IDs; unresolved seeds are
+  reported, not dropped.
 - **PPR ranking** — keyword-seeded Personalized PageRank
   (networkx `pagerank(personalization=…)`) over the M1 graph.
 - **context assembly** — top ~15 ranked nodes → ≤3.5K-token context,
@@ -206,12 +206,13 @@ Support).
 - Personalized PageRank is a first-class, well-tested networkx primitive;
   using it avoids reimplementing a power-iteration loop and its
   convergence/edge-case bugs.
-- The POC already measured PPR ranks (1/8/4) with networkx, so M2 parity
-  (NFR-5) is directly comparable — same algorithm, same library.
+- networkx is the maintained, well-supported implementation of the
+  algorithm; using it keeps M2's ranking comparable across the 8 M5 arms
+  (same library, same parameters, no per-arm reimplementation drift).
 - **Rejected alternative:** a custom in-repo PPR. Rejected because it
   would add untested numerical code to the critical path with no benefit
   (the graph is small enough — corpus-b 9,658 nodes — that networkx is
-  fast), and it would break POC-parity comparability.
+  fast), and it would break cross-arm comparability.
 
 ## 8. Decisions
 

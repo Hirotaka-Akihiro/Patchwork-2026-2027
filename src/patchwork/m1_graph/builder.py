@@ -1,0 +1,515 @@
+"""M1: scope-aware graph builder with call resolution.
+
+``build_graph(root)`` ingests a source tree, parses each file with
+tree-sitter-python, and emits a :class:`~patchwork.m1_graph.graph.Graph` of
+module / class / function / field nodes plus ``contains`` / ``defines`` /
+``imports`` / ``calls`` edges.
+
+Call resolution is scope-aware. For every call the builder walks a lexical
+scope chain (local nested function -> enclosing function -> enclosing class
+via a repo-local MRO-lite -> module level -> import bindings -> repo-global)
+and classifies the edge as ``resolved`` (exactly one repo target),
+``ambiguous`` (several repo candidates, kept in ``candidates``), or
+``unresolved`` (external / builtin, mapped to a synthetic ``<external>`` node).
+No call edge is ever dropped.
+
+Files that fail to parse are reported in the build report and never raise.
+"""
+
+from __future__ import annotations
+
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import tree_sitter
+
+from .graph import (
+    CallResolution,
+    Edge,
+    EdgeKind,
+    Graph,
+    Node,
+    NodeKind,
+    Span,
+)
+from .ingest import ingest
+from .language import get_parser
+
+EXTERNAL = "<external>"
+
+
+def _text(node: tree_sitter.Node) -> str:
+    return node.text.decode("utf-8", "replace") if node is not None else ""
+
+
+def _span(path: str, node: tree_sitter.Node) -> Span:
+    return Span(
+        path=path,
+        start_byte=int(node.start_byte),
+        end_byte=int(node.end_byte),
+        start_line=int(node.start_point[0]) + 1,
+        start_col=int(node.start_point[1]),
+        end_line=int(node.end_point[0]) + 1,
+        end_col=int(node.end_point[1]),
+    )
+
+
+def _docstring(body: tree_sitter.Node | None) -> str | None:
+    if body is None:
+        return None
+    for child in body.children:
+        if child.type == "expression_statement":
+            inner = child.children[0] if child.children else None
+            if inner is not None and inner.type == "string":
+                return _text(inner).strip("\"'")
+        else:
+            break
+    return None
+
+
+@dataclass(frozen=True)
+class _Import:
+    local_name: str
+    module: str | None  # resolved module name, or None if unresolvable
+    symbol: str | None  # for ``from mod import sym``
+    is_module: bool  # True if the binding names a module (import a.b / from . import x)
+
+
+@dataclass
+class _ModuleInfo:
+    path: str
+    module_name: str
+    funcs: dict[str, str] = field(default_factory=dict)  # name -> node_id (module-level)
+    classes: dict[str, str] = field(default_factory=dict)  # name -> node_id
+    class_methods: dict[str, dict[str, str]] = field(default_factory=dict)  # class_id -> {name: id}
+    class_fields: dict[str, dict[str, str]] = field(default_factory=dict)
+    class_bases: dict[str, list[str]] = field(default_factory=dict)  # class_id -> [base names]
+    imports: list[_Import] = field(default_factory=list)
+    func_parent: dict[str, str | None] = field(default_factory=dict)
+    func_nested: dict[str, dict[str, str]] = field(default_factory=dict)  # func_id -> {name: id}
+
+
+@dataclass
+class _Ctx:
+    func_id: str | None
+    func_qualname: str | None
+    class_id: str | None
+    class_qualname: str | None
+    is_class_body: bool
+
+
+@dataclass(frozen=True)
+class _CallSite:
+    src: str
+    info: _ModuleInfo
+    ctx: _Ctx
+    kind: str  # "bare" | "attr"
+    name: str
+    base: str = ""
+
+
+@dataclass
+class BuildReport:
+    files_total: int = 0
+    files_ok: int = 0
+    files_skipped: list[tuple[str, str]] = field(default_factory=list)
+    node_counts: dict[str, int] = field(default_factory=dict)
+    edge_counts: dict[str, int] = field(default_factory=dict)
+    resolution: dict[str, int] = field(default_factory=dict)
+    unresolved_imports: list[str] = field(default_factory=list)
+    timings: dict[str, float] = field(default_factory=dict)
+
+    def to_dict(self) -> dict[str, object]:
+        return {
+            "files_total": self.files_total,
+            "files_ok": self.files_ok,
+            "files_skipped": self.files_skipped,
+            "node_counts": self.node_counts,
+            "edge_counts": self.edge_counts,
+            "resolution": self.resolution,
+            "unresolved_imports": self.unresolved_imports,
+            "timings": self.timings,
+        }
+
+
+class _Builder:
+    def __init__(self, root: Path) -> None:
+        self.root = root
+        self.graph = Graph()
+        self.report = BuildReport()
+        self.parser = get_parser("python")
+        self.module_index: dict[str, str] = {}  # module name -> path
+        self.path_to_module: dict[str, str] = {}
+        self.modules: dict[str, _ModuleInfo] = {}
+        self.global_index: dict[str, list[str]] = {}  # top-level name -> [node ids]
+        self._external: set[str] = set()
+        self._pending_imports: list[tuple[str, str, str | None]] = []  # (src, module, symbol)
+        self._call_sites: list[_CallSite] = []
+
+    # -- node helpers -------------------------------------------------------
+    def _add_node(self, node: Node) -> None:
+        self.graph.add_node(node)
+        key = node.kind.value
+        self.report.node_counts[key] = self.report.node_counts.get(key, 0) + 1
+
+    def _add_edge(self, edge: Edge) -> None:
+        self.graph.add_edge(edge)
+        key = edge.kind.value
+        self.report.edge_counts[key] = self.report.edge_counts.get(key, 0) + 1
+
+    def _ensure_external(self, name: str, kind: NodeKind) -> str:
+        node_id = f"{EXTERNAL}#{name}"
+        if node_id not in self._external:
+            self._external.add(node_id)
+            self._add_node(
+                Node(node_id, kind, Span(EXTERNAL, 0, 0, 1, 0, 1, 0), docstring=None)
+            )
+        return node_id
+
+    def _module_node_id(self, module_name: str) -> str | None:
+        path = self.module_index.get(module_name)
+        return path  # module node id == path
+
+    # -- import parsing -----------------------------------------------------
+    def _parse_imports(self, info: _ModuleInfo, root_node: tree_sitter.Node) -> None:
+        for child in root_node.children:
+            if child.type == "import_statement":
+                self._parse_plain_import(info, child)
+            elif child.type == "import_from_statement":
+                self._parse_from_import(info, child)
+
+    def _parse_plain_import(self, info: _ModuleInfo, node: tree_sitter.Node) -> None:
+        for c in node.children:
+            if c.type == "dotted_name":
+                mod = _text(c).replace(".", ".")
+                top = mod.split(".")[0]
+                info.imports.append(_Import(top, mod, None, True))
+            elif c.type == "aliased_import":
+                parts = [x for x in c.children if x.type in ("dotted_name", "identifier")]
+                if len(parts) == 2:
+                    mod = _text(parts[0])
+                    alias = _text(parts[1])
+                    info.imports.append(_Import(alias, mod, None, True))
+
+    def _parse_from_import(self, info: _ModuleInfo, node: tree_sitter.Node) -> None:
+        dots = 0
+        mod_parts: list[str] = []
+        names: list[tuple[str, str | None]] = []  # (local, original)
+        seen_import_kw = False
+        for c in node.children:
+            if c.type == "relative_import":
+                dots = _text(c).count(".")
+            elif c.type == "import":
+                seen_import_kw = True
+            elif c.type == "dotted_name" and not seen_import_kw:
+                mod_parts = _text(c).split(".")
+            elif seen_import_kw and c.type == "dotted_name":
+                names.append((_text(c), None))
+            elif seen_import_kw and c.type == "aliased_import":
+                parts = [x for x in c.children if x.type in ("dotted_name", "identifier")]
+                if len(parts) == 2:
+                    names.append((_text(parts[1]), _text(parts[0])))
+        if dots == 0 and not mod_parts:
+            return
+        base = self._relative_base(info.module_name, dots)
+        for local, original in names:
+            if mod_parts:
+                target = ".".join(base + mod_parts)
+                info.imports.append(_Import(local, target, original or local, False))
+            else:
+                target = ".".join(base + [local])
+                info.imports.append(_Import(local, target, None, True))
+
+    def _relative_base(self, module_name: str, dots: int) -> list[str]:
+        parts = module_name.split(".") if module_name else []
+        if dots <= 1:
+            return parts[: max(len(parts) - 1, 0)]
+        return parts[: max(len(parts) - (dots - 1), 0)]
+
+    # -- structural walk ----------------------------------------------------
+    def _build_module(self, path: str, text: str) -> bool:
+        module_name = self.path_to_module.get(path, path)
+        info = _ModuleInfo(path=path, module_name=module_name)
+        self.modules[path] = info
+        self._add_node(Node(path, NodeKind.MODULE, Span(path, 0, len(text.encode()), 1, 0, 1, 0)))
+
+        tree = self.parser.parse(text.encode("utf-8"))
+        if tree.root_node.has_error:
+            self.report.files_skipped.append((path, "syntax-error"))
+            return False
+
+        self._parse_imports(info, tree.root_node)
+        self._visit(tree.root_node, _Ctx(None, None, None, None, False), info)
+        self._finalize_module(info)
+        return True
+
+    def _visit(self, node: tree_sitter.Node, ctx: _Ctx, info: _ModuleInfo) -> None:
+        for child in node.children:
+            t = child.type
+            if t == "class_definition":
+                self._handle_class(child, ctx, info)
+            elif t == "function_definition":
+                self._handle_function(child, ctx, info)
+            elif t == "expression_statement" and ctx.is_class_body:
+                self._handle_class_field(child, ctx, info)
+                self._visit_calls(child, ctx, info)
+            else:
+                self._visit_calls(child, ctx, info)
+
+    def _handle_class(self, node: tree_sitter.Node, ctx: _Ctx, info: _ModuleInfo) -> None:
+        name = _text(node.child_by_field_name("name"))
+        qualname = f"{ctx.class_qualname}.{name}" if ctx.class_qualname else name
+        class_id = f"{info.path}#{qualname}"
+        doc = _docstring(node.child_by_field_name("body"))
+        self._add_node(Node(class_id, NodeKind.CLASS, _span(info.path, node), doc))
+        parent = ctx.class_id or info.path
+        self._add_edge(Edge(parent, class_id, EdgeKind.CONTAINS))
+        info.classes[name] = class_id
+        if ctx.class_id is None:
+            self._register_global(name, class_id)
+        bases = self._class_bases(node)
+        info.class_bases[class_id] = bases
+        body = node.child_by_field_name("body")
+        if body is not None:
+            self._visit(body, _Ctx(ctx.func_id, ctx.func_qualname, class_id, qualname, True), info)
+
+    def _class_bases(self, node: tree_sitter.Node) -> list[str]:
+        bases: list[str] = []
+        for c in node.children:
+            if c.type == "argument_list":
+                for arg in c.children:
+                    if arg.type == "identifier":
+                        bases.append(_text(arg))
+                    elif arg.type == "attribute":
+                        bases.append(_text(arg))
+        return bases
+
+    def _handle_function(self, node: tree_sitter.Node, ctx: _Ctx, info: _ModuleInfo) -> None:
+        name = _text(node.child_by_field_name("name"))
+        qualname = f"{ctx.class_qualname}.{name}" if ctx.class_qualname else (
+            f"{ctx.func_qualname}.{name}" if ctx.func_qualname else name
+        )
+        func_id = f"{info.path}#{qualname}"
+        doc = _docstring(node.child_by_field_name("body"))
+        self._add_node(Node(func_id, NodeKind.FUNCTION, _span(info.path, node), doc))
+        parent = ctx.class_id or ctx.func_id or info.path
+        self._add_edge(Edge(parent, func_id, EdgeKind.CONTAINS))
+        if ctx.class_id is not None:
+            info.class_methods.setdefault(ctx.class_id, {})[name] = func_id
+        elif ctx.func_id is None:
+            info.funcs[name] = func_id
+            self._register_global(name, func_id)
+        if ctx.func_id is not None:
+            info.func_nested.setdefault(ctx.func_id, {})[name] = func_id
+        info.func_parent[func_id] = ctx.func_id
+        body = node.child_by_field_name("body")
+        if body is not None:
+            new_ctx = _Ctx(func_id, qualname, ctx.class_id, ctx.class_qualname, False)
+            self._visit(body, new_ctx, info)
+
+    def _handle_class_field(self, node: tree_sitter.Node, ctx: _Ctx, info: _ModuleInfo) -> None:
+        if ctx.class_id is None:
+            return
+        for c in node.children:
+            if c.type == "assignment":
+                lhs = c.child_by_field_name("left")
+                if lhs is not None and lhs.type == "identifier":
+                    fname = _text(lhs)
+                    field_id = f"{info.path}#{ctx.class_qualname}.{fname}"
+                    self._add_node(Node(field_id, NodeKind.FIELD, _span(info.path, c)))
+                    self._add_edge(Edge(ctx.class_id, field_id, EdgeKind.DEFINES))
+                    info.class_fields.setdefault(ctx.class_id, {})[fname] = field_id
+                break
+
+    def _register_global(self, name: str, node_id: str) -> None:
+        self.global_index.setdefault(name, [])
+        if node_id not in self.global_index[name]:
+            self.global_index[name].append(node_id)
+
+    def _finalize_module(self, info: _ModuleInfo) -> None:
+        for imp in info.imports:
+            if imp.module is None:
+                self.report.unresolved_imports.append(imp.local_name)
+                continue
+            self._pending_imports.append((info.path, imp.module, imp.symbol))
+
+    def _flush_imports(self) -> None:
+        for src, module, _symbol in self._pending_imports:
+            target = self._module_node_id(module)
+            if target is None:
+                target = self._ensure_external(module, NodeKind.MODULE)
+            self._add_edge(Edge(src, target, EdgeKind.IMPORTS))
+
+    # -- call collection + resolution --------------------------------------
+    def _visit_calls(self, node: tree_sitter.Node, ctx: _Ctx, info: _ModuleInfo) -> None:
+        for child in node.children:
+            if child.type == "call":
+                self._collect_call(child, ctx, info)
+            self._visit_calls(child, ctx, info)
+
+    def _collect_call(self, node: tree_sitter.Node, ctx: _Ctx, info: _ModuleInfo) -> None:
+        fn = node.children[0] if node.children else None
+        if fn is None:
+            return
+        src = ctx.func_id or ctx.class_id or info.path
+        if fn.type == "identifier":
+            self._call_sites.append(_CallSite(src, info, ctx, "bare", _text(fn)))
+        elif fn.type == "attribute":
+            obj = fn.child_by_field_name("object")
+            attr_node = fn.child_by_field_name("attribute")
+            base = _text(obj) if obj is not None else ""
+            attr = _text(attr_node) if attr_node is not None else ""
+            self._call_sites.append(_CallSite(src, info, ctx, "attr", attr, base))
+
+    def _resolve_all(self) -> None:
+        for site in self._call_sites:
+            if site.kind == "bare":
+                self._emit(site.src, self._resolve_bare(site.name, site.ctx, site.info))
+            else:
+                self._emit(site.src, self._resolve_attr(site.base, site.name, site.ctx, site.info))
+
+    def _emit(self, src: str, result: tuple[CallResolution, str, tuple[str, ...]]) -> None:
+        resolution, dst, candidates = result
+        self._add_edge(Edge(src, dst, EdgeKind.CALLS, resolution=resolution, candidates=candidates))
+        key = resolution.value
+        self.report.resolution[key] = self.report.resolution.get(key, 0) + 1
+
+    def _mro(self, class_id: str, info: _ModuleInfo) -> list[str]:
+        seen: set[str] = set()
+        order: list[str] = []
+
+        def walk(cid: str) -> None:
+            if cid in seen:
+                return
+            seen.add(cid)
+            order.append(cid)
+            for base in info.class_bases.get(cid, []):
+                bid = self._find_class(base, info)
+                if bid is not None:
+                    walk(bid)
+
+        walk(class_id)
+        return order
+
+    def _find_class(self, name: str, info: _ModuleInfo) -> str | None:
+        if name in info.classes:
+            return info.classes[name]
+        for other in self.modules.values():
+            if name in other.classes:
+                return other.classes[name]
+        return None
+
+    def _resolve_bare(
+        self, name: str, ctx: _Ctx, info: _ModuleInfo
+    ) -> tuple[CallResolution, str, tuple[str, ...]]:
+        # 1. local / enclosing nested functions
+        fid = ctx.func_id
+        while fid is not None:
+            nested = info.func_nested.get(fid, {})
+            if name in nested:
+                return self._resolved(nested[name])
+            fid = info.func_parent.get(fid)
+        # 2. enclosing class (MRO-lite)
+        if ctx.class_id is not None:
+            for cid in self._mro(ctx.class_id, info):
+                if name in info.class_methods.get(cid, {}):
+                    return self._resolved(info.class_methods[cid][name])
+        # 3. module-level function
+        if name in info.funcs:
+            return self._resolved(info.funcs[name])
+        # 4. import binding (from mod import name)
+        for imp in info.imports:
+            if imp.local_name == name and not imp.is_module and imp.symbol is not None:
+                target = self._find_symbol(imp.module, imp.symbol)
+                if target is not None:
+                    return self._resolved(target)
+        # 5. repo-global
+        cands = sorted(self.global_index.get(name, []))
+        if len(cands) == 1:
+            return self._resolved(cands[0])
+        if len(cands) > 1:
+            return self._ambiguous(cands)
+        # 6. external / builtin
+        return self._unresolved(name)
+
+    def _resolve_attr(
+        self, base: str, attr: str, ctx: _Ctx, info: _ModuleInfo
+    ) -> tuple[CallResolution, str, tuple[str, ...]]:
+        if base in ("self", "cls"):
+            if ctx.class_id is not None:
+                for cid in self._mro(ctx.class_id, info):
+                    if attr in info.class_methods.get(cid, {}):
+                        return self._resolved(info.class_methods[cid][attr])
+            return self._unresolved(attr)
+        for imp in info.imports:
+            if imp.local_name == base and imp.is_module and imp.module is not None:
+                target = self._find_symbol(imp.module, attr)
+                if target is not None:
+                    return self._resolved(target)
+        return self._unresolved(attr)
+
+    def _find_symbol(self, module: str | None, symbol: str) -> str | None:
+        if module is None:
+            return None
+        path = self.module_index.get(module)
+        if path is None:
+            return None
+        other = self.modules.get(path)
+        if other is None:
+            return None
+        if symbol in other.funcs:
+            return other.funcs[symbol]
+        if symbol in other.classes:
+            return other.classes[symbol]
+        return None
+
+    def _resolved(self, node_id: str) -> tuple[CallResolution, str, tuple[str, ...]]:
+        return (CallResolution.RESOLVED, node_id, ())
+
+    def _ambiguous(self, cands: list[str]) -> tuple[CallResolution, str, tuple[str, ...]]:
+        return (CallResolution.AMBIGUOUS, cands[0], tuple(cands))
+
+    def _unresolved(self, name: str) -> tuple[CallResolution, str, tuple[str, ...]]:
+        return (CallResolution.UNRESOLVED, self._ensure_external(name, NodeKind.FUNCTION), ())
+
+    # -- top level ----------------------------------------------------------
+    def _prepare(self, files: list) -> None:
+        for f in files:
+            mod = self._path_to_module_name(f.path)
+            self.path_to_module[f.path] = mod
+            self.module_index.setdefault(mod, f.path)
+
+    @staticmethod
+    def _path_to_module_name(path: str) -> str:
+        if path.endswith("/__init__.py"):
+            return path[: -len("/__init__.py")].replace("/", ".")
+        if path.endswith(".py"):
+            return path[: -len(".py")].replace("/", ".")
+        return path.replace("/", ".")
+
+    def build(self) -> tuple[Graph, BuildReport]:
+        t0 = time.perf_counter()
+        result = ingest(self.root)
+        self.report.files_total = len(result.files)
+        self.report.files_skipped.extend((s.path, s.reason) for s in result.skipped)
+        self._prepare(result.files)
+        for f in result.files:
+            if self._build_module(f.path, f.text):
+                self.report.files_ok += 1
+        self._flush_imports()
+        self._resolve_all()
+        self.report.timings["total_s"] = round(time.perf_counter() - t0, 6)
+        return self.graph, self.report
+
+
+def build_graph(root: Path) -> Graph:
+    """Build the typed property graph for every source file under ``root``."""
+    graph, _ = _Builder(root).build()
+    return graph
+
+
+def build_report(root: Path) -> BuildReport:
+    """Build the graph and return a summary report (counts, resolution, timings)."""
+    _, report = _Builder(root).build()
+    return report

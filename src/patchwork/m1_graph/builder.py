@@ -146,6 +146,7 @@ class _Builder:
         self._external: set[str] = set()
         self._pending_imports: list[tuple[str, str, str | None]] = []  # (src, module, symbol)
         self._call_sites: list[_CallSite] = []
+        self._class_index: dict[str, str] = {}  # class name -> class node id (repo-global)
 
     # -- node helpers -------------------------------------------------------
     def _add_node(self, node: Node) -> None:
@@ -259,7 +260,12 @@ class _Builder:
 
     def _handle_class(self, node: tree_sitter.Node, ctx: _Ctx, info: _ModuleInfo) -> None:
         name = _text(node.child_by_field_name("name"))
-        qualname = f"{ctx.class_qualname}.{name}" if ctx.class_qualname else name
+        if ctx.func_id is not None:
+            qualname = f"{ctx.func_qualname}.{name}"
+        elif ctx.class_qualname:
+            qualname = f"{ctx.class_qualname}.{name}"
+        else:
+            qualname = name
         class_id = f"{info.path}#{qualname}"
         doc = _docstring(node.child_by_field_name("body"))
         self._add_node(Node(class_id, NodeKind.CLASS, _span(info.path, node), doc))
@@ -268,6 +274,7 @@ class _Builder:
         info.classes[name] = class_id
         if ctx.class_id is None:
             self._register_global(name, class_id)
+            self._class_index.setdefault(name, class_id)
         bases = self._class_bases(node)
         info.class_bases[class_id] = bases
         body = node.child_by_field_name("body")
@@ -287,9 +294,12 @@ class _Builder:
 
     def _handle_function(self, node: tree_sitter.Node, ctx: _Ctx, info: _ModuleInfo) -> None:
         name = _text(node.child_by_field_name("name"))
-        qualname = f"{ctx.class_qualname}.{name}" if ctx.class_qualname else (
-            f"{ctx.func_qualname}.{name}" if ctx.func_qualname else name
-        )
+        if ctx.func_id is not None:
+            qualname = f"{ctx.func_qualname}.{name}"
+        elif ctx.class_qualname:
+            qualname = f"{ctx.class_qualname}.{name}"
+        else:
+            qualname = name
         func_id = f"{info.path}#{qualname}"
         doc = _docstring(node.child_by_field_name("body"))
         self._add_node(Node(func_id, NodeKind.FUNCTION, _span(info.path, node), doc))
@@ -395,10 +405,7 @@ class _Builder:
     def _find_class(self, name: str, info: _ModuleInfo) -> str | None:
         if name in info.classes:
             return info.classes[name]
-        for other in self.modules.values():
-            if name in other.classes:
-                return other.classes[name]
-        return None
+        return self._class_index.get(name)
 
     def _resolve_bare(
         self, name: str, ctx: _Ctx, info: _ModuleInfo

@@ -42,15 +42,15 @@ class IngestResult:
         return None
 
 
-def _is_skipped(path: Path) -> bool:
-    return any(part.startswith(".") or part in _SKIP_DIRS for part in path.parts)
+def _is_skipped(rel: Path) -> bool:
+    return any(part.startswith(".") or part in _SKIP_DIRS for part in rel.parts)
 
 
 def iter_source_files(root: Path) -> list[Path]:
     """All files under ``root`` with a registered language extension."""
     out: list[Path] = []
     for p in sorted(root.rglob("*")):
-        if not p.is_file() or _is_skipped(p):
+        if not p.is_file() or _is_skipped(p.relative_to(root)):
             continue
         if language_for_extension(p.suffix) is None:
             continue

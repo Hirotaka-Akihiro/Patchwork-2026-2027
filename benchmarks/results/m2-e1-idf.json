@@ -1,0 +1,507 @@
+{
+  "aggregate": {
+    "file_at_1": 0.2,
+    "file_at_10": 0.8,
+    "func_at_10": 0.1,
+    "func_mrr": 0.059091,
+    "n_issues": 10
+  },
+  "ci_level": 0.95,
+  "file_at_1_ci": {
+    "hi": 0.5,
+    "lo": 0.0,
+    "n_boot": 1000,
+    "n_samples": 10,
+    "point": 0.2
+  },
+  "func_mrr_ci": {
+    "hi": 0.159091,
+    "lo": 0.0,
+    "n_boot": 1000,
+    "n_samples": 10,
+    "point": 0.059091
+  },
+  "gate_thresholds": {
+    "file_at_1": 0.6666666666666666,
+    "func_mrr": 0.5
+  },
+  "gates": {
+    "file_at_1": false,
+    "func_mrr": false
+  },
+  "generated": "2026-09-26T20:37:38Z",
+  "issues": [
+    {
+      "expected_files": [
+        "src/requests/exceptions.py"
+      ],
+      "expected_funcs": [
+        "src/requests/exceptions.py#JSONDecodeError.__reduce__"
+      ],
+      "fix_commit": "3ff3ff21dd45957c9e143cd500291959bb15f690",
+      "issue_id": "6628",
+      "metrics": {
+        "file_at_1": true,
+        "file_at_10": true,
+        "func_at_10": true,
+        "func_mrr": 0.5,
+        "issue_id": "6628",
+        "true_fix_rank": 2
+      },
+      "title": "[BUG] JSONDecodeError can't be deserialized - invalid JSON raises a BrokenProcessPool and crashes the entire process pool",
+      "top5": [
+        {
+          "node_id": "src/requests/exceptions.py#JSONDecodeError.__init__",
+          "rank": 1,
+          "score": 0.043324
+        },
+        {
+          "node_id": "src/requests/exceptions.py#JSONDecodeError.__reduce__",
+          "rank": 2,
+          "score": 0.043324
+        },
+        {
+          "node_id": "src/requests/exceptions.py#JSONDecodeError",
+          "rank": 3,
+          "score": 0.037941
+        },
+        {
+          "node_id": "src/requests/sessions.py#Session",
+          "rank": 4,
+          "score": 0.029946
+        },
+        {
+          "node_id": "src/requests/api.py#request",
+          "rank": 5,
+          "score": 0.029518
+        }
+      ],
+      "wall_s": 0.008175
+    },
+    {
+      "expected_files": [
+        "src/requests/auth.py"
+      ],
+      "expected_funcs": [
+        "src/requests/auth.py#HTTPDigestAuth.handle_401"
+      ],
+      "fix_commit": "8a58427d8aa73d6af81b6e5f6fd934b3386ef3de",
+      "issue_id": "3772",
+      "metrics": {
+        "file_at_1": false,
+        "file_at_10": true,
+        "func_at_10": false,
+        "func_mrr": 0.0,
+        "issue_id": "3772",
+        "true_fix_rank": null
+      },
+      "title": "Digest Auth will auth regardless of status code",
+      "top5": [
+        {
+          "node_id": "src/requests/sessions.py#Session.request",
+          "rank": 1,
+          "score": 0.030529
+        },
+        {
+          "node_id": "src/requests/api.py#request",
+          "rank": 2,
+          "score": 0.025805
+        },
+        {
+          "node_id": "src/requests/_internal_utils.py#to_native_string",
+          "rank": 3,
+          "score": 0.025016
+        },
+        {
+          "node_id": "src/requests/sessions.py#Session",
+          "rank": 4,
+          "score": 0.024963
+        },
+        {
+          "node_id": "src/requests/auth.py#HTTPDigestAuth.build_digest_header.KD",
+          "rank": 5,
+          "score": 0.021446
+        }
+      ],
+      "wall_s": 0.008119
+    },
+    {
+      "expected_files": [
+        "src/requests/sessions.py"
+      ],
+      "expected_funcs": [
+        "src/requests/sessions.py#SessionRedirectMixin.resolve_redirects"
+      ],
+      "fix_commit": "88177ec33fa0846aea0ecb121ffbb041c5f09cdc",
+      "issue_id": "1084",
+      "metrics": {
+        "file_at_1": true,
+        "file_at_10": true,
+        "func_at_10": false,
+        "func_mrr": 0.0,
+        "issue_id": "1084",
+        "true_fix_rank": null
+      },
+      "title": "POST and PUT on 307 redirect will re-POST without body",
+      "top5": [
+        {
+          "node_id": "src/requests/sessions.py#Session.request",
+          "rank": 1,
+          "score": 0.041425
+        },
+        {
+          "node_id": "src/requests/sessions.py#Session",
+          "rank": 2,
+          "score": 0.038345
+        },
+        {
+          "node_id": "src/requests/api.py#request",
+          "rank": 3,
+          "score": 0.037783
+        },
+        {
+          "node_id": "src/requests/utils.py#to_key_val_list",
+          "rank": 4,
+          "score": 0.022043
+        },
+        {
+          "node_id": "src/requests/sessions.py#merge_setting",
+          "rank": 5,
+          "score": 0.021975
+        }
+      ],
+      "wall_s": 0.008191
+    },
+    {
+      "expected_files": [
+        "src/requests/auth.py"
+      ],
+      "expected_funcs": [
+        "src/requests/auth.py#HTTPDigestAuth.build_digest_header"
+      ],
+      "fix_commit": "677bbe30d7b26b006d8b38107e1db9cbd429ac2f",
+      "issue_id": "2408",
+      "metrics": {
+        "file_at_1": false,
+        "file_at_10": false,
+        "func_at_10": false,
+        "func_mrr": 0.0,
+        "issue_id": "2408",
+        "true_fix_rank": null
+      },
+      "title": "Wrong digest header creation when server has qop=\"auth,auth-int\"",
+      "top5": [
+        {
+          "node_id": "src/requests/sessions.py#Session.request",
+          "rank": 1,
+          "score": 0.032033
+        },
+        {
+          "node_id": "src/requests/sessions.py#Session",
+          "rank": 2,
+          "score": 0.027024
+        },
+        {
+          "node_id": "src/requests/api.py#request",
+          "rank": 3,
+          "score": 0.024355
+        },
+        {
+          "node_id": "src/requests/_internal_utils.py#to_native_string",
+          "rank": 4,
+          "score": 0.015771
+        },
+        {
+          "node_id": "src/requests/cookies.py#RequestsCookieJar",
+          "rank": 5,
+          "score": 0.014846
+        }
+      ],
+      "wall_s": 0.009266
+    },
+    {
+      "expected_files": [
+        "src/requests/utils.py"
+      ],
+      "expected_funcs": [
+        "src/requests/utils.py#get_netrc_auth"
+      ],
+      "fix_commit": "a560e094279c755b7a9bd5f3d29c303155ed8b27",
+      "issue_id": "2654",
+      "metrics": {
+        "file_at_1": false,
+        "file_at_10": true,
+        "func_at_10": false,
+        "func_mrr": 0.0,
+        "issue_id": "2654",
+        "true_fix_rank": null
+      },
+      "title": "utils.get_netrc_auth silently fails when netrc exists but fails to parse",
+      "top5": [
+        {
+          "node_id": "src/requests/sessions.py#Session.request",
+          "rank": 1,
+          "score": 0.035989
+        },
+        {
+          "node_id": "src/requests/sessions.py#Session",
+          "rank": 2,
+          "score": 0.030576
+        },
+        {
+          "node_id": "src/requests/api.py#request",
+          "rank": 3,
+          "score": 0.030118
+        },
+        {
+          "node_id": "src/requests/_internal_utils.py#to_native_string",
+          "rank": 4,
+          "score": 0.016966
+        },
+        {
+          "node_id": "src/requests/cookies.py#RequestsCookieJar",
+          "rank": 5,
+          "score": 0.016686
+        }
+      ],
+      "wall_s": 0.009112
+    },
+    {
+      "expected_files": [
+        "src/requests/models.py"
+      ],
+      "expected_funcs": [
+        "src/requests/models.py#PreparedRequest.prepare_url"
+      ],
+      "fix_commit": "7977cd98085580862b682061863d378a0cc4cb27",
+      "issue_id": "3017",
+      "metrics": {
+        "file_at_1": false,
+        "file_at_10": false,
+        "func_at_10": false,
+        "func_mrr": 0.0,
+        "issue_id": "3017",
+        "true_fix_rank": null
+      },
+      "title": "Whitepace characters surrounding a URL should be ignored",
+      "top5": [
+        {
+          "node_id": "src/requests/sessions.py#Session",
+          "rank": 1,
+          "score": 0.030194
+        },
+        {
+          "node_id": "src/requests/sessions.py#Session.request",
+          "rank": 2,
+          "score": 0.029824
+        },
+        {
+          "node_id": "src/requests/api.py#request",
+          "rank": 3,
+          "score": 0.027159
+        },
+        {
+          "node_id": "src/requests/_internal_utils.py#to_native_string",
+          "rank": 4,
+          "score": 0.017152
+        },
+        {
+          "node_id": "src/requests/utils.py#unquote_header_value",
+          "rank": 5,
+          "score": 0.016495
+        }
+      ],
+      "wall_s": 0.01042
+    },
+    {
+      "expected_files": [
+        "src/requests/adapters.py"
+      ],
+      "expected_funcs": [
+        "src/requests/adapters.py#HTTPAdapter.proxy_headers"
+      ],
+      "fix_commit": "c97a530638bba86576f3e40b49cb0e061b790bdd",
+      "issue_id": "3659",
+      "metrics": {
+        "file_at_1": false,
+        "file_at_10": true,
+        "func_at_10": false,
+        "func_mrr": 0.0,
+        "issue_id": "3659",
+        "true_fix_rank": null
+      },
+      "title": "URL proxy auth with empty passwords doesn't emit auth header.",
+      "top5": [
+        {
+          "node_id": "src/requests/sessions.py#Session.request",
+          "rank": 1,
+          "score": 0.035267
+        },
+        {
+          "node_id": "src/requests/sessions.py#Session",
+          "rank": 2,
+          "score": 0.0313
+        },
+        {
+          "node_id": "src/requests/api.py#request",
+          "rank": 3,
+          "score": 0.028342
+        },
+        {
+          "node_id": "src/requests/_internal_utils.py#to_native_string",
+          "rank": 4,
+          "score": 0.018235
+        },
+        {
+          "node_id": "src/requests/utils.py#to_key_val_list",
+          "rank": 5,
+          "score": 0.015705
+        }
+      ],
+      "wall_s": 0.010254
+    },
+    {
+      "expected_files": [
+        "src/requests/utils.py"
+      ],
+      "expected_funcs": [
+        "src/requests/utils.py#super_len"
+      ],
+      "fix_commit": "3fd309a5c14e4cfbd96bea6c8e71b4958fe090bb",
+      "issue_id": "6586",
+      "metrics": {
+        "file_at_1": false,
+        "file_at_10": true,
+        "func_at_10": false,
+        "func_mrr": 0.0,
+        "issue_id": "6586",
+        "true_fix_rank": null
+      },
+      "title": "The Content-Length header for string `data` counts Unicode characters in the string when it should count encoded bytes",
+      "top5": [
+        {
+          "node_id": "src/requests/sessions.py#Session.request",
+          "rank": 1,
+          "score": 0.035546
+        },
+        {
+          "node_id": "src/requests/sessions.py#Session",
+          "rank": 2,
+          "score": 0.031013
+        },
+        {
+          "node_id": "src/requests/api.py#request",
+          "rank": 3,
+          "score": 0.03028
+        },
+        {
+          "node_id": "src/requests/utils.py#to_key_val_list",
+          "rank": 4,
+          "score": 0.015524
+        },
+        {
+          "node_id": "src/requests/_internal_utils.py#to_native_string",
+          "rank": 5,
+          "score": 0.015025
+        }
+      ],
+      "wall_s": 0.010122
+    },
+    {
+      "expected_files": [
+        "src/requests/adapters.py"
+      ],
+      "expected_funcs": [
+        "src/requests/adapters.py#HTTPAdapter.request_url"
+      ],
+      "fix_commit": "96ef1dec123e8ecef55e77fad36f783d99d37bdc",
+      "issue_id": "6711",
+      "metrics": {
+        "file_at_1": false,
+        "file_at_10": true,
+        "func_at_10": false,
+        "func_mrr": 0.0,
+        "issue_id": "6711",
+        "true_fix_rank": null
+      },
+      "title": "breaking aws s3 usage with requests 2.32.0",
+      "top5": [
+        {
+          "node_id": "src/requests/sessions.py#Session.request",
+          "rank": 1,
+          "score": 0.036164
+        },
+        {
+          "node_id": "src/requests/sessions.py#Session",
+          "rank": 2,
+          "score": 0.033739
+        },
+        {
+          "node_id": "src/requests/api.py#request",
+          "rank": 3,
+          "score": 0.031244
+        },
+        {
+          "node_id": "src/requests/utils.py#to_key_val_list",
+          "rank": 4,
+          "score": 0.014913
+        },
+        {
+          "node_id": "src/requests/cookies.py#RequestsCookieJar",
+          "rank": 5,
+          "score": 0.01485
+        }
+      ],
+      "wall_s": 0.010707
+    },
+    {
+      "expected_files": [
+        "src/requests/cookies.py"
+      ],
+      "expected_funcs": [
+        "src/requests/cookies.py#RequestsCookieJar._find_no_duplicates"
+      ],
+      "fix_commit": "0561fc7cc08fd5b77769d914a778532d36d51b01",
+      "issue_id": "7003",
+      "metrics": {
+        "file_at_1": false,
+        "file_at_10": true,
+        "func_at_10": false,
+        "func_mrr": 0.090909,
+        "issue_id": "7003",
+        "true_fix_rank": 11
+      },
+      "title": "When using RequestsCookieJar to set a cookie with an empty string ('') or 0 as the value, it cannot be retrieved properly afterward.",
+      "top5": [
+        {
+          "node_id": "src/requests/sessions.py#Session.request",
+          "rank": 1,
+          "score": 0.031999
+        },
+        {
+          "node_id": "src/requests/sessions.py#Session",
+          "rank": 2,
+          "score": 0.031224
+        },
+        {
+          "node_id": "src/requests/api.py#request",
+          "rank": 3,
+          "score": 0.030385
+        },
+        {
+          "node_id": "src/requests/utils.py#to_key_val_list",
+          "rank": 4,
+          "score": 0.017134
+        },
+        {
+          "node_id": "src/requests/cookies.py#create_cookie",
+          "rank": 5,
+          "score": 0.01655
+        }
+      ],
+      "wall_s": 0.00965
+    }
+  ],
+  "n_boot": 1000,
+  "total_wall_s": 0.100129
+}

@@ -1,0 +1,117 @@
+# Patchwork — Deployment Plan
+
+| | |
+|---|---|
+| **Version** | 0.1 |
+| **Date** | 2026-09-26 |
+| **Authors** | FYP group (23i-2523, 23i-2538, 23i-2536) |
+| **Status** | DRAFT-for-Mid-1 |
+
+> Source-of-truth basis: `docs/srs.md` (FR-7/FR-8, NFR-4),
+> `docs/sds.md` (v0.1, same date), `pyproject.toml`,
+> `scratch/issues/roadmap.md` (Final-1 / Final-2 gates),
+> `defense/poc/patchwork-poc/bench_docker.py` (isolation profile).
+> This is a *plan* document: what is marked **implemented** exists in the
+> repo today; what is marked **planned/TODO** does not yet.
+
+## 1. Deployment targets
+
+| Target | Gate | Form | Status |
+|---|---|---|---|
+| **pip-installable CLI** | now → Final-2 | `patchwork` console script (hatchling wheel) | **Implemented** (dev install via `uv sync`; wheel build not yet exercised) |
+| **First deployment** | **Final-1** | Docker container running M1–M3 end-to-end on a **held-out SWE-bench-Pro instance** | **Planned** (this is the Final-1 "first deployment attempted" gate) |
+| **MCP server** | Final-2 | MCP tool server exposing `m1 build` / `m2 rank` to LLM coding agents | **Planned** (thin adapter over the same API; SDS §4.3) |
+
+## 2. The pip-installable CLI (implemented)
+
+- **Package**: `patchwork` 0.1.0, MIT, `requires-python >=3.12`,
+  build backend hatchling (`pyproject.toml`).
+- **Entry point**: console script `patchwork = patchwork.cli:app`.
+- **Runtime deps** (pinned in `uv.lock`): `tree-sitter 0.26.0`,
+  `tree-sitter-python 0.25.0`, `networkx 3.7`. (LibCST lands with M3.)
+- **Install & run**:
+
+  ```bash
+  git clone <repo> && cd Patchwork-2026-2027
+  uv sync                      # or: pip install .
+  uv run patchwork --version
+  uv run patchwork m1 build <source-tree> --out graph.json --report report.json
+  ```
+
+- **Offline default (NFR-4)**: `m1 build` and (later) `m2 rank` run with
+  no network access; the full test suite is offline-green (CI runs
+  `uv sync → ruff → pytest` on GitHub Actions, `ci.yml`).
+- **Known gap (honest TODO)**: the package is currently consumed as an
+  editable dev install (`uv sync`). A clean `pip install .` from a fresh
+  clone (wheel build + install into a clean venv) has not been exercised
+  yet — that is part of the Final-1 packaging work.
+
+## 3. First deployment — Final-1 (Docker, held-out SWE-bench-Pro instance)
+
+**Goal (roadmap Final-1 gate):** attempt the first real deployment — a
+Docker container running the integrated M1–M3 pipeline against one
+**held-out** SWE-bench-Pro instance (i.e. an instance *not* used for
+M1/M2 development or parity checks), and report what happened, including
+failure.
+
+### 3.1 Container design
+
+- **Base image**: python:3.12-slim (planned; pinned in the Dockerfile at
+  Final-1).
+- **Install**: `pip install .` of the `patchwork` wheel (validates the
+  packaging path in §2 inside the container).
+- **Isolation profile** (carried over from the POC `bench_docker.py`):
+  memory-capped (4 GB), `--network none`, timeout-bounded. This is the
+  same profile the M5 sandbox will use, so the Final-1 deployment doubles
+  as the sandbox design validation.
+- **Flow**: container receives (a) the repo checkout at the instance's
+  base commit, (b) the issue text → runs `m1 build` → `m2 rank` → M3
+  edit + compile gate → emits a candidate patch; the patch is graded by
+  the SWE-bench-Pro harness's Docker-graded test suite.
+
+### 3.2 Environment & configuration
+
+| Item | Value / source |
+|---|---|
+| Python | 3.12 (`.python-version`) |
+| Config | env vars only, `.env` gitignored (NFR-4); `.env.example` committed. No secrets in the image. |
+| LLM | local Qwen3.8-27B (vLLM) for live modes; **cached/heuristic fallback keeps the deployment runnable offline** (Form 13 fallback note). The Final-1 deployment can run in heuristic mode if the GPU is unavailable — the M1/M2 stages are LLM-free and always work. |
+| Timeout | 45-minute per-rollout cap (SDS-DECISION-F2). |
+
+### 3.3 Failure & recovery
+
+- **M1/M2 are deterministic and LLM-free**: if the LLM stage fails, the
+  deployment still produces a graph + ranked context (partial success is
+  a valid, logged outcome).
+- **Container crash / timeout**: the run is logged as a failure row with
+  the failure tag (timeout / OOM / crash) — never silently dropped
+  (same skip-and-report policy as M1, SDS §5).
+- **Recovery**: a failed deployment is re-runnable from the same inputs
+  (deterministic graph hash, SDS §3.3); no state is lost because the
+  graph JSON is a standalone artifact.
+- **Honesty rule** (from `bench_docker.py`): if Docker is absent or the
+  daemon is down, the result is `status="unavailable"` with a reason —
+  numbers are never fabricated.
+
+### 3.4 Handover
+
+- **To M5 (Mid-2)**: the Final-1 container *is* the M5 sandbox template;
+  the M5 harness scales it to 8 arms × N=40 with the same image,
+  isolation profile, and 45-min cap.
+- **To Final-2**: the MCP server is added as a second entry point in the
+  same image; the CLI remains the reference implementation.
+
+## 4. Honest TODOs
+
+1. **Wheel build unverified** — `pip install .` from a clean clone not
+   yet exercised (dev editable install only so far).
+2. **Dockerfile does not exist yet** — the Final-1 container is a plan;
+   the image, its pinning, and the held-out-instance run are all
+   Final-1 work.
+3. **MCP server not started** — Final-2; design is a thin adapter (SDS
+   §4.3), no new logic.
+4. **Held-out instance selection** — must be chosen from SWE-bench Pro
+   instances *not* used in M1/M2 parity work; selection criteria to be
+   recorded in the Final-1 run log.
+5. **GPU availability** — live-LLM deployment needs the RTX 3090 host;
+   the offline/heuristic fallback path is the recovery if it is absent.

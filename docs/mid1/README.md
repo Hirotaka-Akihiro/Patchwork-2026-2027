@@ -10,7 +10,7 @@ submitted for the Mid-1 gate (FYP-1 Week 8, supervisor-only, 20 marks).
 - `dependency-register.md` — Dependency Register (versions, licenses, NFR-6 rule).
 - `form13-disclosure.md` — Form 13 External Tool / API / GenAI Disclosure Sheet (v0.2.0).
 - `ai-usage-log.md` — AI Usage Log (running log, maintained as-we-work).
-- `roadmap-snapshot.md` — labeled copy of GitHub issue #3 (offline snapshot for the submission).
+> **Master Roadmap & Issues**: Actively tracked on GitHub Issue [#3](https://github.com/Hirotaka-Akihiro/Patchwork-2026-2027/issues/3).
 
 **Signature status:** Form 13 (`form13-disclosure.md`) and the AI-usage log
 (`ai-usage-log.md`) are **pending member signatures + supervisor countersign**

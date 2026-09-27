@@ -2,7 +2,7 @@
 ### *Controlled Factorial Study of Structural Retrieval, Editing & Repair in LLM Coding Agents*
 
 **Prepared:** 1 September 2026 · **Status:** Draft v1 (for FYP report & proposal defense)
-**Companion document:** `docs/fyp_project_profile.md`
+**Companion document:** `docs/archive/fyp_project_profile.md`
 
 > **Sourcing note (read first).** This review was compiled as a knowledge-based synthesis as of the date above.
 > Entries marked **[V]** are established 2023–2025 works whose venue, year, and headline results I can state with high confidence. Entries marked **[P]** are 2025–2026 frontier works adopted from the project's own proposal (`presentation/Fyp-Rough-Proposal.tex`) or repository; their metrics should be re-verified against arXiv/DBLP before final submission (see §8). The 2025–2026 frontier moves faster than my training data covers, so treat specific numbers on **[P]** items as *as-claimed in our proposal* until verified.
@@ -152,7 +152,7 @@ This is the least-cited but most load-bearing pillar. The literature treats toke
 | 5 | **M5 = 2³ factorial harness as an installable CLI + MCP server, with a Results DB + failure taxonomy** | Kitchenham 2008 [V]; Jørgensen & Møller 2008 [V]; the isolated-evaluation gap (§6) |
 | 6 | **Primary benchmark = SWE-bench Pro** (contamination-controlled, licence-clean) — *not* SWE-bench Verified | SWE-bench ICSE 2024 [V]; SWE-bench Pro 2025 [P]; contamination threat (§5.1) |
 | 7 | **One shared AST/graph substrate across M1 and M3; one fixed per-run token budget (245K usable, W4A16 + KVarN) for all 8 arms** | §5.4 — the budget-control design decision that makes the ANOVA meaningful |
-| 8 | **Analysis = 2-way/3-way ANOVA + Tukey HSD + Cohen's f²; N=40 issues × 8 configs = 320 rollouts, ~20–36 GPU-hours** | Montgomery [V]; Tukey 1949 [V]; feasibility per `fyp_project_profile.md` §5 |
+| 8 | **Analysis = 2-way/3-way ANOVA + Tukey HSD + Cohen's f²; N=40 issues × 8 configs = 320 rollouts, ~20–36 GPU-hours** | Montgomery [V]; Tukey 1949 [V]; feasibility per `docs/archive/fyp_project_profile.md` §5 |
 
 **Threats to validity (declared, per the Q1-journal standard):** (a) single-repo-cluster bias → N=40 stratified across 3+ repos of the 11 in Pro; (b) 27B backbone ≠ frontier 1T+ models → results framed as *interaction effects*, which are expected to be more stable across scale than absolute pass rates; (c) 320 rollouts → powered for main effects at moderate effect sizes, *not* for the three-way interaction (we report non-significant interactions as such, with confidence intervals, not as evidence of absence); (d) local inference → no cloud cost, which is itself the point of the budget-control design.
 

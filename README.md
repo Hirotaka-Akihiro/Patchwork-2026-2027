@@ -28,7 +28,7 @@ src/patchwork/          # the product
   cli.py                #   `patchwork` entry point (m1 build, m2 search)
 tests/                  # pytest suite (m1/ + smoke)
 benchmarks/corpora/     # vendored benchmark corpora (requests; qutebrowser via fetch_corpora.sh)
-docs/                   # research, statistical model, Form 13 disclosure, AI usage log
+docs/                   # Mid-1 submission set, research (SLR), handbooks, archive/
 defense/                # FROZEN defense artifacts (defense-era evidence) — do not modify
 ```
 

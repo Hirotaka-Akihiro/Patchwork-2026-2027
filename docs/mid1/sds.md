@@ -9,7 +9,7 @@
 
 > Source-of-truth basis: `docs/mid1/srs.md` (v0.1, same date) for the FR/NFR set;
 > the implemented M1 code (`src/patchwork/m1_graph/`, tag `m1-complete`);
-> `docs/pipeline_overview.md` (historical narrative); `docs/mid1/form13-disclosure.md` (categories);
+> `docs/archive/pipeline_overview.md` (historical narrative); `docs/mid1/form13-disclosure.md` (categories);
 > `docs/systematic_literature_review_2026.md` (alternatives rationale);
 > `scratch/issues/roadmap.md` (claims-reconciliation register F1–F7).
 > Where this document and the SRS conflict, the SRS wins (roadmap hierarchy).

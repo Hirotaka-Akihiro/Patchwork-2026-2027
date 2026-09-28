@@ -101,7 +101,6 @@ venv.bak/
 # Agent / LLM workspace metadata (e.g. .avo)
 .avo/
 .evo/
-/AGENTS.md
 
 # Remotion render exports
 defense/deck/remotion/out/

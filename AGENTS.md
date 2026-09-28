@@ -112,6 +112,16 @@ Every PR or milestone merge must satisfy four verifiable gates:
 - **Never force-push shared tracking branches**.
 - Check `git status` before and immediately following all file modifications.
 
+### 4. Issue Hierarchy & Tracking Abstraction
+- **Master Roadmap Issue (#3)**:
+  - Executive milestone tracker across project phases (M1–M5) and evaluation gates (Mid-1 to Final-2).
+  - Enforce uniform milestone granularity: exactly one high-level checkbox and acceptance anchor per milestone, delegating task-level tracking to component issues (`see #1`, `see #2`).
+  - Micro-task checklists must never pollute the master roadmap.
+- **Component Module Issues (e.g., #1 for M1, #2 for M2)**:
+  - Dedicated technical execution ledgers for single subsystems.
+  - Maintain granular task checklists, specific AST/module coordinates, empirical before/after telemetry tables, failure analyses, and unit test links.
+  - A module issue remains OPEN until all milestone acceptance gates and inter-module contract tests are satisfied.
+
 ---
 
 ## 6. Testing Rigor: Breaking the System vs. "Green-for-Green"

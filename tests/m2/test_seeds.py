@@ -107,6 +107,41 @@ def test_seed_result_is_frozen() -> None:
         res.seeds[0].score = 0.0  # type: ignore[misc]
 
 
+def test_bm25f_penalizes_giant_docstring() -> None:
+    # A node with a huge docstring and a node with a tiny docstring both
+    # contain the same distinctive token. BM25F length normalization must
+    # keep the small-docstring node's docstring hit from being drowned out by
+    # the giant one, so the small node scores at least as high.
+    from patchwork.m1_graph import Graph, Node, NodeKind, Span
+
+    def _span(path: str) -> Span:
+        return Span(path, 0, 10, 1, 0, 1, 0)
+
+    g = Graph()
+    # Giant docstring: 'widget' plus 200 distinct filler tokens.
+    big_doc = "widget " + " ".join(f"filler{i}" for i in range(200))
+    g.add_node(
+        Node(
+            "src/big.py#Big",
+            NodeKind.FUNCTION,
+            _span("src/big.py"),
+            docstring=big_doc,
+        )
+    )
+    g.add_node(
+        Node(
+            "src/small.py#Small",
+            NodeKind.FUNCTION,
+            _span("src/small.py"),
+            docstring="widget",  # tiny docstring, same token
+        )
+    )
+    res = map_seeds(g, "widget")
+    by_id = {s.node_id: s for s in res.seeds}
+    # The small node must not be outranked by the giant-docstring node.
+    assert by_id["src/small.py#Small"].score >= by_id["src/big.py#Big"].score
+
+
 # --- sanitize_issue_text: query boilerplate removal ----------------------
 
 

@@ -35,8 +35,13 @@ shaped around demo hardware.
   build backend hatchling (`pyproject.toml`).
 - **Entry point**: console script `patchwork = patchwork.cli:app`.
 - **Runtime deps** (pinned in `uv.lock`): `tree-sitter 0.26.0` and
-  `tree-sitter-python 0.25.0`. M2's deterministic PPR is in-repo; LibCST
-  lands with M3.
+  `tree-sitter-python 0.25.0`. M2's deterministic PPR is in-repo.
+- **Dev-only deps** (`[project.optional-dependencies] dev`, Form 13
+  disclosure): `libcst >= 1.1.0` (F6 span-translation contract test in
+  `tests/m2/test_f6_contract.py`; becomes a runtime dep when M3 lands),
+  `networkx >= 3.0` and `scipy >= 1.12` (dev-only PPR parity check in
+  `tests/m2/test_networkx_parity.py`), `ruff`, `pyright`, `pytest`.
+  None of these ship in the production wheel.
 - **Install & run**:
 
   ```bash

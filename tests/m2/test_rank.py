@@ -105,3 +105,28 @@ def test_end_to_end_map_then_rank() -> None:
     assert ranked, "expected a non-empty ranking"
     # the top seed should appear in the ranking
     assert ranked[0].node_id == res.seeds[0].node_id
+
+
+def test_mention_resolves_to_single_most_specific_node() -> None:
+    from patchwork.m1_graph import Graph, Node, NodeKind, Span
+    from patchwork.m2_retrieval.rank import _resolve_mentions_specific
+
+    def _span(path: str) -> Span:
+        return Span(path, 0, 10, 1, 0, 1, 0)
+
+    g = Graph()
+    # A class and two of its methods share the "User" qualname prefix.
+    g.add_node(Node("src/app.py#User", NodeKind.CLASS, _span("src/app.py")))
+    g.add_node(Node("src/app.py#User.greet", NodeKind.FUNCTION, _span("src/app.py")))
+    g.add_node(Node("src/app.py#User.bye", NodeKind.FUNCTION, _span("src/app.py")))
+    node_ids = [n.id for n in g.nodes()]
+    nodes_by_id = {n.id: n for n in g.nodes()}
+
+    # "user.greet" must resolve to exactly the User.greet node, not spray
+    # across User / User.greet / User.bye.
+    counts = _resolve_mentions_specific(node_ids, nodes_by_id, ["user.greet"])
+    assert counts == {"src/app.py#User.greet": 1}
+
+    # "user" (a leaf name) resolves to the class node whose leaf is "user".
+    counts = _resolve_mentions_specific(node_ids, nodes_by_id, ["user"])
+    assert counts == {"src/app.py#User": 1}

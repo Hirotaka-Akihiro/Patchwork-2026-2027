@@ -26,12 +26,12 @@
 | tree-sitter-python | 0.25.0 | MIT | Support | M1: Python grammar for the tree-sitter parser |
 | libcst | *(not yet a dep; lands with M3)* | MIT (a few files dual PSF/Apache-2.0) | Support | M3: node-level source edits + compile gate (write side) |
 
-> Note (2026-09-26, M2 close): **networkx was removed** — M2's seeded
-> Personalized PageRank is an in-repo pure-Python power iteration
-> (`m2_retrieval/rank.py`) mirroring `networkx.pagerank` semantics, because
-> networkx 3.x's `pagerank` hard-dispatches to scipy (a heavyweight dep for
-> one operation). Dependency-free PPR keeps the wheel minimal and the
-> ranking deterministic offline.
+> Note (2026-09-29, M2 RRF refactor): **networkx and scipy added as dev-only dependencies** —
+> M2's 4-channel Reciprocal Rank Fusion uses an in-repo power iteration for structural
+> Personalized PageRank (`m2_retrieval/rank.py`) to keep the production wheel lightweight
+> and dependency-free. `networkx` and `scipy` are declared in `[dev]` solely to run
+> automated numerical parity tests (`tests/m2/test_networkx_parity.py`) asserting
+> equivalence within 1e-4 tolerance.
 
 ## 2. Dev dependencies (`[dev]` extra; never shipped)
 
@@ -40,6 +40,8 @@
 | pytest | 9.1.1 | MIT | Support | test suite (offline, `uv run pytest`) |
 | ruff | 0.16.9 | MIT | Support | lint + format gate in CI |
 | pyright | 1.1.414 | MIT | Support | type-check gate (NFR-6) |
+| networkx | 3.7 | BSD-3-Clause | Support | dev-only reference validation for in-repo PPR (`test_networkx_parity.py`) |
+| scipy | 1.18.1 | BSD-3-Clause | Support | dev-only numerical backend required by `networkx.pagerank` |
 
 ### Transitive (pulled by the above; not directly declared)
 

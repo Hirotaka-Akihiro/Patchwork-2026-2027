@@ -203,14 +203,30 @@ shared node-ID/span substrate.**
   (a syntax error aborts the parse, breaking the skip-and-report policy
   and NFR-3) and is slower for whole-repo reads.
 
-### 7.2 Deterministic in-repo PPR
+### 7.2 Four-Channel Reciprocal Rank Fusion (RRF) & Verified In-Repo PPR
 
-**Chosen: a small deterministic power-iteration implementation.** It uses the
-standard personalized PageRank update (damping `0.85`, tolerance `1e-6`, 100
-iterations), stable node ordering, and no online or heavyweight numerical
-dependency. All M5 arms call the same implementation, preserving cross-arm
-comparability. The ranking layer validates empty/unknown seeds and has focused
-convergence, ordering, weighting, and determinism tests.
+**Chosen: Scale-Free 4-Channel Reciprocal Rank Fusion (k=60).** Rather than
+linearly summing heterogeneous score scales with fragile magic multipliers, the
+retrieval subsystem employs Reciprocal Rank Fusion (RRF) across four independent
+evidence channels:
+
+$$\text{RRF}(d) = \sum_{c \in \{\text{lex}, \text{struct}, \text{file}, \text{mention}\}} \frac{\mathbb{I}(d \in c)}{k + r_c(d)} \quad (k = 60)$$
+
+1. **$R_{\text{lex}}$ (Lexical TF-IDF)**: Term specificity weighting based on Spärck Jones (1972) over symbol names, qualified names, docstrings, and function body tokens.
+2. **$R_{\text{struct}}$ (Personalized PageRank)**: Structural mass propagation based on Haveliwala (2003) and Page et al. (1999) over the bidirectional call/containment graph ($\alpha=0.85, \text{tol}=10^{-6}, \text{max\_iter}=100$).
+3. **$R_{\text{file}}$ (File Context)**: Aggregated file-level evidence inherited by member AST nodes.
+4. **$R_{\text{mention}}$ (Explicit Mentions)**: Binary channel ranking nodes directly matching explicit code identifiers or module paths in the issue description.
+
+**Verified Literature Citations:**
+* Cormack, G. V., Clarke, C. L. A., & Büttcher, S. (2009). "Reciprocal rank fusion outperforms condorcet and individual rank learning methods". In *SIGIR '09*, pp. 758–759. DOI: `10.1145/1571941.1572114`.
+* Haveliwala, T. H. (2003). "Topic-sensitive PageRank: A context-sensitive ranking algorithm for Web search". *IEEE TKDE*, 15(4), 784–796. DOI: `10.1109/TKDE.2003.1208999`.
+* Spärck Jones, K. (1972). "A statistical interpretation of term specificity and its application in retrieval". *Journal of Documentation*, 28(1), 11–21. DOI: `10.1108/eb026526`.
+
+**NetworkX Dev Parity Gate:** The in-repo power-iteration loop is verified by an
+automated parity check (`tests/m2/test_networkx_parity.py`) asserting equivalence
+with `networkx.pagerank` within $\epsilon = 10^{-4}$ tolerance. `networkx` and
+`scipy` are declared exclusively in `[project.optional-dependencies] dev` to keep
+the production runtime wheel dependency-free and lightweight.
 
 ## 8. Decisions
 

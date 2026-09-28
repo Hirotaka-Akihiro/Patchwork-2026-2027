@@ -6,7 +6,7 @@ import dataclasses
 
 import pytest
 
-from patchwork.m2_retrieval import map_seeds, tokenize
+from patchwork.m2_retrieval import map_seeds, sanitize_issue_text, tokenize
 
 from ._fixtures import build_seed_graph
 
@@ -105,3 +105,116 @@ def test_seed_result_is_frozen() -> None:
     res = map_seeds(g, "greet")
     with pytest.raises(dataclasses.FrozenInstanceError):
         res.seeds[0].score = 0.0  # type: ignore[misc]
+
+
+# --- sanitize_issue_text: query boilerplate removal ----------------------
+
+
+def test_sanitize_empty_text_is_noop() -> None:
+    assert sanitize_issue_text("") == ""
+
+
+def test_sanitize_clean_text_is_unchanged() -> None:
+    # No system-info / help / traceback blocks -> returned unchanged (trimmed).
+    text = "A bug in the greeting handler.\n\nIt fails on empty input."
+    assert sanitize_issue_text(text) == text
+
+
+def test_sanitize_removes_system_information_section() -> None:
+    text = (
+        "Content-Length is wrong for unicode data.\n"
+        "\n"
+        "## System Information\n"
+        "\n"
+        "    $ python -m requests.help\n"
+        "\n"
+        "```json\n"
+        '{\n  "chardet": {"version": null},\n  "implementation": {"name": "CPython"}\n}\n'
+        "```\n"
+        "\n"
+        "## Reproduction Steps\n"
+        "\n"
+        "```python\n"
+        "import requests\n"
+        "```\n"
+    )
+    out = sanitize_issue_text(text)
+    # Diagnostic metadata tokens are gone...
+    assert "chardet" not in out
+    assert "implementation" not in out
+    assert "requests.help" not in out
+    # ...but the bug's own vocabulary and the following section survive.
+    assert "Content-Length" in out
+    assert "Reproduction Steps" in out
+    assert "import requests" in out
+
+
+def test_sanitize_removes_help_command_outside_section() -> None:
+    # The diagnostic command line is removed even without a System Info header.
+    text = "It broke.\n\n    $ python -m requests.help\n\nSee the log above."
+    out = sanitize_issue_text(text)
+    assert "requests.help" not in out
+    assert "It broke." in out
+    assert "See the log above." in out
+
+
+def test_sanitize_removes_traceback_block() -> None:
+    text = (
+        "The request raised an error.\n"
+        "\n"
+        "```python\n"
+        "Traceback (most recent call last):\n"
+        '  File "requests/sessions.py", line 100, in send\n'
+        "    return self.request(...)\n"
+        "requests.exceptions.HTTPError: 407\n"
+        "```\n"
+        "\n"
+        "This happens on every proxy request."
+    )
+    out = sanitize_issue_text(text)
+    # The traceback frames and the exception line are removed...
+    assert "Traceback" not in out
+    assert "HTTPError" not in out
+    # ...but the surrounding prose is preserved.
+    assert "The request raised an error." in out
+    assert "This happens on every proxy request." in out
+
+
+def test_sanitize_multiline_fenced_json_dump() -> None:
+    # A multi-line fenced JSON dump inside a System Information section is
+    # removed in its entirety, including the fence markers.
+    text = (
+        "Bug title line.\n"
+        "\n"
+        "## System Information\n"
+        "\n"
+        "```json\n"
+        "{\n"
+        '  "urllib3": {"version": "2.1.0"},\n'
+        '  "platform": {"system": "Darwin"}\n'
+        "}\n"
+        "```\n"
+    )
+    out = sanitize_issue_text(text)
+    assert "urllib3" not in out
+    assert "platform" not in out
+    assert "Bug title line." in out
+
+
+def test_map_seeds_ignores_system_info_tokens() -> None:
+    # End-to-end: a system-info dump must not create a seed attractor.
+    g = build_seed_graph()
+    text = (
+        "greet fails\n"
+        "\n"
+        "## System Information\n"
+        "\n"
+        "```json\n"
+        '{\n  "chardet": {"version": null},\n  "implementation": {"name": "CPython"}\n}\n'
+        "```\n"
+    )
+    res = map_seeds(g, text)
+    # "greet" still resolves; diagnostic tokens are not treated as query terms.
+    assert res.seeds[0].node_id == "src/app.py#User.greet"
+    assert "chardet" not in res.unresolved
+    assert "implementation" not in res.unresolved

@@ -16,7 +16,16 @@ Public API:
 from .context import DEFAULT_MAX_TOKENS, AssembledContext, ContextNode, assemble_context
 from .eval import E1Result, e1_result_to_dict, load_e1, prepare_retrieval_graph, run_e1
 from .rank import DAMPING, EPSILON, MAX_ITER, TOL, RankedNode, RetrievalError, rank
-from .seeds import DOCSTRING, EXACT_NAME, QUALNAME_PART, Seed, SeedResult, map_seeds, tokenize
+from .seeds import (
+    DOCSTRING,
+    EXACT_NAME,
+    QUALNAME_PART,
+    Seed,
+    SeedResult,
+    map_seeds,
+    sanitize_issue_text,
+    tokenize,
+)
 
 __all__ = [
     "AssembledContext",
@@ -41,5 +50,6 @@ __all__ = [
     "prepare_retrieval_graph",
     "rank",
     "run_e1",
+    "sanitize_issue_text",
     "tokenize",
 ]

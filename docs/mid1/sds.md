@@ -45,13 +45,17 @@ Public API (from `m1_graph/__init__.py`): `build_graph(root) -> Graph`,
 (`Node`, `Edge`, `Span`, `Graph`, `NodeKind`, `EdgeKind`,
 `CallResolution`, `GraphError`) and the ingest/language helpers.
 
-### 2.2 M2 — retrieval & context assembly (`src/patchwork/m2_retrieval/`) — planned
+### 2.2 M2 — retrieval & context assembly (`src/patchwork/m2_retrieval/`) — ranking implemented
 
-Scaffold only (module docstring placeholder). Per issue #2, it will contain:
-- **seed mapping** — issue text → seed node IDs; unresolved seeds are
-  reported, not dropped.
-- **PPR ranking** — keyword-seeded Personalized PageRank
-  (networkx `pagerank(personalization=…)`) over the M1 graph.
+Implemented:
+- **seed mapping** — issue terms, explicit identifiers, source bodies, and file
+  evidence → weighted node seeds; unresolved meaningful terms are reported.
+- **PPR ranking** — deterministic bidirectional Personalized PageRank blended
+  with lexical, one-hop, and file-level evidence.
+- **E1 evaluation** — ten upstream-verified issues, retrieval metrics, and
+  deterministic bootstrap confidence intervals.
+
+Remaining:
 - **context assembly** — top ~15 ranked nodes → ≤3.5K-token context,
   stated as a sub-allocation of the 245K run budget (FR-3).
 - **F6 span-translation contract test** — node IDs/spans ↔ LibCST
@@ -124,15 +128,16 @@ Single entry point `patchwork` (console script → `patchwork.cli:app`).
 patchwork --version
 patchwork m1 build <root> [--out graph.json] [--report report.json]
 patchwork m1 rank            # stub: "not implemented"
-patchwork m2 search          # stub: "not implemented"
+patchwork m2 rank <issue-file> --graph graph.json [--top-k 15]
+patchwork m2 eval --graph graph.json --e1 benchmarks/e1 [--out results.json]
 ```
 
 - `m1 build` ingests `<root>`, builds the graph, and prints file/node/edge
   counts, the resolution histogram, and wall time; `--out` / `--report`
   write the graph and build report as JSON. Exit 0 on success; exit 2 if
   `<root>` is not a directory.
-- `m1 rank`, `m2 search` are explicit "not implemented" stubs (clear
-  message, no traceback) until M2 lands.
+- `m2 rank` and `m2 eval` share the same graph filtering and ranking semantics.
+  `m1 rank` remains an explicit unimplemented stub.
 
 ### 4.2 Programmatic API
 
@@ -198,21 +203,14 @@ shared node-ID/span substrate.**
   (a syntax error aborts the parse, breaking the skip-and-report policy
   and NFR-3) and is slower for whole-repo reads.
 
-### 7.2 networkx vs custom PPR for M2
+### 7.2 Deterministic in-repo PPR
 
-**Chosen: networkx `pagerank(personalization=…)`** (BSD-3, Form 13
-Support).
-
-- Personalized PageRank is a first-class, well-tested networkx primitive;
-  using it avoids reimplementing a power-iteration loop and its
-  convergence/edge-case bugs.
-- networkx is the maintained, well-supported implementation of the
-  algorithm; using it keeps M2's ranking comparable across the 8 M5 arms
-  (same library, same parameters, no per-arm reimplementation drift).
-- **Rejected alternative:** a custom in-repo PPR. Rejected because it
-  would add untested numerical code to the critical path with no benefit
-  (the graph is small enough — corpus-b 9,658 nodes — that networkx is
-  fast), and it would break cross-arm comparability.
+**Chosen: a small deterministic power-iteration implementation.** It uses the
+standard personalized PageRank update (damping `0.85`, tolerance `1e-6`, 100
+iterations), stable node ordering, and no online or heavyweight numerical
+dependency. All M5 arms call the same implementation, preserving cross-arm
+comparability. The ranking layer validates empty/unknown seeds and has focused
+convergence, ordering, weighting, and determinism tests.
 
 ## 8. Decisions
 

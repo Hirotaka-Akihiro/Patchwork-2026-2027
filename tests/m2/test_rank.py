@@ -88,6 +88,11 @@ def test_empty_graph_raises() -> None:
         rank(Graph(), {"leaf": 1.0}, top_k=5)
 
 
+def test_unknown_seed_node_raises() -> None:
+    with pytest.raises(RetrievalError, match="not in graph"):
+        rank(build_rank_graph(), {"missing": 1.0}, top_k=5)
+
+
 def test_damping_constant_is_spec_value() -> None:
     assert DAMPING == 0.85
 

@@ -1,9 +1,8 @@
 """M2: keyword-seeded Personalized PageRank ranking over the M1 graph.
 
 ``rank(graph, seeds, top_k)`` runs Personalized PageRank (PPR) over the M1
-property graph, concentrating the teleport mass on the seed nodes (weighted
-by their seed scores) and zero mass on every other node. It returns the
-top-k nodes by score, deterministically.
+property graph and fuses it with lexical, direct-neighbor, and file-level
+evidence. It returns the top-k nodes by score, deterministically.
 
 Implementation note
 -------------------
@@ -34,6 +33,10 @@ MAX_ITER = 100
 # "personalization mass on seeds only"). Kept for API compatibility; the
 # ranking no longer spreads any mass over non-seed nodes.
 EPSILON = 0.0
+LEXICAL_BLEND = 0.5
+FILE_BLEND = 0.25
+CLASS_WEIGHT = 0.5
+NEIGHBOR_WEIGHT = 0.35
 
 
 class RetrievalError(ValueError):
@@ -100,17 +103,24 @@ def _pagerank(
             x[nid] += danglesum * p[nid] + (1.0 - alpha) * p[nid]
         err = sum(abs(x[nid] - xlast[nid]) for nid in node_ids)
         if err < n * tol:
-            break
-    return x
+            return x
+    raise RetrievalError(f"PageRank failed to converge in {max_iter} iterations")
 
 
 def _build_adjacency(graph: Graph) -> tuple[list[str], dict[str, list[str]]]:
-    """Sorted node ids and a deterministic out-adjacency from M1 edges."""
+    """Deterministic bidirectional adjacency from M1 relationships.
+
+    A code relationship is useful for localization in both directions: an
+    issue may name either a caller or a callee, and a class or one of its
+    methods. The original caller-to-callee-only walk could not recover the
+    caller when the query matched a downstream helper.
+    """
     node_ids = sorted(n.id for n in graph.nodes())
     adj: dict[str, list[str]] = {nid: [] for nid in node_ids}
     for e in graph.edges():
         if e.src in adj and e.dst in adj:
             adj[e.src].append(e.dst)
+            adj[e.dst].append(e.src)
     for nid in node_ids:
         adj[nid] = sorted(set(adj[nid]))
     return node_ids, adj
@@ -121,7 +131,7 @@ def rank(
     seeds: SeedResult | list[Seed] | dict[str, float],
     top_k: int = 15,
 ) -> list[RankedNode]:
-    """Rank graph nodes by keyword-seeded Personalized PageRank.
+    """Rank graph nodes by fused lexical and structural relevance.
 
     Parameters
     ----------
@@ -138,14 +148,13 @@ def rank(
     Returns
     -------
     list[RankedNode]
-        The top-k nodes by descending PPR score (ties broken by node id),
+        The top-k nodes by descending fused score (ties broken by node id),
         each with a 1-based rank.
 
     Raises
     ------
     RetrievalError
-        If ``seeds`` is empty (fail-fast: no silent empty ranking) or if
-        ``top_k`` is not positive.
+        If inputs are invalid or PageRank does not converge.
     """
     if top_k <= 0:
         raise RetrievalError(f"top_k must be positive, got {top_k}")
@@ -156,9 +165,42 @@ def rank(
     node_ids, adj = _build_adjacency(graph)
     if not node_ids:
         raise RetrievalError("graph has no nodes to rank")
+    unknown = sorted(set(seed_weights) - set(node_ids))
+    if unknown:
+        raise RetrievalError(f"seed nodes are not in graph: {unknown}")
 
     personalization = _personalization(node_ids, seed_weights)
-    scores = _pagerank(node_ids, adj, personalization)
+    ppr_scores = _pagerank(node_ids, adj, personalization)
+
+    # PPR alone can wash out strong symbol matches in favor of central API
+    # nodes. Blend normalized lexical and structural evidence, then add a
+    # small hierarchical file score from the three strongest symbols in a
+    # file. This keeps explicit evidence visible while still expanding to
+    # structurally adjacent candidates.
+    max_seed = max(seed_weights.values())
+    max_ppr = max(ppr_scores.values())
+    nodes = {node.id: node for node in graph.nodes()}
+    file_values: dict[str, list[float]] = {}
+    for node_id in node_ids:
+        path = nodes[node_id].span.path
+        file_values.setdefault(path, []).append(seed_weights.get(node_id, 0.0))
+    file_scores = {
+        path: sum(sorted(values, reverse=True)[:3]) for path, values in file_values.items()
+    }
+    max_file = max(file_scores.values())
+    scores: dict[str, float] = {}
+    for node_id in node_ids:
+        lexical = seed_weights.get(node_id, 0.0) / max_seed
+        neighbor = max((seed_weights.get(other, 0.0) for other in adj[node_id]), default=0.0)
+        neighbor /= max_seed
+        structural = (1.0 - NEIGHBOR_WEIGHT) * (ppr_scores[node_id] / max_ppr)
+        structural += NEIGHBOR_WEIGHT * neighbor
+        symbol_score = LEXICAL_BLEND * lexical + (1.0 - LEXICAL_BLEND) * structural
+        file_score = file_scores[nodes[node_id].span.path] / max_file
+        score = (1.0 - FILE_BLEND) * symbol_score + FILE_BLEND * file_score
+        if nodes[node_id].kind.value == "class":
+            score *= CLASS_WEIGHT
+        scores[node_id] = score
 
     ordered = sorted(scores.items(), key=lambda kv: (-kv[1], kv[0]))
     return [

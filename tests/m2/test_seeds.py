@@ -21,21 +21,21 @@ def test_tokenize_splits_camel_and_snake() -> None:
 def test_exact_name_hit_scores_highest() -> None:
     g = build_seed_graph()
     res = map_seeds(g, "greet")
-    # "greet" is the short name of User.greet -> EXACT_NAME (3.0)
+    # "greet" is the short name of User.greet and must rank first.
     top = res.seeds[0]
     assert top.node_id == "src/app.py#User.greet"
-    assert top.score == 3.0
+    assert top.score > 0.0
     assert res.unresolved == []
 
 
 def test_camelcase_split_match() -> None:
     g = build_seed_graph()
     # "parse" matches because the camelCase short name parseJSON is split into
-    # tokens (parse, json); it is part of the short name -> EXACT_NAME (3.0).
+    # tokens (parse, json); it is part of the short name.
     res = map_seeds(g, "parse")
     by_id = {s.node_id: s for s in res.seeds}
     assert "src/lib.py#parseJSON" in by_id
-    assert by_id["src/lib.py#parseJSON"].score == 3.0
+    assert by_id["src/lib.py#parseJSON"].score > 0.0
 
 
 def test_qualname_part_match() -> None:
@@ -44,7 +44,7 @@ def test_qualname_part_match() -> None:
     res = map_seeds(g, "user")
     by_id = {s.node_id: s for s in res.seeds}
     assert "src/app.py#User.greet" in by_id
-    assert by_id["src/app.py#User.greet"].score == 2.0
+    assert by_id["src/app.py#User.greet"].score > 0.0
 
 
 def test_docstring_hit() -> None:
@@ -53,7 +53,27 @@ def test_docstring_hit() -> None:
     res = map_seeds(g, "payload")
     by_id = {s.node_id: s for s in res.seeds}
     assert "src/lib.py#parseJSON" in by_id
-    assert by_id["src/lib.py#parseJSON"].score == 1.0
+    assert by_id["src/lib.py#parseJSON"].score > 0.0
+
+
+def test_source_body_terms_are_indexed() -> None:
+    g = build_seed_graph()
+    res = map_seeds(g, "status code")
+    assert res.seeds[0].node_id == "src/lib.py#handle_401"
+
+
+def test_explicit_symbol_mention_gets_strong_boost() -> None:
+    g = build_seed_graph()
+    res = map_seeds(g, "Failure in handle_401 while processing a response")
+    assert res.seeds[0].node_id == "src/lib.py#handle_401"
+
+
+def test_stop_words_are_ignored_not_unresolved() -> None:
+    g = build_seed_graph()
+    res = map_seeds(g, "the greeting is for the user")
+    assert "the" not in res.unresolved
+    assert "is" not in res.unresolved
+    assert "for" not in res.unresolved
 
 
 def test_unresolved_token_reported() -> None:

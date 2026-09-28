@@ -1,0 +1,17 @@
+"""Offline M2 acceptance test over the frozen Requests E1 corpus."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from patchwork.m1_graph import build_graph
+from patchwork.m2_retrieval import run_e1
+
+ROOT = Path(__file__).resolve().parents[2]
+CORPUS = ROOT / "benchmarks" / "corpora" / "requests"
+E1 = ROOT / "benchmarks" / "e1"
+
+
+def test_e1_quality_gates() -> None:
+    result = run_e1(build_graph(CORPUS), E1)
+    assert result.gates == {"file_at_1": True, "func_mrr": True}

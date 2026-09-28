@@ -302,7 +302,12 @@ class _Builder:
             qualname = name
         func_id = f"{info.path}#{qualname}"
         doc = _docstring(node.child_by_field_name("body"))
-        self._add_node(Node(func_id, NodeKind.FUNCTION, _span(info.path, node), doc))
+        # M2 needs the function body for lexical localization and M3 needs
+        # the retrieved source as context. Keeping the exact span text on
+        # function nodes makes the serialized graph self-contained.
+        self._add_node(
+            Node(func_id, NodeKind.FUNCTION, _span(info.path, node), doc, source=_text(node))
+        )
         parent = ctx.class_id or ctx.func_id or info.path
         self._add_edge(Edge(parent, func_id, EdgeKind.CONTAINS))
         if ctx.class_id is not None:

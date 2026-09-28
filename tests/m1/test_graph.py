@@ -65,6 +65,19 @@ def test_serialization_deterministic() -> None:
     assert _build_graph().to_json() == _build_graph().to_json()
 
 
+def test_source_round_trips_through_serialization() -> None:
+    g = Graph()
+    node = Node(
+        "src/app.py#run",
+        NodeKind.FUNCTION,
+        _span("src/app.py", 1, 0, 2, 0),
+        source="def run():\n    return 1\n",
+    )
+    g.add_node(node)
+    restored = Graph.from_dict(g.to_dict())
+    assert restored.node(node.id).source == node.source
+
+
 def test_span_containment_lookup() -> None:
     g = _build_graph()
     # Line 5 is inside the function (4-6), the class (3-8), and the module (1-10).

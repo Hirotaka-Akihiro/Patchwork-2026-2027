@@ -87,6 +87,7 @@ class Node:
     kind: NodeKind
     span: Span
     docstring: str | None = None
+    source: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -94,6 +95,7 @@ class Node:
             "kind": self.kind.value,
             "span": self.span.to_dict(),
             "docstring": self.docstring,
+            "source": self.source,
         }
 
 
@@ -192,6 +194,7 @@ class Graph:
                         end_col=span["end_col"],
                     ),
                     docstring=nd.get("docstring"),
+                    source=nd.get("source"),
                 )
             )
         for ed in data.get("edges", []):

@@ -44,6 +44,7 @@ def build_seed_graph() -> Graph:
             NodeKind.FUNCTION,
             _span("src/lib.py", 7, 9),
             docstring="Handle an unauthorized response.",
+            source="def handle_401(response):\n    return response.status_code\n",
         )
     )
     g.add_edge(Edge("src/app.py", "src/app.py#User.greet", EdgeKind.CONTAINS))

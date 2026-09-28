@@ -46,10 +46,10 @@ Pinned default sha: `03fa9383833c6262b08a5f7c4930143e39327173`
 
 ## Labeled evaluation set: `E1.md`
 
-`E1.md` is the labeled evaluation set for M2/M5 retrieval: three real
-`psf/requests` issues (#6628, #3772, #1084), each labeled with its upstream fix
-commit and the touched symbols. The labels are dataset facts verified against the
-upstream git history and are independent of any prior tooling in this repository.
+`E1.md` is the labeled evaluation set for M2/M5 retrieval: ten real
+`psf/requests` issues, each labeled with its upstream fix commit and touched symbols.
+The labels are dataset facts verified against upstream history and are independent
+of retrieval output.
 
 ## Recorded results: `results/`
 

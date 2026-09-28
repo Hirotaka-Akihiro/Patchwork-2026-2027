@@ -10,8 +10,9 @@ pipeline is built in five modules (roadmap: issue #3):
 - **M1 — Code graph** (complete): tree-sitter parses the source tree into a
   typed property graph with scope-aware call resolution (ambiguous calls are
   kept with `candidates[]`, never silently dropped).
-- **M2 — Retrieval** (next, issue #2): keyword-seeded Personalized PageRank
-  over the M1 graph, with a token-budgeted subgraph extraction.
+- **M2 — Retrieval** (ranking implemented): lexical seed mapping plus
+  Personalized PageRank over the M1 graph. Token-budgeted context assembly
+  remains open.
 - **M3 — Structural editing**: node-level source edits with a mandatory
   compile-gate before any write.
 - **M4 — Traceback-driven repair**: maps failing runtime frames back to
@@ -24,8 +25,8 @@ pipeline is built in five modules (roadmap: issue #3):
 ```
 src/patchwork/          # the product
   m1_graph/             #   M1: graph model, language registry, ingest, builder
-  m2_retrieval/         #   M2: (scaffold; PPR retrieval lands here)
-  cli.py                #   `patchwork` entry point (m1 build, m2 search)
+  m2_retrieval/         #   M2: seed mapping, PPR ranking, E1 evaluation
+  cli.py                #   `patchwork` entry point (m1 build, m2 rank/eval)
 tests/                  # pytest suite (m1/ + smoke)
 benchmarks/corpora/     # vendored benchmark corpora (requests; qutebrowser via fetch_corpora.sh)
 docs/                   # Mid-1 submission set, research (SLR), handbooks, archive/
@@ -45,8 +46,9 @@ time; `--out` / `--report` write the graph and build report as JSON.
 
 ## Status
 
-- **M1 complete** (tag `m1-complete`): 21 tests green; corpora accepted —
+- **M1 complete** (tag `m1-complete`): corpora accepted —
   requests 1282 nodes / 3900 edges in 0.081 s; qutebrowser 9658 nodes /
   41720 edges in 0.907 s.
-- **M2 next** (issue #2): seeded PPR retrieval over the M1 graph.
+- **M2 ranking complete**: E1 (10 issues) passes file@1 ≥ 2/3 and
+  function-MRR ≥ 0.5; context assembly is the next M2 step.
 - Roadmap and milestone plan: issue #3. **Mid-1 = FYP-1 Week 8.**

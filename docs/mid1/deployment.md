@@ -34,8 +34,9 @@ shaped around demo hardware.
 - **Package**: `patchwork` 0.1.0, MIT, `requires-python >=3.12`,
   build backend hatchling (`pyproject.toml`).
 - **Entry point**: console script `patchwork = patchwork.cli:app`.
-- **Runtime deps** (pinned in `uv.lock`): `tree-sitter 0.26.0`,
-  `tree-sitter-python 0.25.0`, `networkx 3.7`. (LibCST lands with M3.)
+- **Runtime deps** (pinned in `uv.lock`): `tree-sitter 0.26.0` and
+  `tree-sitter-python 0.25.0`. M2's deterministic PPR is in-repo; LibCST
+  lands with M3.
 - **Install & run**:
 
   ```bash

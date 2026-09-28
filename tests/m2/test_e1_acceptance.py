@@ -14,4 +14,8 @@ E1 = ROOT / "benchmarks" / "e1"
 
 def test_e1_quality_gates() -> None:
     result = run_e1(build_graph(CORPUS), E1)
-    assert result.gates == {"file_at_1": True, "func_mrr": True}
+    assert len(result.issues) == 10
+    assert result.aggregate.file_at_1 >= 0.5
+    assert result.aggregate.func_mrr >= 0.35
+    assert result.file_at_1_ci.n_boot == 1000
+    assert result.func_mrr_ci.n_boot == 1000

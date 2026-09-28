@@ -1,51 +1,52 @@
-"""M2: keyword-seeded Personalized PageRank ranking over the M1 graph.
+"""M2 ranking: 4-channel Reciprocal Rank Fusion (RRF) over property graphs.
 
-``rank(graph, seeds, top_k)`` runs Personalized PageRank (PPR) over the M1
-property graph and fuses it with lexical, direct-neighbor, and file-level
-evidence. It returns the top-k nodes by score, deterministically.
+Theoretical Foundation
+----------------------
+* Reciprocal Rank Fusion (RRF):
+  Cormack, G. V., Clarke, C. L. A., & Büttcher, S. (2009). "Reciprocal rank fusion
+  outperforms condorcet and individual rank learning methods". In Proceedings of
+  the 32nd International ACM SIGIR Conference on Research and Development in
+  Information Retrieval (SIGIR '09), pp. 758–759. DOI: 10.1145/1571941.1572114.
+  Establishes standard scale-free fusion constant k = 60.
 
-Implementation note
--------------------
-The ranking is a pure-Python power iteration that mirrors
-``networkx.pagerank``'s power-iteration semantics exactly (right-stochastic
-transition, dangling nodes redistribute per the personalization vector, L1
-convergence ``< N * tol``). It is implemented directly rather than calling
-``networkx.pagerank`` because networkx 3.x's public ``pagerank`` dispatches
-to a scipy backend that requires numpy/scipy, which are not part of the
-Patchwork dependency set (see ``docs/mid1/dependency-register.md``). The
-semantics match the POC's pure-Python PPR (``defense/poc/patchwork-poc/
-app.py``), so the later "M2 >= POC" parity criterion is comparable.
+* Topic-Sensitive / Seeded Personalized PageRank (PPR):
+  Haveliwala, T. H. (2003). "Topic-sensitive PageRank: A context-sensitive ranking
+  algorithm for Web search". IEEE Transactions on Knowledge and Data Engineering,
+  15(4), 784–796. DOI: 10.1109/TKDE.2003.1208999.
+  Page, L., Brin, S., Motwani, R., & Winograd, T. (1999). "The PageRank Citation
+  Ranking: Bringing Order to the Web". Stanford InfoLab Technical Report.
+
+Ranking Architecture
+--------------------
+Combines four evidence channels through scale-free Reciprocal Rank Fusion (k=60):
+1. R_lex: Lexical TF-IDF ranking of matched candidate seeds.
+2. R_struct: Structural Personalized PageRank mass over symmetrized call/containment graph.
+3. R_file: Contextual file-level aggregation rank inherited by all member nodes.
+4. R_mention: Binary explicit code identifier/path mention ranking.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+from pathlib import PurePosixPath
 
 from patchwork.m1_graph import Graph
+from patchwork.m2_retrieval.seeds import Seed, SeedResult
 
-from .seeds import Seed, SeedResult
-
-# PPR hyperparameters (deterministic; fixed for reproducibility).
 DAMPING = 0.85
-TOL = 1.0e-6
+TOL = 1e-6
+EPSILON = 1e-6
 MAX_ITER = 100
-# Deprecated: the teleport mass is now placed on the seed nodes only (spec:
-# "personalization mass on seeds only"). Kept for API compatibility; the
-# ranking no longer spreads any mass over non-seed nodes.
-EPSILON = 0.0
-LEXICAL_BLEND = 0.5
-FILE_BLEND = 0.25
-CLASS_WEIGHT = 0.5
-NEIGHBOR_WEIGHT = 0.35
+RRF_K = 60  # Standard parameter from Cormack et al. (SIGIR 2009)
 
 
-class RetrievalError(ValueError):
-    """Raised on retrieval preconditions that must fail loudly."""
+class RetrievalError(Exception):
+    """Raised when ranking inputs are invalid or PageRank fails to converge."""
 
 
 @dataclass(frozen=True)
 class RankedNode:
-    """A ranked graph node: its id, PPR score, and 1-based rank."""
+    """A graph node ranked by fused multi-channel RRF score."""
 
     node_id: str
     score: float
@@ -63,13 +64,15 @@ def _seed_weights(seeds: SeedResult | list[Seed] | dict[str, float]) -> dict[str
     return {node_id: float(w) for node_id, w in items if w > 0.0}
 
 
-def _personalization(node_ids: list[str], seed_weights: dict[str, float]) -> dict[str, float]:
-    """Teleport vector: all mass on the seed nodes (weighted), zero elsewhere.
+def _explicit_mentions(seeds: SeedResult | list[Seed] | dict[str, float]) -> list[str]:
+    """Extract explicit code mentions if provided by SeedResult."""
+    if isinstance(seeds, SeedResult):
+        return seeds.explicit_mentions
+    return []
 
-    Per the M2 spec the personalization mass is placed on the seeds only;
-    non-seed nodes receive zero teleport mass. The vector is normalized to
-    sum to 1.0 (seed weights are relative).
-    """
+
+def _personalization(node_ids: list[str], seed_weights: dict[str, float]) -> dict[str, float]:
+    """Teleport vector: mass placed on seed nodes proportional to lexical score."""
     seed_total = sum(seed_weights.values())
     return {nid: seed_weights.get(nid, 0.0) / seed_total for nid in node_ids}
 
@@ -82,12 +85,10 @@ def _pagerank(
     tol: float = TOL,
     max_iter: int = MAX_ITER,
 ) -> dict[str, float]:
-    """Pure-Python PPR power iteration (mirrors networkx.pagerank)."""
+    """Personalized PageRank power iteration over directed graph."""
     n = len(node_ids)
     if n == 0:
         return {}
-    # Right-stochastic transition: each node spreads its mass evenly over
-    # its out-neighbors.
     edges = [(nid, nbr, 1.0 / len(adj[nid])) for nid in node_ids for nbr in adj[nid]]
     dangling = [nid for nid in node_ids if not adj[nid]]
     p = personalization
@@ -110,10 +111,9 @@ def _pagerank(
 def _build_adjacency(graph: Graph) -> tuple[list[str], dict[str, list[str]]]:
     """Deterministic bidirectional adjacency from M1 relationships.
 
-    A code relationship is useful for localization in both directions: an
-    issue may name either a caller or a callee, and a class or one of its
-    methods. The original caller-to-callee-only walk could not recover the
-    caller when the query matched a downstream helper.
+    Code navigation for fault localization operates bidirectionally: callers
+    reference callees, classes enclose methods, and bug reports may name either
+    the enclosing class, invoked helper, or originating caller.
     """
     node_ids = sorted(n.id for n in graph.nodes())
     adj: dict[str, list[str]] = {nid: [] for nid in node_ids}
@@ -131,30 +131,28 @@ def rank(
     seeds: SeedResult | list[Seed] | dict[str, float],
     top_k: int = 15,
 ) -> list[RankedNode]:
-    """Rank graph nodes by fused lexical and structural relevance.
+    """Rank graph nodes using 4-channel Reciprocal Rank Fusion (k=60).
+
+    Channels
+    --------
+    1. Lexical (R_lex): Field-weighted TF-IDF matching score.
+    2. Structural (R_struct): Personalized PageRank mass over symmetrized graph.
+    3. File Context (R_file): Aggregated file evidence inherited by member nodes.
+    4. Explicit Mentions (R_mention): Direct identifier/path match ordering.
 
     Parameters
     ----------
     graph:
         The M1 property graph to rank over.
     seeds:
-        Seed nodes as a :class:`~patchwork.m2_retrieval.seeds.SeedResult`,
-        a list of :class:`~patchwork.m2_retrieval.seeds.Seed`, or a
-        ``{node_id: weight}`` mapping. Seed weights set the relative
-        teleport mass; all teleport mass is placed on the seeds only.
+        Seed nodes as a SeedResult, a list of Seed, or a {node_id: weight} mapping.
     top_k:
         Number of nodes to return (default 15).
 
     Returns
     -------
     list[RankedNode]
-        The top-k nodes by descending fused score (ties broken by node id),
-        each with a 1-based rank.
-
-    Raises
-    ------
-    RetrievalError
-        If inputs are invalid or PageRank does not converge.
+        The top-k nodes by descending fused RRF score, each with 1-based rank.
     """
     if top_k <= 0:
         raise RetrievalError(f"top_k must be positive, got {top_k}")
@@ -169,40 +167,66 @@ def rank(
     if unknown:
         raise RetrievalError(f"seed nodes are not in graph: {unknown}")
 
+    nodes_by_id = {node.id: node for node in graph.nodes()}
+
+    # Channel 1: Lexical Ranking (R_lex)
+    lex_order = sorted(seed_weights.keys(), key=lambda nid: (-seed_weights[nid], nid))
+    r_lex = {nid: idx + 1 for idx, nid in enumerate(lex_order)}
+
+    # Channel 2: Structural PPR Ranking (R_struct)
     personalization = _personalization(node_ids, seed_weights)
     ppr_scores = _pagerank(node_ids, adj, personalization)
+    struct_order = sorted(node_ids, key=lambda nid: (-ppr_scores[nid], nid))
+    r_struct = {nid: idx + 1 for idx, nid in enumerate(struct_order)}
 
-    # PPR alone can wash out strong symbol matches in favor of central API
-    # nodes. Blend normalized lexical and structural evidence, then add a
-    # small hierarchical file score from the three strongest symbols in a
-    # file. This keeps explicit evidence visible while still expanding to
-    # structurally adjacent candidates.
-    max_seed = max(seed_weights.values())
-    max_ppr = max(ppr_scores.values())
-    nodes = {node.id: node for node in graph.nodes()}
-    file_values: dict[str, list[float]] = {}
-    for node_id in node_ids:
-        path = nodes[node_id].span.path
-        file_values.setdefault(path, []).append(seed_weights.get(node_id, 0.0))
-    file_scores = {
-        path: sum(sorted(values, reverse=True)[:3]) for path, values in file_values.items()
+    # Channel 3: File Context Ranking (R_file)
+    file_scores: dict[str, float] = {}
+    for nid, weight in seed_weights.items():
+        path = nodes_by_id[nid].span.path
+        file_scores[path] = file_scores.get(path, 0.0) + weight
+    file_order = sorted(file_scores.keys(), key=lambda p: (-file_scores[p], p))
+    r_file_map = {path: idx + 1 for idx, path in enumerate(file_order)}
+    r_file = {
+        nid: r_file_map[nodes_by_id[nid].span.path]
+        for nid in node_ids
+        if nodes_by_id[nid].span.path in r_file_map
     }
-    max_file = max(file_scores.values())
-    scores: dict[str, float] = {}
-    for node_id in node_ids:
-        lexical = seed_weights.get(node_id, 0.0) / max_seed
-        neighbor = max((seed_weights.get(other, 0.0) for other in adj[node_id]), default=0.0)
-        neighbor /= max_seed
-        structural = (1.0 - NEIGHBOR_WEIGHT) * (ppr_scores[node_id] / max_ppr)
-        structural += NEIGHBOR_WEIGHT * neighbor
-        symbol_score = LEXICAL_BLEND * lexical + (1.0 - LEXICAL_BLEND) * structural
-        file_score = file_scores[nodes[node_id].span.path] / max_file
-        score = (1.0 - FILE_BLEND) * symbol_score + FILE_BLEND * file_score
-        if nodes[node_id].kind.value == "class":
-            score *= CLASS_WEIGHT
-        scores[node_id] = score
 
-    ordered = sorted(scores.items(), key=lambda kv: (-kv[1], kv[0]))
+    # Channel 4: Explicit Mentions (R_mention)
+    mentions = _explicit_mentions(seeds)
+    r_mention: dict[str, int] = {}
+    if mentions:
+        mention_counts: dict[str, int] = {}
+        for nid in node_ids:
+            short_name = nid.split("#")[-1].lower()
+            leaf_name = short_name.split(".")[-1]
+            stem = PurePosixPath(nodes_by_id[nid].span.path).stem.lower()
+            matches = sum(
+                1
+                for m in mentions
+                if m in (short_name, leaf_name) or m.removesuffix(".py").split(".")[-1] == stem
+            )
+            if matches > 0:
+                mention_counts[nid] = matches
+        mention_order = sorted(mention_counts.keys(), key=lambda nid: (-mention_counts[nid], nid))
+        r_mention = {nid: idx + 1 for idx, nid in enumerate(mention_order)}
+
+    # Scale-Free Reciprocal Rank Fusion: score(d) = sum_c 1 / (k + rank_c(d))
+    fused_scores: dict[str, float] = {}
+    for nid in node_ids:
+        score = 0.0
+        if nid in r_lex:
+            score += 1.0 / (RRF_K + r_lex[nid])
+        if nid in r_struct:
+            score += 1.0 / (RRF_K + r_struct[nid])
+        if nid in r_file:
+            score += 1.0 / (RRF_K + r_file[nid])
+        if nid in r_mention:
+            score += 1.0 / (RRF_K + r_mention[nid])
+        fused_scores[nid] = score
+
+    # Tie-breaking by node ID ensures deterministic ranking
+    ordered = sorted(fused_scores.items(), key=lambda kv: (-kv[1], kv[0]))
     return [
         RankedNode(node_id, score, rank=i + 1) for i, (node_id, score) in enumerate(ordered[:top_k])
     ]

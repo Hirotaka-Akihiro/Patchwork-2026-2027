@@ -248,7 +248,29 @@ class _Builder:
     def _visit(self, node: tree_sitter.Node, ctx: _Ctx, info: _ModuleInfo) -> None:
         for child in node.children:
             t = child.type
-            if t == "class_definition":
+            if t == "decorated_definition":
+                # ``@decorator def/class``: the inner definition node carries
+                # the ``def``/``class`` line (decorators are excluded from the
+                # span, matching LibCST's FunctionDef/ClassDef positions).
+                # Skip ``@overload`` stubs: they are type-checking declarations
+                # (body is ``...``) that duplicate the runtime implementation's
+                # qualname and would violate the unique-node-id invariant.
+                if self._is_overload(child):
+                    continue
+                inner = next(
+                    (
+                        c
+                        for c in child.children
+                        if c.type in ("function_definition", "class_definition")
+                    ),
+                    None,
+                )
+                if inner is not None:
+                    if inner.type == "class_definition":
+                        self._handle_class(inner, ctx, info)
+                    else:
+                        self._handle_function(inner, ctx, info)
+            elif t == "class_definition":
                 self._handle_class(child, ctx, info)
             elif t == "function_definition":
                 self._handle_function(child, ctx, info)
@@ -280,6 +302,21 @@ class _Builder:
         body = node.child_by_field_name("body")
         if body is not None:
             self._visit(body, _Ctx(ctx.func_id, ctx.func_qualname, class_id, qualname, True), info)
+
+    @staticmethod
+    def _is_overload(node: tree_sitter.Node) -> bool:
+        """Return True if a ``decorated_definition`` carries an ``@overload`` decorator.
+
+        ``@overload`` functions are type-checking stubs (body ``...``) that
+        share a qualname with the runtime implementation.  Including both
+        would violate the unique-node-id invariant, so the stub is skipped.
+        """
+        for c in node.children:
+            if c.type == "decorator":
+                for d in c.children:
+                    if d.type == "identifier" and d.text == b"overload":
+                        return True
+        return False
 
     def _class_bases(self, node: tree_sitter.Node) -> list[str]:
         bases: list[str] = []

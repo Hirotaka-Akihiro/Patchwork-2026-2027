@@ -27,10 +27,11 @@ Combines four evidence channels through scale-free Reciprocal Rank Fusion (k=60)
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import PurePosixPath
 
-from patchwork.m1_graph import Graph
+from patchwork.m1_graph import Graph, Node
 from patchwork.m2_retrieval.seeds import Seed, SeedResult
 
 DAMPING = 0.85
@@ -69,6 +70,56 @@ def _explicit_mentions(seeds: SeedResult | list[Seed] | dict[str, float]) -> lis
     if isinstance(seeds, SeedResult):
         return seeds.explicit_mentions
     return []
+
+
+def _resolve_mentions_specific(
+    node_ids: list[str],
+    nodes_by_id: Mapping[str, Node],
+    mentions: list[str],
+) -> dict[str, int]:
+    """Assign each explicit mention to the single most-specific matching node.
+
+    A mention (e.g. ``requests.auth``) previously matched *every* node whose
+    qualname contained it, spraying mass across a whole module (19 nodes for
+    ``requests.auth``) and creating a false attractor. Here each mention is
+    resolved to exactly one node by specificity:
+
+      1. exact full qualname match (``m == short_name``)
+      2. longest qualname prefix (``short_name`` starts with ``m + "."``)
+      3. leaf-name match (``m == leaf_name``)
+      4. file-stem match (``m``'s last segment == module stem)
+
+    Ties on specificity are broken by node id for determinism. Returns
+    ``{node_id: number_of_mentions_assigned}``.
+    """
+    info: list[tuple[str, str, str, str]] = []
+    for nid in node_ids:
+        short_name = nid.split("#")[-1].lower()
+        leaf_name = short_name.split(".")[-1]
+        stem = PurePosixPath(nodes_by_id[nid].span.path).stem.lower()
+        info.append((nid, short_name, leaf_name, stem))
+
+    counts: dict[str, int] = {}
+    for m in mentions:
+        m_stem = m.removesuffix(".py").split(".")[-1]
+        best_id: str | None = None
+        best_spec = -1
+        for nid, short_name, leaf_name, stem in info:
+            spec = -1
+            if m == short_name:
+                spec = 1000 + len(short_name)
+            elif short_name.startswith(m + "."):
+                spec = 500 + len(short_name)
+            elif m == leaf_name:
+                spec = 300 + len(leaf_name)
+            elif m_stem == stem:
+                spec = 100 + len(stem)
+            if spec > best_spec:
+                best_spec = spec
+                best_id = nid
+        if best_id is not None:
+            counts[best_id] = counts.get(best_id, 0) + 1
+    return counts
 
 
 def _personalization(node_ids: list[str], seed_weights: dict[str, float]) -> dict[str, float]:
@@ -192,22 +243,12 @@ def rank(
         if nodes_by_id[nid].span.path in r_file_map
     }
 
-    # Channel 4: Explicit Mentions (R_mention)
+    # Channel 4: Explicit Mentions (R_mention) — each mention resolves to the
+    # single most-specific node (no prefix spraying).
     mentions = _explicit_mentions(seeds)
     r_mention: dict[str, int] = {}
     if mentions:
-        mention_counts: dict[str, int] = {}
-        for nid in node_ids:
-            short_name = nid.split("#")[-1].lower()
-            leaf_name = short_name.split(".")[-1]
-            stem = PurePosixPath(nodes_by_id[nid].span.path).stem.lower()
-            matches = sum(
-                1
-                for m in mentions
-                if m in (short_name, leaf_name) or m.removesuffix(".py").split(".")[-1] == stem
-            )
-            if matches > 0:
-                mention_counts[nid] = matches
+        mention_counts = _resolve_mentions_specific(node_ids, nodes_by_id, mentions)
         mention_order = sorted(mention_counts.keys(), key=lambda nid: (-mention_counts[nid], nid))
         r_mention = {nid: idx + 1 for idx, nid in enumerate(mention_order)}
 

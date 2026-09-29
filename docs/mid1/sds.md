@@ -55,11 +55,33 @@ Implemented:
 - **E1 evaluation** — ten upstream-verified issues, retrieval metrics, and
   deterministic bootstrap confidence intervals.
 
+- **F6 span-translation contract test** — node IDs/spans ↔ LibCST
+  positions, no drift. Implemented in `tests/m2/test_f6_contract.py`
+  (7 tests: zero coordinate drift, byte-segment equivalence, decorated
+  function span exclusion, multiline signature span, nested method
+  containment, docstring capture).
+
 Remaining:
 - **context assembly** — top ~15 ranked nodes → ≤3.5K-token context,
   stated as a sub-allocation of the 245K run budget (FR-3).
-- **F6 span-translation contract test** — node IDs/spans ↔ LibCST
-  positions, no drift.
+
+**BM25F field-length normalization** (in `seeds.py`): Each node's prose
+zones (docstring, source body) are length-normalized using the BM25F
+per-field penalty (Robertson et al., CIKM 2004, §4.2):
+
+$\text{tf}_{f}(t, d) \cdot \frac{1}{1 + b_f \left(\frac{|d_f|}{\text{avglen}_f} - 1\right)}$
+
+where $b_f$ is the per-field saturation parameter and $\text{avglen}_f$
+is the corpus-average token count for field $f$. This prevents a giant
+node (e.g. a 141-token docstring) from dominating the lexical channel
+solely by volume, while preserving the signal of genuinely relevant
+terms. The implementation uses two fields (docstring, source) with
+corpus-average lengths computed at seed-map time.
+
+**Citation:** Robertson, S., Walker, S., Hancock, B., et al. (2004).
+"Okapi BM25 at TREC-12." In *TREC-12: Twelfth Text REtrieval Conference*.
+NIST Special Publication. (Field-length normalization variant: §4.2,
+"BM25F".)
 
 ### 2.3 M3–M5 — planned (not yet created)
 
@@ -277,6 +299,16 @@ Recorded in §7.1. The SLR's "one shared parse-tree M1+M3" is corrected to
 "one shared node-ID/span substrate with a tree-sitter↔LibCST translation
 layer (F6)." This is the design that makes M2-retrieved nodes editable by
 M3 and re-locatable by M4 without re-parsing.
+
+**Contract test (implemented):** `tests/m2/test_f6_contract.py` asserts
+zero coordinate drift between the M1 tree-sitter-derived `Span`
+(1-based line / 0-based column) and LibCST `PositionProvider`
+`CodeRange` across a sample module covering plain functions, decorated
+functions (span starts at `def`, excludes decorators), multiline
+signatures, nested functions, and classes. Both parsers must find the
+same set of definitions, and the source segment extracted via M1
+line:col must equal the segment extracted via LibCST line:col. This
+closes the F6 contract before M3 begins editing.
 
 ## 9. Traceability
 

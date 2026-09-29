@@ -13,6 +13,10 @@ Theoretical Foundation
 
 Field weighting reflects document zones (short name, qualified name parts,
 docstrings, and source body), prioritizing high-specificity identifier matches.
+The two variable-length prose zones (docstring, source) are length-normalized
+with BM25F (Robertson et al., CIKM 2004) so that a giant node (e.g. a 141-token
+docstring) cannot act as a lexical sponge: its per-field term weight is divided
+by ``1 - b_f + b_f * (len_f / avg_len_f)`` with ``b_doc = b_source = 0.75``.
 Unresolved tokens (tokens matching no node) are reported for caller inspection.
 Explicit identifier mentions (dotted paths, snake_case) are extracted as
 candidate mention targets for reciprocal rank fusion.
@@ -75,8 +79,18 @@ _TRACEBACK_OPEN_RE = re.compile(r"^\s*Traceback \(most recent call last\):")
 WEIGHT_NAME = 3.0
 WEIGHT_QUALNAME = 2.0
 WEIGHT_DOCSTRING = 1.0
-WEIGHT_SOURCE = 0.5
+WEIGHT_SOURCE = 1.0
 TITLE_MULTIPLIER = 1.5
+
+# BM25F per-field length penalties (Robertson et al., CIKM 2004).
+# name/qual are short identifier zones (no length penalty); docstring and
+# source are variable-length prose zones, so a giant node (e.g. a 141-token
+# docstring) is penalized relative to the corpus average to stop it acting
+# as a lexical sponge.
+B_NAME = 0.0
+B_QUAL = 0.0
+B_DOC = 0.75
+B_SOURCE = 0.75
 
 # Backward-compatible aliases for public API
 EXACT_NAME = WEIGHT_NAME
@@ -137,6 +151,20 @@ def _node_tokens(node) -> tuple[set[str], set[str], set[str], set[str]]:
     doc_tokens = set(tokenize(node.docstring)) if node.docstring else set()
     source_tokens = set(tokenize(node.source)) if node.source else set()
     return name_tokens, qual_parts, doc_tokens, source_tokens
+
+
+def _bm25f_weight(weight: float, b: float, field_len: int, avg_len: float) -> float:
+    """BM25F per-field length normalization (Robertson et al., CIKM 2004).
+
+    ``norm_tf = weight / (1 - b + b * (field_len / avg_len))``. With ``b = 0``
+    the field is unpenalized (short identifier zones); with ``b > 0`` a field
+    longer than the corpus average is penalized, so a giant docstring/source
+    cannot act as a lexical sponge.
+    """
+    if b == 0.0:
+        return weight
+    ratio = field_len / avg_len if avg_len else 0.0
+    return weight / (1.0 - b + b * ratio)
 
 
 def sanitize_issue_text(text: str) -> str:
@@ -247,9 +275,19 @@ def map_seeds(graph: Graph, issue_text: str) -> SeedResult:
     for name_tokens, qual_parts, doc_tokens, source_tokens in features.values():
         document_frequency.update(name_tokens | qual_parts | doc_tokens | source_tokens)
 
+    # BM25F: corpus-average field lengths (in tokens) for the two
+    # variable-length prose zones. name/qual are short identifier zones and
+    # carry no length penalty, so their averages are not needed.
+    num_nodes = len(nodes)
+    if num_nodes:
+        avg_doc = sum(len(features[n.id][2]) for n in nodes) / num_nodes
+        avg_source = sum(len(features[n.id][3]) for n in nodes) / num_nodes
+    else:
+        avg_doc = 0.0
+        avg_source = 0.0
+
     scores: dict[str, float] = {}
     matched: set[str] = set()
-    num_nodes = len(nodes)
 
     for node in nodes:
         name_tokens, qual_parts, doc_tokens, source_tokens = features[node.id]
@@ -257,6 +295,12 @@ def map_seeds(graph: Graph, issue_text: str) -> SeedResult:
         canonical_qual = {_canonical(tok) for tok in qual_parts}
         canonical_doc = {_canonical(tok) for tok in doc_tokens}
         canonical_source = {_canonical(tok) for tok in source_tokens}
+
+        # BM25F length-normalized field weights for this node's prose zones.
+        doc_len = len(doc_tokens)
+        source_len = len(source_tokens)
+        w_doc = _bm25f_weight(WEIGHT_DOCSTRING, B_DOC, doc_len, avg_doc)
+        w_source = _bm25f_weight(WEIGHT_SOURCE, B_SOURCE, source_len, avg_source)
 
         score = 0.0
         for tok in tokens:
@@ -274,10 +318,10 @@ def map_seeds(graph: Graph, issue_text: str) -> SeedResult:
                 tf += WEIGHT_QUALNAME
                 hit = True
             elif canonical in canonical_doc:
-                tf += WEIGHT_DOCSTRING
+                tf += w_doc
                 hit = True
             elif canonical in canonical_source:
-                tf += WEIGHT_SOURCE
+                tf += w_source
                 hit = True
 
             if hit:

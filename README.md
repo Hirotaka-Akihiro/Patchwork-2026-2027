@@ -10,9 +10,9 @@ pipeline is built in five modules (roadmap: issue #3):
 - **M1 — Code graph** (complete): tree-sitter parses the source tree into a
   typed property graph with scope-aware call resolution (ambiguous calls are
   kept with `candidates[]`, never silently dropped).
-- **M2 — Retrieval** (ranking implemented): lexical seed mapping plus
-  Personalized PageRank over the M1 graph. Token-budgeted context assembly
-  remains open.
+- **M2 — Retrieval** (complete): BM25F-normalized lexical seeds plus
+  Personalized PageRank over the M1 graph. Bounded context assembly (≤3.5K tokens)
+  and F6 LibCST zero-drift span-translation contract test verified.
 - **M3 — Structural editing**: node-level source edits with a mandatory
   compile-gate before any write.
 - **M4 — Traceback-driven repair**: maps failing runtime frames back to
@@ -49,6 +49,7 @@ time; `--out` / `--report` write the graph and build report as JSON.
 - **M1 complete** (tag `m1-complete`): corpora accepted —
   requests 1282 nodes / 3900 edges in 0.081 s; qutebrowser 9658 nodes /
   41720 edges in 0.907 s.
-- **M2 ranking complete**: E1 (10 issues) passes file@1 ≥ 2/3 and
-  function-MRR ≥ 0.5; context assembly is the next M2 step.
+- **M2 complete** (PR #6): E1 (10 issues) passes file@1 = 0.70 (gate ≥ 2/3) and
+  function-MRR = 0.5317 (gate ≥ 0.50); F6 LibCST span-translation contract test verified.
+  Next step is M3 — Structural editing.
 - Roadmap and milestone plan: issue #3. **Mid-1 = FYP-1 Week 8.**

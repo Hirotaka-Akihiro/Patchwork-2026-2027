@@ -21,6 +21,9 @@ Icon?
 *.tmp
 *.bak
 
+# Raw corpus data (kept out of git; see docs/eval/preregistration-swebench-pro.md)
+/data/
+
 # Temporary preview & scratch caches
 scratch/
 .scratch/

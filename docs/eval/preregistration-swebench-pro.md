@@ -92,8 +92,95 @@ extractor fails loud on an empty Pin section before reading any instance.
 
 ### Pin
 
-*Unfilled.* (Populated at first data pull; the label extractor will not run until
-every item above is present.)
+Filled at **first data touch (2026-10-10)**, before any retrieval/evaluation run.
+No evaluation has been executed as of this pin.
+
+- **1. Dataset identifier:** `ScaleAI/SWE-bench_Pro` (Hugging Face Hub,
+  `https://huggingface.co/datasets/ScaleAI/SWE-bench_Pro`; owner `ScaleAI`,
+  tag `benchmark:official`, `arxiv:2509.16941`, **not gated** — public read, no
+  auth required). This is the canonical, publisher-hosted artifact: the paper
+  (arXiv:2509.16941) points to Scale AI's public release, and the card's citation
+  block references arXiv:2509.16941.
+- **2. Dataset revision sha (pinned):** the immutable release **git tag `v1.0`**
+  = commit **`307bd006a0a3807424d3c5525eaf98ca8e63aed3`** (resolved from
+  `GET https://huggingface.co/api/datasets/ScaleAI/SWE-bench_Pro/refs`).
+  - We download the **`v1` config** (the original 731-task release) as served at
+    that tag: file `data/test-00000-of-00001.parquet`
+    (URL `.../resolve/refs%2Ftags%2Fv1.0/data/test-00000-of-00001.parquet`).
+  - Cross-reference: on the mutable `main` branch (commit
+    `2d52cb3df914a3fcf80c7f66738b3a88ae37fc50`) the same v1 file is published
+    under `data/v1/test-00000-of-00001.parquet` and is **byte-identical**
+    (same sha256 as below). We pin to the immutable tag, not the moving `main`.
+  - The `v1` config has the original **16 columns** exactly as published
+    2026-02-23 (`repo`, `instance_id`, `base_commit`, `patch`, `test_patch`,
+    `problem_statement`, `requirements`, `interface`, `repo_language`,
+    `fail_to_pass`, `pass_to_pass`, `issue_specificity`, `issue_categories`,
+    `before_repo_set_cmd`, `selected_test_files_to_run`, `dockerhub_tag`).
+- **3. Download date:** 2026-10-10.
+- **4. sha256 of each raw snapshot file** (stored under `data/swe-bench-pro/raw/`,
+  kept **out of git**; the parquet sha256 equals the HF LFS object id recorded by
+  the Hub tree API, `c8cd7115...cef13f8` — bit-for-bit verified):
+  - `v1-test-00000-of-00001.parquet` (7,816,820 bytes):
+    `c8cd7115496ad4e9a8b21d088cef576a65bf821bb542b24336f13f714cef13f8`
+  - `v1-README.md` (2,615 bytes):
+    `5c1f08d52eee489d19dec4b380b2442af451e3c2dc548e3fee8a0a41fa47c30d`
+  - `v1-eval.yaml` (440 bytes):
+    `9e0a29ffe615160c080579cc60eb4e1e3f9541326f44cbb4e3e216a214c587f6`
+- **5. Python-language filter rule (frozen, verbatim).** Decision: use the
+  dataset's own `repo_language` field as the sole language criterion. Rationale:
+  every one of the 11 repositories has exactly one consistent `repo_language`
+  value, so the field is the dataset-authoritative language classifier. The
+  alternative "every gold-patch file path ends in `.py`" was **rejected**: it
+  would silently drop Python-repo instances whose reference patch also touches
+  non-`.py` files (config, docs, packaging), shrinking the held-out set from 79
+  to 48 and biasing it toward pure-`.py` patches. The rule is therefore:
+
+  ```python
+  # Frozen Python-subset rule (SWE-bench Pro v1 config, column `repo_language`).
+  def in_python_subset(row: dict) -> bool:
+      """Keep an instance iff the dataset's own repo-language field is Python."""
+      return row["repo_language"] == "python"
+  ```
+
+- **6. qutebrowser held-out filter rule (frozen, verbatim).** The held-out
+  generalization set is the intersection of the Python subset and the qutebrowser
+  repository:
+
+  ```python
+  # Frozen held-out rule (applied on top of `in_python_subset`).
+  def in_heldout(row: dict) -> bool:
+      """Held-out set = Python instances sourced from the qutebrowser repository."""
+      return row["repo"] == "qutebrowser/qutebrowser"
+  ```
+
+  **Gold file-set test-file exclusion** (used by the *Labels* gold-file-set
+  derivation; a gold-patch file is excluded from the gold file set iff):
+
+  ```python
+  def is_test_file(path: str) -> bool:
+      """A gold-patch file is a test file (excluded from the gold file set)."""
+      p = path.lower()
+      base = p.split("/")[-1]
+      segs = p.split("/")
+      return (
+          base.startswith("test_")
+          or base.endswith("_test.py")
+          or any(s in ("test", "tests", "testing") for s in segs)
+      )
+  ```
+
+  Verified against the v1 data: the gold `patch` of every Python instance already
+  contains **0** test files (tests live in the `test_patch` column), so this rule
+  is a safety net; it excludes nothing on the current corpus.
+- **7. Resulting instance counts (measured on the pinned snapshot):**
+  - **Python subset n = 266.**
+  - **Held-out (qutebrowser) n = 79** (pre-registration estimated ~73; exact n = 79).
+  - **Reserve n = 187** (all remaining Python instances; unused for any tuning).
+  - Per-repo counts within the Python subset:
+    - `qutebrowser/qutebrowser` = **79** (held-out)
+    - `ansible/ansible` = 96 (reserve)
+    - `internetarchive/openlibrary` = 91 (reserve)
+    - (the other 8 v1 repositories are go/js/ts and are outside the Python subset.)
 
 ## Labels
 
@@ -162,8 +249,22 @@ change requires a new pre-registration and marks all prior Pro results
 
 Recorded at pin time:
 
-- SWE-bench Pro: license terms recorded in the Pin section with the dataset
-  identifier and revision.
+- **SWE-bench Pro** (`ScaleAI/SWE-bench_Pro`, pinned in the Pin section): the
+  pinned revision `v1.0` (commit `307bd006…`), like the current Hub card,
+  carries **no machine-readable license field** (`cardData.license` is null; no
+  license tag in the Hub API), so no single SPDX id can be cited for the
+  dataset itself. The current Hub card (revision V2/main) documents the terms
+  in prose, which apply to the underlying release content:
+  > "The evaluation harness and tooling are released under the MIT license (see
+  > the GitHub repository). Task content (problem statements, patches, tests) is
+  > derived from the upstream open-source repositories and remains subject to
+  > their respective licenses."
+  The governing licence of the content is therefore **the per-repo upstream
+  licence**; the corpus is used for **evaluation only** (derived statistics:
+  aggregates, CIs, per-instance scores), the raw snapshot is kept out of git
+  under `data/`, and no dataset content is redistributed or vendored. The
+  Python-subset repositories and their licences: `qutebrowser/qutebrowser`
+  (GPLv3), `ansible/ansible` (GPLv3), `internetarchive/openlibrary` (AGPLv3).
 - qutebrowser: **GPLv3**. No GPL code is redistributed: the corpus is a temporary
   `--depth 1` clone (never vendored, never committed), and the output of this
   evaluation is derived statistics (aggregates, CIs, per-instance scores) without

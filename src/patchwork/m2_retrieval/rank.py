@@ -34,6 +34,8 @@ from pathlib import PurePosixPath
 from patchwork.m1_graph import Graph, Node
 from patchwork.m2_retrieval.seeds import Seed, SeedResult
 
+# 0.85: standard PageRank damping factor (Brin & Page 1998, "The Anatomy of a Large-Scale
+# Hypertextual Web Search Engine", 10.1016/S0169-7552(98)00110-X); Haveliwala (2003) variants.
 DAMPING = 0.85
 TOL = 1e-6
 MAX_ITER = 100

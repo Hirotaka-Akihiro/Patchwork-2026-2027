@@ -82,7 +82,7 @@ The classical foundations every modern retrieval above builds on:
 - **Reflexion** — Shinn et al., NeurIPS 2023 **[V]** (`arXiv:2303.11366`): **verbal RL** — the agent writes a linguistic self-reflection from the *outcome* signal after each episode and stores it in an episodic memory that conditions later attempts; pushed HumanEval from 80% → 91% with GPT-4. *Limits our design:* Reflexion's feedback is the *task-level* pass/fail verdict — it never localises *where* the failure happened. Our M4 supplies the missing spatial signal.
 - **Self-Refine** — Madaan et al., NeurIPS 2023 **[V]** (`arXiv:2303.17651`): iterative self-feedback on the *output* (not execution); showed the iterate-and-critique loop helps, but again without runtime evidence.
 - **InterCode** — Wang et al., ICML 2024 **[V]**: execution-guided code generation — the agent *runs* its own code and feeds results back; evidence that execution feedback improves over ReAct alone.
-- **SWE-Lancer** — OpenAI, 2025 **[P]** (`arXiv:2502.12115`, ICLR 2025): trained on ~26k real freelance tasks with execution-environment feedback; a state-of-the-art reference for *outcome-conditioned* repair at production scale — but its repair loop is test-outcome driven, not trace-driven.
+- **SWE-Lancer** — OpenAI, 2025 **[P]** (`arXiv:2502.12115`): trained on ~26k real freelance tasks with execution-environment feedback; a state-of-the-art reference for *outcome-conditioned* repair at production scale — but its repair loop is test-outcome driven, not trace-driven.
 
 ### 4.2 The trace-to-code line
 
@@ -194,7 +194,7 @@ This is the least-cited but most load-bearing pillar. The literature treats toke
 18. Shinn et al., *Reflexion: Language Agents with Verbal Reinforcement Learning*, NeurIPS 2023. `arXiv:2303.11366`. **[V]**
 19. Madaan et al., *Self-Refine: Iterative Refinement with Self-Feedback*, NeurIPS 2023. `arXiv:2303.17651`. **[V]**
 20. Wang et al., *InterCode: Interval Code Completion / Execution-Guided* (InterCode), ICML 2024. **[V]**
-21. *SWE-Lancer* (OpenAI), 2025. `arXiv:2502.12115`, ICLR 2025. **[P] — verify**
+21. *SWE-Lancer* (OpenAI), 2025. `arXiv:2502.12115`. **[P] — verify** *(venue label "ICLR 2025" dropped 2026-10-10 (P3b-2d): no primary record confirms it; OpenReview forum `xZXhFg43EI` identifies the venue as ICML 2025 (oral) — see §9.)*
 22. *TraceCoder*, ICSE 2026. **[P]** — *demoted 2026-10-10: proposal-sourced provenance; not independently confirmed — not load-bearing*
 23. *SHERLOC / CodeTracer*, 2025–2026. **[P]** — *demoted 2026-10-10: proposal-sourced provenance; not independently confirmed — not load-bearing*
 24. *AutoCodeRover: Autonomous Program Improvement*, ISSTA 2024, DOI 10.1145/3650212.3680384, pp. 1592–1604. `arXiv:2404.05427`. **[V]**
@@ -282,3 +282,11 @@ Per-demotion one-liners:
 2. **LocAgent (ref 9) — DOI added.** The "ACL 2025" venue label was already correct and is **unchanged**; the §8.1 entry now carries **DOI 10.18653/v1/2025.acl-long.426** alongside `arXiv:2503.09089`, so the entry is fully cited. Evidence: Crossref `api.crossref.org/works/10.18653/v1/2025.acl-long.426` → title "LocAgent: Graph-Guided LLM Agents for Code Localization", container "Proceedings of the 63rd Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers)", 2025.
 
 *Standing lesson:* the audit's earlier "venue unverifiable" provisional note (superseded by this slice's mechanical resolution) is corrected by this evidence — **mechanical resolution overrules prior provisional notes**.
+
+**P3b-2d SWE-Lancer venue adjudication (2026-10-10).** The §4.1 entry and §8.1 ref 21 carried an *"ICLR 2025"* venue label that no prior verification step had ever confirmed (the 2026-10-10 grounding audit had resolved the entry by title only). Three primary-source probes were run on 2026-10-10 to adjudicate the venue:
+
+- **(a) arXiv API** `export.arxiv.org/api/query?id_list=2502.12115` → title "SWE-Lancer: Can Frontier LLMs Earn $1 Million from Real-World Freelance Software Engineering?" (Miserendino, Wang, Patwardhan, Heidecke); `arxiv:comment` = **"9 pages, 30 pages appendix"** — **no venue / journal-ref claim present**.
+- **(b) OpenReview API v2** `api2.openreview.net/notes/search?term=SWE-Lancer` → one forum record, **`xZXhFg43EI`**, title exact match; `venue` field = **"ICML 2025 oral"**, `venueid` = **"ICML.cc/2025/Conference"**, `_bibtex` `booktitle` = "Forty-second International Conference on Machine Learning". This is the **ICML 2025** (42nd ICML) forum, **not ICLR**.
+- **(c) Crossref** `api.crossref.org/works?query.title=SWE-Lancer` / `query.bibliographic` → **no** SWE-Lancer publication record (only unrelated works).
+
+**Verdict:** the **"ICLR 2025" label is unconfirmed and contradicted** by the sole primary venue record (OpenReview: ICML 2025). No *ICLR* record exists to confirm it, so per the venue-integrity rule the label is **dropped**: the §4.1 entry and §8.1 ref 21 now cite **`arXiv:2502.12115` alone** (the entry remains **[P] — verify**; the confirmed *ICML 2025 (oral)* venue is recorded here in the ledger but intentionally **not** promoted into the citation text, so nothing is added beyond what a primary record supports). **Note on scope:** this slice's dispatch also asked to correct a *truncated* SWE-Lancer title ("…Real-World Software Engineering?") in the §9 demotion-audit table, but the active line (263) already renders the **full** API-exact title including "Freelance" — there is **no truncated title to correct** in the working file, so no title edit was made (no change; the line is left byte-identical to the P3b-2c state).

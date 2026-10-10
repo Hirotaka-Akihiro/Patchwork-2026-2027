@@ -225,3 +225,55 @@ def test_max_nodes_one_only_top_ranked_included() -> None:
     assert "def b():" not in ctx.rendered_text
     assert "def c():" not in ctx.rendered_text
     assert ctx.total_tokens_est <= DEFAULT_MAX_TOKENS
+
+
+def test_first_node_floor_shifts_multinode_render() -> None:
+    """Boundary: multinode graph where the first node's true fitting prefix is
+    shorter than a 10-char floor.
+
+    Discriminates mutation gap B1: re-introducing a character floor in the
+    truncation branch (``best = max(10, ...)``) pads the first node's emitted
+    prefix, and the final render clamp cuts the block at a different point —
+    so the *final* rendered text differs from the floor-free output. Single-node
+    fixtures cannot catch this: with one node, the tail clamp re-trims the
+    accumulated text to the same budget and absorbs the intermediate bloat.
+    The contract pinned here: the first node's rendered contribution is its
+    *true* fitting prefix, never an artificially padded minimum.
+    """
+    # The top-ranked node is oversized for a small budget (full block well
+    # above max_tokens=44), so the first-node truncation branch is taken; a
+    # second node makes the graph multinode, so the truncated first block is
+    # what the final render clamp must cut.
+    src_a = "def alpha():\n" + "    " + " ".join(f"w{i:03d}" for i in range(200)) + "\n"
+    src_b = "def beta():\n    return 1\n"
+    g = Graph()
+    g.add_node(Node("mod.py#alpha", NodeKind.FUNCTION, _span("mod.py", 1, 3), source=src_a))
+    g.add_node(Node("mod.py#beta", NodeKind.FUNCTION, _span("mod.py", 4, 5), source=src_b))
+
+    ranked = rank(g, {"mod.py#alpha": 1.0, "mod.py#beta": 0.5})
+    ctx = assemble_context(g, ranked, max_tokens=44)
+
+    # The second node has no remaining budget: the salvaged first block
+    # fills the budget exactly, so ``beta`` is dropped and the final render
+    # carries only the truncated first block. At this budget the block ends
+    # exactly at the tail-clamp cut point — any floor padding inside it
+    # pushes the clamp into the block body and shifts the rendered cut.
+    assert len(ctx.nodes) == 1
+    assert ctx.nodes[0].node_id == "mod.py#alpha"
+    assert ctx.dropped_count == 1
+    assert ctx.total_tokens_est <= 44
+
+    # At max_tokens=44 the largest source prefix the estimator admits for the
+    # first node is "def " (4 chars) — the cut falls before the "alpha"
+    # identifier. A padded 10-char floor would emit "def alpha(" instead.
+    assert ctx.nodes[0].source.startswith("def ")
+    assert "alpha" not in ctx.nodes[0].source
+
+    # Exact rendered text: the truncated body is the true 4-char prefix plus
+    # the truncation marker, and the block is complete (closing fence
+    # uncut) because the cut sits inside the budget.
+    assert ctx.rendered_text == (
+        "# Retrieved Code Context\n\n"
+        "## [1] mod.py#alpha (function at mod.py:1-3)\n"
+        "```python\ndef \n# ... [truncated to fit token budget]\n```\n\n"
+    )

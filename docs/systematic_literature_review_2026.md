@@ -82,7 +82,7 @@ The classical foundations every modern retrieval above builds on:
 - **Reflexion** — Shinn et al., NeurIPS 2023 **[V]** (`arXiv:2303.11366`): **verbal RL** — the agent writes a linguistic self-reflection from the *outcome* signal after each episode and stores it in an episodic memory that conditions later attempts; pushed HumanEval from 80% → 91% with GPT-4. *Limits our design:* Reflexion's feedback is the *task-level* pass/fail verdict — it never localises *where* the failure happened. Our M4 supplies the missing spatial signal.
 - **Self-Refine** — Madaan et al., NeurIPS 2023 **[V]** (`arXiv:2303.17651`): iterative self-feedback on the *output* (not execution); showed the iterate-and-critique loop helps, but again without runtime evidence.
 - **InterCode** — Wang et al., ICML 2024 **[V]**: execution-guided code generation — the agent *runs* its own code and feeds results back; evidence that execution feedback improves over ReAct alone.
-- **SWE-Lancer** — OpenAI, 2025 **[P]** (`arXiv:2504.03950`, ICLR 2025): trained on ~26k real freelance tasks with execution-environment feedback; a state-of-the-art reference for *outcome-conditioned* repair at production scale — but its repair loop is test-outcome driven, not trace-driven.
+- **SWE-Lancer** — OpenAI, 2025 **[P]** (`arXiv:2502.12115`, ICLR 2025): trained on ~26k real freelance tasks with execution-environment feedback; a state-of-the-art reference for *outcome-conditioned* repair at production scale — but its repair loop is test-outcome driven, not trace-driven.
 
 ### 4.2 The trace-to-code line
 
@@ -178,7 +178,7 @@ This is the least-cited but most load-bearing pillar. The literature treats toke
 6. Yang et al., *SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering*, NeurIPS 2024. `arXiv:2405.15793`. **[V]**
 7. Wang et al., *OpenHands: An Open Platform for AI Software Developers as Generalist Agents*, ICLR 2025. `arXiv:2407.16791`. **[V]**
 8. Ouyang et al., *RepoGraph: Enhancing AI Software Engineering with Repository-level Code Graph*, ICLR 2025 (Poster). `arXiv:2410.14684`. **[V] — 32.8% metric still to verify vs. arXiv**
-9. Chen et al., *LocAgent*, ACL 2025. **[P] — verify**
+9. Chen et al., *LocAgent*, ACL 2025. `arXiv:2503.09089`, DOI 10.18653/v1/2025.acl-long.426. **[P] — verify**
 10. McHenry, *CodeGraph*, GitHub, 2026. **[P]** — *demoted 2026-10-10: proposal-sourced provenance; not independently confirmed — not load-bearing*
 
 **Pillar 2**
@@ -194,7 +194,7 @@ This is the least-cited but most load-bearing pillar. The literature treats toke
 18. Shinn et al., *Reflexion: Language Agents with Verbal Reinforcement Learning*, NeurIPS 2023. `arXiv:2303.11366`. **[V]**
 19. Madaan et al., *Self-Refine: Iterative Refinement with Self-Feedback*, NeurIPS 2023. `arXiv:2303.17651`. **[V]**
 20. Wang et al., *InterCode: Interval Code Completion / Execution-Guided* (InterCode), ICML 2024. **[V]**
-21. *SWE-Lancer* (OpenAI), 2025. `arXiv:2504.03950`, ICLR 2025. **[P] — verify**
+21. *SWE-Lancer* (OpenAI), 2025. `arXiv:2502.12115`, ICLR 2025. **[P] — verify**
 22. *TraceCoder*, ICSE 2026. **[P]** — *demoted 2026-10-10: proposal-sourced provenance; not independently confirmed — not load-bearing*
 23. *SHERLOC / CodeTracer*, 2025–2026. **[P]** — *demoted 2026-10-10: proposal-sourced provenance; not independently confirmed — not load-bearing*
 24. *AutoCodeRover: Autonomous Program Improvement*, ISSTA 2024, DOI 10.1145/3650212.3680384, pp. 1592–1604. `arXiv:2404.05427`. **[V]**
@@ -275,3 +275,10 @@ Per-demotion one-liners:
 - **DFlash2** — the throughput/feasibility design justification → demoted to proposal-sourced / not load-bearing; the ~20–36 GPU-hours estimate left in place but TODO-flagged for a grounded substitute.
 
 **Audit-excluded anchor set (recorded for the record).** The 2026-10-10 audit's primed-only anchor set — **ARISE, RepoAtlas, DUALVIEW, DebugHarness, SWE-Bench+, context-null, RULER, padding-null** — was adjudicated and intentionally **never admitted** to this ledger: no entries exist in this file, no identifiers to resolve, no action required. (DUALVIEW does appear in the wider 2026 corpus — e.g. `arXiv:2607.01929` "Beyond Textual Repository Exploration: Dual-Modal Structural Reasoning for Agentic Issue Resolution" — but that work is **not** a frontier entry of this SLR and was therefore out of scope for this demotion slice.)
+
+**P3b-2c identifier corrections (2026-10-10).** Two mechanical identifier/venue upgrades in this file, both adjudicated by the 2026-10-10 grounding audit above:
+
+1. **SWE-Lancer (ref 21) — arXiv id corrected `2504.03950` → `2502.12115`** in the §4.1 entry and the §8.1 reference list. The old id resolves to an unrelated paper ("Number of independent transversals in multipartite graphs"); the replacement was verified against the arXiv export API (`export.arxiv.org/api/query?id_list=2502.12115`, HTTP 200) which returns the exact title **"SWE-Lancer: Can Frontier LLMs Earn $1 Million from Real-World Freelance Software Engineering?"** (OpenAI; authors Samuel Miserendino, Michele Wang, Tejal Patwardhan, Johannes Heidecke). The entry's author form (OpenAI, 2025) is consistent with that metadata, so the author list was left unchanged.
+2. **LocAgent (ref 9) — DOI added.** The "ACL 2025" venue label was already correct and is **unchanged**; the §8.1 entry now carries **DOI 10.18653/v1/2025.acl-long.426** alongside `arXiv:2503.09089`, so the entry is fully cited. Evidence: Crossref `api.crossref.org/works/10.18653/v1/2025.acl-long.426` → title "LocAgent: Graph-Guided LLM Agents for Code Localization", container "Proceedings of the 63rd Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers)", 2025.
+
+*Standing lesson:* the audit's earlier "venue unverifiable" provisional note (superseded by this slice's mechanical resolution) is corrected by this evidence — **mechanical resolution overrules prior provisional notes**.

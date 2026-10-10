@@ -141,39 +141,63 @@ def test_estimate_tokens_empty_string() -> None:
     assert estimate_tokens("") == 0
 
 
-def test_sub_header_budget_still_emits_one_truncated_node() -> None:
-    """Boundary: ``max_tokens`` smaller than the header + single-node formatting cost.
+def test_sub_header_budget_drops_node_when_framing_exceeds_budget() -> None:
+    """Boundary: ``max_tokens`` smaller than the framing cost of a single node.
 
-    Documents the *current* behavior exactly: even when the budget is below the
-    fixed cost of framing one node, the assembler still emits a single
-    first-node-truncated context (the truncation branch is entered before the
-    sub-header check can drop the node). The emitted ``total_tokens_est`` is
-    therefore *not* bounded by ``max_tokens`` — it is fixed by the char-limit
-    floor (``max(10, ...)`` in context.py:146). This pins that behavior so a
-    future change that does make the sub-header case honor the budget is caught
-    as a deliberate behavior change, not a silent regression.
+    The budget invariant (``total_tokens_est <= max_tokens``) must hold in *all*
+    cases. When the budget is below the fixed cost of framing one node (header +
+    ``## [..]`` / ```python``` framing + truncation marker), no prefix of the node
+    can fit, so the node is **dropped** (recorded in ``dropped_count``) rather than
+    emitted over budget. This is the corrected behavior: the previous
+    implementation pinned an *over-budget* emission here (``total_tokens_est >
+    max_tokens``) because of a hard char-limit floor.
     """
-    # Minimal source: the node's own content is tiny, so the only cost that
-    # exceeds the budget is the header + ``## [..]`` / ```python``` framing +
-    # truncation marker (pure framing ≈ 33 tokens).
     g = Graph()
     g.add_node(
         Node("mod.py#f", NodeKind.FUNCTION, _span("mod.py", 1, 2), source="def f():\n    pass\n")
     )
-
     ranked = rank(g, {"mod.py#f": 1.0})
-    ctx = assemble_context(g, ranked, max_tokens=20)
 
-    # The assembler still emits exactly one node, and it is truncated (the
-    # char-limit floor keeps a non-empty tail even under the sub-header budget).
+    for budget in (20, 1):
+        ctx = assemble_context(g, ranked, max_tokens=budget)
+        # The node cannot fit at all → it is dropped, never emitted over budget.
+        assert ctx.dropped_count >= 1, f"budget {budget}: expected the node to be dropped"
+        # Budget invariant holds in every case.
+        assert ctx.total_tokens_est <= budget, (
+            f"budget {budget}: emitted {ctx.total_tokens_est} tokens, exceeds {budget}"
+        )
+        # No exception was raised (the loop must degrade gracefully).
+        assert ctx.rendered_text
+
+
+def test_first_node_dense_content_truncation_respects_framing_cost() -> None:
+    """Boundary: a dense first node whose content alone exceeds a small budget.
+
+    Truncation must account for the *measured* framing cost (header + ``## [..]`` /
+    ```python``` framing + truncation marker), not ignore it. A naive density-based
+    char-limit (``(max_tokens - framing) * chars_per_token``) over-estimates how
+    much dense source fits — the chars/token figure is a density *estimate*, not an
+    upper bound on the token counter — so the emitted total must be clamped to
+    ``<= max_tokens``.
+    """
+    # Repeated short lines are dense: many tokens per character relative to a
+    # typical chars/token heuristic, so a density-derived char-limit over-shoots
+    # the actual token estimate if left unclamped to the estimator.
+    dense_source = "x = 1\n" * 40
+    g = Graph()
+    g.add_node(Node("mod.py#dense", NodeKind.FUNCTION, _span("mod.py", 1, 40), source=dense_source))
+    ranked = rank(g, {"mod.py#dense": 1.0})
+
+    ctx = assemble_context(g, ranked, max_tokens=100)
+    # The truncation branch is taken (full candidate exceeds budget) but the
+    # emitted total must still honor the budget once framing is accounted for.
+    assert ctx.total_tokens_est <= 100, (
+        f"dense truncation exceeded budget: {ctx.total_tokens_est} > 100"
+    )
+    # The node is included (truncated), not dropped, because a prefix fits.
     assert len(ctx.nodes) == 1
-    assert "[truncated to fit token budget]" in ctx.rendered_text
-    # Current behavior: the fixed framing cost is not reducible to <= max_tokens
-    # here, so the estimate legitimately exceeds the requested budget.
-    assert ctx.total_tokens_est > 20
-    # And it is bounded by the known floor, i.e. the behavior is stable, not
-    # unbounded — it does not grow with the (tiny) source length.
-    assert ctx.total_tokens_est == estimate_tokens(ctx.rendered_text)
+    assert ctx.nodes[0].node_id == "mod.py#dense"
+    assert ctx.nodes[0].source != dense_source
 
 
 def test_max_nodes_one_only_top_ranked_included() -> None:

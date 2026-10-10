@@ -14,6 +14,46 @@ and classifies the edge as ``resolved`` (exactly one repo target),
 No call edge is ever dropped.
 
 Files that fail to parse are reported in the build report and never raise.
+
+Conditional redefinition / merge-on-collision policy
+----------------------------------------------------
+A single module can legitimately define the same ``(path, qualname)`` more
+than once — Python name-rebinding means only the *last* definition is the
+runtime-visible binding, yet every definition contributes real code that the
+graph should reflect. The two forms seen in real codebases are:
+
+* an explicit redefinition (``if sys.platform`` / ``try``-``except`` import
+  shims, an unconditional shadow) and
+* a ``@property`` with its ``@<name>.setter`` (getter + setter share the
+  qualname of the property).
+
+The builder treats every such case *uniformly* for functions and classes:
+
+* The **first** definition creates the node.
+* A **later** definition of the same ``(path, qualname)`` does **not** create
+  a second node (that would violate the ``Graph.add_node`` unique-id
+  invariant). Instead it **merges into** the existing node: the node's span,
+  docstring and source are updated to the later (runtime-visible) definition
+  (via :meth:`Graph.update_node`, a re-bind — not a second ``add_node``).
+
+Edge semantics of the merge: the structural ``contains`` / ``defines`` edges
+are a set-valued relation, so re-emitting them from a merged definition is a
+no-op (the parent still contains / defines the child exactly once). The
+``calls`` / ``imports`` edges are kept as a multiset — the call sites of both
+the earlier and later definitions are both recorded (a genuine union), since
+both definitions are part of the module's source.
+
+This makes the build **deterministic by visit order**: a second definition
+always wins for the span/source, and the structural-edge set is
+order-independent (two identical definitions yield the same graph as one).
+The ``Graph.add_node`` duplicate-id contract is left untouched — collisions
+are resolved in the *builder* before ``add_node`` is ever called with a
+duplicated id.
+
+``@overload`` stubs (both the bare ``@overload`` and the qualified
+``@typing.overload``) are *type-checking declarations*, not runtime
+definitions: they are skipped entirely (not merged), so the surviving node is
+the real implementation.
 """
 
 from __future__ import annotations
@@ -121,6 +161,12 @@ class BuildReport:
     resolution: dict[str, int] = field(default_factory=dict)
     unresolved_imports: list[str] = field(default_factory=list)
     timings: dict[str, float] = field(default_factory=dict)
+    #: Number of times a later definition re-bound an already-emitted
+    #: ``(path, qualname)`` node via merge-on-collision (the count of merges,
+    #: i.e. one less than the number of definitions for each collided name).
+    #: Zero for sources with no conditional redefinition. Exposed so the build
+    #: report is observable: a non-zero value means the merge policy fired.
+    merged_redefinitions: int = 0
 
     def to_dict(self) -> dict[str, object]:
         return {
@@ -132,6 +178,7 @@ class BuildReport:
             "resolution": self.resolution,
             "unresolved_imports": self.unresolved_imports,
             "timings": self.timings,
+            "merged_redefinitions": self.merged_redefinitions,
         }
 
 
@@ -152,14 +199,32 @@ class _Builder:
 
     # -- node helpers -------------------------------------------------------
     def _add_node(self, node: Node) -> None:
+        """Add ``node``, merging into an existing same-id node instead of raising.
+
+        Implements the module's merge-on-collision policy: a node id
+        (``path#qualname``) can legitimately appear twice in a module when the
+        source redefines the same name (a ``@property`` + its
+        ``@<name>.setter``, an ``if sys.platform`` / ``try``/``except`` import
+        shim, or an unconditional shadow). The first definition creates the
+        node; a later one re-binds it (:meth:`Graph.update_node`) — the span /
+        docstring / source become those of the later (runtime-visible)
+        definition, and no second node is created. :meth:`Graph.add_node`'s
+        unique-id invariant is never triggered because we never call it with a
+        duplicated id. Structural edges already de-duped in the graph; the
+        per-definition call/import edges are kept (see ``Graph.add_edge``).
+        """
+        if self.graph.has_node(node.id):
+            self.graph.update_node(node)
+            self.report.merged_redefinitions += 1
+            return
         self.graph.add_node(node)
         key = node.kind.value
         self.report.node_counts[key] = self.report.node_counts.get(key, 0) + 1
 
     def _add_edge(self, edge: Edge) -> None:
-        self.graph.add_edge(edge)
-        key = edge.kind.value
-        self.report.edge_counts[key] = self.report.edge_counts.get(key, 0) + 1
+        if self.graph.add_edge(edge):
+            key = edge.kind.value
+            self.report.edge_counts[key] = self.report.edge_counts.get(key, 0) + 1
 
     def _ensure_external(self, name: str, kind: NodeKind) -> str:
         node_id = f"{EXTERNAL}#{name}"
@@ -333,11 +398,24 @@ class _Builder:
         ``@overload`` functions are type-checking stubs (body ``...``) that
         share a qualname with the runtime implementation.  Including both
         would violate the unique-node-id invariant, so the stub is skipped.
+
+        Recognises both the bare ``@overload`` (a top-level ``identifier``)
+        and the qualified ``@typing.overload`` (an ``attribute`` whose
+        trailing ``identifier`` is ``overload``). The qualified form is
+        required: real codebases (e.g. qutebrowser ``keyutils.py``) spell the
+        import as ``import typing`` and decorate with ``@typing.overload``,
+        and the bare-identifier match alone misses them, letting the stub
+        collide with the implementation's qualname.
         """
         for c in node.children:
-            if c.type == "decorator":
-                for d in c.children:
-                    if d.type == "identifier" and d.text == b"overload":
+            if c.type != "decorator":
+                continue
+            for d in c.children:
+                if d.type == "identifier" and d.text == b"overload":
+                    return True
+                if d.type == "attribute":
+                    tail = d.child_by_field_name("attribute")
+                    if tail is not None and tail.text == b"overload":
                         return True
         return False
 

@@ -7,12 +7,21 @@ frozen rule of the Pin section) and the non-empty ``fail_to_pass`` assertion.
 
 Excluded instances are never silently dropped: each becomes a
 :class:`LabelRecord` with a machine-readable ``exclusion_reason``
-(``empty_fail_to_pass`` / ``patch_parse_error`` / ``no_gold_files``), which
-downstream consumers turn into the published exclusion ledger.
+(``empty_fail_to_pass`` / ``patch_parse_error`` / ``no_eligible_gold_files``),
+which downstream consumers turn into the published exclusion ledger.
 
 Added files are deliberately kept in a separate ``added_files`` ledger: they
 do not exist in the base graph, so they cannot participate in retrieval
 labeling at ``base_commit``.
+
+Addendum A (pre-eval refinement): the system under test is a *Python*
+code-graph retrieval substrate, so an **eligible gold** file is a non-test
+``.py`` file. Touched (modified/deleted/added) non-``.py`` files are never
+retrieval candidates; they are recorded in ``gold_non_python`` for
+transparency, not excluded. An instance with zero *eligible* golds is
+excluded as ``no_eligible_gold_files`` (which supersedes the pre-refinement
+``no_gold_files`` reason: a pure-test patch and an all-non-``.py`` patch now
+land in the same bucket).
 """
 
 from __future__ import annotations
@@ -108,17 +117,35 @@ def is_test_file(path: str) -> bool:
     )
 
 
+def is_eligible_gold(path: str) -> bool:
+    """Return True iff ``path`` is an eligible gold file (Addendum A).
+
+    An eligible gold is a non-test ``.py`` file: the system under test is a
+    Python code-graph retrieval substrate, so only ``.py`` files can be
+    retrieval candidates (and graph nodes). The ``.py`` check is a *full
+    suffix* comparison on the whole path — ``foo.py`` is eligible, but a
+    near-miss such as ``foo.py.bak`` is not. Non-``.py`` touched files are
+    never eligible; they are recorded in ``gold_non_python`` instead.
+    """
+    return not is_test_file(path) and path.endswith(".py")
+
+
 @dataclass(frozen=True, slots=True)
 class LabelRecord:
     """One instance's labels or exclusion entry (published exclusion ledger).
 
-    ``gold_files`` is the pre-registered gold file set: modified + deleted
-    patch files minus test files. ``added_files`` are added patch files
-    minus test files — recorded for the ledger but excluded from retrieval
-    labels, since added files do not exist in the graph at ``base_commit``.
-    ``exclusion_reason`` is None for labeled instances; the per-instance
-    validity assertions are: non-empty ``fail_to_pass`` and a non-empty
-    non-test modified + deleted file set.
+    ``gold_files`` is the pre-registered *eligible* gold file set (Addendum
+    A): non-test ``.py`` files among the modified + deleted patch files.
+    ``gold_non_python`` records the non-test touched files that are *not*
+    eligible gold (anything not ending in ``.py``), gathered from ALL
+    categories (modified + deleted + added), deduplicated and sorted —
+    transparency, not exclusion. ``added_files`` semantics are UNCHANGED by
+    Addendum A: all added files minus test files (a separate ledger, since
+    added files do not exist in the graph at ``base_commit``). NOTE: a
+    non-``.py`` added file therefore appears in BOTH ``added_files`` and
+    ``gold_non_python`` (a genuine, intentional overlap). ``exclusion_reason``
+    is None for labeled instances; the per-instance validity assertions are:
+    non-empty ``fail_to_pass`` and a non-empty *eligible* gold file set.
     """
 
     instance_id: str
@@ -129,6 +156,10 @@ class LabelRecord:
     added_files: tuple[str, ...]
     fail_to_pass_count: int
     exclusion_reason: str | None
+    # Addendum A: non-eligible (non-``.py``) touched files, recorded for
+    # transparency. Declared after the no-default fields (with a default) so
+    # existing positional/kw constructors stay valid.
+    gold_non_python: tuple[str, ...] = ()
     # E4b-1 ledger extension (populated by the evaluation pipeline slice):
     # ``gold_functions`` holds the structural gold-function node ids (E3) and
     # ``file_count_at_base`` the base-graph file count used by the size
@@ -144,8 +175,9 @@ def build_labels(instances: list[ProInstance]) -> list[LabelRecord]:
     Per instance: parse the gold patch; a ``fail_to_pass`` that is empty
     excludes the instance (``empty_fail_to_pass``), a patch that fails to
     parse excludes it (``patch_parse_error`` — the batch never crashes on a
-    single bad patch), and a patch with no non-test modified + deleted files
-    excludes it (``no_gold_files``). All other instances are labeled.
+    single bad patch), and a patch with no *eligible* (non-test ``.py``)
+    modified + deleted files excludes it (``no_eligible_gold_files``,
+    Addendum A). All other instances are labeled.
     """
     records: list[LabelRecord] = []
     for instance in instances:
@@ -183,9 +215,22 @@ def build_labels(instances: list[ProInstance]) -> list[LabelRecord]:
             continue
 
         gold_files = tuple(
-            sorted(p for p in (*file_set.modified, *file_set.deleted) if not is_test_file(p))
+            sorted(p for p in (*file_set.modified, *file_set.deleted) if is_eligible_gold(p))
         )
+        # ``added_files`` semantics are UNCHANGED by Addendum A: all added
+        # files minus test files (the ledger is not restricted to ``.py``).
         added_files = tuple(sorted(p for p in file_set.added if not is_test_file(p)))
+        # Addendum A: non-eligible (non-``.py``) non-test touched files from
+        # ALL categories (modified + deleted + added), deduplicated, sorted.
+        gold_non_python = tuple(
+            sorted(
+                {
+                    p
+                    for p in (*file_set.modified, *file_set.deleted, *file_set.added)
+                    if not is_test_file(p) and not p.endswith(".py")
+                }
+            )
+        )
         if not gold_files:
             records.append(
                 LabelRecord(
@@ -196,7 +241,8 @@ def build_labels(instances: list[ProInstance]) -> list[LabelRecord]:
                     gold_files=(),
                     added_files=added_files,
                     fail_to_pass_count=len(instance.fail_to_pass),
-                    exclusion_reason="no_gold_files",
+                    exclusion_reason="no_eligible_gold_files",
+                    gold_non_python=gold_non_python,
                 )
             )
         else:
@@ -210,6 +256,7 @@ def build_labels(instances: list[ProInstance]) -> list[LabelRecord]:
                     added_files=added_files,
                     fail_to_pass_count=len(instance.fail_to_pass),
                     exclusion_reason=None,
+                    gold_non_python=gold_non_python,
                 )
             )
     return sorted(records, key=lambda r: r.instance_id)
@@ -226,6 +273,7 @@ def _record_as_json_object(record: LabelRecord) -> dict[str, object]:
         "added_files": list(record.added_files),
         "fail_to_pass_count": record.fail_to_pass_count,
         "exclusion_reason": record.exclusion_reason,
+        "gold_non_python": list(record.gold_non_python),
         "gold_functions": list(record.gold_functions),
         "file_count_at_base": record.file_count_at_base,
     }

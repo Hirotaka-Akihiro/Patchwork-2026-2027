@@ -13,11 +13,14 @@ Covered:
    and parse-error propagation;
 2. ``is_test_file`` — each frozen rule branch and near-misses;
 3. ``build_labels`` — labeled instances, per-instance exclusions
-   (``empty_fail_to_pass``, ``patch_parse_error``, ``no_gold_files``),
-   held-out flag, sorted output;
+   (``empty_fail_to_pass``, ``patch_parse_error``,
+   ``no_eligible_gold_files``), held-out flag, sorted output;
 4. ``write_labels_jsonl`` — exact field order, ``null`` exclusion reasons,
    lists for tuples, newline termination, JSONL roundtrip fidelity, and
-   byte-identical output across two runs.
+   byte-identical output across two runs;
+5. Addendum A gold-file eligibility — ``is_eligible_gold`` (non-test AND
+   ``.py``), the ``gold_non_python`` ledger field, and the superseded
+   ``no_eligible_gold_files`` exclusion reason.
 
 Rename adjudication (E4b-1, recorded run summary): the pinned held-out corpus
 (79 qutebrowser instances, pin-verified against
@@ -40,6 +43,7 @@ from patchwork.evalcorpus import (
     LabelRecord,
     PatchFileSet,
     build_labels,
+    is_eligible_gold,
     is_test_file,
     parse_patch_files,
     write_labels_jsonl,
@@ -102,7 +106,7 @@ MULTI_FILE = MODIFIED + ADDED
 # Malformed: the hunk header claims 3 deleted lines, only 1 is present.
 MALFORMED = "diff --git a/x.py b/x.py\n--- a/x.py\n+++ b/x.py\n@@ -1,3 +1,1 @@\n-1\n"
 
-# A patch whose files are all test files → ``no_gold_files``.
+# A patch whose files are all test files → ``no_eligible_gold_files``.
 ALL_TEST_FILES = (
     (
         "diff --git a/tests/test_a.py b/tests/test_a.py\n"
@@ -131,6 +135,50 @@ ALL_TEST_FILES = (
         "-z = 1\n"
         "+z = 2\n"
     )
+)
+
+
+# Addendum A fixtures: non-``.py`` touched files (documentation / config).
+MODIFIED_ASCIIDOC = (
+    "diff --git a/docs/user/manual.asciidoc b/docs/user/manual.asciidoc\n"
+    "index 1111111..2222222 100644\n"
+    "--- a/docs/user/manual.asciidoc\n"
+    "+++ b/docs/user/manual.asciidoc\n"
+    "@@ -1 +1 @@\n"
+    "-old text\n"
+    "+new text\n"
+)
+
+MODIFIED_YML = (
+    "diff --git a/setup.cfg b/setup.cfg\n"
+    "index 1111111..2222222 100644\n"
+    "--- a/setup.cfg\n"
+    "+++ b/setup.cfg\n"
+    "@@ -1 +1 @@\n"
+    "-key = 1\n"
+    "+key = 2\n"
+)
+
+# Non-``.py`` ADDED file (documentation) plus a ``.py`` ADDED file.
+ADDED_DOC = (
+    "diff --git a/docs/new_manual.asciidoc b/docs/new_manual.asciidoc\n"
+    "new file mode 100644\n"
+    "index 0000000..abc1234\n"
+    "--- /dev/null\n"
+    "+++ b/docs/new_manual.asciidoc\n"
+    "@@ -0,0 +1 @@\n"
+    "+new manual\n"
+)
+
+# ``.py``-adjacent near-miss suffixes: ``.py`` near-miss must NOT be eligible.
+MODIFIED_PY_BAK = (
+    "diff --git a/src/app.py.bak b/src/app.py.bak\n"
+    "index 1111111..2222222 100644\n"
+    "--- a/src/app.py.bak\n"
+    "+++ b/src/app.py.bak\n"
+    "@@ -1 +1 @@\n"
+    "-x = 1\n"
+    "+x = 2\n"
 )
 
 
@@ -322,20 +370,99 @@ def test_build_labels_patch_parse_error_excluded() -> None:
     assert by_id["good-1"].exclusion_reason is None
 
 
-def test_build_labels_no_gold_files_excluded() -> None:
+def test_build_labels_no_eligible_gold_files_pure_test_excluded() -> None:
+    # Addendum A: a pure-test patch lands in the same bucket as an
+    # all-non-``.py`` patch — ``no_eligible_gold_files`` supersedes the
+    # pre-refinement ``no_gold_files`` reason.
     records = build_labels([_instance("t-1", patch=ALL_TEST_FILES)])
     assert len(records) == 1
-    assert records[0].exclusion_reason == "no_gold_files"
+    assert records[0].exclusion_reason == "no_eligible_gold_files"
     # The added-file ledger is test-filtered as well.
     assert records[0].added_files == ()
+    # No non-``.py`` touched files here either.
+    assert records[0].gold_non_python == ()
 
 
 def test_build_labels_rename_gold_files() -> None:
     records = build_labels([_instance("r-1", patch=RENAME)])
     # Post-rename path is added (not a gold file at base); no deleted gold.
-    assert records[0].exclusion_reason == "no_gold_files"
+    assert records[0].exclusion_reason == "no_eligible_gold_files"
     assert records[0].gold_files == ()
     assert records[0].added_files == ("src/new_name.py",)
+    assert records[0].gold_non_python == ()
+
+
+# ---------------------------------------------------------------------------
+# (e) Addendum A — gold-file eligibility
+# ---------------------------------------------------------------------------
+
+
+def test_is_eligible_gold_branches() -> None:
+    # Eligible gold = non-test AND path ends with ``.py`` (full-suffix check).
+    assert is_eligible_gold("src/app.py")
+    assert is_eligible_gold("pkg/mod.py")
+    # ``.py`` near-miss: the suffix must be exactly ``.py``.
+    assert not is_eligible_gold("src/app.py.bak")
+    assert not is_eligible_gold("src/app.pyi")
+    # Non-``.py`` touched files are never eligible.
+    assert not is_eligible_gold("docs/user/manual.asciidoc")
+    assert not is_eligible_gold("setup.cfg")
+    # Test files are never eligible, even ``.py`` ones.
+    assert not is_eligible_gold("tests/test_a.py")
+    assert not is_eligible_gold("pkg/mod_test.py")
+    assert not is_eligible_gold("testing/x.py")
+
+
+def test_build_labels_mixed_gold_labeled() -> None:
+    # Mixed gold set (the corpus fact Addendum A refines): a modified
+    # ``.py`` plus a modified non-``.py`` file. The instance is labeled;
+    # the eligible gold is the ``.py`` file, the non-``.py`` file is
+    # recorded in ``gold_non_python`` (transparency, not exclusion).
+    records = build_labels([_instance("m-1", patch=MODIFIED + MODIFIED_ASCIIDOC)])
+    assert len(records) == 1
+    r = records[0]
+    assert r.exclusion_reason is None
+    assert r.gold_files == ("src/app.py",)
+    assert r.gold_non_python == ("docs/user/manual.asciidoc",)
+    assert r.added_files == ()
+
+
+def test_build_labels_non_py_added_in_gold_non_python() -> None:
+    # ``added_files`` semantics are unchanged by Addendum A (all added minus
+    # test files), so a non-``.py`` ADDED file appears in ``gold_non_python``
+    # (gathered from all categories) AND — the documented overlap — in
+    # ``added_files``. The ``.py`` ADDED file appears in ``added_files`` but
+    # not ``gold_non_python``.
+    patch = MODIFIED + ADDED + ADDED_DOC
+    records = build_labels([_instance("a-1", patch=patch)])
+    r = records[0]
+    assert r.exclusion_reason is None
+    assert r.gold_files == ("src/app.py",)
+    assert r.added_files == ("docs/new_manual.asciidoc", "new_module.py")
+    assert r.gold_non_python == ("docs/new_manual.asciidoc",)
+
+
+def test_build_labels_all_non_py_excluded() -> None:
+    # An all-non-``.py`` patch (modified only) has zero eligible golds:
+    # excluded as ``no_eligible_gold_files`` with ``gold_non_python``
+    # populated (the non-``.py`` file is recorded, not silently dropped).
+    records = build_labels([_instance("y-1", patch=MODIFIED_YML)])
+    assert len(records) == 1
+    r = records[0]
+    assert r.exclusion_reason == "no_eligible_gold_files"
+    assert r.gold_files == ()
+    assert r.gold_non_python == ("setup.cfg",)
+
+
+def test_build_labels_py_bak_not_eligible() -> None:
+    # A ``.py``-adjacent near-miss (``.py.bak``) is not eligible gold;
+    # ``foo.py`` in the same patch stays eligible, so the instance is
+    # labeled and the near-miss lands in ``gold_non_python``.
+    records = build_labels([_instance("n-1", patch=MODIFIED + MODIFIED_PY_BAK)])
+    r = records[0]
+    assert r.exclusion_reason is None
+    assert r.gold_files == ("src/app.py",)
+    assert r.gold_non_python == ("src/app.py.bak",)
 
 
 def test_build_labels_sorted_output() -> None:
@@ -362,6 +489,10 @@ _EXPECTED_FIELDS = (
     "added_files",
     "fail_to_pass_count",
     "exclusion_reason",
+    # Addendum A: non-eligible (non-``.py``) touched files — transparency,
+    # not exclusion. Declared after the no-default fields so existing
+    # constructors stay valid (default empty tuple).
+    "gold_non_python",
     # E4b-1 ledger extension: gold function labels (M2) and base graph file
     # count. Defaults stay empty until the pipeline slice populates them.
     "gold_functions",
@@ -410,6 +541,7 @@ def test_jsonl_roundtrip_preserves_records(tmp_path: Path) -> None:
                 **json.loads(line),
                 "gold_files": tuple(json.loads(line)["gold_files"]),
                 "added_files": tuple(json.loads(line)["added_files"]),
+                "gold_non_python": tuple(json.loads(line)["gold_non_python"]),
                 "gold_functions": tuple(json.loads(line)["gold_functions"]),
             }
         )
@@ -453,6 +585,26 @@ def test_record_new_fields_default() -> None:
     )
     assert explicit.gold_functions == ("a.py::f",)
     assert explicit.file_count_at_base == 42
+
+
+def test_record_gold_non_python_default() -> None:
+    # Addendum A: ``gold_non_python`` defaults to the empty tuple, so
+    # existing positional/kw constructors stay valid; ``build_labels``
+    # populates it for every record.
+    records = build_labels([_instance("d-2")])
+    assert records[0].gold_non_python == ()
+    explicit = LabelRecord(
+        instance_id="x-2",
+        repo="r/r",
+        base_commit="b",
+        held_out=False,
+        gold_files=("a.py",),
+        added_files=(),
+        gold_non_python=("docs/x.asciidoc",),
+        fail_to_pass_count=2,
+        exclusion_reason=None,
+    )
+    assert explicit.gold_non_python == ("docs/x.asciidoc",)
 
 
 def test_jsonl_new_fields_serialized(tmp_path: Path) -> None:

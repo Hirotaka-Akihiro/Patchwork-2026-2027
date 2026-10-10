@@ -6,7 +6,8 @@ Thin composition of the pieces built by earlier slices:
   (E1) — pin-gated corpus loading (hash-then-parse, count assertions);
 * :func:`~patchwork.evalcorpus.labels.build_labels` (E2) — gold-file labels
   and the first tier of per-instance exclusions
-  (``empty_fail_to_pass`` / ``patch_parse_error`` / ``no_gold_files``);
+  (``empty_fail_to_pass`` / ``patch_parse_error`` /
+  ``no_eligible_gold_files``);
 * :func:`~patchwork.evalcorpus.basesources.prepare_workspace` (E4a) —
   per-commit immutable workspaces (injectable fetcher);
 * :func:`~patchwork.m1_graph.build_graph` (M1) — the base graph, which
@@ -200,8 +201,9 @@ def _process_one(
     Reason priority (first match wins):
 
     1. E2 reasons (``empty_fail_to_pass`` / ``patch_parse_error`` /
-       ``no_gold_files``) — decided before any workspace is touched,
-       verbatim from :func:`~patchwork.evalcorpus.labels.build_labels`;
+       ``no_eligible_gold_files``) — decided before any workspace is
+       touched, verbatim from
+       :func:`~patchwork.evalcorpus.labels.build_labels`;
     2. ``workspace_failed`` — workspace preparation or graph build raised;
     3. ``gold_file_missing_from_graph`` — a gold file is not a FILE node of
        the base graph;

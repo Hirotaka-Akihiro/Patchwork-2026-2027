@@ -15,6 +15,8 @@ Public API:
   (the published exclusion ledger).
 * :func:`parse_patch_files` — parse a unified diff into a :class:`PatchFileSet`.
 * :func:`is_test_file` — the frozen pre-registered test-file rule.
+* :func:`is_eligible_gold` — the Addendum A gold-file eligibility rule
+  (non-test AND ``.py``).
 * :func:`build_labels` — per-instance label records with exclusions.
 * :func:`write_labels_jsonl` — deterministic JSONL writer for label records.
 * :func:`hunk_pre_ranges` — per-hunk pre-image line intervals of a parsed patch.
@@ -28,6 +30,7 @@ from .labels import (
     LabelRecord,
     PatchFileSet,
     build_labels,
+    is_eligible_gold,
     is_test_file,
     parse_patch_files,
     write_labels_jsonl,
@@ -42,6 +45,7 @@ __all__ = [
     "build_labels",
     "extract_gold_functions",
     "hunk_pre_ranges",
+    "is_eligible_gold",
     "is_test_file",
     "load_corpus",
     "load_pin",

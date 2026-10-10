@@ -129,6 +129,13 @@ class LabelRecord:
     added_files: tuple[str, ...]
     fail_to_pass_count: int
     exclusion_reason: str | None
+    # E4b-1 ledger extension (populated by the evaluation pipeline slice):
+    # ``gold_functions`` holds the structural gold-function node ids (E3) and
+    # ``file_count_at_base`` the base-graph file count used by the size
+    # stratum. Defaults keep existing constructors valid; ``build_labels``
+    # does not populate them yet.
+    gold_functions: tuple[str, ...] = ()
+    file_count_at_base: int | None = None
 
 
 def build_labels(instances: list[ProInstance]) -> list[LabelRecord]:
@@ -219,6 +226,8 @@ def _record_as_json_object(record: LabelRecord) -> dict[str, object]:
         "added_files": list(record.added_files),
         "fail_to_pass_count": record.fail_to_pass_count,
         "exclusion_reason": record.exclusion_reason,
+        "gold_functions": list(record.gold_functions),
+        "file_count_at_base": record.file_count_at_base,
     }
 
 

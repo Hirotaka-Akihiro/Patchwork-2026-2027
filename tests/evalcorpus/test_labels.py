@@ -18,6 +18,17 @@ Covered:
 4. ``write_labels_jsonl`` — exact field order, ``null`` exclusion reasons,
    lists for tuples, newline termination, JSONL roundtrip fidelity, and
    byte-identical output across two runs.
+
+Rename adjudication (E4b-1, recorded run summary): the pinned held-out corpus
+(79 qutebrowser instances, pin-verified against
+``docs/eval/preregistration-swebench-pro.md`` and
+``data/swe-bench-pro/raw/v1-test-00000-of-00001.parquet``) contains
+``rename_cases: 0`` — no gold patch hunk has ``is_rename`` set, so the
+rename semantics of ``parse_patch_files`` (old path counted as modified,
+new path as added, ``renamed_from`` kept) is **unexercised on the held-out
+corpus** and was left untouched by the E4b-1 adjudication. The synthetic
+rename tests below therefore document the current (frozen) semantics, not
+adjudicated behavior.
 """
 
 from __future__ import annotations
@@ -351,6 +362,10 @@ _EXPECTED_FIELDS = (
     "added_files",
     "fail_to_pass_count",
     "exclusion_reason",
+    # E4b-1 ledger extension: gold function labels (M2) and base graph file
+    # count. Defaults stay empty until the pipeline slice populates them.
+    "gold_functions",
+    "file_count_at_base",
 )
 
 
@@ -395,6 +410,7 @@ def test_jsonl_roundtrip_preserves_records(tmp_path: Path) -> None:
                 **json.loads(line),
                 "gold_files": tuple(json.loads(line)["gold_files"]),
                 "added_files": tuple(json.loads(line)["added_files"]),
+                "gold_functions": tuple(json.loads(line)["gold_functions"]),
             }
         )
         for line in out.read_text(encoding="utf-8").splitlines()
@@ -414,6 +430,42 @@ def test_jsonl_deterministic_across_runs(tmp_path: Path) -> None:
     write_labels_jsonl(build_labels(instances), first)
     write_labels_jsonl(build_labels(instances), second)
     assert first.read_bytes() == second.read_bytes()
+
+
+def test_record_new_fields_default() -> None:
+    # E4b-1 ledger extension: gold_functions and file_count_at_base exist on
+    # every record with defaults (empty tuple / None) until the pipeline
+    # slice populates them; existing positional/kw constructors stay valid.
+    records = build_labels([_instance("d-1")])
+    assert records[0].gold_functions == ()
+    assert records[0].file_count_at_base is None
+    explicit = LabelRecord(
+        instance_id="x-1",
+        repo="r/r",
+        base_commit="b",
+        held_out=False,
+        gold_files=("a.py",),
+        added_files=(),
+        fail_to_pass_count=2,
+        exclusion_reason=None,
+        gold_functions=("a.py::f",),
+        file_count_at_base=42,
+    )
+    assert explicit.gold_functions == ("a.py::f",)
+    assert explicit.file_count_at_base == 42
+
+
+def test_jsonl_new_fields_serialized(tmp_path: Path) -> None:
+    # The new fields are serialized in the frozen declaration order and with
+    # their default shapes: gold_functions as a JSON list, file_count_at_base
+    # as JSON null.
+    records = build_labels([_instance("n-1")])
+    out = tmp_path / "labels.jsonl"
+    write_labels_jsonl(records, out)
+    obj = json.loads(out.read_text(encoding="utf-8").splitlines()[0])
+    assert list(obj.keys()) == list(_EXPECTED_FIELDS)
+    assert obj["gold_functions"] == []
+    assert obj["file_count_at_base"] is None
 
 
 def test_jsonl_empty(tmp_path: Path) -> None:

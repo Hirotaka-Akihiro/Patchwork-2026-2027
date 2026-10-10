@@ -70,8 +70,10 @@ _TOKEN_RE = re.compile(r"[A-Z]+(?=[A-Z][a-z])|[A-Z]?[a-z]+|[A-Z]+|\d+")
 _HEADER_RE = re.compile(r"^\s*(#{1,6})\s+(.*)$")
 # "System Information" / "System Info" section headers (any level).
 _SYSTEM_INFO_HEADER_RE = re.compile(r"^\s*#{1,6}\s+system\s+info(?:rmation)?\b", re.IGNORECASE)
-# The ``python -m requests.help`` diagnostic command line.
-_HELP_CMD_RE = re.compile(r"python\s+-m\s+requests\.help", re.IGNORECASE)
+# The ``python -m <module>.help`` diagnostic command line. The pattern is
+# structural (any dotted module ending in ``.help``) rather than a corpus-
+# specific literal, so it generalizes across libraries without a blacklist.
+_HELP_CMD_RE = re.compile(r"python\s+-m\s+[\w.]+\.help\b", re.IGNORECASE)
 # Python traceback opener line.
 _TRACEBACK_OPEN_RE = re.compile(r"^\s*Traceback \(most recent call last\):")
 

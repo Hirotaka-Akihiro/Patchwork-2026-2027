@@ -193,6 +193,26 @@ def test_sanitize_removes_help_command_outside_section() -> None:
     assert "See the log above." in out
 
 
+def test_sanitize_removes_help_command_for_any_module() -> None:
+    # The sanitizer must drop a ``python -m <module>.help`` diagnostic line for a
+    # NON-requests module too. This is the no-corpus-specific-blacklist mandate:
+    # the pattern is structural (any dotted module ending in ``.help``), not a
+    # hard-coded ``requests`` literal.
+    text = (
+        "Credentials are rejected on every call.\n"
+        "\n"
+        "    $ python -m botocore.help --service s3\n"
+        "\n"
+        "It fails before any request is made."
+    )
+    out = sanitize_issue_text(text)
+    # The diagnostic help line (and its corpus-specific tokens) is removed...
+    assert "botocore.help" not in out
+    # ...while the bug's own vocabulary survives.
+    assert "Credentials" in out
+    assert "It fails before any request is made." in out
+
+
 def test_sanitize_removes_traceback_block() -> None:
     text = (
         "The request raised an error.\n"

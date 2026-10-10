@@ -116,6 +116,56 @@ def test_end_to_end_map_then_rank() -> None:
     assert ranked[0].node_id == res.seeds[0].node_id
 
 
+def test_top_k_larger_than_graph_returns_all_rankable_nodes() -> None:
+    g = build_rank_graph()  # 6 nodes
+    res = rank(g, {"leaf": 1.0}, top_k=100)
+    # no crash / no padding: every rankable node is returned exactly once
+    assert len(res) == 6
+    # each node exactly once, no duplicates, no padding
+    assert sorted(rn.node_id for rn in res) == sorted(set(rn.node_id for rn in res))
+    # ordering still by descending fused score, 1-based ranks
+    scores = [rn.score for rn in res]
+    assert all(scores[i] >= scores[i + 1] for i in range(len(scores) - 1))
+    assert [rn.rank for rn in res] == [1, 2, 3, 4, 5, 6]
+    assert all(rn.score > 0.0 for rn in res)
+
+
+def test_single_node_graph_ppr_converges_trivially() -> None:
+    from patchwork.m1_graph import Graph, Node, NodeKind, Span
+
+    # One node, no edges: the node is dangling and PPR collapses to the
+    # personalization mass on the first iteration (no zero-size / division failure).
+    g = Graph()
+    g.add_node(Node("solo", NodeKind.FUNCTION, Span("src/solo.py", 0, 10, 1, 0, 1, 0)))
+    res = rank(g, {"solo": 1.0}, top_k=5)
+    assert len(res) == 1
+    assert res[0].node_id == "solo"
+    assert res[0].rank == 1
+    assert res[0].score > 0.0
+
+
+def test_two_node_graph_is_deterministic_and_sane() -> None:
+    from patchwork.m1_graph import Edge, EdgeKind, Graph, Node, NodeKind, Span
+
+    def _build() -> Graph:
+        # Smallest non-trivial graph: two nodes, one symmetrized edge.
+        g = Graph()
+        g.add_node(Node("a", NodeKind.FUNCTION, Span("src/a.py", 0, 10, 1, 0, 1, 0)))
+        g.add_node(Node("b", NodeKind.FUNCTION, Span("src/b.py", 0, 10, 1, 0, 1, 0)))
+        g.add_edge(Edge("a", "b", EdgeKind.CONTAINS))
+        return g
+
+    a = rank(_build(), {"a": 2.0, "b": 1.0}, top_k=2)
+    b = rank(_build(), {"a": 2.0, "b": 1.0}, top_k=2)
+    c = rank(_build(), {"a": 2.0, "b": 1.0}, top_k=2)
+    # determinism across calls and independently built identical graphs
+    assert a == b == c
+    # the more strongly seeded node ranks first, with a strictly higher score
+    assert [rn.node_id for rn in a] == ["a", "b"]
+    assert a[0].score > a[1].score
+    assert [rn.rank for rn in a] == [1, 2]
+
+
 def test_mention_resolves_to_single_most_specific_node() -> None:
     from patchwork.m1_graph import Graph, Node, NodeKind, Span
     from patchwork.m2_retrieval.rank import _resolve_mentions_specific

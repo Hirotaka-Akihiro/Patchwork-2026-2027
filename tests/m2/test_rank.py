@@ -97,6 +97,15 @@ def test_damping_constant_is_spec_value() -> None:
     assert DAMPING == 0.85
 
 
+def test_dead_epsilon_constant_is_absent() -> None:
+    """The unused EPSILON constant must not exist at import level."""
+    import patchwork.m2_retrieval as m2
+    import patchwork.m2_retrieval.rank as rank_mod
+
+    assert "EPSILON" not in dir(m2)
+    assert not hasattr(rank_mod, "EPSILON")
+
+
 def test_end_to_end_map_then_rank() -> None:
     g = build_seed_graph()
     res = map_seeds(g, "greet")

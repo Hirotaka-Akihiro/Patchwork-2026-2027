@@ -15,7 +15,7 @@ Public API:
 
 from .context import DEFAULT_MAX_TOKENS, AssembledContext, ContextNode, assemble_context
 from .eval import E1Result, e1_result_to_dict, load_e1, prepare_retrieval_graph, run_e1
-from .rank import DAMPING, EPSILON, MAX_ITER, TOL, RankedNode, RetrievalError, rank
+from .rank import DAMPING, MAX_ITER, TOL, RankedNode, RetrievalError, rank
 from .seeds import (
     DOCSTRING,
     EXACT_NAME,
@@ -33,7 +33,6 @@ __all__ = [
     "DAMPING",
     "DEFAULT_MAX_TOKENS",
     "DOCSTRING",
-    "EPSILON",
     "E1Result",
     "EXACT_NAME",
     "MAX_ITER",

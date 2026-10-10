@@ -653,3 +653,124 @@ def test_file_count_stats_empty() -> None:
     )
     stats = summary.file_count_stats()
     assert stats["count"] == 0
+
+
+# ---------------------------------------------------------------------------
+# (i) Addendum A: gold_non_python propagates through the pipeline
+# ---------------------------------------------------------------------------
+
+MIXED_DOC = "docs/notes.txt"
+
+MIXED_PATCH = (
+    f"diff --git a/{MOD_A} b/{MOD_A}\n"
+    f"--- a/{MOD_A}\n"
+    f"+++ b/{MOD_A}\n"
+    f"@@ -1,2 +1,2 @@\n"
+    f" def alpha():\n"
+    f"-    return 1\n"
+    f"+    return 2\n"
+    f"diff --git a/{MIXED_DOC} b/{MIXED_DOC}\n"
+    f"--- a/{MIXED_DOC}\n"
+    f"+++ b/{MIXED_DOC}\n"
+    f"@@ -1 +1 @@\n"
+    f"-old note\n"
+    f"+new note\n"
+)
+
+MISS_DOC_PATCH = (
+    f"diff --git a/{MISSING} b/{MISSING}\n"
+    f"--- a/{MISSING}\n"
+    f"+++ b/{MISSING}\n"
+    f"@@ -1,1 +1,1 @@\n"
+    f"-def old():\n"
+    f"+def new():\n"
+    f"diff --git a/{MIXED_DOC} b/{MIXED_DOC}\n"
+    f"--- a/{MIXED_DOC}\n"
+    f"+++ b/{MIXED_DOC}\n"
+    f"@@ -1 +1 @@\n"
+    f"-old note\n"
+    f"+new note\n"
+)
+
+
+def test_gold_non_python_propagates_through_pipeline(tmp_path: Path) -> None:
+    """Addendum A: the pipeline's record reconstruction (labeled and
+    excluded instances) must carry ``gold_non_python`` from E2's
+    ``build_labels`` output instead of defaulting it to ``()``."""
+
+    rows = [
+        {
+            "instance_id": "qb-mixed",
+            "repo": QB_REPO,
+            "base_commit": "ggg777",
+            "problem_statement": "mixed gold set",
+            "patch": MIXED_PATCH,
+            "test_patch": "",
+            "fail_to_pass": ["t1"],
+            "repo_language": "python",
+        },
+        {
+            "instance_id": "qb-mixed-miss",
+            "repo": QB_REPO,
+            "base_commit": "hhh888",
+            "problem_statement": "missing gold file, mixed set",
+            "patch": MISS_DOC_PATCH,
+            "test_patch": "",
+            "fail_to_pass": ["t2"],
+            "repo_language": "python",
+        },
+    ]
+
+    tar_mixed = tmp_path / "tarballs" / "qb_ggg777.tar.gz"
+    _build_tar(
+        tar_mixed,
+        "qutebrowser-ggg777",
+        {MOD_A: MOD_A_SRC, MIXED_DOC: "old note\n"},
+    )
+    tar_miss = tmp_path / "tarballs" / "qb_hhh888.tar.gz"
+    _build_tar(
+        tar_miss,
+        "qutebrowser-hhh888",
+        {MOD_A: MOD_A_SRC, MIXED_DOC: "old note\n"},
+    )
+
+    tarballs = {
+        (QB_REPO, "ggg777"): tar_mixed,
+        (QB_REPO, "hhh888"): tar_miss,
+    }
+
+    raw = tmp_path / "corpus.parquet"
+    _write_parquet(raw, rows)
+    pin_doc = tmp_path / "prereg.md"
+    _write_pin_doc(pin_doc, _sha256(raw), python_subset=2, held_out=2, reserve=0)
+
+    def fetcher(repo: str, commit: str, dest: Path) -> Path:
+        key = (repo, commit)
+        if key not in tarballs:
+            raise SourceFetchError(f"no tarball for {key}")
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(tarballs[key], dest)
+        return dest
+
+    records, summary = build_label_ledger(pin_doc, raw, tmp_path / "cache", fetcher=fetcher)
+
+    by_id = {r.instance_id: r for r in records}
+
+    # Labeled mixed-gold instance: the reconstruction in ``_process_one``
+    # must carry the E2 field through.
+    r_mix = by_id["qb-mixed"]
+    assert r_mix.exclusion_reason is None
+    assert r_mix.gold_files == (MOD_A,)
+    assert r_mix.gold_non_python == (MIXED_DOC,)
+    assert r_mix.gold_functions == (f"{MOD_A}#alpha",)
+    assert r_mix.file_count_at_base == 1
+
+    # Excluded (``_excluded``) mixed-gold instance: the field must survive
+    # the pipeline-level exclusion re-emit as well.
+    r_miss = by_id["qb-mixed-miss"]
+    assert r_miss.exclusion_reason == "gold_file_missing_from_graph"
+    assert r_miss.gold_non_python == (MIXED_DOC,)
+    assert r_miss.gold_functions == ()
+
+    assert summary.labeled == 1
+    assert summary.excluded_by_reason == {"gold_file_missing_from_graph": 1}

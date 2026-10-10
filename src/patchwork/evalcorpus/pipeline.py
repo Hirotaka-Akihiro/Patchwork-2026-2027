@@ -237,6 +237,7 @@ def _process_one(
                 added_files=base.added_files,
                 fail_to_pass_count=base.fail_to_pass_count,
                 exclusion_reason=None,
+                gold_non_python=base.gold_non_python,
                 gold_functions=gold_functions,
                 file_count_at_base=file_count,
             ),
@@ -279,6 +280,7 @@ def _excluded(base: LabelRecord, reason: str) -> LabelRecord:
         added_files=base.added_files,
         fail_to_pass_count=base.fail_to_pass_count,
         exclusion_reason=reason,
+        gold_non_python=base.gold_non_python,
         gold_functions=(),
         file_count_at_base=None,
     )

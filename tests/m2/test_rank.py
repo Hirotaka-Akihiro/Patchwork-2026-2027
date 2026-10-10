@@ -97,6 +97,15 @@ def test_damping_constant_is_spec_value() -> None:
     assert DAMPING == 0.85
 
 
+def test_rrf_k_constant_is_spec_value() -> None:
+    # k=60 is the constant published with Reciprocal Rank Fusion (Cormack,
+    # Clarke, Buettcher, SIGIR 2009, DOI 10.1145/1571941.1572114); frozen spec
+    # value, not tuned.
+    from patchwork.m2_retrieval.rank import RRF_K
+
+    assert RRF_K == 60
+
+
 def test_dead_epsilon_constant_is_absent() -> None:
     """The unused EPSILON constant must not exist at import level."""
     import patchwork.m2_retrieval as m2

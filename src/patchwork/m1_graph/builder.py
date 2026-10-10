@@ -200,7 +200,16 @@ class _Builder:
         seen_import_kw = False
         for c in node.children:
             if c.type == "relative_import":
-                dots = _text(c).count(".")
+                # Relative from-import: the level is the nested ``import_prefix``
+                # (leading dots) and the module path (if any) is a nested
+                # ``dotted_name`` inside this node (e.g. ``from ..mod.nope
+                # import x`` -> ``mod.nope``). Descend to collect both; the
+                # module path is NOT a direct child of ``import_from_statement``.
+                for rc in c.children:
+                    if rc.type == "import_prefix":
+                        dots = _text(rc).count(".")
+                    elif rc.type == "dotted_name":
+                        mod_parts = _text(rc).split(".")
             elif c.type == "import":
                 seen_import_kw = True
             elif c.type == "dotted_name" and not seen_import_kw:
@@ -224,9 +233,14 @@ class _Builder:
 
     def _relative_base(self, module_name: str, dots: int) -> list[str]:
         parts = module_name.split(".") if module_name else []
-        if dots <= 1:
+        if dots == 0:
+            # Absolute import: keep the pre-existing behaviour verbatim.
             return parts[: max(len(parts) - 1, 0)]
-        return parts[: max(len(parts) - (dots - 1), 0)]
+        # Relative import: Python drops `dots` levels of the *importer's*
+        # package path, so N dotted parts with d leading dots -> parts[:N-d].
+        # (d == 1 collapses to parts[:N-1], the same as the old special case;
+        # the old d >= 2 branch was one level too shallow.)
+        return parts[: max(len(parts) - dots, 0)]
 
     # -- structural walk ----------------------------------------------------
     def _build_module(self, path: str, text: str) -> bool:

@@ -153,38 +153,42 @@ def _write_pkg_a(tmp_path: Path) -> None:
     _write(tmp_path, "a/__init__.py", "")
     _write(tmp_path, "a/b/__init__.py", "")
     _write(tmp_path, "a/b/c/__init__.py", "")
+    # ``thing`` is defined in TWO sibling modules so the repo-global index
+    # carries two candidates. That makes the calls edge *depend* on the
+    # import-binding resolution step (step 4) to pick ``a.top``: without the
+    # binding the builder falls back to the repo-global index (step 5) and
+    # the shared symbol degrades to ``ambiguous``.
     _write(tmp_path, "a/top.py", "def thing():\n    return 1\n")
+    _write(tmp_path, "a/other.py", "def thing():\n    return 2\n")
     _write(tmp_path, "a/b/c/mod.py", "from ...top import thing\nthing()\n")
 
 
 def test_relative_import_three_dots_resolves_call(tmp_path) -> None:
-    # ``_relative_base`` (builder.py:225-229) with dots=3 from module
-    # ``a.b.c.mod``. Two documented defects, both verified by the graph
-    # the builder actually emits:
-    #  - M1-B1 (off-by-one in ``_relative_base``): Python semantics give
-    #    base ``a`` (target ``a.top``); ``parts[:len(parts)-(dots-1)]``
-    #    yields ``['a','b']`` instead.
-    #  - M1-B2 (``_parse_from_import``:201-208): the module path lives in
-    #    a ``relative_import`` child (``import_prefix`` + inner
-    #    ``dotted_name``), but the parser only scans *direct* children of
-    #    ``import_from_statement`` for a ``dotted_name``, so ``mod_parts``
-    #    stays empty and the *symbol* name is treated as the module.
-    #    Combined: import edge dst is the synthetic ``<external>#a.b.thing``
-    #    (base + mis-parsed "module"), not ``<external>#a.top``.
-    # Despite the broken import binding (resolution step 4 never matches),
-    # the ``calls`` edge still resolves via the repo-global index fallback
-    # (step 5), which masks M1-B2 for unique symbols.
+    # ``_relative_base`` + ``_parse_from_import`` (builder.py) with dots=3
+    # from module ``a.b.c.mod``. Python semantics: three leading dots from
+    # ``a.b.c.mod`` resolve against the grandparent package, so
+    # ``from ...top import thing`` binds the module ``a.top`` (base ``a``).
+    #  - M1-B1: ``_relative_base`` must return ``parts[:len(parts)-dots]``
+    #    (== ``['a']`` for dots=3), not the off-by-one ``['a','b']``.
+    #  - M1-B2: ``_parse_from_import`` must read the module path from the
+    #    nested ``relative_import`` node (``import_prefix`` + inner
+    #    ``dotted_name``) so the import binding targets ``a.top``.
+    # The import edge must therefore target the real ``a/top.py`` module
+    # node, and the calls edge must be RESOLVED through the import-binding
+    # step (step 4) to ``a/top.py#thing`` -- not ``ambiguous`` (shared
+    # symbol via the repo-global fallback) and not an external fallback.
     _write_pkg_a(tmp_path)
     g = build_graph(tmp_path)  # must not raise (GraphError on unknown edge node)
     import_edges = [e for e in g.edges() if e.kind is EdgeKind.IMPORTS and e.src == "a/b/c/mod.py"]
     assert len(import_edges) == 1
-    assert import_edges[0].dst == "<external>#a.b.thing"  # M1-B1 + M1-B2 combined target
+    assert import_edges[0].dst == "a/top.py"  # relative from-import binds module a.top
     e = _find(g, "a/b/c/mod.py", "a/top.py#thing")
     assert e is not None
-    assert e.resolution is CallResolution.RESOLVED
-    # The import binding never reached the real module node.
+    assert e.resolution is CallResolution.RESOLVED  # bound, not ambiguous / external
+    # The binding is unambiguous even though ``thing`` is shared repo-globally:
+    # no calls edge points at the other ``thing`` definition.
     assert not any(
-        e.kind is EdgeKind.IMPORTS and e.src == "a/b/c/mod.py" and e.dst == "a/top.py"
+        e.kind is EdgeKind.CALLS and e.src == "a/b/c/mod.py" and e.dst == "a/other.py#thing"
         for e in g.edges()
     )
     report = build_report(tmp_path)
@@ -197,20 +201,22 @@ def test_relative_import_exceeding_package_depth_graceful(tmp_path) -> None:
     # crash; import edge recorded as external; call edge unresolved.
     # Actual edges pin the documented behavior:
     #  - ``_relative_base`` clamps the over-depth base to ``[]`` via
-    #    ``max(len(parts)-(dots-1), 0)`` (builder.py:225-229);
-    #  - M1-B2: the real module path (``mod.nope``) is lost in
-    #    ``_parse_from_import``, so the external import dst is built from
-    #    the *symbol* name, not the base + module.
+    #    ``max(len(parts)-dots, 0)`` (builder.py);
+    #  - ``_parse_from_import`` reads the module path from the nested
+    #    ``relative_import`` node, so the external import dst is the real
+    #    module path ``mod.nope`` (base ``[]`` + ``mod.nope``), not the
+    #    symbol name. The call edge still maps the unknown symbol to the
+    #    synthetic ``<external>#thing`` function node and stays unresolved.
     _write(tmp_path, "mod.py", "from ..mod.nope import thing\nthing()\n")
     g = build_graph(tmp_path)
     import_edges = [e for e in g.edges() if e.kind is EdgeKind.IMPORTS and e.src == "mod.py"]
     assert len(import_edges) == 1
-    assert import_edges[0].dst == "<external>#thing"
+    assert import_edges[0].dst == "<external>#mod.nope"
     e = _find(g, "mod.py", "<external>#thing")
     assert e is not None
     assert e.resolution is CallResolution.UNRESOLVED
     report = build_report(tmp_path)
     assert report.resolution.get("unresolved", 0) >= 1
-    # The import was mis-parsed (module not None), so it is not surfaced
-    # in ``unresolved_imports`` either (M1-B2).
+    # The import parsed to a real (but absent) module path (module not None),
+    # so it is not surfaced in ``unresolved_imports`` either.
     assert report.unresolved_imports == []

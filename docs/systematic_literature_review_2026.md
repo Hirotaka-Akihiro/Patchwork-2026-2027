@@ -19,7 +19,7 @@
 
 **Inclusion criteria.** (a) LLM-based code generation/editing/repair systems evaluated on real repositories or issue-resolution benchmarks; (b) structural (AST/graph/trace) techniques at any of the three pipeline stages; (c) controlled/factorial experiments or ANOVA-based analyses in software engineering.
 
-**Corpus shape.** ~30 works across the four pillars (§2–§5), weighted toward 2023–2026. The 2026 items (CodeStruct, TraceCoder, CodeGraph, SWE-bench Pro, Qwen3.8-27B) enter the corpus via the project's proposal and are the anchor papers Patchwork explicitly reproduces.
+**Corpus shape.** ~30 works across the four pillars (§2–§5), weighted toward 2023–2026. The 2026 items (CodeStruct, TraceCoder, CodeGraph, SWE-bench Pro, Qwen3.8-27B) enter the corpus via the project's proposal and are the anchor papers Patchwork explicitly reproduces. <!-- TODO: of these, TraceCoder and CodeGraph are proposal-sourced / not independently confirmed (2026-10-10); the "anchor papers Patchwork explicitly reproduces" claim therefore rests on the grounded siblings (CodeStruct, SWE-bench Pro) — replace or reword once a grounded source substitutes for the two unconfirmed items -->
 
 ---
 
@@ -49,7 +49,7 @@ The classical foundations every modern retrieval above builds on:
 - **OpenHands (ex-OpenDevin)** — Wang et al., 2024/ICLR 2025 **[V]** (`arXiv:2407.16791`): generalist software-developer agent platform (code + bash + browser + file ops) with event-stream delegation. Shows that *capability* (tool richness) and *retrieval structure* are orthogonal — OpenHands still retrieves by command-line search.
 - **RepoGraph** — Ouyang et al., ICLR 2025 (Poster) **[V]** (`arXiv:2410.14684`): *RepoGraph: Enhancing AI Software Engineering with Repository-level Code Graph* — builds a repository knowledge graph (AST + call graph + dependency edges) and retrieves query-conditioned subgraphs to guide code generation/repair; our proposal credits a **32.8% relative improvement** on its reported benchmark *(32.8% metric still to verify vs. arXiv)*. *The anchor paper for M1–M2.*
 - **LocAgent** — Chen et al., ACL 2025 **[P]**: graph-based *localisation* of the code relevant to an issue before editing — retrieval-as-localisation, the exact pre-edit role our M1–M2 plays.
-- **CodeGraph** — McHenry, 2026 **[P]** (open-source, GitHub): practical code-graph tooling; cited in the proposal's landscape table as third retrieval evidence.
+- **CodeGraph** — McHenry, 2026 **[P]** (open-source, GitHub): practical code-graph tooling; cited in the proposal's landscape table as third retrieval evidence. *Proposal-sourced provenance; not independently confirmed — not load-bearing.*
 
 **Pillar 1 synthesis.** Retrieval has evolved *flat vectors → file/symbol trees → knowledge graphs* in three short waves, but every system that improved retrieval **kept the rest of the pipeline naive** (or unreported). No published 2023–2026 paper isolates "structural retrieval vs. naive grep retrieval *while editing and repair are held fixed at the same quality level*."
 
@@ -86,13 +86,13 @@ The classical foundations every modern retrieval above builds on:
 
 ### 4.2 The trace-to-code line
 
-- **TraceCoder** — ICSE 2026 **[P]**: maps runtime **tracebacks to code locations** and drives localised repair — the anchor paper for M4. Its reported evaluation, per our proposal's landscape table, used **naive grep retrieval and naive diff editing** — the two factors Patchwork's design varies.
-- **SHERLOC / CodeTracer** — 2025–2026 **[P]**: static/dynamic code-tracing analyses for fault localisation — the non-LLM localisation literature Patchwork's M4 parser (pytest frame → CodeKG node) draws on.
+- **TraceCoder** — ICSE 2026 **[P]**: maps runtime **tracebacks to code locations** and drives localised repair — the anchor paper for M4. Its reported evaluation, per our proposal's landscape table, used **naive grep retrieval and naive diff editing** — the two factors Patchwork's design varies. *Proposal-sourced provenance; not independently confirmed — not load-bearing.*
+- **SHERLOC / CodeTracer** — 2025–2026 **[P]**: static/dynamic code-tracing analyses for fault localisation — the non-LLM localisation literature Patchwork's M4 parser (pytest frame → CodeKG node) draws on. *Proposal-sourced provenance; not independently confirmed — not load-bearing.*
 - **AutoCodeRover** — 2024 **[V]** (`arXiv:2404.05427`, ISSTA 2024, DOI 10.1145/3650212.3680384, pp. 1592–1604, Vienna): *AutoCodeRover: Autonomous Program Improvement* — automated program improvement with iterative test-driven patches — an LLM-era fault-localisation + patching pipeline, a strong baseline family for the *naive repair* arm of our design (re-runs the whole pipeline on test failure rather than localising first).
 - **CodeRover** — Meta, 2024 **[V]** (`arXiv:2403.17134`): repair agent over an executable unit-test suite with a *code-retrieval* component — notable because it *combines* retrieval and repair, but the two are entangled in its evaluation (no factorial isolation), so its results cannot tell us whether the repair loop or the retrieval was doing the work.
 - **Cortex** — 2024 **[V]** (`arXiv:2403.17134` lineage, LLM program-repair system): test-feedback-driven repair loop; representative of the "run → fail → regenerate" family our M4 replaces with *frame-level localised context re-injection under a bounded repair budget*.
 
-**Pillar 3 synthesis.** The 2023–2025 line proved *that* execution feedback helps (Reflexion/InterCode/CodeAct). The 2025–2026 line (TraceCoder, SHERLOC, CodeTracer, SWE-Lancer) proved *that trace localisation helps*. **No work separates the two** — every trace-driven system re-runs the same unstructured retrieval and the same unstructured edit on every repair iteration, so "repair" in the published sense conflates three variables: *localisation*, *context budget*, and *edit granularity*. Our M4 + M5 design is the first to isolate them.
+**Pillar 3 synthesis.** The 2023–2025 line proved *that* execution feedback helps (Reflexion/InterCode/CodeAct). The 2025–2026 line (TraceCoder, SHERLOC, CodeTracer — all proposal-sourced, not independently confirmed — plus SWE-Lancer, grounded) is *consistent with* the idea that trace localisation helps, though its specific named entries are not yet load-bearing (see §9 audit). **No work separates the two** — every trace-driven system re-runs the same unstructured retrieval and the same unstructured edit on every repair iteration, so "repair" in the published sense conflates three variables: *localisation*, *context budget*, and *edit granularity*. Our M4 + M5 design is the first to isolate them. <!-- TODO: replace load-bearing use of TraceCoder / SHERLOC / CodeTracer in this gap argument with a grounded source or reword -->
 
 ---
 
@@ -129,7 +129,7 @@ This is the least-cited but most load-bearing pillar. The literature treats toke
 - **KVarN** — 2024 [V] (`arXiv:2411.02255`): 4/2-bit KV-cache quantisation exploiting key/value numerical asymmetry → the *context-window* budget control in Patchwork — a bounded per-run sub-allocation of the 262K Qwen3.8-27B context window (ref 36) sized to a 24GB GPU (W4A16 + KVarN).
 - **AutoRound** — 2023 [V] (`arXiv:2308.13963`): weight quantisation to ~4.2 bits/weight → the *backbone* budget control (W4A16, single RTX 3090).
 - **SWE-agent** [V]: implicitly showed that *the ACI itself* is a token-cost variable (its compact file-viewing commands were designed partly for token economy) — the first hint that "how the agent reads the repo" is a budget factor, not just a quality factor.
-- **DFlash2 / speculative decoding, 2026** [P]: our local inference throughput control (77–130 tok/s decode, up to 380 tok/s for verbatim reproduction) — this is what makes the *320-rollout* factorial sweep (40 issues × 8 configs) fit in ~20–36 GPU-hours on a single 24GB card. **Design decision:** a factorial ablation with a *bounded, fixed* per-run token budget (not "run until it converges") is what makes the 8 arms *comparable* — an unbounded budget would let one config's extra context hide its retrieval error, exactly the confound the ANOVA is meant to expose.
+- **DFlash2 / speculative decoding, 2026** [P]: our local inference throughput control (77–130 tok/s decode, up to 380 tok/s for verbatim reproduction) — this is what makes the *320-rollout* factorial sweep (40 issues × 8 configs) fit in ~20–36 GPU-hours on a single 24GB card. **Design decision:** a factorial ablation with a *bounded, fixed* per-run token budget (not "run until it converges") is what makes the 8 arms *comparable* — an unbounded budget would let one config's extra context hide its retrieval error, exactly the confound the ANOVA is meant to expose. *Proposal-sourced provenance; not independently confirmed — not load-bearing.* <!-- TODO: replace load-bearing use of DFlash2 (throughput control / ~20–36 GPU-hours feasibility estimate) with a grounded source or reword -->
 
 ---
 
@@ -152,9 +152,9 @@ This is the least-cited but most load-bearing pillar. The literature treats toke
 
 | # | Design decision | Literature justification (this review) |
 |---|---|---|
-| 1 | **M1–M2 = directed property graph + Personalised PageRank subgraph extraction** (generalising Aider's symbol-graph PageRank to a typed property graph) | Aider 2024–25 [V]; RepoGraph ICLR 2025 (Poster) [V]; LocAgent ACL 2025 [P]; CodeGraph 2026 [P] |
+| 1 | **M1–M2 = directed property graph + Personalised PageRank subgraph extraction** (generalising Aider's symbol-graph PageRank to a typed property graph) | Aider 2024–25 [V]; RepoGraph ICLR 2025 (Poster) [V]; LocAgent ACL 2025 [P] (grounded); CodeGraph 2026 [P] — *related work only, not load-bearing* |
 | 2 | **M3 = LibCST node-level transformation with a mandatory compile-check gate** (a reimplementation of the CodeStruct methodology, not a fork) | LibCST [V]; CodeStruct ACL 2026 [P]; CodeEditor ACL 2023 [V]; CodeAct ICLR 2024 [V]; CodeStruct's CC-BY-NC / frozen license forces the reimplementation |
-| 3 | **M4 = pytest-traceback → CodeKG-node mapping, bounded re-injection of localised context** (not a Reflexion-style whole-episode replay) | TraceCoder ICSE 2026 [P]; SHERLOC/CodeTracer [P]; Reflexion NeurIPS 2023 [V] (the outcome-level limit that motivated M4) |
+| 3 | **M4 = pytest-traceback → CodeKG-node mapping, bounded re-injection of localised context** (not a Reflexion-style whole-episode replay) | TraceCoder ICSE 2026 [P]; SHERLOC/CodeTracer [P] — *related work only, not load-bearing*; Reflexion NeurIPS 2023 [V] (the outcome-level limit that motivated M4) |
 | 4 | **Naive baseline = ReAct + grep/diff + pass/fail replay** (the honest 2024 baseline, not a strawman) | SWE-agent NeurIPS 2024 [V]; ReAct ICLR 2023 [V]; AutoCodeRover [V] |
 | 5 | **M5 = 2³ factorial harness as an installable CLI + MCP server, with a Results DB + failure taxonomy** | Kitchenham 2009 [V]; Jørgensen & Møller 2008 [V]; the isolated-evaluation gap (§6) |
 | 6 | **Primary benchmark = SWE-bench Pro** (contamination-controlled; instances carry upstream open-source repo licences — evaluation use only, no code redistribution) — *not* SWE-bench Verified | SWE-bench ICLR 2024 [V]; SWE-bench Pro 2025 [P]; contamination threat (§5.1) |
@@ -179,7 +179,7 @@ This is the least-cited but most load-bearing pillar. The literature treats toke
 7. Wang et al., *OpenHands: An Open Platform for AI Software Developers as Generalist Agents*, ICLR 2025. `arXiv:2407.16791`. **[V]**
 8. Ouyang et al., *RepoGraph: Enhancing AI Software Engineering with Repository-level Code Graph*, ICLR 2025 (Poster). `arXiv:2410.14684`. **[V] — 32.8% metric still to verify vs. arXiv**
 9. Chen et al., *LocAgent*, ACL 2025. **[P] — verify**
-10. McHenry, *CodeGraph*, GitHub, 2026. **[P] — verify**
+10. McHenry, *CodeGraph*, GitHub, 2026. **[P]** — *demoted 2026-10-10: proposal-sourced provenance; not independently confirmed — not load-bearing*
 
 **Pillar 2**
 11. Aider, *Choosing the edit format for LLMs* (SEARCH/REPLACE benchmark), 2024. **[V]**
@@ -195,8 +195,8 @@ This is the least-cited but most load-bearing pillar. The literature treats toke
 19. Madaan et al., *Self-Refine: Iterative Refinement with Self-Feedback*, NeurIPS 2023. `arXiv:2303.17651`. **[V]**
 20. Wang et al., *InterCode: Interval Code Completion / Execution-Guided* (InterCode), ICML 2024. **[V]**
 21. *SWE-Lancer* (OpenAI), 2025. `arXiv:2504.03950`, ICLR 2025. **[P] — verify**
-22. *TraceCoder*, ICSE 2026. **[P] — verify**
-23. *SHERLOC / CodeTracer*, 2025–2026. **[P] — verify**
+22. *TraceCoder*, ICSE 2026. **[P]** — *demoted 2026-10-10: proposal-sourced provenance; not independently confirmed — not load-bearing*
+23. *SHERLOC / CodeTracer*, 2025–2026. **[P]** — *demoted 2026-10-10: proposal-sourced provenance; not independently confirmed — not load-bearing*
 24. *AutoCodeRover: Autonomous Program Improvement*, ISSTA 2024, DOI 10.1145/3650212.3680384, pp. 1592–1604. `arXiv:2404.05427`. **[V]**
 25. *CodeRover: A Code Repair Agent with an Executable Unit Test Suite* (Meta), 2024. `arXiv:2403.17134`. **[V]**
 
@@ -251,3 +251,27 @@ Citation repairs applied in this commit, each adjudicated against a primary sour
 - **ref 41** Spärck Jones — Crossref container-title "Journal of Documentation", **vol. 28, issue 1, pp. 11–21**, 1972; title "A statistical interpretation of term specificity and its application in retrieval". All fields match.
 
 **Statistics methods (M5).** The review names its methods in §5.3; each is already cited and pre-verified (Montgomery *Design and Analysis of Experiments*, 10th ed., Wiley 2020, ISBN 978-1-119-722210-6 → ref 32, for DOE/ANOVA; Tukey 1949 → ref 33, for HSD). **No new stats-method citation sites and no `TODO-verify` markers were required** — *bootstrap*, *GLMM*, and *power analysis* are not named as methodology in this SLR (only a qualitative "statistical power" phrase appears in §5.1/§7, which is not a method requiring a canonical citation), so per scope they were left uncited rather than force-fitted. **Kitchenham §7 label** synced `2008 → 2009` (row 5) to match the authoritative §5.2 / ref 29 citation (IT 51(1):7–15, 2009, DOI 10.1016/j.infsof.2008.09.009).
+
+### Frontier-entry grounding demotions (2026-10-10)
+
+Slice **P3b-2a'** — an independent grounding audit of every 2026-era / **[P]**-marked frontier entry in this file, run on 2026-10-10. For each entry the cited identifier (if any) was resolved programmatically (arXiv id → `https://arxiv.org/abs/<id>`; DOI → `https://api.crossref.org/works/<doi>`) **and** the title was resolved by search (arXiv export API `search_query=ti:"…"` / Crossref `query.bibliographic`). Verdict **GROUNDED** = identifier or title resolves to the same work; **NOT GROUNDED** = no resolution found. NOT-GROUNDED entries were demoted (annotation-only: **[P]** retained/added, clause "proposal-sourced provenance; not independently confirmed — not load-bearing" appended) and their load-bearing use sites softened or TODO-flagged. No entries were deleted, no identifiers corrected, no new entries added.
+
+| Entry (ref) | Identifier resolution | Title-search resolution | Verdict | Action |
+|---|---|---|---|---|
+| **CodeStruct** (ref 15, `arXiv:2604.05407`) | arXiv abs → **HTTP 200** "CODESTRUCT: Code Agents over Structured Action Spaces" | title matches resolved work | **GROUNDED** | none |
+| **SWE-bench Pro** (ref 28, `arXiv:2509.16941`) | arXiv abs → **HTTP 200** "SWE-Bench Pro: Can AI Agents Solve Long-Horizon Software Engineering Tasks?" | title matches resolved work | **GROUNDED** | none |
+| **SWE-Lancer** (ref 21, `arXiv:2504.03950`) | arXiv abs → **HTTP 200** but = *"Number of independent transversals in multipartite graphs"* (cited id **wrong** — different paper) | arXiv title search → **`arXiv:2502.12115`** "SWE-Lancer: Can Frontier LLMs Earn $1 Million from Real-World Freelance Software Engineering?" (OpenAI) | **GROUNDED (by title)** | *identifier correction deferred to a later slice — intentionally **not** touched here per scope* |
+| **LocAgent** (ref 9, ACL 2025) | arXiv `arXiv:2503.09089` → **HTTP 200** "LocAgent: Graph-Guided LLM Agents for Code Localization"; Crossref **10.18653/v1/2025.acl-long.426** (= 63rd Annual Meeting of the ACL, 2025) resolves to the same title | title matches | **GROUNDED** | *not a demotion target; **not** touched per scope. Discrepancy note: the dispatch anticipated a wrong venue label, but this audit's independent resolution found the file's "ACL 2025" label **consistent** with Crossref — left for the later correction slice to re-adjudicate* |
+| **Qwen3.8-27B** (ref 36, HF) | HuggingFace DOI **10.57967/hf/10615** resolves (2026 model card) | title matches | **partially GROUNDED** | left alone (262K context figure reconciled in item 8 above; not a demotion target) |
+| **TraceCoder** (ref 22, "ICSE 2026") | no identifier cited in file → n/a | arXiv title search returns three *distinct* 2026 "TraceCoder" works (2510.15267 ICD-coding; 2602.06875 LLM-debugging; 2607.26307 snippet-versioning); **none** carries an ICSE 2026 venue and none matches the cited "naive grep / naive diff" eval | **NOT GROUNDED** | **demoted** |
+| **SHERLOC / CodeTracer** (ref 23, 2025–2026) | no identifier cited in file → n/a | arXiv search returns *separate* LLM-era 2026 papers ("SHERLOC: Structured Diagnostic Localization for Code Repair Agents" 2606.24820; "CodeTracer: Towards Traceable Agent States" 2604.11641) — not the single "non-LLM static/dynamic tracing" fault-localisation reference the file describes | **NOT GROUNDED** | **demoted** |
+| **CodeGraph / McHenry** (ref 10, 2026) | no identifier cited in file → n/a; Crossref `CodeGraph McHenry` → no matching work (only a book-author string) | arXiv title search returns only unrelated "CodeGraph" works (graph-reasoning / Wikidata KG), none by McHenry | **NOT GROUNDED** | **demoted** |
+| **DFlash2** (no ref; §5.4 line) | no identifier cited in file → n/a; Crossref `DFlash2` → no matching work | arXiv search returns only "DFlash" (`arXiv:2602.06036`, ICML 2026), no "DFlash2"; the cited 77–130 / 380 tok/s figures appear in none of the found abstracts | **NOT GROUNDED** | **demoted** |
+
+Per-demotion one-liners:
+- **TraceCoder** — "the anchor paper for M4" → demoted to proposal-sourced / not load-bearing; Pillar 3 synthesis reworded so the trace-localisation gap claim rests on *consistent-with* rather than *proved-by*, and TODO-flagged.
+- **SHERLOC / CodeTracer** — the "non-LLM localisation literature M4 draws on" → demoted to related-work-only in §7 row 3 and the §4.2 entry; TODO-flagged in the Pillar 3 synthesis.
+- **CodeGraph / McHenry** — the "third retrieval evidence" → demoted to related-work-only in §7 row 1 and the §2.3 entry; the §1 "anchor papers" claim TODO-flagged so it rests on the grounded siblings.
+- **DFlash2** — the throughput/feasibility design justification → demoted to proposal-sourced / not load-bearing; the ~20–36 GPU-hours estimate left in place but TODO-flagged for a grounded substitute.
+
+**Audit-excluded anchor set (recorded for the record).** The 2026-10-10 audit's primed-only anchor set — **ARISE, RepoAtlas, DUALVIEW, DebugHarness, SWE-Bench+, context-null, RULER, padding-null** — was adjudicated and intentionally **never admitted** to this ledger: no entries exist in this file, no identifiers to resolve, no action required. (DUALVIEW does appear in the wider 2026 corpus — e.g. `arXiv:2607.01929` "Beyond Textual Repository Exploration: Dual-Modal Structural Reasoning for Agentic Issue Resolution" — but that work is **not** a frontier entry of this SLR and was therefore out of scope for this demotion slice.)

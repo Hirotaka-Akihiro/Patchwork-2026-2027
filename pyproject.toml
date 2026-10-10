@@ -20,6 +20,7 @@ dev = [
     "pyarrow>=16.0",
     "scipy>=1.12",
     "libcst>=1.1.0",
+    "unidiff>=1.0",
 ]
 
 [project.scripts]

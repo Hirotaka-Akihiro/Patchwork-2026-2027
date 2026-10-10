@@ -1,4 +1,4 @@
-"""Evaluation corpus infrastructure (SWE-bench Pro pin-gated loader).
+"""Evaluation corpus infrastructure (SWE-bench Pro pin-gated loader + labels).
 
 Public API:
 
@@ -9,14 +9,36 @@ Public API:
 * :func:`load_pin` — parse the machine-readable pin block from the
   pre-registration document.
 * :func:`load_corpus` — hash-then-parse corpus loader with count assertions.
+* :class:`PatchFileSet` — file-level classification of a parsed gold patch
+  (modified / added / deleted / renamed_from).
+* :class:`LabelRecord` — one instance's gold-file labels or exclusion entry
+  (the published exclusion ledger).
+* :func:`parse_patch_files` — parse a unified diff into a :class:`PatchFileSet`.
+* :func:`is_test_file` — the frozen pre-registered test-file rule.
+* :func:`build_labels` — per-instance label records with exclusions.
+* :func:`write_labels_jsonl` — deterministic JSONL writer for label records.
 """
 
 from .corpus import PinError, PinRecord, ProInstance, load_corpus, load_pin
+from .labels import (
+    LabelRecord,
+    PatchFileSet,
+    build_labels,
+    is_test_file,
+    parse_patch_files,
+    write_labels_jsonl,
+)
 
 __all__ = [
+    "LabelRecord",
+    "PatchFileSet",
     "PinError",
     "PinRecord",
     "ProInstance",
+    "build_labels",
+    "is_test_file",
     "load_corpus",
     "load_pin",
+    "parse_patch_files",
+    "write_labels_jsonl",
 ]

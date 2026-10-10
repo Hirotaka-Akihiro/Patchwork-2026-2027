@@ -5,12 +5,12 @@ text files), runs the M2 seed-mapping + PPR ranking pipeline on each issue,
 and computes per-issue and aggregate retrieval metrics with bootstrap CIs.
 
 The E1 set (``benchmarks/E1.md``) is the labeled evaluation set for M2/M5
-retrieval: three real ``psf/requests`` issues, each labeled with its upstream
+retrieval: ten real ``psf/requests`` issues, each labeled with its upstream
 fix commit and the touched symbols. The labels are dataset facts verified
 against the upstream git history and are independent of any prior tooling
 in this repository.
 
-Gates (from ``scratch/issues/m2.md``):
+Gates (pre-registered in the GitHub issue #2 comment trail, 2026-09-26):
 * ``file@1 >= 2/3``
 * ``func-MRR >= 0.5``
 
@@ -40,7 +40,11 @@ from patchwork.m2_retrieval.metrics import (
 from patchwork.m2_retrieval.rank import RankedNode, rank
 from patchwork.m2_retrieval.seeds import map_seeds
 
-# E1 gates (from scratch/issues/m2.md). Fixed acceptance criteria.
+# E1 gates. Fixed acceptance criteria; pre-registered in the GitHub issue #2
+# comment trail (2026-09-26).
+# FILE_AT_1_GATE: file@1 >= 0.67 (pre-registered on the 3-issue pilot,
+# issue #2, 2026-09-26; retained for the 10-issue set). The 2.0/3.0
+# expression is kept as the canonical form of the pre-registered value.
 FILE_AT_1_GATE = 2.0 / 3.0
 FUNC_MRR_GATE = 0.5
 
@@ -129,9 +133,9 @@ def prepare_retrieval_graph(graph: Graph) -> Graph:
     Test-tree nodes are excluded as well. The hidden tests grade the
     pipeline, and M3/M4 edit source, never tests, so a test symbol is
     never a fix target. Yet test symbols tokenize exactly like fix
-    targets (``test_header_and_body_removal_on_redirect`` shares tokens
-    with the issue text) and, because a test suite is large, they dominate
-    the seed mass and crowd the true fix out of the top of the ranking.
+    targets (e.g. a test named after the fix shares tokens with the issue
+    text) and, because a test suite is large, they dominate the seed mass
+    and crowd the true fix out of the top of the ranking.
     Dropping them removes that self-dealing mass without touching the
     source symbols that are the actual fix targets.
     """
@@ -194,7 +198,7 @@ def run_e1(
         seed_result = map_seeds(filtered, issue.text)
         # Teleport mass on all matched seeds, weighted by their overlap
         # scores; no top-K truncation (a concentration knob tuned on the
-        # n=3 evaluation set would be self-dealing).
+        # evaluation set would be self-dealing).
         ranked = rank(filtered, seed_result, top_k=top_k)
         wall = time.perf_counter() - t_issue
         metrics = compute_issue_metrics(

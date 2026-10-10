@@ -17,9 +17,13 @@ Public API:
 * :func:`is_test_file` — the frozen pre-registered test-file rule.
 * :func:`build_labels` — per-instance label records with exclusions.
 * :func:`write_labels_jsonl` — deterministic JSONL writer for label records.
+* :func:`hunk_pre_ranges` — per-hunk pre-image line intervals of a parsed patch.
+* :func:`extract_gold_functions` — M1-format function node ids whose spans
+  intersect any pre-image interval (structural gold-function labels).
 """
 
 from .corpus import PinError, PinRecord, ProInstance, load_corpus, load_pin
+from .functions import extract_gold_functions, hunk_pre_ranges
 from .labels import (
     LabelRecord,
     PatchFileSet,
@@ -36,6 +40,8 @@ __all__ = [
     "PinRecord",
     "ProInstance",
     "build_labels",
+    "extract_gold_functions",
+    "hunk_pre_ranges",
     "is_test_file",
     "load_corpus",
     "load_pin",

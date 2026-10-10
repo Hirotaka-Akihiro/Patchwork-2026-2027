@@ -254,10 +254,19 @@ class _Builder:
             self.report.files_skipped.append((path, "syntax-error"))
             return False
 
+        self._walk_module(info, tree)
+        return True
+
+    def _walk_module(self, info: _ModuleInfo, tree: tree_sitter.Tree) -> None:
+        """Run the structural walk on an already-parsed tree.
+
+        Shared by :meth:`_build_module` (disk-backed build) and the in-memory
+        :func:`parse_functions` front-end so both use identical qualname / span
+        / decorator semantics.
+        """
         self._parse_imports(info, tree.root_node)
         self._visit(tree.root_node, _Ctx(None, None, None, None, False), info)
         self._finalize_module(info)
-        return True
 
     def _visit(self, node: tree_sitter.Node, ctx: _Ctx, info: _ModuleInfo) -> None:
         for child in node.children:
@@ -576,3 +585,63 @@ def build_report(root: Path) -> BuildReport:
     """Build the graph and return a summary report (counts, resolution, timings)."""
     _, report = _Builder(root).build()
     return report
+
+
+class ParseError(Exception):
+    """Raised when a source string fails to parse.
+
+    Distinct from the disk-backed build's fail-soft behaviour (which records a
+    ``syntax-error`` skip instead of raising): the in-memory front-end is a
+    caller contract where parse failure is loud so callers can ledger it as an
+    exclusion.
+    """
+
+
+def parse_functions(
+    module_path: str,
+    source: str,
+) -> tuple[tuple[str, int, int], ...]:
+    """Parse an in-memory Python source string into function node spans.
+
+    Reuses :class:`_Builder`'s exact structural walk (the same qualname,
+    decorator-span, and ``@overload``-skip semantics as the disk-backed build)
+    so the returned ids are byte-identical to the ids of the function nodes in
+    a graph built from the same source.
+
+    ``module_path`` is the repo-relative path used as the node-id prefix (the
+    part before ``#``). ``source`` is the full in-memory file text.
+
+    Returns a tuple of ``(node_id, start_line, end_line)`` for every function
+    node, sorted by node id. Lines are 1-based, inclusive, matching
+    :class:`~patchwork.m1_graph.graph.Span`; decorators are excluded from the
+    span (the span starts at the ``def``/``class`` line, not the ``@`` line).
+
+    Raises :class:`ParseError` if the source fails to parse (i.e. the tree
+    root has an error) — the caller is expected to convert that into an
+    exclusion entry.
+    """
+    # Reuse ``_build_module`` so the function nodes (ids, spans, qualnames)
+    # are byte-identical to what ``build_graph`` would produce for a tree
+    # containing this one file. ``_Builder`` is rooted at a throwaway path;
+    # only its single-module parse + walk runs, no files are touched on disk.
+    builder = _Builder(Path("/"))
+    module_name = _Builder._path_to_module_name(module_path)
+    builder.path_to_module[module_path] = module_name
+    builder.module_index.setdefault(module_name, module_path)
+
+    # Pre-check the parse so we can raise a loud :class:`ParseError` instead
+    # of the disk-backed build's fail-soft "skip" behaviour.
+    tree = builder.parser.parse(source.encode("utf-8"))
+    if tree.root_node.has_error:
+        raise ParseError(f"source at {module_path!r} failed to parse (syntax error)")
+
+    # ``_build_module`` re-parses (cheap) and emits the module + function
+    # nodes into ``builder.graph`` using the shared ``_walk_module`` path.
+    builder._build_module(module_path, source)
+
+    out: list[tuple[str, int, int]] = []
+    for node in builder.graph.nodes():
+        if node.kind == NodeKind.FUNCTION and node.span.path == module_path:
+            out.append((node.id, node.span.start_line, node.span.end_line))
+    out.sort()
+    return tuple(out)

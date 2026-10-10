@@ -1,6 +1,6 @@
 """Module 1: code graph construction (typed property graph, language registry, ingest)."""
 
-from .builder import BuildReport, build_graph, build_report
+from .builder import BuildReport, ParseError, build_graph, build_report, parse_functions
 from .graph import (
     CallResolution,
     Edge,
@@ -27,11 +27,13 @@ __all__ = [
     "LanguageSpec",
     "Node",
     "NodeKind",
+    "ParseError",
     "SkippedFile",
     "Span",
     "build_graph",
     "build_report",
     "get_parser",
+    "parse_functions",
     "ingest",
     "language_for_extension",
     "spec_for",

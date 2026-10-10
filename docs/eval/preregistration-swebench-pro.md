@@ -336,3 +336,47 @@ occurred; nothing below is driven by retrieval output.
    produced. The E4b-3R artifacts on disk (`swebench-pro-labels.jsonl`,
    `swebench-pro-label-run.md`) are uncommitted evidence of the pre-refinement
    protocol and will be superseded by the rerun.
+
+## Addendum B (2026-10-10, pre-eval): evaluation-time anchor record
+
+1. **Anchor verification.**
+   `git diff c118356..fcbd4ac -- src/patchwork/m2_retrieval/rank.py src/patchwork/m2_retrieval/seeds.py src/patchwork/m2_retrieval/context.py`
+   returns **empty** (exit 0, verified at writing time). All frozen M2
+   constants — `RRF_K`, `DAMPING`, the BM25F field weights and title
+   multiplier, the mention-specificity ladder, and the context budget
+   (Frozen code state, this document) — are unchanged from the pre-registered
+   anchor `c118356470a501ca808350a4a456553b7df57834` through the eval anchor.
+   No M2 ranker file carries a behavioral change since `c118356`.
+
+2. **Eval anchor commit.** `fcbd4acb992f5754771c0ff27abbfd119fcb471a`
+   (`feat(eval): held-out evaluation runner (R1b)`), per `git rev-parse HEAD`
+   at writing time. The eval run will record its own run-time commit in the
+   results artifacts.
+
+3. **M1 substrate delta.** M1 changed between `c118356` and the eval anchor
+   in exactly two commits (the sole M1-relevant content is the correctness
+   fix; a behavior-preserving refactor is recorded for completeness):
+   - `3d2e761` (`feat(eval): structural gold-function extraction (E3)`):
+     behavior-preserving M1 refactor — the structural walk was factored out
+     of `_build_module` into `_walk_module` (the walk call sequence is
+     unchanged, so the disk-backed build is byte-identical) and an in-memory
+     `parse_functions` front-end was added for gold-function extraction,
+     reusing the identical qualname/span/`@overload`-skip semantics. No build
+     behavior changes; this front-end feeds the labeling pipeline, not the
+     graph under test.
+   - `cf1ea22` (`fix(m1): merge conditional redefinitions instead of
+     colliding node ids`): merge-on-collision for conditional redefinitions
+     under Python name-rebinding (property getter-setter pairs, redefined
+     names), qualified `@typing.overload` stub skip, and
+     structural-edge (`contains`/`defines`) de-dup. This is a **correctness**
+     fix, required for the held-out corpus to be graphable at all — the
+     first label-pipeline attempt (E4b-3) measured 0/79 labeled: every
+     instance failed with "duplicate node id" on real sources (Addendum A,
+     item 1; `docs/eval/swebench-pro-label-run.md`). It is not a tuning
+     change: no M2 parameter or constant was altered, and no ranking decision
+     changed. Its effect on graph content (which definition survives as the
+     node span; structural-edge de-dup) is therefore part of the recorded
+     system under test.
+
+4. **Confirmatory status unchanged.** No M2 retrieval run on this corpus has
+   been observed as of this addendum; the upcoming run is the first.

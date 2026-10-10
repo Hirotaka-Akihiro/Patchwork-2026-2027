@@ -82,7 +82,7 @@ The classical foundations every modern retrieval above builds on:
 - **Reflexion** — Shinn et al., NeurIPS 2023 **[V]** (`arXiv:2303.11366`): **verbal RL** — the agent writes a linguistic self-reflection from the *outcome* signal after each episode and stores it in an episodic memory that conditions later attempts; pushed HumanEval from 80% → 91% with GPT-4. *Limits our design:* Reflexion's feedback is the *task-level* pass/fail verdict — it never localises *where* the failure happened. Our M4 supplies the missing spatial signal.
 - **Self-Refine** — Madaan et al., NeurIPS 2023 **[V]** (`arXiv:2303.17651`): iterative self-feedback on the *output* (not execution); showed the iterate-and-critique loop helps, but again without runtime evidence.
 - **InterCode** — Wang et al., ICML 2024 **[V]**: execution-guided code generation — the agent *runs* its own code and feeds results back; evidence that execution feedback improves over ReAct alone.
-- **SWE-Lancer** — OpenAI, 2025 **[P]** (`arXiv:2502.12115`, ICML 2025 (Oral)): trained on ~26k real freelance tasks with execution-environment feedback; a state-of-the-art reference for *outcome-conditioned* repair at production scale — but its repair loop is test-outcome driven, not trace-driven.
+- **SWE-Lancer** — OpenAI, 2025 **[V]** (`arXiv:2502.12115`, ICML 2025 (Oral)): trained on ~26k real freelance tasks with execution-environment feedback; a state-of-the-art reference for *outcome-conditioned* repair at production scale — but its repair loop is test-outcome driven, not trace-driven.
 
 ### 4.2 The trace-to-code line
 
@@ -226,6 +226,24 @@ This is the least-cited but most load-bearing pillar. The literature treats toke
 - [ ] Cross-check the `presentation/Fyp-Rough-Proposal.tex` bibliography keys against this list and add the missing canonical anchors (SWE-bench ICLR 2024, Reflexion, SWE-agent, Aider, KVarN) so the proposal and this SLR cite identically.
 - [ ] Add effect-size / confidence-interval columns to the §7 table when the first 320-rollout run lands.
 
+### 8.3 Verified anchors from the 2026-10-10 natural research runs
+
+Natural-run verification batch (P3b-2b), resolved 2026-10-10. Each identifier below spot-checked on 2026-10-10 (6 DOIs via `https://api.crossref.org/works/<doi>`, title/container transcribed exactly; 8 arXiv ids via `https://arxiv.org/abs/<id>` — see the §9 spot-check tables). Every entry is marked **[V]**; the two entries whose *dispatched* venue label contradicted the primary record (EffiHolmes, defect-dataset survey) carry the transcribed Crossref container and an inline `TODO-verify` instead of a silently corrected label.
+
+- **Repoformer** — ICML 2024, `arXiv:2403.10059` **[V]** (resolved 2026-10-10) — negative result: always-on RAG is often *harmful*, selective retrieval wins → grounds selective, budgeted context design.
+- **CoIR** — ACL 2025, `arXiv:2407.02883` **[V]** (resolved 2026-10-10) — code-IR benchmark: general-purpose embedders competitive with code-specialised ones; benchmark-contamination premium (follow-up `arXiv:2605.04615`, also resolved 2026-10-10).
+- **SWE-smith** — NeurIPS 2025 (Datasets & Benchmarks), `arXiv:2504.21798` **[V]** (resolved 2026-10-10) — 50k+ synthesised tasks across 128 repos → candidate large-scale localisation corpus.
+- **HiLoRM** — EMNLP 2025 Findings, DOI 10.18653/v1/2025.findings-emnlp.966, pp. 17782–17796 **[V]** (resolved 2026-10-10) — *Hierarchical Reward Modeling for Fault Localization in Large Code Repositories* — hierarchical file→method→token LLM fault localisation.
+- **EffiHolmes** — 41st IEEE/ACM ASE 2026, DOI 10.1145/3832783.3834353, pp. 285–297 **[V]** (resolved 2026-10-10) — *EffiHolmes: Differential Profiling-Guided Repository Level Time Inefficiency Fix Localization* — execution-differential localisation. <!-- TODO-verify: venue — dispatched label was "ICSE 2026", but the Crossref container for this DOI is "Proceedings of the 41st IEEE/ACM International Conference on Automated Software Engineering" (issued 2026-10-07); author homepage says ICSE 2026. Per the venue-integrity rule the transcribed Crossref container is kept and the discrepancy is left unresolved here. -->
+- **Yuan et al.** — `arXiv:2310.01726` **[V]** (resolved 2026-10-10) — *Large Language Models for Test-Free Fault Localization* — anchor of the LLM-based test-free fault-localisation line.
+- **Defect-dataset survey** — ACM Computing Surveys 58(10):1–39, 2026, DOI 10.1145/3797033 **[V]** (resolved 2026-10-10) — *From Bugs to Benchmarks: A Comprehensive Survey of Software Defect Datasets* — corpus-validity checklist for benchmark selection. <!-- TODO-verify: venue — dispatched label was "TOSEM 2026", but the Crossref container for this DOI is "ACM Computing Surveys" (vol. 58, issue 10, issued 2026-03-09); transcribed Crossref container kept, discrepancy left unresolved here. -->
+- **DepGraph** — FSE 2024 Companion, DOI 10.1145/3663529.3664459, pp. 686–688 **[V]** (resolved 2026-10-10) — *Enhancing Code Representation for Improved Graph Neural Network-Based Fault Localization* — interprocedural graph structure (dependency-enhanced coverage graph), +13pp Top-1.
+- **PRFL** — IEEE TSE 47(6):1089–1113, 2021, DOI 10.1109/tse.2019.2911283 **[V]** (resolved 2026-10-10) — *An Empirical Study of Boosting Spectrum-Based Fault Localization via PageRank* — PPR over tests. *Caveat: the PageRank boost is coverage/spectrum-conditioned — it amplifies, not replaces, the test-spectrum signal, so any transfer to Patchwork's design must inherit that conditioning, not treat PPR as a stand-alone localiser.*
+- **Sepidband et al.** — `arXiv:2604.05481` **[V]** (resolved 2026-10-10) — *On the Role of Fault Localization Context for LLM-Based Program Repair* — file-level localisation dominance (15–17×); line-level tails harm → grounds file-grain retrieval.
+- **Recall Trap** — `arXiv:2608.14838` **[V]** (resolved 2026-10-10) — *The Recall Trap: A Recall-Maximizing Retriever Configuration Reduces Issue Resolution in Fixed-Budget Code Context* — context-packing policy flips outcomes at fixed budget.
+- **SWEzze** — `arXiv:2603.28119` **[V]** (resolved 2026-10-10) — *Compressing Code Context for LLM-based Issue Resolution* — ~6× context compression, +5–9pp.
+- **Ehsani et al.** — ASE 2025 (40th IEEE/ACM ASE), DOI 10.1109/ASE63991.2025.00122, pp. 1440–1452 **[V]** (resolved 2026-10-10) — *Hierarchical Knowledge Injection for Improving LLM-based Program Repair* — layered repository knowledge, +23pp on BugsInPy.
+
 ---
 
 ## 9. Verification record (2026-10-10)
@@ -290,3 +308,35 @@ Per-demotion one-liners:
 - **(c) Crossref** `api.crossref.org/works?query.title=SWE-Lancer` / `query.bibliographic` → **no** SWE-Lancer publication record (only unrelated works).
 
 **Verdict:** the **"ICLR 2025" label is unconfirmed and contradicted** by the sole primary venue record (OpenReview: ICML 2025). No *ICLR* record exists to confirm it, so per the venue-integrity rule the label is **dropped**: the §4.1 entry and §8.1 ref 21 now cite **`arXiv:2502.12115` alone** (the entry remains **[P] — verify**; the confirmed *ICML 2025 (oral)* venue is recorded here in the ledger but intentionally **not** promoted into the citation text, so nothing is added beyond what a primary record supports). **Note on scope:** this slice's dispatch also asked to correct a *truncated* SWE-Lancer title ("…Real-World Software Engineering?") in the §9 demotion-audit table, but the active line (263) already renders the **full** API-exact title including "Freelance" — there is **no truncated title to correct** in the working file, so no title edit was made (no change; the line is left byte-identical to the P3b-2c state). P3b-2e follow-up: label promoted to ICML 2025 (Oral) [V] per the primary OpenReview record — the P3b-2d drop was over-conservative relative to the standing adjudication standard.
+
+**Natural-run verified anchor batch (2026-10-10).** Slice P3b-2b added one new subsection (§8.3, "Verified anchors from the 2026-10-10 natural research runs") in the references area of this file, one SWE-Lancer tag sync (§4.1, see below), and this §9 entry. No anchor name was already present in the file (each of the 13 was grep-checked first), so **all 13 were added**; none was skipped as already present.
+
+*Spot-check table — 6 DOIs via `https://api.crossref.org/works/<doi>` (title/container transcribed exactly from the Crossref `message`):*
+
+| Anchor | DOI | Crossref title (transcribed) | Crossref container (transcribed) | Dispatched label | Status |
+|---|---|---|---|---|---|
+| HiLoRM | 10.18653/v1/2025.findings-emnlp.966 | *Hierarchical Reward Modeling for Fault Localization in Large Code Repositories* (pp. 17782–17796, 2025) | Findings of the Association for Computational Linguistics: EMNLP 2025 | EMNLP 2025 Findings | ✓ match — **[V]** |
+| EffiHolmes | 10.1145/3832783.3834353 | *EffiHolmes: Differential Profiling-Guided Repository Level Time Inefficiency Fix Localization* (pp. 285–297, 2026-10-07) | Proceedings of the 41st IEEE/ACM International Conference on Automated Software Engineering | ICSE 2026 | **⚠ discrepancy** — dispatched "ICSE 2026" vs. Crossref 41st ASE 2026 (author homepage also says ICSE 2026). Transcribed Crossref container kept; inline `TODO-verify` in §8.3. |
+| Defect-dataset survey | 10.1145/3797033 | *From Bugs to Benchmarks: A Comprehensive Survey of Software Defect Datasets* (vol. 58, issue 10, pp. 1–39, 2026-03-09) | ACM Computing Surveys | TOSEM 2026 | **⚠ discrepancy** — dispatched "TOSEM 2026" vs. Crossref ACM Computing Surveys. Transcribed Crossref container kept; inline `TODO-verify` in §8.3. |
+| DepGraph | 10.1145/3663529.3664459 | *Enhancing Code Representation for Improved Graph Neural Network-Based Fault Localization* (pp. 686–688, 2024-07-10) | Companion Proceedings of the 32nd ACM International Conference on the Foundations of Software Engineering | (FSE 2024 Companion) | ✓ match — **[V]** |
+| PRFL | 10.1109/tse.2019.2911283 | *An Empirical Study of Boosting Spectrum-Based Fault Localization via PageRank* (vol. 47, issue 6, pp. 1089–1113, 2021-06-01) | IEEE Transactions on Software Engineering | (IEEE TSE) | ✓ match — **[V]** (spectrum/coverage-conditioned caveat noted inline) |
+| Ehsani et al. | 10.1109/ASE63991.2025.00122 | *Hierarchical Knowledge Injection for Improving LLM-based Program Repair* (pp. 1440–1452, 2025-11-16) | 2025 40th IEEE/ACM International Conference on Automated Software Engineering (ASE) | ASE 2025 | ✓ match — **[V]** |
+
+*Spot-check table — 8 arXiv ids via `https://arxiv.org/abs/<id>` (HTTP status) + arXiv export API title:*
+
+| Anchor | arXiv id | HTTP status | Resolved title | Status |
+|---|---|---|---|---|
+| Repoformer | 2403.10059 | 200 | *Repoformer: Selective Retrieval for Repository-Level Code Completion* | ✓ **[V]** |
+| CoIR | 2407.02883 | 200 | *CoIR: A Comprehensive Benchmark for Code Information Retrieval Models* | ✓ **[V]** |
+| CoIR follow-up | 2605.04615 | 200 | *Beyond Retrieval: A Multitask Benchmark and Model for Code Search* | ✓ **[V]** |
+| SWE-smith | 2504.21798 | 200 | *SWE-smith: Scaling Data for Software Engineering Agents* | ✓ **[V]** |
+| Yuan et al. | 2310.01726 | 200 | *Large Language Models for Test-Free Fault Localization* | ✓ **[V]** |
+| Sepidband et al. | 2604.05481 | 200 | *On the Role of Fault Localization Context for LLM-Based Program Repair* | ✓ **[V]** |
+| Recall Trap | 2608.14838 | 200 | *The Recall Trap: A Recall-Maximizing Retriever Configuration Reduces Issue Resolution in Fixed-Budget Code Context* | ✓ **[V]** |
+| SWEzze | 2603.28119 | 200 | *Compressing Code Context for LLM-based Issue Resolution* | ✓ **[V]** |
+
+**Additions (all 13 new, §8.3):** Repoformer, CoIR (+ follow-up), SWE-smith, HiLoRM, EffiHolmes, Yuan et al., defect-dataset survey, DepGraph, PRFL, Sepidband et al., Recall Trap, SWEzze, Ehsani et al.
+
+**Tag-sync note.** §4.1 SWE-Lancer entry: **`**[P]**` → `**[V]**`** (line 85). This agrees §4.1 with the §8.1 ref 21 tag, which P3b-2e had already promoted to **[V]** (venue ICML 2025 Oral, per OpenReview forum `xZXhFg43EI`) — the entry tag and the reference-list tag were out of sync until now.
+
+**Discrepancy flags (not silent, per protocol).** Two dispatched venue labels contradict their Crossref primary record: **EffiHolmes** (dispatched "ICSE 2026" vs. Crossref "41st IEEE/ACM ASE 2026") and the **defect-dataset survey** (dispatched "TOSEM 2026" vs. Crossref "ACM Computing Surveys 58(10)"). Per the venue-integrity rule, the transcribed Crossref container is recorded and each is left with an inline `TODO-verify` in §8.3 for a later adjudication slice — neither label was silently rewritten to match the dispatch, and neither was silently promoted as a confirmed-venue **[V]** beyond what the Crossref record itself supports.

@@ -285,3 +285,54 @@ Recorded at pin time:
   evaluation is derived statistics (aggregates, CIs, per-instance scores) without
   any qutebrowser source redistribution. This documented basis — evaluation use,
   derived statistics only — is the licence justification for the run.
+
+## Addendum A (2026-10-10, pre-eval): gold-file eligibility refinement
+
+Per the Deviation policy, this is a dated addendum appended after first data
+touch, before any evaluation execution. No M2 retrieval run on this corpus has
+occurred; nothing below is driven by retrieval output.
+
+1. **Trigger / context.** The first label-pipeline execution attempts (0/79
+   labeled — an M1 duplicate-node-id defect, fixed in `cf1ea22`; then 48/79
+   labeled, 31 excluded) revealed that **31 of 79** held-out instances have
+   mixed gold sets: non-test `.py` files **plus** non-`.py` files
+   (`.asciidoc` ×40 occurrences, `.yml` ×20, `.ini` / `.yaml` / `.nsh` /
+   `.desktop` ×1 each). Independent verification: **0** `.py` gold files are
+   genuinely missing from any base graph. Every exclusion arises solely from
+   the interaction of two frozen rules — "gold = patch files minus tests" and
+   "every gold file must be a graph node" — on a Python-only graph in which
+   non-`.py` files structurally cannot exist as nodes. The original
+   30%-exclusion RUN GUARD tripped (39.2% excluded) on this interaction. The
+   guard exists to catch systemic bugs; the corpus characterization above is
+   the systemic fact it surfaced.
+
+2. **The refinement.** Eligible gold file := non-test **and** `.py` (path ends
+   `.py`). Non-eligible touched files are recorded per ledger record in a new
+   `gold_non_python` field (transparency, not exclusion). The
+   graph-presence validity assertion (Labels, assertion 2) applies to
+   eligible golds only. Instances with **zero** eligible golds would be
+   excluded as `no_eligible_gold_files` (observed: **0** such instances — all
+   31 mixed instances have ≥1 `.py` gold). Metrics are computed over eligible
+   golds only: the system under test is a **Python code-graph** retrieval
+   substrate; non-`.py` files were never retrieval candidates.
+
+3. **Why this is pre-eval, not tuning.** No M2 retrieval output on this
+   corpus has been observed or exists. The refinement is driven by corpus
+   characterization (label statistics), is applied **uniformly to all 79
+   instances** before any ranking is run, and cannot favor any system
+   variant. The confirmatory/descriptive framing of the evaluation is
+   unchanged; results remain confirmatory.
+
+4. **Guard disposition.** The RUN GUARDS remain in force as bug-detectors for
+   the rerun: `workspace_failed` >15%, labeled <50, 45-minute bound. The
+   total-exclusions guard is recalibrated by this addendum: post-refinement,
+   **total exclusions >10% OR any `workspace_failed` at all** trips the
+   guard. The 39.2% exclusion figure belongs to the **pre-refinement
+   protocol** and is recorded as such — it is not a measurement under the
+   refined protocol.
+
+5. **Amendment order.** This addendum is committed **before** the code change
+   implementing it (the next commit) and **before** any rerun ledger is
+   produced. The E4b-3R artifacts on disk (`swebench-pro-labels.jsonl`,
+   `swebench-pro-label-run.md`) are uncommitted evidence of the pre-refinement
+   protocol and will be superseded by the rerun.

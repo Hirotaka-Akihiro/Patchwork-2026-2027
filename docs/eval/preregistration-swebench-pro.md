@@ -182,6 +182,21 @@ No evaluation has been executed as of this pin.
     - `internetarchive/openlibrary` = 91 (reserve)
     - (the other 8 v1 repositories are go/js/ts and are outside the Python subset.)
 
+  Machine-readable pin block (authoritative source for the code-enforced pin
+  check; the values above transcribe it):
+
+  ```json
+  {
+    "pin_schema": 1,
+    "dataset_id": "ScaleAI/SWE-bench_Pro",
+    "revision": "307bd006a0a3807424d3c5525eaf98ca8e63aed3",
+    "raw_parquet_sha256": "c8cd7115496ad4e9a8b21d088cef576a65bf821bb542b24336f13f714cef13f8",
+    "python_subset": 266,
+    "held_out_qutebrowser": 79,
+    "reserve": 187
+  }
+  ```
+
 ## Labels
 
 Ground truth is derived from dataset fields only, independently of any retrieval

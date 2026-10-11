@@ -126,8 +126,8 @@ The classical foundations every modern retrieval above builds on:
 
 This is the least-cited but most load-bearing pillar. The literature treats token cost as a *metric to report*, not a *design variable to control*:
 
-- **KVarN** — 2024 [V] (`arXiv:2411.02255`): 4/2-bit KV-cache quantisation exploiting key/value numerical asymmetry → the *context-window* budget control in Patchwork — a bounded per-run sub-allocation of the 262K Qwen3.8-27B context window (ref 36) sized to a 24GB GPU (W4A16 + KVarN).
-- **AutoRound** — 2023 [V] (`arXiv:2308.13963`): weight quantisation to ~4.2 bits/weight → the *backbone* budget control (W4A16, single RTX 3090).
+- **KVarN** — 2026 [V] (`arXiv:2606.03458`): 4/2-bit KV-cache quantisation exploiting key/value numerical asymmetry → the *context-window* budget control in Patchwork — a bounded per-run sub-allocation of the 262K Qwen3.8-27B context window (ref 36) sized to a 24GB GPU (W4A16 + KVarN).
+- **AutoRound** — 2023 [V] (`arXiv:2309.05516`): weight quantisation to ~4.2 bits/weight → the *backbone* budget control (W4A16, single RTX 3090).
 - **SWE-agent** [V]: implicitly showed that *the ACI itself* is a token-cost variable (its compact file-viewing commands were designed partly for token economy) — the first hint that "how the agent reads the repo" is a budget factor, not just a quality factor.
 - **DFlash2 / speculative decoding, 2026** [P]: our local inference throughput control (77–130 tok/s decode, up to 380 tok/s for verbatim reproduction) — this is what makes the *320-rollout* factorial sweep (40 issues × 8 configs) fit in ~20–36 GPU-hours on a single 24GB card. **Design decision:** a factorial ablation with a *bounded, fixed* per-run token budget (not "run until it converges") is what makes the 8 arms *comparable* — an unbounded budget would let one config's extra context hide its retrieval error, exactly the confound the ANOVA is meant to expose. *Proposal-sourced provenance; not independently confirmed — not load-bearing.* <!-- TODO: replace load-bearing use of DFlash2 (throughput control / ~20–36 GPU-hours feasibility estimate) with a grounded source or reword -->
 
@@ -209,8 +209,8 @@ This is the least-cited but most load-bearing pillar. The literature treats toke
 31. Malm et al., *Assessing the Effectiveness of Agile Methods*, EMSE 2018. **[V]**
 32. Montgomery, *Design and Analysis of Experiments*, 10th ed., Wiley, 2020. **[V]**
 33. Tukey, *The Comparison of Several Independent Proportions*, 1949. **[V]**
-34. *KVarN: Fine-Grained KV-Cache Quantization*, 2024. `arXiv:2411.02255`. **[V]**
-35. *AutoRound: Automatic Weight Quantization*, 2023. `arXiv:2308.13963`. **[V]**
+34. *KVarN: Fine-Grained KV-Cache Quantization*, 2026. `arXiv:2606.03458`. **[V]**
+35. *AutoRound: Automatic Weight Quantization*, 2023. `arXiv:2309.05516`. **[V]**
 36. Qwen Team, *Qwen3.8-27B* (Apache-2.0; 262,144-token context window = 262K), Aug 2026. **[P]**
 
 **Classical retrieval foundations (Pillar 1, §2.1) — added P3b-1, DOIs Crossref-checked 2026-10-10**
@@ -344,3 +344,5 @@ P3b-2f venue adjudication: EffiHolmes → ASE 2026 and defect-dataset survey →
 **Discrepancy flags (not silent, per protocol).** Two dispatched venue labels contradict their Crossref primary record: **EffiHolmes** (dispatched "ICSE 2026" vs. Crossref "41st IEEE/ACM ASE 2026") and the **defect-dataset survey** (dispatched "TOSEM 2026" vs. Crossref "ACM Computing Surveys 58(10)"). Per the venue-integrity rule, the transcribed Crossref container is recorded and each is left with an inline `TODO-verify` in §8.3 for a later adjudication slice — neither label was silently rewritten to match the dispatch, and neither was silently promoted as a confirmed-venue **[V]** beyond what the Crossref record itself supports. Both flags were adjudicated 2026-10-10 (P3b-2f): Crossref records at the resolving DOIs are authoritative — EffiHolmes = ASE 2026, survey = CSUR 58(10).
 
 **P3c (2026-10-10): F6 substrate wording corrected at 3 sites — SLR previously asserted a single shared parse tree across M1/M3; implemented design is tree-sitter (M1) + LibCST (M3) over a shared node-ID/span substrate with a translation layer (SDS-DECISION-F6; tests/m2/test_f6_contract.py, 7 tests, zero coordinate drift). Adjudicated M4-7; closes panel action F6's SLR sub-part.**
+
+**M4-G2 (2026-10-11): twin of 0bac2ba's KVarN/AutoRound id corrections, applied to this branch's copy of the SLR — the same two wrong arXiv ids, corrected at the same two sites (the §5.4 row and the §8.1 reference list, refs 34–35).** (1) KVarN: the prior id (recorded 2024) → `2606.03458` (2026); the prior id live-resolves via the arXiv export API (`id_list=<old>`) to "The Enhancement of Software Delivery Performance through Enterprise DevSecOps and Generative Artificial Intelligence in Chinese Technology Firms" (2024) — unrelated — while the KVarN title resolves to `2606.03458` (2026), so the row's year is corrected 2024 → 2026 to match the live record. (2) AutoRound: the prior id (2023) → `2309.05516` (2023, year unchanged); the prior id live-resolves via the arXiv export API to "GPTCloneBench: A comprehensive benchmark of semantic clones and cross-language clones using GPT-3 model and SemanticCloneBench" (2023) — unrelated — while the AutoRound/SignRound title resolves to `2309.05516`. This is the queued twin of the identical fix 0bac2ba applied to `docs/mid1-finalize`; the two branches' SLRs now carry the same corrected ids.

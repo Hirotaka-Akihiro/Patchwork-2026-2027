@@ -1,0 +1,54 @@
+{
+  "checked_on": "2026-10-12",
+  "technical_revision": "cd3ca9c",
+  "source_ref": "origin/docs/mid1-finalize",
+  "method": "git archive of selected tracked source/tests/benchmarks/docs; no defense/poc access; isolated uv environment",
+  "python": "3.12.14",
+  "checks": [
+    {
+      "command": "uv sync --frozen --all-extras",
+      "exit_code": 0
+    },
+    {
+      "command": "uv run --frozen --offline pytest -q",
+      "exit_code": 0,
+      "passed": 249,
+      "seconds": 73.6
+    },
+    {
+      "command": "uv run --frozen --offline ruff check .",
+      "exit_code": 0,
+      "result": "All checks passed"
+    },
+    {
+      "command": "uv run --frozen --offline ruff format --check .",
+      "exit_code": 0,
+      "files": 54
+    },
+    {
+      "command": "uv run --frozen --offline pyright",
+      "exit_code": 0,
+      "errors": 0,
+      "warnings": 0
+    }
+  ],
+  "fresh_requests_build_seconds": [
+    0.1686489999992773,
+    1.5505484000004799
+  ],
+  "performance_interpretation": "Two individual observations, not a calibrated benchmark; consistent <1 s performance not established.",
+  "held_out": {
+    "fresh_rerun": false,
+    "recorded_revision": "8942ddb3fd650f8db6a2a4791fe986855e6d9d5e",
+    "instances": 79,
+    "errors": 0,
+    "source": "docs/eval/swebench-pro-results.json"
+  },
+  "older_main_validation": {
+    "revision": "eff509d",
+    "file": "validation.json",
+    "current_baseline": false
+  },
+  "code_changed_for_report": false,
+  "human_review": "pending"
+}

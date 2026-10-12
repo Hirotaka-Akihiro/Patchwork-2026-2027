@@ -1,0 +1,17 @@
+\chapter*{Executive Summary}
+\addcontentsline{toc}{chapter}{Executive Summary}
+Patchwork is a Stream A research-derived BS Data Science FYP at FAST NUCES Islamabad. It investigates whether structural retrieval, editing, and traceback-guided repair help one another under fixed context and tool-use budgets. The intended contribution is a controlled comparison of their individual and joint effects, supported by an inspectable software artifact.
+
+M1 constructs a typed Python code graph; M2 retrieves and assembles code; M3 will apply LibCST edits with a compile gate; M4 will localize failures and conduct bounded repairs; and M5 will compare eight configurations. The technical report baseline is \baseline{} on \path{origin/docs/mid1-finalize}, independently extracted and checked on \reportdate. The local main-line revision \texttt{eff509d} is an older snapshot, not the latest implementation described here.
+
+M1 and M2 are implemented. M1 uses tree-sitter, records symbol spans and call-resolution status, and serializes deterministically. A fresh Requests run produced 1,273 nodes and 3,921 edges from 37 files, with equal hashes across repeated builds. Relative-import corrections, repeated-definition merging, and qualified-overload handling are included in this baseline.
+
+M2 combines lexical matching, personalized graph propagation, file evidence, and explicit mentions using reciprocal rank fusion. Fresh ten-issue E1 evaluation gives file-at-one 0.70 and function MRR 0.525, meeting the point-estimate gates. Their 95\% bootstrap intervals are [0.40, 0.90] and [0.258333, 0.791667]. The older stored MRR of 0.531667 is not presented as the current result.
+
+The separately committed held-out run covers 79 SWE-bench Pro qutebrowser instances at their base revisions. It reports file-at-ten 0.784810 and function MRR 0.393648, exceeding the specified analytical random baselines. This is evidence of localization beyond Requests, not superiority over competing agents or successful repair. Its recorded execution commit and measurement definitions are retained in the validation chapter.
+
+All 249 tests passed in the isolated snapshot; lint, formatting, and type checks passed. The context estimator enforces its estimated ceiling, but it is not the intended model's tokenizer. E1 context assembly retained an explicit labeled fix node for eight of ten issues, leaving FR-3 partial. Passing the test suite does not remove this acceptance gap.
+
+Remaining implementation includes guarded editing, bounded repair, sandbox integration, and the factorial harness. The planned sample of 40 issues across eight configurations gives 320 rollouts; model settings, sampling, runtime feasibility, and statistical assumptions must be pinned before definitive trials. No M3--M5 effectiveness result is claimed.
+
+The three proposal comments recorded by the team are addressed through cost disclosure, measurable evaluation, and the planned comparison design. The report includes their action register without implying committee approval. Student and supervisor signatures, confirmed individual contributions, and weekly meeting records still require human confirmation; none is fabricated.

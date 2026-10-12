@@ -1,0 +1,62 @@
+\chapter{System Design}
+\label{ch:design}
+\section{System Architecture}
+The implemented path is repository ingestion, graph construction, graph preparation, issue seeding, ranking, and either evaluation or context assembly. Planned stages consume the ranked context and source identity. Figure~\ref{fig:architecture} distinguishes those boundaries.
+\begin{figure}[H]\centering
+\begin{tikzpicture}[font=\small,box/.style={draw,align=center,text width=4cm,minimum height=.9cm},>=Stealth]
+\node[box] (i) {Repository and issue};
+\node[box,below=5mm of i] (m1) {M1: parse and build graph};
+\node[box,below=5mm of m1] (m2) {M2: seed and rank};
+\node[box,below=5mm of m2] (ctx) {Context / E1 metrics};
+\node[box,dashed,below=5mm of ctx] (m3) {M3: edit and compile gate};
+\node[box,dashed,below=5mm of m3] (m4) {Sandbox / M4 repair};
+\node[box,dashed,right=7mm of m3,text width=3cm] (m5) {M5 harness\\configuration and\\rollout records};
+\foreach \a/\b in {i/m1,m1/m2,m2/ctx,ctx/m3,m3/m4}{\draw[->] (\a)--(\b);}
+\draw[->,dashed] (m5)--(m3);
+\draw[->,dashed] (m4.east)-|(m5.south);
+\end{tikzpicture}
+\caption{Component pipeline. Dashed elements are planned.}\label{fig:architecture}
+\end{figure}
+\section{Architectural Components}
+M1 separates ingestion, parser registration, construction, and graph invariants. M2 separates seed evidence, graph propagation/ranking, context packing, metric definitions, and E1 orchestration. The CLI delegates to these modules. M3--M5 have design contracts but no production modules at this baseline.
+\section{Interfaces and Dependencies}
+\texttt{build\_graph(root)} returns a \texttt{Graph}; \texttt{build\_report(root)} independently builds diagnostic counts. Graph JSON preserves node/edge metadata. \texttt{map\_seeds} returns weighted seeds, explicit mentions, and unresolved terms. \texttt{rank} returns ordered \texttt{RankedNode} records. \texttt{assemble\_context} returns selected nodes, rendered text, estimated cost, and drop telemetry.
+
+Tree-sitter and its Python grammar are runtime dependencies. NetworkX/SciPy validate PageRank in development; LibCST validates span fixtures. The M2 CLI does not invoke context assembly or a model. Future editing requires access to the exact source revision and a fresh span mapping.
+\section{Architecture Decisions and Rationale}
+The graph stores uncertainty explicitly. An unresolved call can point to a synthetic external node; ambiguous edges carry candidates. Deterministic serialization supports reproducible comparison.
+
+The structural rank iteration can be expressed as
+\[
+x_{t+1}=\alpha P^\mathsf{T}x_t+(1-\alpha)p,
+\]
+with dangling mass redistributed through personalization $p$. Current code uses $\alpha=0.85$, tolerance $10^{-6}$, and a 100-iteration limit. These are implementation settings; fixture parity with NetworkX \cite{networkx} supports numerical agreement, not universal graph accuracy.
+
+For candidate $d$, the fusion is
+\[
+s(d)=\sum_{c:d\in c}\frac{1}{60+r_c(d)}.
+\]
+Here $r_c$ is the one-based rank in lexical, structural, file, or explicit-mention evidence. The formula follows RRF \cite{rrf}; the chosen four channels and their correlations are project design decisions.
+
+Lexical code uses name/qualified-name/docstring/source weights of 3/2/1/1 and prose-field normalization with $b=0.75$. These values remain configuration assumptions without a project-specific optimality claim. Source inspection does not justify describing the entire system as free of heuristic choices. First-node truncation now measures framing cost and clamps the final rendered estimate. Validation against the actual inference-model tokenizer remains outstanding.
+\section{Design Evolution}
+The repository records a move from mixed score sums to four-channel rank fusion, issue-boilerplate normalization, more specific explicit-mention resolution, context packing, and a decorated-definition span contract. The change is evidenced by commits \texttt{a4b4a4d}, \texttt{1b17970}, \texttt{1a1c018}, and \texttt{ae98f1f}. These engineering changes do not by themselves prove a causal benefit; a controlled ablation is still required.
+
+The earlier shared-parser description is replaced by a shared identifier/span contract across two parsers. The current M1 counts differ from the earlier acceptance artifact because definition handling changed. Context implementation exists despite an older SDS paragraph listing it as remaining work.
+\section{Domain Model}
+A repository contains source files and definitions. A graph node represents a module, class, function, or field; an edge captures containment, definition, import, or call evidence. An issue produces a seed result and ranked nodes. Context nodes carry source and locations for inspection. Expected fix labels belong to evaluation inputs and never to the production ranking interface.
+\section{Data Design}
+\begin{longtable}{@{}p{0.26\textwidth}p{0.64\textwidth}@{}}
+\caption{Principal data records and constraints.}\\
+\toprule Record & Fields and invariant\\\midrule\endhead
+Node & Unique ID, kind, name, qualified name, span, optional docstring/source\\
+Span & Repository-relative path; byte offsets; one-based lines and zero-based columns\\
+Edge & Existing endpoints, kind; calls require resolution; ambiguous calls carry candidates\\
+RankedNode & Node ID, score, one-based rank\\
+AssembledContext & Selected context nodes, rendered text, estimated token count, dropped count\\
+E1 result & Issue/fix provenance, expected symbols, rankings, metrics, bootstrap intervals and gates\\
+\bottomrule
+\end{longtable}
+Future rollout storage is planned in SQLite. No current database schema is asserted as implemented. IDs are stable for an unchanged source tree; source edits can change symbol identity or position.
+\section{Process / Behavior Design}
+The system sequence in Appendix~\ref{app:diagrams} shows the current operator/build/rank path. In ingestion, undecodable files are reported; in parsing, syntax-error files are excluded and reported. Missing CLI paths are explicit errors, while some malformed payloads still raise exceptions. A future edit must be validated before write and the graph refreshed before reuse. This ordering is a design requirement rather than implemented transaction behavior.

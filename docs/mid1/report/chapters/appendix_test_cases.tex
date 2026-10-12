@@ -1,0 +1,120 @@
+\chapter{Detailed Test Cases}
+\label{app:tests}
+The following case groups identify executable assertions already present in the
+repository. Local validation recorded 249 passing tests in 73.60 s on baseline
+\baseline, with Python 3.12.14 on Windows, dated 12 October 2026; Ruff and
+pyright checks also passed. See \path{docs/mid1/report/evidence/validation-cd3ca9c.json}.
+Case identifiers below group existing assertions; they are not additional test
+functions or claims that passing tests establish the uncovered behaviors.
+
+\begingroup
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{@{}p{0.13\textwidth}p{0.67\textwidth}@{}}
+\hline
+Case & Input, oracle, and evidence \\
+\hline
+\endhead
+TC-01 & Insert a duplicate node, an edge to an unknown endpoint, and call edges
+with absent resolution or absent ambiguity candidates. Expected: the relevant
+graph invariant raises \texttt{GraphError}. Existing cases in
+\path{tests/m1/test_graph.py}. \\
+TC-02 & Construct known module/class/function spans and query a contained line.
+Expected: hits ordered from smallest span to largest; an unknown path returns
+no hits. Existing \texttt{test\_span\_containment\_lookup}. The fixture does not
+test the builder's actual module end-line behavior. \\
+TC-03 & Build tiny files containing nested calls, \texttt{self} calls, an aliased
+module import, and a relative import. Expected: the explicitly named target has
+a resolved call edge. Existing cases in \path{tests/m1/test_builder.py}; these
+fixtures do not establish arbitrary Python name-resolution correctness. \\
+TC-04 & Define the same global function name in two modules and call it from a
+third. Expected: ambiguous resolution with both candidate IDs. A builtin call
+must instead use an unresolved external target. Existing builder tests. \\
+TC-05 & Ingest a valid file alongside undecodable bytes or syntactically broken
+Python. Expected: the bad input is reported and the valid function remains
+available. Existing ingestion and builder tests; file-permission failures and
+duplicate runtime definitions are outside these cases. \\
+TC-06 & Build the Requests corpus twice. Expected: at least 1,200 nodes and
+3,500 edges, non-null status on emitted call edges, and equal content hashes.
+Existing \path{tests/m1/test_golden.py}. Lower bounds are not exact graph oracles
+and do not detect silently omitted source calls. \\
+TC-07 & Query identifier, docstring, source-body, unknown, and stop-word tokens.
+Expected: relevant seeds, descending positive scores, and unresolved meaningful
+terms. Existing \path{tests/m2/test_seeds.py}, including sanitization fixtures
+that retain surrounding prose while removing diagnostic blocks. \\
+TC-08 & Rank a hand-built graph, then supply empty seeds, an unknown seed,
+nonpositive top-k, or an empty graph. Expected: deterministic ordered results
+for valid input and \texttt{RetrievalError} for invalid input. Existing
+\path{tests/m2/test_rank.py}. \\
+TC-09 & Prepare a graph containing source, test, module, field, and external
+nodes. Expected: eligible source functions/classes survive and edges reference
+retained endpoints only. Existing \path{tests/m2/test_prepare_graph.py};
+a filename merely containing ``test'' is retained. \\
+TC-10 & Compare local PageRank with NetworkX on identical fixture adjacency
+and personalization. Expected: maximum absolute difference below \(10^{-4}\).
+Existing \path{tests/m2/test_networkx_parity.py}; comparison may skip without
+NetworkX/SciPy. Separate cases cover repeatability and forced non-convergence. \\
+TC-11 & Parse the ASCII F6 sample with tree-sitter and LibCST. Expected: the
+specified eight qualified definitions, equal start/end coordinates, decorated
+function spans starting at \texttt{def}, and nested spans inside their parent.
+Seven existing cases in \path{tests/m2/test_f6_contract.py}; Unicode and general
+encoding translation are not covered. \\
+TC-12 & Assemble two short functions under 100 estimated tokens and a larger
+synthetic ranking under 150. Expected: bounded estimates and appropriate selected
+or dropped nodes. Existing \path{tests/m2/test_context.py}; the overflow example
+is supplemented by dense-input, tiny-budget, and final-clamping tests in the newer baseline; the model-tokenizer bound remains untested. \\
+TC-13 & Evaluate all ten E1 labels. Expected: file@1 at least 0.67, MRR at least
+0.50, true gate flags, and 1,000 bootstrap resamples. Existing
+\path{tests/m2/test_e1_acceptance.py}. This does not inspect assembled context. \\
+TC-14 & Import the package and execute root help in a subprocess. Expected:
+version \texttt{0.1.0}, exit zero, and program name in help. Existing
+\path{tests/test_smoke.py}; subcommand error handling and clean installation
+are not demonstrated by these two cases. \\
+TC-15 & Build property/setter and same-name redefinition fixtures. Expected: deterministic replacement metadata, deduplicated structural edges, and retained call/import sites. Existing \path{tests/m1/test_merge_collision.py}. \\
+TC-16 & Feed pinned-corpus filters, structural patch labels, base-source failures, and analytical metric fixtures. Expected: reproducible labels, documented exclusions, correct baselines, and isolated per-instance errors. Existing \path{tests/evalcorpus/}. \\
+TC-17 & Supply malformed reference entries and resolver responses. Expected: verification failures are reported rather than silently accepted. Existing \path{tests/reporting/test_validate_refs.py}. \\
+TC-18 & Supply invalid CLI inputs. Expected: asserted errors/exit behavior in \path{tests/test_cli_errors.py}; these cases supplement, not replace, the remaining comprehensive-error review. \\
+\hline
+\end{longtable}
+\endgroup
+
+The next table records a separate fresh, read-only inspection of default E1
+context assembly. It used the current Requests graph, shared retrieval
+preparation, top 15 ranking, and the 3,500 estimated-token limit. ``Included''
+requires a selected node ID to match an expected fix. Local validation confirmed the
+token estimates, selected-node counts, and fix inclusion below. These are fresh
+validation results, separate from historical benchmark JSON and not actual
+model-tokenizer measurements.
+
+\begingroup
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{@{}p{0.12\textwidth}p{0.14\textwidth}p{0.16\textwidth}p{0.10\textwidth}p{0.24\textwidth}@{}}
+\hline
+Issue & Fix rank & Est. tokens & Nodes & Fix node included \\
+\hline
+\endhead
+\#6628 & 3 & 2,349 & 15 & Yes \\
+\#3772 & 3 & 2,981 & 15 & Yes \\
+\#1084 & 1 & 3,351 & 13 & Yes \\
+\#2408 & 1 & 2,811 & 15 & Yes \\
+\#2654 & 1 & 3,499 & 14 & Yes \\
+\#3017 & 1 & 3,461 & 7 & Yes \\
+\#3659 & Outside 15 & 3,455 & 11 & No: retrieval miss \\
+\#6586 & Outside 15 & 3,467 & 9 & No: retrieval miss \\
+\#6711 & 3 & 3,423 & 12 & Yes \\
+\#7003 & 4 & 2,377 & 15 & Yes \\
+\hline
+\end{longtable}
+\endgroup
+
+The missing symbols are \texttt{HTTPAdapter.proxy\_headers} for \#3659 and
+\texttt{super\_len} for \#6586. Their expected IDs are specified in
+\path{benchmarks/e1/labels.json}. All ten estimates fit the default target, but
+only eight contexts retain an explicit labeled fix node. The existing E1 context test
+would not detect either omission because it has no label-inclusion assertion.
+
+Current tests cover tiny positive budgets, punctuation-dense first blocks,
+and post-truncation estimator bounds. Additional acceptance cases remain necessary:
+actual model-tokenizer counts; Unicode position translation; comprehensive CLI error normalization;
+and call-site enumeration across decorators and higher-order expressions.
+These are coverage gaps, not newly implemented tests. There is likewise no
+recorded mutation adequacy score or red-to-green result in this appendix.

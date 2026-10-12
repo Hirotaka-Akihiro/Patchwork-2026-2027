@@ -1,0 +1,42 @@
+\chapter{Introduction and Project Vision}
+\label{ch:introduction}
+\section{Project Overview}
+Patchwork is a repository-level code retrieval and repair research system. A developer supplies a Python repository and an issue description. The intended pipeline identifies relevant symbols, supports structurally constrained changes, uses execution failures to guide repair, and records outcomes for controlled comparison. At Mid-1, the executable product is the graph and retrieval pipeline with evaluation utilities. This report describes commit \baseline{} on \path{origin/docs/mid1-finalize}, with historical results explicitly labeled \cite{repository}.
+\section{Problem Statement}
+A coding agent must locate relevant code, express a valid change, and recover from unsuccessful attempts within finite resources. Improving one activity may alter the information and budget available to the others. Patchwork asks how retrieval, editing, and repair interventions interact when the model, issues, execution environment, and budgets are held comparable. Retrieval success alone cannot answer that question.
+\section{Problem Context and Motivation}
+Researchers need experiments that attribute outcomes to specific interventions. Developers need localized, inspectable context. The practical opportunity is an installable research tool enabling controlled comparisons and accessible failure evidence. The project is not presented as a commercial product with validated customer demand.
+\section{Project Vision}
+The vision is a reproducible artifact in which an issue, repository revision, configuration, and budget determine a traceable run. Stable node identifiers and source spans connect retrieval to planned editing and repair interfaces. Final analysis will report successful and unsuccessful configurations.
+\section{Project Objectives}
+\begin{enumerate}
+\item Construct deterministic typed graphs with explicit call-resolution uncertainty.
+\item Meet E1 file-at-one $\geq2/3$ and function MRR $\geq0.50$, with confidence intervals.
+\item Assemble at most 15 selected nodes within a target 3,500-token allocation, validating tokenizer usage and fix coverage.
+\item Implement selectable editing and repair with pre-write validation and at most three repair attempts.
+\item Evaluate all eight configurations on a planned 40-issue sample, recording outcomes, validity, tool turns, tokens, and failures.
+\item Deliver the CLI and, at Final-2, an MCP interface with reproduction instructions.
+\end{enumerate}
+\section{Project Scope}
+The committed scope is Python repositories, graph retrieval, LibCST editing, traceback localization, bounded repair, and Docker-based experimentation. M1/M2 run locally without model calls. Multi-language support, a visual graph dashboard, cloud-scale experiments, and additional benchmark families are outside required scope. Held-out localization utilities are implemented; the inference and repair-grading pipeline remains planned.
+\section{Project Modules}
+\begin{longtable}{@{}p{0.12\textwidth}p{0.49\textwidth}p{0.29\textwidth}@{}}
+\caption{Module responsibilities and current evidence.}\label{tab:modules}\\
+\toprule Module & Responsibility & Mid-1 status\\\midrule\endhead
+M1 & Ingest, parse, resolve, serialize graph & Implemented\\
+M2 & Seed, rank, evaluate, assemble context & Implemented; FR-3 partial\\
+M3 & Node edits and compile gate & Design only\\
+M4 & Traceback localization and repair & Design; M1 lookup exists\\
+M5 & Eight-arm harness and analysis & Design; localization utilities exist\\
+\bottomrule
+\end{longtable}
+\section{Stakeholders and User Classes}
+The notional client is a software-engineering research team conducting coding-agent experiments. Operators need reproducible configurations; developers need localization and clear failures; maintainers need interfaces and regression tests. Students own implementation and interpretation, while the supervisor assesses progress and individual understanding. External client acceptance is not documented.
+\section{Success Criteria}
+Mid-1 requires a working core-module demonstration, testable requirements, design matching code, tests, and honest tool and progress disclosures \cite{handbook,midrubric}. Retrieval gates pass, while full context acceptance remains open. Final success requires executing the controlled study and reporting defensible results, including null or negative effects; a predetermined improvement is not required.
+\section{Constraints and Assumptions}
+Python 3.12 or later and a locked uv environment are required. Inference is planned on one RTX 3090 with 24 GB memory. The proposal's model name, 245K usable-context assumption, and throughput estimates are unvalidated configuration commitments. A 45-minute rollout cap is the current design. Forty issues and 320 rollouts require a timing pilot.
+\section{Ethical, Legal and DEI Considerations}
+The package is MIT-licensed. Third-party licenses and corpus provenance are retained; benchmark access does not imply permission to redistribute every input repository. Future generated-code execution requires isolation and authorized source. Current M1/M2 analyze text without executing target code.
+
+Text-based interfaces and local tests permit use of implemented stages without a paid model service. These are design choices, not evidence of an accessibility study. SDG 9 is the proposal's alignment through research infrastructure and software tooling; no measured societal-impact claim is made. Students remain accountable for reviewing and disclosing AI-assisted work.

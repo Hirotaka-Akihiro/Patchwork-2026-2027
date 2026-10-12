@@ -1,0 +1,62 @@
+\chapter{Software Requirements}
+\label{ch:requirements}
+\section{User Interactions / Use Cases}
+The research operator builds graphs (UC-1), ranks issues (UC-2), evaluates E1 (UC-3), and assembles context through the Python API (UC-4). Planned interactions are guarded editing (UC-5), failure-guided repair (UC-6), and controlled experimentation (UC-7). These cases cover actual or committed workflows.
+\section{Use Case Diagram}
+\begin{figure}[H]\centering
+\begin{tikzpicture}[font=\small,uc/.style={draw,ellipse,align=center,text width=3.8cm,minimum height=.8cm}]
+\node[draw,align=center] (u) at (0,0) {Research\\operator};
+\node[uc] (a) at (5,2.7) {UC-1 Build graph};
+\node[uc] (b) at (5,1.8) {UC-2 Rank issue};
+\node[uc] (c) at (5,.9) {UC-3 Evaluate E1};
+\node[uc] (d) at (5,0) {UC-4 Assemble context};
+\node[uc,dashed] (e) at (5,-.9) {UC-5 Guarded edit};
+\node[uc,dashed] (f) at (5,-1.8) {UC-6 Repair failure};
+\node[uc,dashed] (g) at (5,-2.7) {UC-7 Experiment};
+\foreach \n in {a,b,c,d,e,f,g}{\draw (u.east)--(\n.west);}
+\end{tikzpicture}
+\caption{Operator interactions; dashed cases are planned.}
+\end{figure}
+\section{Detailed Use Cases}
+UC-1 requires a readable source directory. The operator invokes \texttt{m1 build} with optional output paths. It returns graph counts and resolution information; the postcondition is a graph with explicit spans and call status. A missing directory returns exit code 2. Invalid source files are reported and omitted.
+
+UC-2 requires graph JSON and an issue file. The system filters the graph, maps seeds, ranks candidates, and prints IDs and scores. Missing files produce explicit errors. Malformed JSON and invalid ranking arguments are not uniformly converted to friendly CLI errors.
+
+UC-3 loads labeled issues, ranks each one, computes metrics and bootstrap intervals, and optionally writes JSON. The newer held-out Python API additionally loads pinned base revisions and eligible gold labels, evaluates all 79 qutebrowser instances, and records per-instance failures. Missing evaluation directories fail clearly. Failed metric gates are recorded outcomes, not equivalent to execution failure.
+
+UC-4 calls \texttt{assemble\_context} with a graph and ranked nodes. It returns selected node metadata, rendered text, estimated tokens, and dropped-count telemetry. Model-tokenizer compliance and full fix coverage remain unproven.
+
+UC-5 validates a candidate edit before writing. UC-6 maps a failure frame and retries at most three times. UC-7 runs eight configurations with comparable budgets and complete telemetry. These planned postconditions have no Mid-1 end-to-end acceptance evidence.
+\section{Functional Requirements}
+IDs and priorities retain the baseline SRS. Must denotes required capability; Should denotes a committed but degradable capability.
+\subsection{Module 1}
+\textbf{FR-1 (Must):} build module/class/function/field nodes, contains/defines/imports/calls edges, stable IDs, and byte plus line-column spans. Preserve call uncertainty. Acceptance requires deterministic repeated serialization, call status, and corpus thresholds. Tested checks pass.
+\subsection{Module 2}
+\textbf{FR-2 (Must):} combine lexical, graph, file, and explicit-mention rankings; report unresolved terms; evaluate ten E1 issues with 1,000 bootstrap resamples. Point-estimate gates pass.
+
+\textbf{FR-3 (Should):} assemble approximately 15 nodes within 3,500 tokens, include the fix node for every E1 case, and validate span translation. F6 fixtures pass, but explicit fix-node coverage is 8/10 and the actual tokenizer is untested. Status: partial.
+
+\textbf{FR-4 (Must; M3):} apply LibCST node changes and reject malformed edits before writing. Valid/invalid edit integration tests are required. Planned.
+
+\textbf{FR-5 (Should; M4):} map failures to innermost symbols, limit repairs to three attempts, and record outcomes/resources. M1 lookup exists; the repair loop is planned.
+
+\textbf{FR-6 (Must; M5):} independently toggle three interventions across eight arms and 40 planned issues with isolated execution and per-rollout telemetry. Freeze analysis before definitive trials. Planned.
+
+\textbf{FR-7 (Must):} provide version/help, build, rank, and eval with clear failures. Commands are implemented; broad error normalization is partial.
+
+\textbf{FR-8 (Should):} provide an installable package, console entry point, locked dependencies, and CI checks. Editable installation and local checks pass; clean wheel installation and remote CI status are unverified.
+\section{Non-Functional Requirements}
+\subsection{Reliability}
+NFR-3 requires invalid input to be reported without crashes. Syntax/decoding fixtures pass; universal zero-crash behavior is not established. Repeated-hash tests support repeatability under FR-1/NFR-2.
+\subsection{Usability}
+FR-7 requires a single entry point, help/version, readable identifiers, and clear missing-file errors. The documented workflows provide observable checks. No general user-satisfaction or accessibility study has been completed.
+\subsection{Performance}
+NFR-1 targets graph construction below one second per corpus on the development machine. Fresh Requests observations are 0.168649 and 1.550548 seconds, so consistent sub-second behavior is not established. Qutebrowser has a historical 0.907-second observation. The CLI performs two builds, so its wall time is a different measurement.
+
+NFR-2 targets at least the historically demonstrated 9,658 nodes and 41,720 edges. NFR-5 requires file-at-one $\geq2/3$ and function MRR $\geq0.50$; both pass on E1. NFR-6 requires clean checks and synchronized disclosures; local checks pass, but signatures and remote CI confirmation remain pending.
+\subsection{Security}
+NFR-4 specifies offline-default operation and exclusion of secrets from commits. Graph and ranking execution need no network or LLM after dependencies are installed. No repository-wide secret-scan certification is claimed. Planned code execution requires resource limits and sandbox isolation.
+\section{Acceptance Criteria}
+Acceptance follows each stated check. E1 success does not establish FR-3, edit validity, repair effectiveness, or end-to-end issue resolution. Chapter~\ref{ch:testing} records results and failures; formal supervisor acceptance remains separate.
+\section{Requirements Traceability}
+Appendix~\ref{app:requirements} maps FR/NFR IDs to design, implementation, and tests. The baseline SRS is \path{docs/mid1/srs.md}. This report qualifies claims where measured evidence is narrower than that document.

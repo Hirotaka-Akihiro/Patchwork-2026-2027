@@ -1,0 +1,46 @@
+\chapter{Research and Existing Solutions}
+\label{ch:research}
+\section{Research Method / Approach}
+The repository's literature ledger was used as a discovery list, not as verified authority. Report preparation checked selected paper identifiers against arXiv or DOI-registered metadata and inspected primary text for the mechanisms discussed here. Official library documentation supports software-interface claims. The resulting review is a focused technical synthesis, not a completed systematic review with exhaustive search counts or screening statistics.
+
+The selection covers repository navigation, localization, feedback, rank aggregation, parser interfaces, and evaluation. Names, dates, and claims in the earlier ledger are not copied where verification was incomplete. The evidence register distributed with this report records source locations and remaining verification limitations.
+
+\section{Existing Solutions / Products}
+RepoGraph represents repository relationships for navigation and integrates graph context into existing coding frameworks. Its line-level definition/reference graph and ego-graph retrieval differ from Patchwork's symbol-level property graph and ranked context \cite{repograph}. LocAgent represents files, classes, functions, and dependencies in a heterogeneous graph for agent-driven localization \cite{locagent}. These works support structural localization as relevant prior art; their results are not Patchwork measurements.
+
+SWE-agent studies how the agent-computer interface affects repository navigation, editing, and test execution \cite{sweagent}. It motivates treating tool behavior as part of experimental control. Reflexion retains linguistic feedback from previous attempts to influence later decisions \cite{reflexion}; it is relevant to feedback-based improvement, without establishing Patchwork's planned traceback-to-node mechanism.
+
+Tree-sitter provides incremental parsing and syntax-error recovery \cite{treesitter}. LibCST provides a concrete syntax representation retaining formatting information and transformations for Python \cite{libcst}. They are infrastructure choices, not novel contributions claimed by Patchwork.
+
+\section{Comparison of Existing Solutions}
+\begin{longtable}{@{}p{0.21\textwidth}p{0.33\textwidth}p{0.36\textwidth}@{}}
+\caption{Project-relevant comparison of verified sources.}\\
+\toprule Source & Primary mechanism & Implication for Patchwork\\\midrule\endhead
+RepoGraph & Repository graph navigation & Structural context is a relevant baseline; graph granularity differs\\
+LocAgent & Graph-guided localization & Localization must be evaluated independently of patch success\\
+SWE-agent & Agent-computer interface & Hold tool semantics and execution budgets comparable\\
+Reflexion & Feedback retained across trials & Separate feedback policy from localization and edit format\\
+LibCST & Formatting-aware syntax transformations & Support planned targeted editing and position contracts\\
+SWE-Bench Pro & Long-horizon repository tasks & Candidate final evaluation source; pin public version and scope\\
+\bottomrule
+\end{longtable}
+This comparison identifies mechanisms rather than ranking incompatible headline scores. Models, samples, budgets, and outcomes differ across these sources.
+
+\section{Limitations and Gaps}
+The project-specific question is whether structural retrieval, editing, and repair exhibit useful or harmful interactions under one matched experiment. The selected literature motivates this question but does not establish the universal claim that no previous study has ever combined the mechanisms. Claims of being the first study require a broader updated search.
+
+The current ten-issue E1 set is a Requests development diagnostic on a post-fix snapshot. It cannot establish generalized localization, repair success, or factorial effects. The retrieval channels are correlated by construction; no measured effective dimensionality or guarantee against correlated evidence is established.
+
+\section{Proposed Solution}
+Patchwork exposes three planned experimental factors: structural retrieval (M1/M2), guarded structural editing (M3), and traceback-guided repair (M4). M5 will execute all eight binary configurations with common issue selection, model settings, and budgets. The intended contribution is attributable interaction evidence and a reproducible artifact. At Mid-1 the graph/retrieval components, development diagnostics, and held-out localization utilities are implemented; the repair factorial study is not.
+
+\section{Complex Computing Problem}
+The Stream A formulation follows the idea-selection guide \cite{guide}. Conflicting objectives arise because more structural context may help localization but consume the same resources needed for repair. The solution requires static analysis, graph ranking, syntax transformations, execution control, and experimental design. Their shared state creates interdependence: an edit invalidates locations and a failing test changes the next information need. Interaction direction cannot be assumed in advance and must be measured.
+
+\section{Technical Challenges}
+Python's dynamic behavior limits static call resolution. Ambiguous targets must remain explicit rather than being assigned false certainty. Parser byte columns and character-based transformation positions require validated translation. Query diagnostics may contain both noise and useful failure evidence. Context packing may remove the correct node even when retrieval finds it. The final experiment must also distinguish genuine improvement from longer computation or repeated exposure to the same issues.
+
+\section{Research Findings and Design Decisions}
+Rank fusion combines ordered evidence without requiring equal raw score scales. The adopted reciprocal-rank expression and $k=60$ appear in Cormack, Clarke, and Buettcher's primary paper \cite{rrf}; that value is an adopted setting, not a proven optimum for code retrieval. Robertson, Zaragoza, and Taylor study adapting BM25 to weighted document fields \cite{bm25f}. Patchwork's lexical calculation is its own implementation, not a claimed reproduction of that paper's full formula or numerical settings.
+
+The parser split uses tree-sitter for graph extraction and LibCST for planned transformations, joined through tested positions. It does not eliminate LibCST parsing or guarantee unchanged coordinates after edits. SWE-Bench Pro \cite{swepro} supplies the pinned held-out localization set and is the planned repair-evaluation family; the latter experiment's subset remains to be finalized. Unverified proposal references such as CodeStruct and TraceCoder are not used here to justify algorithms, performance claims, or licenses.

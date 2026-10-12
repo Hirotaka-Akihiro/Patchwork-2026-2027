@@ -1,0 +1,25 @@
+\chapter{Detailed Requirements}
+\label{app:requirements}
+This matrix preserves the SRS identifiers while distinguishing implemented evidence from planned acceptance.
+\begin{longtable}{@{}p{0.14\textwidth}p{0.41\textwidth}p{0.35\textwidth}@{}}
+\caption{Requirement-to-artifact traceability.}\\
+\toprule ID & Design / implementation & Test evidence and status\\\midrule\endhead
+FR-1 & M1 graph, builder, ingestion & M1 graph/builder/golden tests; tested checks pass\\
+FR-2 & M2 seeds/rank/eval & E1 acceptance and parity tests; point gates pass\\
+FR-3 & M2 context; shared spans & Context/F6 tests; explicit fix inclusion 8/10, partial\\
+FR-4 & Planned M3 transformation gate & No edit integration suite; planned\\
+FR-5 & M1 node lookup; planned M4 & Lookup tests only; repair planned\\
+FR-6 & Planned M5 and SQLite & E1 does not implement factorial harness\\
+FR-7 & CLI argparse commands & Smoke tests; malformed-input coverage partial\\
+FR-8 & Manifest, lock, CI workflow & Editable sync verified; clean wheel/remote CI unverified\\
+NFR-1 & M1 build performance & Fresh Requests 0.169/1.551 s; consistent threshold not established\\
+NFR-2 & Graph capacity/serialization & Historical qutebrowser scale; repeated current Requests hash\\
+NFR-3 & Skip/report failures & Syntax/encoding fixtures pass; broad zero-crash claim unproven\\
+NFR-4 & Offline default; secret handling & M1/M2 no network required; no secret-audit certification\\
+NFR-5 & E1 metric/CI definitions & 0.70 file@1; 0.525 MRR; development set only\\
+NFR-6 & Quality/disclosure process & Local checks pass; signed disclosure and live CI pending\\
+\bottomrule
+\end{longtable}
+Code paths are relative to \path{src/patchwork/}; test paths are \path{tests/m1/} and \path{tests/m2/}. Detailed cases appear in Appendix~\ref{app:tests}.
+
+The seven use cases map as follows: UC-1 to FR-1/FR-7; UC-2 to FR-2/FR-7; UC-3 to FR-2/NFR-5; UC-4 to FR-3; UC-5 to FR-4; UC-6 to FR-5; UC-7 to FR-6. Packaging and quality requirements support every workflow.

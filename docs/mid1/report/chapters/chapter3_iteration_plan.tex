@@ -1,0 +1,29 @@
+\chapter{Proposal Feedback and Iteration Plan}
+\section{Proposal Feedback Summary}
+The proposal defense took place on 26 September 2026 according to \path{docs/mid1/panel-actions.md}. That team-maintained record reports a score of 23.5/30 and paraphrases three committee concerns: paid benchmark/tool costs, how accuracy will be measured, and comparison with existing approaches. The record is included as documentary evidence, not presented as a signed original assessment sheet. Form 10 carries actions and evidence between evaluations \cite{handbook,midrubric}.
+
+The report uses the newer technical baseline \baseline{} from \path{origin/docs/mid1-finalize}; the current main-line commit \texttt{eff509d} predates these records. All source paths refer to the newer baseline unless a different revision is stated. Internal claims-reconciliation items F1--F7 are engineering notes, not additional committee comments.
+\section{Proposal Action Register}
+P1 addresses tooling cost through the open-source dependency register and a local execution design without a required paid benchmark or commercial inference API. The team's register marks this clarification closed. This does not claim that development hardware, electricity, or AI assistance have no cost.
+
+P2 addresses accuracy through a model-agnostic evaluation harness, defined file/function metrics, uncertainty intervals, and an executed 79-instance held-out retrieval study. Repair effectiveness remains scheduled for M5. P3 addresses comparative evidence through the planned eight-configuration factorial study and named baseline families; no comparative repair experiment has yet been executed. Appendix~\ref{app:action-register} preserves all three actions, evidence, recorded status, and missing Form 10 administrative fields.
+
+GitHub issues \#1 and \#2 track component work and \#3 the roadmap. Live issue state was not independently confirmed during report preparation; no issue is declared closed on the basis of this report.
+\section{Iteration Strategy}
+M1 constructs the graph; M2 retrieves context; M3 will apply guarded edits; M4 will use failure evidence for bounded repair; and M5 will compare configurations. Each increment combines requirements, design, implementation, and validation in the handbook's iterative process \cite{handbook}. Source-level tests, corpus measurements, and institutional acceptance are separate kinds of evidence.
+\section{Iteration 1 Plan}
+The first increment covers ingestion, typed graphs, deterministic ranking, bounded context assembly, and localization measurement. Its deliverables include the M1/M2 CLI, package APIs, tests, and E1 results. The newer increment also supplies \path{src/patchwork/evalcorpus/}, pinned held-out labels, analytical baselines, and per-instance result artifacts.
+
+The Mid-1 assessment requires a live core-module demonstration with a failure or edge case \cite{midrubric}. Reproducible commands and results support that demonstration; they do not prove that an evaluation panel has witnessed it.
+\section{Iteration 2 Plan}
+The next increment is M3 structural editing with pre-write compile validation and sandboxed tests. It consumes M1/M2 node identities and spans. A successful valid edit and rejection of malformed output must be demonstrated before integrating M4 repair. Existing LibCST span tests are preparatory evidence, not a completed editor. Later work implements the eight-arm M5 study.
+\section{Work Breakdown and Responsibilities}
+The defense deck assigns M. Abdullah Ali (23i-2523), System and Problem Lead, to M1--M2; M. Abdullah Aamir (23i-2538), Methodology and Architecture Lead, to M3; and M. Ibrahim Kiani (23i-2536), Empirical and Evaluation Lead, to M4--M5. The proposal identifies Ms. Saira Qamar as supervisor. These allocations are not proof of completed individual contribution. Appendix~\ref{app:repository-evidence} separates assigned roles from verifiable artifact ownership.
+\section{Progress Against Plan}
+Fresh checks of \baseline{} give 1,273 nodes and 3,921 edges from 37 Requests files, E1 file@1 of 0.70, and function MRR of 0.525. All 249 tests pass, Ruff reports clean lint and formatting, and Pyright reports no errors or warnings. Evidence is saved in \path{evidence/validation-cd3ca9c.json} and \path{evidence/quality-checks.json} alongside this report.
+
+The committed held-out experiment evaluated all 79 qutebrowser instances without recorded runtime errors, reporting file@10 of 0.784810 and function MRR of 0.393648. Its measurements are not a fresh rerun in this report-preparation session.
+
+FR-3 remains partial: E1 contexts retain a labeled fix node for eight issues, missing 3659 and 6586. The estimated budget passes but the actual model tokenizer has not been validated. M1/M2 milestone tags remain historical anchors, not certifications of every current requirement or supervisor acceptance.
+\section{Delays, Deviations and Recovery Plan}
+The record does not support a quantified schedule-delay claim. Outstanding work is explicit: complete context acceptance, implement M3--M5, demonstrate deployment, and obtain administrative confirmations. Continue with a guarded-edit integration scenario and timing pilot before committing to 320 full rollouts. Reconcile live task state, individual ownership, Form 10 dispositions, and genuine meeting records before submission; no booking, revised deadline, or supervisor approval is invented.

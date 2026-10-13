@@ -1,0 +1,25 @@
+{
+  "comparison_revision": "7f6f9a5",
+  "headings_equations_table_numbers_citations_figure_includes_preserved": true,
+  "diagram_assets_and_bibliography_unchanged": true,
+  "numeric_values_retained": true,
+  "source_word_tokens_before": 7460,
+  "source_word_tokens_after": 7368,
+  "source_word_tokens_removed": 92,
+  "changed_chapters": [
+    "04_abstract.tex",
+    "05_acknowledgments.tex",
+    "06_executive_summary.tex",
+    "appendix_repository.tex",
+    "appendix_requirements.tex",
+    "chapter1_introduction.tex",
+    "chapter2_research.tex",
+    "chapter3_iteration_plan.tex",
+    "chapter4_requirements.tex",
+    "chapter5_design.tex",
+    "chapter6_iteration1.tex",
+    "chapter8_testing.tex",
+    "chapter9_development_evidence.tex"
+  ],
+  "scope": "Editorial checks; source-word counts include LaTeX identifiers, not PDF word counts."
+}

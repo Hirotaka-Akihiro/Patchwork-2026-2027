@@ -38,11 +38,12 @@ are not asserted to be cost-free.
 
 ## Accuracy Verification (2026-10-13)
 
-The report continues to describe cd3ca9c on docs/mid1-finalize, not main's
-eff509d implementation. Main at 879d017 contains the report merge only.
+At the original verification, main was 879d017 and retained the eff509d
+implementation. Report measurements describe cd3ca9c, irrespective of later merges.
 Fresh verification reproduced the report-baseline E1/context values and hashes;
-249 tests passed in 41.34 s, Ruff lint/format passed (54 formatted files), and
-Pyright returned 0 errors/0 warnings. Main separately passed 72 tests in 4.90 s.
+249 tests passed, Ruff lint/format checks passed (54 files already formatted),
+and Pyright returned 0 errors/0 warnings. Historical main separately passed
+72 tests. Exact rerun timings are preserved in the quality-check records.
 Stored held-out aggregates and intervals were recalculated from 79 rows; the
 full held-out execution was not rerun. Original 12 October measurements remain
 unchanged and retain their original dates/timings.
@@ -71,3 +72,10 @@ labels, sparse dependency summaries and four sequence messages. Raw field/API
 names, revision identity, optional exports and diagnostic details remain in
 the report or the machine-readable concept mapping. Arrow routing and page-size
 previews are checked; no runtime behavior or measured outcomes are changed.
+
+## Language Revision (2026-10-13--14)
+
+Codex tightened phrasing, removed repeated summaries, distinguished planned
+work from completed capabilities, and dated the historical main comparison.
+Required headings, technical values, citations, and diagram assets are retained.
+This is core-assist; student review and signatures remain pending.

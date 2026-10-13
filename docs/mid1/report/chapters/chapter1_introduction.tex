@@ -1,11 +1,11 @@
 \chapter{Introduction and Project Vision}
 \label{ch:introduction}
 \section{Project Overview}
-Patchwork is a Python repository retrieval and repair system for LLM coding agents. It locates relevant symbols, assembles code context, and provides interfaces for planned structural editing and failure-guided repair. This report covers technical revision \baseline{} on \path{docs/mid1-finalize}, not the older implementation in main \cite{repository}. All implementation descriptions and primary measurements refer to that baseline unless another revision is named. Appendix~\ref{app:repository-evidence} compares the two revisions.
+Patchwork retrieves Python repository context for LLM coding agents. Structural editing and failure-guided repair are planned. This report describes revision \baseline{}, validated on \reportdate{} \cite{repository}. Implementation claims and measurements refer to that revision unless stated otherwise. Appendix~\ref{app:repository-evidence} compares it with main at the original verification.
 \section{Problem Statement}
-Retrieval, editing, and repair compete for finite context, tool calls, and execution time. Their combined effect may differ from their individual effects. Patchwork measures these interactions under a common model, issue set, environment, and resource budget.
+Retrieval, editing, and repair compete for context, tool calls, and execution time. Their combined effect may differ from their individual effects. The planned experiment will measure these interactions using the same model, issues, environment, and resource budget.
 \section{Problem Context and Motivation}
-Coding-agent research needs reproducible experiments that attribute outcomes to individual interventions. Developers need relevant code context and inspectable failures. Patchwork provides the software and experiment design for these needs.
+Coding-agent research needs reproducible comparisons of individual interventions. Patchwork combines relevant code context and inspectable failures with a controlled experiment design.
 \section{Project Vision}
 Deliver a reproducible coding-agent pipeline with stable symbol identities, selectable interventions, and recorded execution outcomes.
 \section{Project Objectives}

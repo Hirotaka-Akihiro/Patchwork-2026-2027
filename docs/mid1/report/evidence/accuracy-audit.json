@@ -52,7 +52,7 @@
       "candidates"
     ]
   },
-  "current_main": {
+  "main_at_original_verification": {
     "nodes": 1406,
     "edges": 3921,
     "sha256": "b201a8ea974357c993ad859690c356145541f2a50d114d67db8344efec1ee897"

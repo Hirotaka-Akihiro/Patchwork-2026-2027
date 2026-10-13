@@ -40,7 +40,7 @@ successful execution exit code. CLI error normalization remains partial.
 \section{Completed Features / Module}
 M1 implements graph construction, JSON round trips, content hashes, resolution labels, and span lookup. M2 implements seeds, four-channel ranking, unresolved-term reporting, context assembly, and E1 metrics. Held-out utilities implement corpus pinning, structural labels, base-revision evaluation, and error isolation.
 
-FR-3 retains fix nodes in eight of ten E1 contexts. Issues 3659 and 6586 have no labeled fix in the top 15. M3--M5 repair modules remain planned.
+Assembled contexts retain labeled fix nodes in eight of ten E1 cases. Issues 3659 and 6586 have no labeled fix in the top 15. M3 editing, M4 repair, and M5 experimentation remain planned.
 \section{Technical Implementation Details}
 Graph checks enforce unique IDs, existing endpoints, call-resolution status, and candidates for ambiguous calls. \texttt{node\_at} orders matching spans by byte size. Serialization sorts nodes/keys and preserves edge insertion order.
 

@@ -1,0 +1,28 @@
+@startuml
+!include style.puml
+left to right direction
+skinparam linetype ortho
+skinparam nodesep 35
+skinparam ranksep 55
+actor "Research\noperator" as operator
+rectangle "Patchwork" {
+  rectangle "Planned" {
+    usecase "UC-7 Run controlled experiments" as UC7
+    usecase "UC-6 Repair failed tests" as UC6
+    usecase "UC-5 Edit code safely" as UC5
+  }
+  rectangle "Implemented" {
+    usecase "UC-4 Prepare code context" as UC4
+    usecase "UC-3 Evaluate retrieval" as UC3
+    usecase "UC-2 Rank issue" as UC2
+    usecase "UC-1 Build graph" as UC1
+  }
+}
+operator --> UC7
+operator --> UC6
+operator --> UC5
+operator --> UC4
+operator --> UC3
+operator --> UC2
+operator --> UC1
+@enduml

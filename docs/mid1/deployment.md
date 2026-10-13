@@ -137,3 +137,13 @@ Poppler renders pages for inspection. These support tools are separate from
 Patchwork runtime dependencies. OpenAI Codex provided core-assist editing.
 Use, validation and review status are recorded in
 `report/evidence/report-disclosure.md` and the AI-use log.
+
+The report's technical dependencies and measurements refer to cd3ca9c, which
+is not merged into main; main lacks its held-out PyArrow/unidiff extras.
+
+Standards-based report diagrams use PlantUML MIT 1.2025.0, portable Graphviz
+12.2.1, Java 8 and Playwright 1.62.1/Chromium for local vector export and
+inspection. These support-only tools are not runtime dependencies. Official
+UML/PlantUML sources, mappings, versions, licenses and rebuild instructions
+are recorded in `report/diagrams/README.md`. No remote rendering or AI image
+generation is used.

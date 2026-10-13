@@ -12,6 +12,35 @@
 > filled from the implemented, tagged code (`m1-complete`, 2026-09-26);
 > M3–M5 rows are TODO until their phases open (roadmap issue #3).
 
+## Verified Evidence Scope (2026-10-13)
+
+This section supersedes the old completion labels below; those rows retain
+their historical source values, not current acceptance certification. Main
+at 879d017 retains the eff509d implementation. The Mid-1 report explicitly
+uses the separate cd3ca9c technical branch. Neither code nor results from that
+branch have been merged into main. Live GitHub issues remain the task-state
+authority; this table records verification evidence only.
+
+| Requirement | Verified acceptance evidence |
+|---|---|
+| FR-1 | Graph construction implemented in both revisions; Requests 1,406 nodes/3,921 edges on main versus 1,273/3,921 at cd3ca9c. Repeated hashes match within each revision, not across revisions. Main SRS floor 787/864; report-baseline floor 1,200/3,500. |
+| FR-2 / NFR-5 | E1 file@1 0.70 in both; MRR 0.531667 on main versus 0.525 at cd3ca9c. Both pass canonical evaluator thresholds 2/3 and 0.50. The acceptance test uses rounded 0.67. |
+| FR-3 | Partial in both: explicit fix-node inclusion 8/10, with misses 3659/6586. Main's truncation may exceed the estimator budget; cd3ca9c clamps the rendered estimate. Actual tokenizer and broad Unicode parity unverified. |
+| FR-4 / FR-5 / FR-6 | Editing, repair and factorial harness planned; graph lookup and held-out localization do not implement these modules. |
+| FR-7 | Commands implemented; malformed-input error normalization partial. Root help/version checks do not certify every failure path. |
+| FR-8 | Package manifest, console entry point and CI workflow implemented. Editable installs verified; clean-wheel installation and live CI status unverified. |
+| NFR-1 | Mixed baseline timings: 0.168649, 1.550548 and verification rerun 0.520826 s. The <1 s threshold is not met in every observed run; historical timing alone does not establish current compliance. |
+| NFR-2 | Historical qutebrowser scale 9,658 nodes/41,720 edges; current Requests repeatability verified. No fresh large-corpus capacity rerun claimed. |
+| NFR-3 | Specified encoding/syntax skip-and-report cases pass. Universal zero-crash behavior is unestablished. |
+| NFR-4 | Offline graph/ranking behavior supported. No repository-wide secret-audit certification. |
+| NFR-6 | Local gates pass at cd3ca9c: 249 tests, Ruff lint/format clean, Pyright 0 errors/0 warnings. Main has 72 passing tests. Live CI success unverified. Institutional signatures are a separate pending submission requirement. |
+
+Evidence: `report/evidence/accuracy-audit.json`, revision-specific validation
+JSONs, and the report's requirements/test/repository appendices. The stored
+79-instance held-out study is descriptive localization evidence, not a repair
+result or an accept/reject gate. Its preserved copy is under
+`report/evidence/source-records/`; its original path exists only on cd3ca9c.
+
 ## Functional requirements
 
 | Req | Design element (module / file) | Test(s) | Status |

@@ -1,32 +1,14 @@
 \chapter{Additional Design Diagrams}
 \label{app:diagrams}
-Figure~\ref{fig:ssd} expands the implemented use cases in Chapter~\ref{ch:requirements}.
 \begin{figure}[H]\centering
-\begin{tikzpicture}[font=\small,>=Stealth]
-\foreach \x/\n/\t in {0/u/Operator,3/c/CLI,6/g/Graph API,9/r/Retrieval}{
-\node[draw,minimum width=1.5cm] (\n) at (\x,0) {\t};
-\draw[dashed] (\x,-.4)--(\x,-6.8);}
-\draw[->] (0,-1)--node[above]{build(root)}(3,-1);
-\draw[->] (3,-1.8)--node[above]{build graph}(6,-1.8);
-\draw[->] (6,-2.6)--node[above]{graph/report}(3,-2.6);
-\draw[->] (3,-3.3)--node[above]{JSON + summary}(0,-3.3);
-\draw[->] (0,-4.1)--node[above]{rank(issue, graph)}(3,-4.1);
-\draw[->] (3,-4.9)--node[above]{prepare; seed; rank}(9,-4.9);
-\draw[->] (9,-5.7)--node[above]{ranked node records}(3,-5.7);
-\draw[->] (3,-6.5)--node[above]{IDs, scores, unresolved terms}(0,-6.5);
-\end{tikzpicture}
-\caption{Current system sequence for build and rank.}\label{fig:ssd}
+\includegraphics[width=.80\textwidth,height=.66\textheight,keepaspectratio]{diagrams/sequence.pdf}
+\caption{UML system sequence: UC-1 and UC-2 success paths.}\label{fig:ssd}
 \end{figure}
 Context assembly is a separate Python API call. It consumes the graph and ranked records; it is not automatically invoked by the CLI ranking command.
+The sequence summarizes observable requests and responses; exact commands, optional exports and diagnostic fields are documented in Chapter~6.
 
 \begin{figure}[H]\centering
-\begin{tikzpicture}[font=\small,box/.style={draw,align=left,text width=4cm},>=Stealth]
-\node[box] (n) {Node\\id; kind; name\\qualified name; source};
-\node[box,right=7mm of n] (s) {Span\\path; byte offsets\\line/column positions};
-\node[box,below=10mm of n] (e) {Edge\\src; dst; kind\\resolution; candidates};
-\draw[->] (n)--node[above]{1}(s);
-\draw[->] (e)--node[left]{endpoints}(n);
-\end{tikzpicture}
-\caption{Graph records; edges reference existing node identifiers.}
+\includegraphics[width=.66\textwidth]{diagrams/records.pdf}
+\caption{Conceptual UML model of code elements, relationships and source locations.}
 \end{figure}
-A graph contains nodes and edges; call edges additionally require resolution metadata.
+A graph contains nodes and an ordered, nonunique edge collection. Contains/defines edges are deduplicated; call/import entries retain repeated sites. Edge endpoints are string IDs: each resolves to one node within each containing graph, not to a globally fixed object. Calls require resolution metadata; ambiguous calls require nonempty candidates. Node names are derived from IDs. Lines are one-based and columns zero-based; Unicode byte/character translation remains unverified.

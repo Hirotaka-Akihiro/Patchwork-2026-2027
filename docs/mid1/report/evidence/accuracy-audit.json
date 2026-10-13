@@ -1,0 +1,203 @@
+{
+  "checked_on": "2026-10-13",
+  "technical_baseline": "cd3ca9c",
+  "main_at_check": "879d017",
+  "main_implementation_revision": "eff509d",
+  "baseline_matches_prior_measurements": true,
+  "held_out_fresh_execution": false,
+  "held_out_recomputed_aggregates": {
+    "file_at_1": {
+      "point": 0.4177215189873418,
+      "ci_low": 0.31645569620253167,
+      "ci_high": 0.5189873417721519
+    },
+    "file_at_10": {
+      "point": 0.7848101265822784,
+      "ci_low": 0.6962025316455697,
+      "ci_high": 0.8734177215189873
+    },
+    "func_mrr": {
+      "point": 0.39364765201136875,
+      "ci_low": 0.3030593319511097,
+      "ci_high": 0.4874285805650275
+    },
+    "func_map": {
+      "point": 0.20953535378658275,
+      "ci_low": 0.15863992171021188,
+      "ci_high": 0.26905917982656063
+    }
+  },
+  "baseline_record_fields": {
+    "Node": [
+      "id",
+      "kind",
+      "span",
+      "docstring",
+      "source"
+    ],
+    "Span": [
+      "path",
+      "start_byte",
+      "end_byte",
+      "start_line",
+      "start_col",
+      "end_line",
+      "end_col"
+    ],
+    "Edge": [
+      "src",
+      "dst",
+      "kind",
+      "resolution",
+      "candidates"
+    ]
+  },
+  "current_main": {
+    "nodes": 1406,
+    "edges": 3921,
+    "sha256": "b201a8ea974357c993ad859690c356145541f2a50d114d67db8344efec1ee897"
+  },
+  "report_baseline": {
+    "nodes": 1273,
+    "edges": 3921,
+    "sha256": "e7e5afb3ca609a32728f1c41ea4c73e58eb7764c6adf609c16a2f039400fb09c"
+  },
+  "newer_single_build_seconds": 0.5208263000004081,
+  "main_e1": {
+    "n_issues": 10,
+    "file_at_1": 0.7,
+    "file_at_10": 0.9,
+    "func_at_10": 0.8,
+    "func_mrr": 0.531667
+  },
+  "baseline_e1": {
+    "n_issues": 10,
+    "file_at_1": 0.7,
+    "file_at_10": 0.9,
+    "func_at_10": 0.8,
+    "func_mrr": 0.525
+  },
+  "fresh_checks": {
+    "checked_on": "2026-10-13",
+    "checks": [
+      {
+        "scope": "main_implementation",
+        "command": [
+          "uv",
+          "run",
+          "--frozen",
+          "--offline",
+          "pytest",
+          "-q"
+        ],
+        "exit_code": 0,
+        "output": "........................................................................ [100%]\n72 passed in 4.82s\n",
+        "passed": 72,
+        "seconds": 4.82
+      },
+      {
+        "scope": "main_implementation",
+        "command": [
+          "uv",
+          "run",
+          "--frozen",
+          "--offline",
+          "ruff",
+          "check",
+          "."
+        ],
+        "exit_code": 0,
+        "output": "All checks passed!\n"
+      },
+      {
+        "scope": "main_implementation",
+        "command": [
+          "uv",
+          "run",
+          "--frozen",
+          "--offline",
+          "ruff",
+          "format",
+          "--check",
+          "."
+        ],
+        "exit_code": 0,
+        "output": "31 files already formatted\n"
+      },
+      {
+        "scope": "main_implementation",
+        "command": [
+          "uv",
+          "run",
+          "--frozen",
+          "--offline",
+          "pyright"
+        ],
+        "exit_code": 0,
+        "output": "0 errors, 0 warnings, 0 informations\n"
+      },
+      {
+        "scope": "report_baseline_cd3ca9c",
+        "command": [
+          "uv",
+          "run",
+          "--frozen",
+          "--offline",
+          "pytest",
+          "-q"
+        ],
+        "exit_code": 0,
+        "output": "........................................................................ [ 28%]\n........................................................................ [ 57%]\n........................................................................ [ 86%]\n.................................                                        [100%]\n249 passed in 42.99s\n",
+        "passed": 249,
+        "seconds": 42.99
+      },
+      {
+        "scope": "report_baseline_cd3ca9c",
+        "command": [
+          "uv",
+          "run",
+          "--frozen",
+          "--offline",
+          "ruff",
+          "check",
+          "."
+        ],
+        "exit_code": 0,
+        "output": "All checks passed!\n"
+      },
+      {
+        "scope": "report_baseline_cd3ca9c",
+        "command": [
+          "uv",
+          "run",
+          "--frozen",
+          "--offline",
+          "ruff",
+          "format",
+          "--check",
+          "."
+        ],
+        "exit_code": 0,
+        "output": "54 files already formatted\n"
+      },
+      {
+        "scope": "report_baseline_cd3ca9c",
+        "command": [
+          "uv",
+          "run",
+          "--frozen",
+          "--offline",
+          "pyright"
+        ],
+        "exit_code": 0,
+        "output": "0 errors, 0 warnings, 0 informations\n"
+      }
+    ]
+  },
+  "limits": [
+    "Live issue/CI state unverified",
+    "Full held-out execution not rerun",
+    "Actual model tokenizer and mutation adequacy unverified",
+    "Human review/signatures pending"
+  ]
+}

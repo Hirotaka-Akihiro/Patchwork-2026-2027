@@ -1,0 +1,17 @@
+@startuml
+!include style.puml
+top to bottom direction
+skinparam linetype ortho
+skinparam nodesep 65
+skinparam ranksep 60
+package "Planned" as future {
+  component "Controlled experiments" as m5
+  component "Safe code editing" as m3
+  component "Failure-guided repair" as m4
+  m5 ..> m3
+  m5 ..> m4
+}
+component "Code analysis, retrieval\nand context assembly" as analysis
+future ..> analysis
+m4 -[hidden]down- analysis
+@enduml

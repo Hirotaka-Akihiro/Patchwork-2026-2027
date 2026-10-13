@@ -42,7 +42,7 @@ E1 uses 1,000 bootstrap resamples, seed 42, and a post-fix Requests snapshot. MR
 
 Historical artifacts record E1 MRR 0.531667 and older graph counts. Current measurements above use \baseline; historical differences are not controlled ablations.
 
-The stored held-out run at \texttt{8942ddb} evaluated 79 qutebrowser instances with zero errors in 614.122355 s. Source: \path{docs/eval/swebench-pro-results.json}. The full experiment was not rerun during report preparation.
+The stored held-out run at \texttt{8942ddb} evaluated 79 qutebrowser instances with zero errors in 614.122355 s. The preserved source is \path{evidence/source-records/swebench-pro-results.json}; its original baseline path is \path{docs/eval/swebench-pro-results.json}. The full experiment was not rerun during report preparation.
 \begin{longtable}{@{}p{0.22\textwidth}p{0.16\textwidth}p{0.32\textwidth}p{0.20\textwidth}@{}}
 \caption{Committed held-out localization results, 79 instances.}\\
 \toprule Metric & Estimate & 95\% interval & Random baseline\\\midrule\endhead
@@ -56,11 +56,11 @@ Protocol: pinned SWE-bench Pro v1; 79 qutebrowser held out and 187 Ansible/OpenL
 
 Held-out metrics use the full eligible ranking, deduplicated files, and function-only ranks. Context separately uses 15 nodes/3,500 estimated tokens.
 
-For $n$ candidate files and $g$ eligible gold files, uniform random file@10 expectation is $1-\binom{n-10}{g}/\binom{n}{g}$. For $m$ functions and $r$ gold functions, expected reciprocal rank is $\binom{m}{r}^{-1}\sum_{j=1}^{m-r+1}\binom{m-j}{r-1}/j$. Baselines average per-instance expectations. H1/H2 pass because lower confidence bounds exceed their baselines. MAP is descriptive. Agent/lexical-baseline comparisons remain pending.
+For $n$ candidate files and $g$ eligible gold files, uniform random file@10 expectation is $1-\binom{n-\min(10,n)}{g}/\binom{n}{g}$. For $m$ functions and $r$ gold functions, expected reciprocal rank is $\binom{m}{r}^{-1}\sum_{j=1}^{m-r+1}\binom{m-j}{r-1}/j$. Baselines average per-instance expectations. The lower confidence bounds exceed the corresponding random baselines, consistent with H1/H2. The registered interpretation is descriptive, not an accept/reject gate. MAP is descriptive. Agent/lexical-baseline comparisons remain pending.
 \section{Acceptance Testing / Validation}
 FR-2/NFR-5 pass on E1: file@1 $\geq2/3$ and function MRR $\geq0.50$. FR-3 is partial: eight contexts include a labeled fix; issues 3659 and 6586 miss the top 15. All estimates meet 3,500 tokens; actual tokenizer validation is pending.
 
-NFR-1 has mixed evidence: Requests single-build observations were 0.168649 s and 1.550548 s. Historical qutebrowser single-build time is 0.907089 s. Consistent sub-second performance is unestablished. FR-4--FR-6 and container deployment remain pending.
+NFR-1 has mixed evidence: Requests single-build observations were 0.168649 s and 1.550548 s. A 13 October verification rerun took 0.520826 s; this does not negate the earlier threshold miss. Historical qutebrowser single-build time is 0.907089 s. Consistent sub-second performance is unestablished. FR-4--FR-6 and container deployment remain pending.
 \section{Edge and Failure Cases}
 Tests cover context truncation, tiny budgets, repeated definitions, and relative imports. Remaining limits include Unicode coordinates, dynamic calls, placeholder class source, overlapping spans, and graph invalidation after edits. Held-out results cover one repository and eligible Python golds.
 \section{Defects and Corrective Actions}

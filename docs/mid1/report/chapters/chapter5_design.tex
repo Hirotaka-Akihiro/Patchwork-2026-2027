@@ -1,22 +1,13 @@
 \chapter{System Design}
 \label{ch:design}
 \section{System Architecture}
-The implemented path is repository ingestion, graph construction, graph preparation, issue seeding, ranking, and either evaluation or context assembly. Planned stages consume the ranked context and source identity. Figure~\ref{fig:architecture} distinguishes those boundaries.
+The implemented path is repository ingestion, graph construction, graph preparation, issue seeding, ranking, and either evaluation or context assembly. Planned stages consume the ranked context and source identity.
 \begin{figure}[H]\centering
-\begin{tikzpicture}[font=\small,box/.style={draw,align=center,text width=4cm,minimum height=.9cm},>=Stealth]
-\node[box] (i) {Repository and issue};
-\node[box,below=5mm of i] (m1) {M1: parse and build graph};
-\node[box,below=5mm of m1] (m2) {M2: seed and rank};
-\node[box,below=5mm of m2] (ctx) {Context / E1 metrics};
-\node[box,dashed,below=5mm of ctx] (m3) {M3: edit and compile gate};
-\node[box,dashed,below=5mm of m3] (m4) {Sandbox / M4 repair};
-\node[box,dashed,right=7mm of m3,text width=3cm] (m5) {M5 harness\\configuration and\\rollout records};
-\foreach \a/\b in {i/m1,m1/m2,m2/ctx,ctx/m3,m3/m4}{\draw[->] (\a)--(\b);}
-\draw[->,dashed] (m5)--(m3);
-\draw[->,dashed] (m4.east)-|(m5.south);
-\end{tikzpicture}
-\caption{Component pipeline. Dashed elements are planned.}\label{fig:architecture}
+\includegraphics[width=.76\textwidth]{diagrams/architecture.pdf}\par\vspace{6pt}
+\includegraphics[width=.76\textwidth]{diagrams/architecture-planned.pdf}
+\caption{UML components: implemented dependencies (upper) and planned dependencies (lower).}\label{fig:architecture}
 \end{figure}
+Dependency arrows point from consumer to provider. Code analysis and retrieval groups M1 and M2; the diagrams omit internal module links. The command interface does not call context assembly and evaluates E1 only. Gold labels enter evaluation, never production retrieval. Planned capabilities correspond to M3--M5 and are independently configurable.
 \section{Architectural Components}
 M1 separates ingestion, parser registration, construction, and graph invariants. M2 separates seed evidence, graph propagation/ranking, context packing, metric definitions, and E1 orchestration. The CLI delegates to these modules. M3--M5 have design contracts but no production modules at this baseline.
 \section{Interfaces and Dependencies}
@@ -49,7 +40,7 @@ A repository contains source files and definitions. A graph node represents a mo
 \begin{longtable}{@{}p{0.26\textwidth}p{0.64\textwidth}@{}}
 \caption{Principal data records and constraints.}\\
 \toprule Record & Fields and invariant\\\midrule\endhead
-Node & Unique ID, kind, name, qualified name, span, optional docstring/source\\
+Node & Unique ID, kind, span, optional docstring/source; names are derived from ID\\
 Span & Repository-relative path; byte offsets; one-based lines and zero-based columns\\
 Edge & Existing endpoints, kind; calls require resolution; ambiguous calls carry candidates\\
 RankedNode & Node ID, score, one-based rank\\
@@ -59,4 +50,4 @@ E1 result & Issue/fix provenance, expected symbols, rankings, metrics, bootstrap
 \end{longtable}
 Rollout storage is planned in SQLite. Source edits require refreshed identifiers and spans.
 \section{Process / Behavior Design}
-The system sequence in Appendix~\ref{app:diagrams} shows the current operator/build/rank path. In ingestion, undecodable files are reported; in parsing, syntax-error files are excluded and reported. Missing CLI paths are explicit errors, while some malformed payloads still raise exceptions. A future edit must be validated before write and the graph refreshed before reuse. M3 will implement this write-validation sequence.
+In ingestion, undecodable files are reported; in parsing, syntax-error files are excluded and reported. Missing CLI paths are explicit errors, while some malformed payloads still raise exceptions. A future edit must be validated before write and the graph refreshed before reuse. M3 will implement this write-validation sequence.

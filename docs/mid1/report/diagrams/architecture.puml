@@ -1,0 +1,17 @@
+@startuml
+!include style.puml
+top to bottom direction
+skinparam linetype ortho
+skinparam nodesep 65
+skinparam ranksep 60
+package "Implemented" {
+  component "Command interface" as cli
+  component "Code analysis\nand retrieval" as analysis
+  component "Context assembly" as context
+  component "Retrieval evaluation" as evaluation
+  cli ..> analysis
+  cli ..> evaluation
+  context ..> analysis
+  evaluation ..> analysis
+}
+@enduml

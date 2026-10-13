@@ -1,0 +1,34 @@
+@startuml
+!include style.puml
+hide methods
+hide circle
+skinparam nodesep 55
+skinparam ranksep 45
+class "Repository graph" as Graph {
+  Code elements
+  Relationships
+}
+class "Code element" as Node {
+  Symbol identity
+  Element type
+  Source text
+  Documentation
+}
+class "Source location" as Span {
+  Source file
+  Line range
+  Column range
+}
+class "Code relationship" as Edge {
+  Relationship type
+  Source identity
+  Target identity
+  Call status
+  Possible targets
+}
+Graph "0..*" --> "0..*" Node
+Graph "0..*" --> "0..*" Edge
+Node "0..*" --> "1" Span
+Graph -[hidden]right- Edge
+Node -[hidden]right- Span
+@enduml

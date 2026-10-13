@@ -1,0 +1,14 @@
+@startuml
+!include style.puml
+hide footbox
+actor Operator as operator
+participant Patchwork as system
+skinparam ParticipantPadding 55
+skinparam sequenceMessageAlign center
+== Build graph ==
+operator -> system : Build graph from repository
+system --> operator : Return graph summary
+== Rank issue ==
+operator -> system : Find code relevant to an issue
+system --> operator : Return ranked code locations
+@enduml

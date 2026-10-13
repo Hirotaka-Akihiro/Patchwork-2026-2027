@@ -26,7 +26,8 @@ ID from `docs/mid1/srs.md`.
 The single load-bearing design decision (SLR §6, §7 takeaway 7) is that
 **one shared node-ID / span substrate** is used across M1 (read) and M3
 (write), so that a node retrieved by M2 can be edited by M3 and re-located
-by M4 without any re-parsing or ID re-mapping. Everything below is
+by M4 at the same source revision. LibCST still parses source for edits;
+source changes require refreshed graph positions and identity mapping. Everything below is
 organized around that substrate.
 
 ## 2. Components
@@ -50,8 +51,8 @@ Public API (from `m1_graph/__init__.py`): `build_graph(root) -> Graph`,
 Implemented:
 - **seed mapping** — issue terms, explicit identifiers, source bodies, and file
   evidence → weighted node seeds; unresolved meaningful terms are reported.
-- **PPR ranking** — deterministic bidirectional Personalized PageRank blended
-  with lexical, one-hop, and file-level evidence.
+- **Ranking** — lexical, personalized PageRank, file, and explicit-mention
+  ranks fused through RRF with k=60; no one-hop score-blending channel.
 - **E1 evaluation** — ten upstream-verified issues, retrieval metrics, and
   deterministic bootstrap confidence intervals.
 
@@ -61,13 +62,15 @@ Implemented:
   function span exclusion, multiline signature span, nested method
   containment, docstring capture).
 
-Remaining:
-- **context assembly** — top ~15 ranked nodes → ≤3.5K-token context,
-  stated as a sub-allocation of the 245K run budget (FR-3).
+Implemented, acceptance partial:
+- **context assembly** — up to 15 nodes with a target 3,500 estimated tokens.
+  Main's older truncation can exceed that estimate on dense input. The report
+  baseline cd3ca9c adds estimator-based clamping; both revisions retain E1 fix
+  nodes in 8/10 contexts. Actual inference-tokenizer validation is pending.
 
-**BM25F field-length normalization** (in `seeds.py`): Each node's prose
-zones (docstring, source body) are length-normalized using the BM25F
-per-field penalty (Robertson et al., CIKM 2004, §4.2):
+**Project lexical normalization** (in `seeds.py`): Each node's prose
+zones (docstring, source body) use the following implementation-specific
+field-length factor; this is not a claim of full BM25F equivalence:
 
 $\text{tf}_{f}(t, d) \cdot \frac{1}{1 + b_f \left(\frac{|d_f|}{\text{avglen}_f} - 1\right)}$
 
@@ -78,10 +81,9 @@ solely by volume, while preserving the signal of genuinely relevant
 terms. The implementation uses two fields (docstring, source) with
 corpus-average lengths computed at seed-map time.
 
-**Citation:** Robertson, S., Walker, S., Hancock, B., et al. (2004).
-"Okapi BM25 at TREC-12." In *TREC-12: Twelfth Text REtrieval Conference*.
-NIST Special Publication. (Field-length normalization variant: §4.2,
-"BM25F".)
+Weighted-field retrieval is a motivating convention, not evidence that this
+particular formula or its constants are optimal. The report's focused
+reference verification is in `report/evidence/reference-verification.md`.
 
 ### 2.3 M3–M5 — planned (not yet created)
 
@@ -123,9 +125,11 @@ No call edge is silently dropped (FR-1).
 coordinates over a repo-relative path. This dual representation is the
 F6 resolution:
 
-- **F6 (LibCST mapping, M3):** the line:col coordinates match LibCST
-  `Point` exactly, so a node's span maps directly to a LibCST position
-  with no re-parse. M3 edits target the node by this span; the F6
+- **F6 (LibCST mapping, M3):** ASCII fixture coordinates agree with LibCST
+  positions at a fixed source revision. Tree-sitter columns count bytes,
+  while LibCST columns count characters; Unicode conversion is unverified.
+  M3 will parse source with LibCST before editing;
+  the F6
   contract test (M2) asserts span ↔ LibCST position with zero drift.
 - **M4 (traceback reservation):** `Graph.node_at(path, line)` returns every
   node whose span contains the line, most-specific (smallest span) first,
@@ -165,7 +169,8 @@ patchwork m2 eval --graph graph.json --e1 benchmarks/e1 [--out results.json]
 
 `build_graph(root) -> Graph`, `build_report(root) -> BuildReport`,
 `Graph.node_at(path, line) -> list[Node]`, `Graph.to_dict()/to_json()/sha256()`.
-M2–M5 consume these; no module re-parses source independently.
+M2 consumes the graph. Planned M3 uses a separate LibCST parse and must refresh
+the graph after writes before later retrieval or traceback mapping.
 
 ### 4.3 MCP server (Final-2)
 
@@ -176,7 +181,7 @@ functions — no logic duplication.
 
 ## 5. Failure handling
 
-**Policy: two-pass, skip-and-report, never raise.**
+**Implemented policy: two-pass skip-and-report for decoding and syntax errors.**
 
 1. **Ingest pass** (`ingest.py`): a file that cannot be decoded by the
    encoding ladder is recorded as `SkippedFile(path, "undecodable")` and
@@ -187,10 +192,12 @@ functions — no logic duplication.
 
 The build report (`BuildReport`) is the single source of truth for what
 was skipped and why (`files_skipped`, `unresolved_imports`, `resolution`
-histogram, `timings`). This satisfies NFR-3 (zero crashes on bad input;
-all skips reported) and is the documented failure/edge case for Mid-1.
-Acceptance evidence: both corpora built with 0 skipped, 0 crashes
-(`scratch/m1_acceptance.json`).
+histogram, `timings`). These fixtures support the demonstrated Mid-1 edge
+case, not universal NFR-3 satisfaction. Filesystem read/permission errors and
+some CLI malformed payloads can still escape as exceptions. Historical
+acceptance runs had 0 skipped files and 0 crashes
+(`benchmarks/results/m1-acceptance.json`); comprehensive bad-input reliability
+remains unestablished.
 
 ## 6. Deployment topology
 

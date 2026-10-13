@@ -35,3 +35,39 @@ required supervisor countersignature. No signature is generated.
 Research costs and development costs are distinct: a local, open-source research
 pipeline need not require a commercial API, but report assistance and hardware
 are not asserted to be cost-free.
+
+## Accuracy Verification (2026-10-13)
+
+The report continues to describe cd3ca9c on docs/mid1-finalize, not main's
+eff509d implementation. Main at 879d017 contains the report merge only.
+Fresh verification reproduced the report-baseline E1/context values and hashes;
+249 tests passed in 41.34 s, Ruff lint/format passed (54 formatted files), and
+Pyright returned 0 errors/0 warnings. Main separately passed 72 tests in 4.90 s.
+Stored held-out aggregates and intervals were recalculated from 79 rows; the
+full held-out execution was not rerun. Original 12 October measurements remain
+unchanged and retain their original dates/timings.
+
+Independent agents reviewed quantitative/revision claims.
+This is tool-assisted peer review, not student/supervisor approval. The revised
+report is prepared on a separate PR branch; main is not modified or merged.
+
+## Standards-Based Diagrams (2026-10-13)
+
+At the user's request, official Internet UML and PlantUML examples were
+researched and mapped to Patchwork. Four report figures use standard use-case,
+component, system-sequence and class notation; the component figure separates
+implemented and planned dependencies. Models are new project-specific drawings,
+not copied published Patchwork results. Provenance: `diagrams/README.md`.
+
+PlantUML MIT 1.2025.0, Graphviz 12.2.1, Java 8, and Playwright 1.62.1/Chromium
+provided support-only local rendering and vector PDF export. No AI image
+generator or external rendering server was used. Static checks compare stored
+fields with cd3ca9c, qualify ID endpoints by containing graph, and check CLI
+and dependency semantics. Independent review and rendered-page inspection
+support validation; student review/signatures remain pending.
+
+Readability revision: diagrams now use human-readable capability and concept
+labels, sparse dependency summaries and four sequence messages. Raw field/API
+names, revision identity, optional exports and diagnostic details remain in
+the report or the machine-readable concept mapping. Arrow routing and page-size
+previews are checked; no runtime behavior or measured outcomes are changed.

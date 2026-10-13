@@ -1,7 +1,7 @@
 \chapter{Introduction and Project Vision}
 \label{ch:introduction}
 \section{Project Overview}
-Patchwork retrieves Python repository context for LLM coding agents. Structural editing and failure-guided repair are planned. This report describes revision \baseline{}, validated on \reportdate{} \cite{repository}. Implementation claims and measurements refer to that revision unless stated otherwise. Appendix~\ref{app:repository-evidence} compares it with main at the original verification.
+Patchwork retrieves Python repository context for LLM coding agents. Structural editing and failure-guided repair are planned. At Mid-1, Patchwork implements graph construction, retrieval, context assembly, and localization evaluation \cite{repository}. Chapter~\ref{ch:testing} presents the test results, measured outcomes, and acceptance gaps; Appendix~\ref{app:repository-evidence} records development evidence.
 \section{Problem Statement}
 Retrieval, editing, and repair compete for context, tool calls, and execution time. Their combined effect may differ from their individual effects. The planned experiment will measure these interactions using the same model, issues, environment, and resource budget.
 \section{Problem Context and Motivation}

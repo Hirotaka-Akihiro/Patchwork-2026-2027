@@ -79,3 +79,17 @@ Codex tightened phrasing, removed repeated summaries, distinguished planned
 work from completed capabilities, and dated the historical main comparison.
 Required headings, technical values, citations, and diagram assets are retained.
 This is core-assist; student review and signatures remain pending.
+
+## Readable Implementation Labels (2026-10-14)
+
+At the user's request, visible commit identifiers were replaced with descriptive
+implementation and milestone labels. Exact version mappings remain in
+implementation-records.json. validation-mid1.json preserves the original
+validation data under a readable filename. No measurements or diagram assets
+were changed.
+
+Follow-up: removed snapshot and implementation-version labels from the report.
+The prose now states the Mid-1 capabilities directly and refers to the report's
+own test results and acceptance evidence. Exact source provenance remains only
+in supporting records. Both source and extracted PDF text are checked for
+remaining snapshot wording and commit identifiers.

@@ -1,0 +1,22 @@
+{
+  "purpose": "Map readable report labels to exact repository versions; these are evidence labels, not new releases.",
+  "records": {
+    "Mid-1 evaluated implementation": "cd3ca9c",
+    "Evaluated Mid-1 version": "cd3ca9c",
+    "Earlier main version": "eff509d",
+    "Main at original 13 October verification": "879d017",
+    "Proposal corrections": "174c1ba",
+    "M1 milestone": "56726d7",
+    "Context assembly": "1a1c018",
+    "E1 and span validation": "ae98f1f",
+    "M2 milestone": "05baf47",
+    "Recorded held-out evaluation": "8942ddb",
+    "Four-channel rank fusion": "a4b4a4d",
+    "Issue normalization and mention resolution": "1b17970"
+  },
+  "validation_alias": {
+    "reader_facing_file": "validation-mid1.json",
+    "original_file": "validation-cd3ca9c.json",
+    "contents": "Identical measured evidence"
+  }
+}

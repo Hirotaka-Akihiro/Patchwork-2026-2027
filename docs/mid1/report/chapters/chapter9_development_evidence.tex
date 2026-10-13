@@ -6,19 +6,19 @@ Complete FR-3, M3 editing, M4 repair, M5 factorial execution, deployment, and fi
 \section{Individual Responsibilities}
 M. Abdullah Ali (23i-2523): M1--M2 and system/problem lead. M. Abdullah Aamir (23i-2538): M3 and methodology/architecture lead. M. Ibrahim Kiani (23i-2536): M4--M5 and empirical/evaluation lead. Supervisor: Ms. Saira Qamar. Sources: proposal and defense work-division slide.
 \section{Contribution of Each Team Member}
-The defense allocation records assigned roles. \path{docs/mid1/ownership.md} contains unfilled artifact-ownership fields, so completed personal attribution requires confirmation. Appendix~\ref{app:repository-evidence} lists available commits and responsibilities. Form 11 evaluates evidenced contribution concerns rather than commit count alone \cite{handbook}.
+The defense allocation records assigned roles. \path{docs/mid1/ownership.md} contains unfilled artifact-ownership fields, so completed personal attribution requires confirmation. Appendix~\ref{app:repository-evidence} lists milestones and responsibilities. Form 11 evaluates evidenced contribution concerns rather than commit count alone \cite{handbook}.
 \section{Repository and Version Control Evidence}
-Validation used an isolated export of \baseline{}. Appendix~\ref{app:repository-evidence} compares it with main at the original verification. GitHub issues \#1/\#2 track components and \#3 the roadmap; live issue and CI state were unverified at the validation date.
+The repository contains the source, tests, dependency lock, and stored evaluation results supporting this report. Appendix~\ref{app:repository-evidence} lists milestones and recorded checks. GitHub issues \#1/\#2 track components and \#3 the roadmap; live issue and CI state were unverified when the checks were performed.
 \section{Milestones and Commit Evidence}
-M1 tag: \texttt{56726d7}, 26 September 2026. M2 tag: \texttt{05baf47}, 29 September 2026. Context commit: \texttt{1a1c018}. E1/span-contract commit: \texttt{ae98f1f}. Held-out execution commit: \texttt{8942ddb}. See Appendix~\ref{app:repository-evidence}.
+The M1 milestone was recorded on 26 September 2026 and M2 on 29 September 2026. Context assembly, E1/span-contract validation, and held-out evaluation have separate development records. Appendix~\ref{app:repository-evidence} lists these milestones and their evidence.
 \section{Tools and Tool-Assisted Development}
 OpenAI Codex assisted with report drafting, source/reference checks, validation, typesetting, and this editorial revision on 12--13 October 2026. Category: core-assist. Students remain responsible for review and defense; signatures and supervisor countersignature are pending \cite{handbook}.
 
 Project records: \path{docs/mid1/form13-disclosure.md}, \path{docs/mid1/ai-usage-log.md}, and \path{evidence/report-disclosure.md}.
 \section{External Components and Dependencies}
-At \baseline: Python, tree-sitter, and its Python grammar support runtime extraction; pytest, Ruff, Pyright, NetworkX, SciPy, LibCST, PyArrow, unidiff, uv, and Hatchling support development/evaluation. LibCST supports span tests; PyArrow reads corpus data and unidiff processes patches. XeLaTeX and the FAST template produce the report \cite{template}. Versions and use are recorded in the baseline lock and disclosure files.
+Python, tree-sitter, and its Python grammar support runtime extraction; pytest, Ruff, Pyright, NetworkX, SciPy, LibCST, PyArrow, unidiff, uv, and Hatchling support development/evaluation. LibCST supports span tests; PyArrow reads corpus data and unidiff processes patches. XeLaTeX and the FAST template produce the report \cite{template}. Versions and use are recorded in the implementation's lock and disclosure files.
 \section{Risks and Mitigation}
-Small development samples and one held-out repository limit generalization. Preserve pinned inputs, report per-instance failures, and pilot the repair experiment. Fixed revision labels and requirement-specific evidence prevent stale measurements and overstatement of completion.
+Small development samples and one held-out repository limit generalization. Preserve pinned inputs, report per-instance failures, and pilot the repair experiment. Separate earlier measurements from Mid-1 results and assess completion against each requirement.
 \section{Security and Privacy Considerations}
 M1/M2 analyze text without executing target code. Future patch execution requires time, memory, network, and filesystem isolation. Exclude credentials and private correspondence from public artifacts; submit signed supervisory records through institutional channels.
 \section{Current Limitations}

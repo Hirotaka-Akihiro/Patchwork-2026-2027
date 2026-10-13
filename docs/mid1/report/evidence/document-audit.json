@@ -1,7 +1,9 @@
 {
   "pdf_pages": 57,
+  "visible_commit_ids": [],
+  "snapshot_or_opaque_version_references": [],
   "all_pages_a4": true,
-  "abstract_words": 96,
+  "abstract_words": 97,
   "abstract_sentences": 5,
   "executive_summary_pages": 1,
   "main_chapters": 10,
@@ -161,11 +163,11 @@
     },
     {
       "page": 37,
-      "start": "uses the returned top-15 list\u037e file@10 uses the first ten ranked nodes. These definitions\ndiffer from the held-out evaluation.\nHistorical ar"
+      "start": "E1 uses 1,000 bootstrap resamples, seed 42, and Requests source after the reference\nfixes. MRR uses the returned top-15 list\u037e file@10 uses t"
     },
     {
       "page": 38,
-      "start": "remains relevant. Historical qutebrowser single-build time is 0.907089 s. Consistent\nsub-second performance is not established. FR-4\u2013FR-6 an"
+      "start": "NFR-1 has mixed evidence: Requests single-build observations were 0.168649 s and\n1.550548 s. A 13 October verification rerun took 0.520826 s"
     },
     {
       "page": 39,
@@ -173,7 +175,7 @@
     },
     {
       "page": 40,
-      "start": "8.6 Milestones and Commit Evidence\nM1 tag: 56726d7, 26 September 2026. M2 tag: 05baf47, 29 September 2026. Context\ncommit: 1a1c018. E1/span-"
+      "start": "8.6 Milestones and Commit Evidence\nThe M1 milestone was recorded on 26 September 2026 and M2 on 29 September 2026.\nContext assembly, E1/span"
     },
     {
       "page": 41,
@@ -209,7 +211,7 @@
     },
     {
       "page": 49,
-      "start": "Appendix C\nDetailed Test Cases\nV alidation atcd3ca9c on 12 October 2026: 249 tests passed in 73.60 s. The table groups\nexisting cases by inp"
+      "start": "Appendix C\nDetailed Test Cases\nMid-1 test results recorded on 12 October 2026: 249 tests passed in 73.60 s. The table\ngroups existing cases "
     },
     {
       "page": 50,
@@ -217,11 +219,11 @@
     },
     {
       "page": 51,
-      "start": "Appendix D\nRepository and Contribution Evidence\nEvidence baseline: cd3ca9c on origin/docs/mid1\u2010finalize. Tags, commits, tasks,\nand member ow"
+      "start": "Appendix D\nRepository and Contribution Evidence\nThe development record comprises milestones, test results, evaluation measurements,\nand assi"
     },
     {
       "page": 52,
-      "start": "D. Repository and Contribution Evidence 38\nHistory anchor Evidence and interpretation\nae98f1f\n29 September 2026\nCommit recording E1 gate clo"
+      "start": "D. Repository and Contribution Evidence 38\nHistory anchor Evidence and interpretation\nContext assembly\n29 September 2026\nIntroduced context "
     },
     {
       "page": 53,

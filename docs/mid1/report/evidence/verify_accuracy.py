@@ -40,9 +40,23 @@ def verify(report):
     assert "H1/H2 pass" not in testing, "Protocol is descriptive, not a pass/fail gate"
     assert "not an accept/reject gate" in testing
     intro = (report / "chapters/chapter1_introduction.tex").read_text()
-    assert r"revision \baseline{}" in intro
+    assert "At Mid-1, Patchwork implements graph construction, retrieval, context assembly, and localization evaluation" in intro
+    main_source = (report / "main.tex").read_text()
+    assert r"\baseline" not in main_source
+    labels = json.loads((report / "evidence/implementation-records.json").read_text())
+    assert labels["records"]["Mid-1 evaluated implementation"] == "cd3ca9c"
+    assert labels["records"]["Earlier main version"] == "eff509d"
+    original_validation = json.loads((HERE / "validation-cd3ca9c.json").read_text())
+    assert json.loads((report / "evidence/validation-mid1.json").read_text()) == original_validation
+    for chapter in (report / "chapters").glob("*.tex"):
+        text = chapter.read_text()
+        assert not re.search(r"\b[0-9a-f]{7,40}\b", text), chapter.name
+        assert "snapshot" not in text.lower(), chapter.name
+        assert r"\baseline" not in text, chapter.name
+        assert "implementation-records.json" not in text, chapter.name
     appendix_history = (report / "chapters/appendix_repository.tex").read_text()
-    assert r"original 13 October verification, main was \texttt{879d017}" in appendix_history
+    assert "earlier recorded checks" in appendix_history
+    assert "Mid-1 results" in appendix_history
     assert "not merged into main" not in appendix_history
 
     original = json.loads((HERE / "validation-cd3ca9c.json").read_text())

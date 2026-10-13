@@ -1,7 +1,7 @@
 \chapter{Testing and Early Validation}
 \label{ch:testing}
 \section{Testing Strategy}
-Tests use graph invariants, specified fixtures, LibCST positions, NetworkX output, fix labels, and analytical baseline formulas. Revision \baseline{} was validated on 12 October 2026 in an isolated Windows/Python 3.12.14 environment. Evidence: \path{evidence/quality-checks.json} and \path{evidence/validation-cd3ca9c.json}.
+Tests use graph invariants, specified fixtures, LibCST positions, NetworkX output, fix labels, and analytical baseline formulas. Tests ran on 12 October 2026 in an isolated Windows/Python 3.12.14 environment. Evidence: \path{evidence/quality-checks.json} and \path{evidence/validation-mid1.json}.
 \section{Test Levels and Techniques}
 Unit tests cover graphs, seeds, ranks, budgets, metrics, and guards. Integration tests connect parsing, ranking, context, and evaluation. Corpus tests check repeatability and E1 gates. Held-out fixtures test filters, structural labels, base sources, and error isolation. LibCST/NetworkX provide position/numerical comparisons.
 \section{Test Cases}
@@ -17,9 +17,9 @@ CLI & Invalid-input cases and exit/error behavior alongside root-help/version sm
 \end{longtable}
 Model-tokenizer compliance, mutation adequacy, and systematic branch coverage are unmeasured.
 \section{Test Results}
-The isolated \baseline{} snapshot produced these results on 12 October 2026.
+The isolated test environment produced these results on 12 October 2026.
 \begin{longtable}{@{}p{0.57\textwidth}p{0.33\textwidth}@{}}
-\caption{Quality checks at \baseline{} on 12 October 2026.}\\
+\caption{Mid-1 implementation quality checks on 12 October 2026.}\\
 \toprule Check & Result\\\midrule\endhead
 \texttt{uv sync --frozen --all-extras} & Succeeded\\
 \texttt{uv run --frozen --offline pytest -q} & 249 passed in 73.60 s\\
@@ -38,11 +38,11 @@ File@10 & 0.90 & Not computed by E1 artifact\\
 Function@10 & 0.80 & Not computed by E1 artifact\\
 Function MRR & 0.525 & [0.258333, 0.791667]\\\bottomrule
 \end{longtable}
-E1 uses 1,000 bootstrap resamples, seed 42, and a post-fix Requests snapshot. MRR uses the returned top-15 list; file@10 uses the first ten ranked nodes. These definitions differ from the held-out evaluation.
+E1 uses 1,000 bootstrap resamples, seed 42, and Requests source after the reference fixes. MRR uses the returned top-15 list; file@10 uses the first ten ranked nodes. These definitions differ from the held-out evaluation.
 
-Historical artifacts record E1 MRR 0.531667 and older graph counts. The measurements above use \baseline; revision differences are not controlled ablations.
+Earlier recorded checks report E1 MRR 0.531667 and different graph counts (Appendix~\ref{app:repository-evidence}). The Mid-1 results are listed above; differences between runs do not establish the effect of individual changes.
 
-The stored held-out run at \texttt{8942ddb} evaluated 79 qutebrowser instances with zero errors in 614.122355 s. The preserved source is \path{evidence/source-records/swebench-pro-results.json}; its original baseline path is \path{docs/eval/swebench-pro-results.json}. The full experiment was not rerun during report preparation.
+The recorded held-out run evaluated 79 qutebrowser instances with zero errors in 614.122355 s. The preserved source is \path{evidence/source-records/swebench-pro-results.json}; its original project path is \path{docs/eval/swebench-pro-results.json}. The full experiment was not rerun during report preparation.
 \begin{longtable}{@{}p{0.22\textwidth}p{0.16\textwidth}p{0.32\textwidth}p{0.20\textwidth}@{}}
 \caption{Committed held-out localization results, 79 instances.}\\
 \toprule Metric & Estimate & 95\% interval & Random baseline\\\midrule\endhead
@@ -64,6 +64,6 @@ NFR-1 has mixed evidence: Requests single-build observations were 0.168649 s and
 \section{Edge and Failure Cases}
 Tests cover context truncation, tiny budgets, repeated definitions, and relative imports. Remaining limits include Unicode coordinates, dynamic calls, placeholder class source, overlapping spans, and graph invalidation after edits. Held-out results cover one repository and eligible Python reference-patch labels.
 \section{Defects and Corrective Actions}
-Add fix-inclusion assertions, validate the model tokenizer, extend span/call fixtures, and integrate guarded editing. Keep FR-3 partial until its acceptance criteria are met; preserve revision-specific measurements.
+Add fix-inclusion assertions, validate the model tokenizer, extend span/call fixtures, and integrate guarded editing. Keep FR-3 partial until its acceptance criteria are met; keep earlier and Mid-1 measurements separate.
 \section{Current Validation Status}
 M1/M2 pass their component checks; E1 retrieval gates pass. The stored held-out study exceeds analytical random baselines. Context acceptance, repair experiments, and final deployment remain incomplete.

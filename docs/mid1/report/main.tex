@@ -5,13 +5,16 @@
 \setmainfont{Times New Roman}
 \setsansfont{Arial}
 \setmonofont{Consolas}[Scale=MatchLowercase]
+\let\originalnormalsize\normalsize
+\renewcommand{\normalsize}{\originalnormalsize\fontsize{11}{13.6}\selectfont}
+\normalsize
 \usepackage{booktabs,longtable,array,tabularx}
 \usepackage{titlesec}
 \usepackage{enumitem}
 \usepackage{listings}
 \usepackage{float}
 \usetikzlibrary{arrows.meta,positioning,fit,shapes.geometric}
-\geometry{a4paper,left=2in,right=1in,top=1.5in,bottom=1in,includehead=false,includefoot=false}
+\geometry{a4paper,asymmetric,left=2in,right=1in,top=1.5in,bottom=1in,includehead=false,includefoot=false}
 \onehalfspacing
 \setlength{\parskip}{6pt}
 \setlength{\parindent}{0pt}
@@ -20,9 +23,13 @@
 \setlength{\emergencystretch}{2em}
 \raggedbottom
 \setcounter{tocdepth}{2}
+\renewcommand{\cfttoctitlefont}{\sffamily\bfseries\fontsize{16}{20}\selectfont}
+\renewcommand{\cftloftitlefont}{\sffamily\bfseries\fontsize{16}{20}\selectfont}
+\renewcommand{\cftlottitlefont}{\sffamily\bfseries\fontsize{16}{20}\selectfont}
+\addto\captionsenglish{\renewcommand{\bibname}{References}}
 \setlist{nosep,leftmargin=*}
 \hypersetup{colorlinks=true,allcolors=black,pdftitle={Patchwork: FYP-1 Mid Report},pdfauthor={M. Abdullah Ali; M. Abdullah Aamir; M. Ibrahim Kiani}}
-\titleformat{\chapter}[display]{\sffamily\bfseries\fontsize{16}{20}\selectfont}{\chaptername\ \thechapter}{8pt}{}
+\titleformat{\chapter}[display]{\sffamily\bfseries\fontsize{16}{20}\selectfont}{\chaptertitlename\ \thechapter}{8pt}{}
 \titlespacing*{\chapter}{0pt}{0pt}{16pt}
 \titleformat{\section}{\sffamily\bfseries\fontsize{14}{18}\selectfont}{\thesection}{0.6em}{}[\thispagestyle{empty}]
 \titleformat{\subsection}{\sffamily\bfseries\itshape\fontsize{13}{16}\selectfont}{\thesubsection}{0.6em}{}[\thispagestyle{empty}]
@@ -83,8 +90,11 @@ Islamabad, Pakistan\par\vspace{0.4cm}October 2026
 \input{chapters/04_abstract}
 \input{chapters/05_acknowledgments}
 \input{chapters/06_executive_summary}
+\clearpage
 \tableofcontents
+\clearpage
 \listoffigures
+\clearpage
 \listoftables
 \input{chapters/07_abbreviations}
 \clearpage\pagenumbering{arabic}

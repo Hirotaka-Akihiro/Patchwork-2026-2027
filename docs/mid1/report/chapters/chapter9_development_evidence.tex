@@ -1,39 +1,25 @@
 \chapter{Project Management and Development Evidence}
 \section{Work Completed}
-The technical baseline \baseline{} contains M1 graph construction, M2 retrieval/context assembly, held-out evaluation utilities, reference-validation utilities, tests, and CLI packaging. Fresh Requests measurements give 1,273 nodes/3,921 edges, E1 file@1 0.70 and function MRR 0.525, with 249 passing tests and clean Ruff/Pyright checks. The stored 79-instance qutebrowser study adds localization evidence beyond Requests; it is not a repair experiment.
+Implemented: M1 graphs, M2 retrieval/context, localization evaluation, reference-validation utilities, tests, and CLI packaging. Chapter~\ref{ch:testing} gives the 249-test validation and corpus results.
 \section{Work Remaining}
-M3 editing, M4 bounded repair, and the M5 eight-arm repair harness remain unimplemented. FR-3 is partial because two E1 true-fix symbols do not reach the top-15 context candidates, and model-tokenizer compliance is untested. Full deployment, comparative agent evaluation, and institutional acceptance remain outstanding. Draft requirements/design documents do not constitute supervisor approval.
+Complete FR-3, M3 editing, M4 repair, M5 factorial execution, deployment, and final analysis.
 \section{Individual Responsibilities}
-The defense allocation is M. Abdullah Ali (23i-2523): System and Problem Lead, M1--M2; M. Abdullah Aamir (23i-2538): Methodology and Architecture Lead, M3; and M. Ibrahim Kiani (23i-2536): Empirical and Evaluation Lead, M4--M5. Ms. Saira Qamar is the named supervisor. Sources are \path{defense/proposal/Fyp-Rough-Proposal.tex} and \path{defense/deck/remotion/src/slides/Slide09_WorkDivision.tsx}.
+M. Abdullah Ali (23i-2523): M1--M2 and system/problem lead. M. Abdullah Aamir (23i-2538): M3 and methodology/architecture lead. M. Ibrahim Kiani (23i-2536): M4--M5 and empirical/evaluation lead. Supervisor: Ms. Saira Qamar. Sources: proposal and defense work-division slide.
 \section{Contribution of Each Team Member}
-The allocation establishes responsibility, not measured effort or completed authorship. Git records identify contributors, but account names must not be assigned to students without corroboration. The newer \path{docs/mid1/ownership.md} still contains unfilled ownership slots; this report uses the verified defense names without turning those slots into fabricated artifact ownership.
-
-Each member should demonstrate the files, changes, tests, reviews, and decisions they actually own. No equal-contribution percentage is inferred. Form 11 applies where a contribution concern is evidenced and prohibits assessment by commit count alone \cite{handbook}. Appendix~\ref{app:repository-evidence} distinguishes assignments, historical commits, and missing personal attribution.
+The defense allocation records assigned roles. \path{docs/mid1/ownership.md} contains unfilled artifact-ownership fields, so completed personal attribution requires confirmation. Appendix~\ref{app:repository-evidence} lists available commits and responsibilities. Form 11 evaluates evidenced contribution concerns rather than commit count alone \cite{handbook}.
 \section{Repository and Version Control Evidence}
-The newer report branch is \path{origin/docs/mid1-finalize} at \baseline. The local main-line anchor is \texttt{eff509d}. The newer source was exported to an isolated verification directory; it was not merged into main or used to overwrite working implementation files. Every technical claim in this report is scoped to the named revision.
-
-GitHub issues \#1, \#2, and \#3 remain the authoritative task ledgers. Their live state and remote CI status were not independently confirmed during preparation. Stored checkboxes, branch names, passing local tests, and this report are not substitutes for live issue closure.
+Technical baseline: \baseline{} on \path{origin/docs/mid1-finalize}. Validation used an isolated export. GitHub issues \#1/\#2 track components and \#3 the roadmap; live issue and CI state were unverified at the validation date.
 \section{Milestones and Commit Evidence}
-The \texttt{m1-complete} tag resolves to \texttt{56726d7} (26 September 2026); \texttt{m2-complete} resolves to \texttt{05baf47} (29 September 2026). Commit \texttt{1a1c018} adds context assembly and \texttt{ae98f1f} records E1 gates and the span contract. The held-out experiment records execution commit \texttt{8942ddb}. The current \baseline{} snapshot incorporates subsequent report and evidence updates. These anchors establish artifact provenance, not witnessed demonstrations or signed acceptance.
+M1 tag: \texttt{56726d7}, 26 September 2026. M2 tag: \texttt{05baf47}, 29 September 2026. Context commit: \texttt{1a1c018}. E1/span-contract commit: \texttt{ae98f1f}. Held-out execution commit: \texttt{8942ddb}. See Appendix~\ref{app:repository-evidence}.
 \section{Tools and Tool-Assisted Development}
-Project disclosures are maintained in \path{docs/mid1/form13-disclosure.md}, \path{docs/mid1/ai-usage-log.md}, and the dependency register. AI assistance with planning, implementation, testing, and documentation must remain distinguishable from student verification.
+OpenAI Codex assisted with report drafting, source/reference checks, validation, typesetting, and this editorial revision on 12--13 October 2026. Category: core-assist. Students remain responsible for review and defense; signatures and supervisor countersignature are pending \cite{handbook}.
 
-On 12 October 2026, OpenAI Codex assisted with the institutional-document audit, source inspection, report drafting, reference checks, isolated validation, and LaTeX preparation. This is \textbf{core-assist}: it affects the presentation and interpretation of project evidence. Bundled Python/pypdf and local document tools supported extraction and layout checks; MiKTeX/XeLaTeX generated the PDF. No defense POC code was used. The preparation disclosure accompanies the source package in \path{evidence/report-disclosure.md}.
-
-Automated checks are not human review. Students must verify the prose, explain the results, confirm ownership, and sign the appropriate forms. Human review and the supervisor's countersignature remain pending \cite{handbook}.
+Project records: \path{docs/mid1/form13-disclosure.md}, \path{docs/mid1/ai-usage-log.md}, and \path{evidence/report-disclosure.md}.
 \section{External Components and Dependencies}
-Runtime requirements are Python 3.12 or later, tree-sitter, and its Python grammar. Development/evaluation extras include pytest, Ruff, Pyright, NetworkX, SciPy, LibCST, PyArrow, and unidiff; packaging uses Hatchling and uv. Exact versions are locked. LibCST is currently a contract-test dependency rather than a completed M3 editor; PyArrow reads the pinned corpus and unidiff supports patch-label processing.
-
-The institutional LaTeX template is acknowledged \cite{template}. Report-generation dependencies and AI assistance are disclosed separately from runtime requirements. The research pipeline requires no paid benchmark subscription or commercial inference API, but that does not imply no hardware, electricity, or development-assistance costs.
+Runtime: Python, tree-sitter, and its Python grammar. Evaluation/development: pytest, Ruff, Pyright, NetworkX, SciPy, LibCST, PyArrow, unidiff, uv, and Hatchling. LibCST currently supports span tests; PyArrow reads corpus data and unidiff processes patches. XeLaTeX and the FAST template produce the report \cite{template}. Dependency versions and use are recorded in the lock and disclosure files.
 \section{Risks and Mitigation}
-Reporting risks include mixing revisions, interpreting arbitrary test passes as requirement acceptance, assigning unverified ownership, and treating team-recorded action closure as panel approval. The controls are explicit revision labels, acceptance-specific evidence, artifact walkthroughs, and genuine signatures.
-
-Evaluation risks include the small E1 development set, one-repository held-out scope, eligible-gold filtering, and future compute limits. Use the pinned protocol, publish per-instance failures, keep random-baseline comparisons distinct from competitor comparisons, and pilot the planned repair harness before definitive experiments.
+Small development samples and one held-out repository limit generalization. Preserve pinned inputs, report per-instance failures, and pilot the repair experiment. Fixed revision labels and requirement-specific evidence prevent stale measurements and overstatement of completion.
 \section{Security and Privacy Considerations}
-Only necessary academic identifiers appear in this report. Credentials, private correspondence, and unrelated personal information must not enter public artifacts. Signed records may be submitted through institutional channels rather than a public repository.
-
-Current M1/M2 analyze source text without executing the target project. Future generated-code execution needs network, time, memory, and filesystem isolation. This report certifies neither a secret scan nor Docker sandbox security. Offline component execution does not imply offline initial dependency download.
+M1/M2 analyze text without executing target code. Future patch execution requires time, memory, network, and filesystem isolation. Exclude credentials and private correspondence from public artifacts; submit signed supervisory records through institutional channels.
 \section{Current Limitations}
-Fresh local checks support the stated source baseline, but do not resolve FR-3 or demonstrate full repair. The held-out experiment is inspected committed evidence, not freshly rerun. Live issues, original signed committee records, weekly supervision minutes, personal ownership confirmation, and submission signatures remain unverified.
-
-The three recorded proposal comments are preserved in Appendix~\ref{app:action-register}; missing owners, dates, and panel dispositions are identified rather than fabricated. These administrative limits must remain visible to the evaluator.
+FR-3 is partial; repair and factorial results are pending. The held-out study is a stored run. Individual ownership, weekly meetings, Form 10 administrative fields, and signatures require confirmation.

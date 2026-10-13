@@ -1,17 +1,11 @@
 \chapter{Research and Existing Solutions}
 \label{ch:research}
 \section{Research Method / Approach}
-The repository's literature ledger was used as a discovery list, not as verified authority. Report preparation checked selected paper identifiers against arXiv or DOI-registered metadata and inspected primary text for the mechanisms discussed here. Official library documentation supports software-interface claims. The resulting review is a focused technical synthesis, not a completed systematic review with exhaustive search counts or screening statistics.
-
-The selection covers repository navigation, localization, feedback, rank aggregation, parser interfaces, and evaluation. Names, dates, and claims in the earlier ledger are not copied where verification was incomplete. The evidence register distributed with this report records source locations and remaining verification limitations.
-
+The literature ledger supplied candidate sources. Selected identifiers, metadata, and relevant mechanisms were checked against primary papers and official documentation. The verification record is \path{evidence/reference-verification.md}. This review covers graph localization, coding-agent interfaces, feedback, rank fusion, parsing, and benchmarks.
 \section{Existing Solutions / Products}
-RepoGraph represents repository relationships for navigation and integrates graph context into existing coding frameworks. Its line-level definition/reference graph and ego-graph retrieval differ from Patchwork's symbol-level property graph and ranked context \cite{repograph}. LocAgent represents files, classes, functions, and dependencies in a heterogeneous graph for agent-driven localization \cite{locagent}. These works support structural localization as relevant prior art; their results are not Patchwork measurements.
+RepoGraph uses repository definition/reference relations and graph navigation \cite{repograph}. LocAgent uses a heterogeneous graph for code localization \cite{locagent}. SWE-agent studies agent-computer interfaces for repository tasks \cite{sweagent}. Reflexion uses linguistic feedback across attempts \cite{reflexion}.
 
-SWE-agent studies how the agent-computer interface affects repository navigation, editing, and test execution \cite{sweagent}. It motivates treating tool behavior as part of experimental control. Reflexion retains linguistic feedback from previous attempts to influence later decisions \cite{reflexion}; it is relevant to feedback-based improvement, without establishing Patchwork's planned traceback-to-node mechanism.
-
-Tree-sitter provides incremental parsing and syntax-error recovery \cite{treesitter}. LibCST provides a concrete syntax representation retaining formatting information and transformations for Python \cite{libcst}. They are infrastructure choices, not novel contributions claimed by Patchwork.
-
+Tree-sitter supplies syntax parsing and error recovery \cite{treesitter}; LibCST supplies formatting-preserving Python transformations \cite{libcst}. These libraries support graph extraction and planned editing.
 \section{Comparison of Existing Solutions}
 \begin{longtable}{@{}p{0.21\textwidth}p{0.33\textwidth}p{0.36\textwidth}@{}}
 \caption{Project-relevant comparison of verified sources.}\\
@@ -27,20 +21,14 @@ SWE-Bench Pro & Long-horizon repository tasks & Candidate final evaluation sourc
 This comparison identifies mechanisms rather than ranking incompatible headline scores. Models, samples, budgets, and outcomes differ across these sources.
 
 \section{Limitations and Gaps}
-The project-specific question is whether structural retrieval, editing, and repair exhibit useful or harmful interactions under one matched experiment. The selected literature motivates this question but does not establish the universal claim that no previous study has ever combined the mechanisms. Claims of being the first study require a broader updated search.
-
-The current ten-issue E1 set is a Requests development diagnostic on a post-fix snapshot. It cannot establish generalized localization, repair success, or factorial effects. The retrieval channels are correlated by construction; no measured effective dimensionality or guarantee against correlated evidence is established.
-
+The research question concerns retrieval/editing/repair interactions under matched resources. The reviewed papers motivate this question; an exhaustive novelty claim requires further literature screening. E1 is a ten-issue, post-fix Requests diagnostic. The held-out study covers one additional repository. Neither dataset measures repair interactions.
 \section{Proposed Solution}
-Patchwork exposes three planned experimental factors: structural retrieval (M1/M2), guarded structural editing (M3), and traceback-guided repair (M4). M5 will execute all eight binary configurations with common issue selection, model settings, and budgets. The intended contribution is attributable interaction evidence and a reproducible artifact. At Mid-1 the graph/retrieval components, development diagnostics, and held-out localization utilities are implemented; the repair factorial study is not.
-
+M5 will compare all eight configurations of structural retrieval (M1/M2), structural editing (M3), and traceback repair (M4). Each configuration will use the same model, issues, and budgets. Mid-1 implements graph/retrieval components and localization evaluation.
 \section{Complex Computing Problem}
-The Stream A formulation follows the idea-selection guide \cite{guide}. Conflicting objectives arise because more structural context may help localization but consume the same resources needed for repair. The solution requires static analysis, graph ranking, syntax transformations, execution control, and experimental design. Their shared state creates interdependence: an edit invalidates locations and a failing test changes the next information need. Interaction direction cannot be assumed in advance and must be measured.
-
+The Stream A problem combines static analysis, graph ranking, syntax transformation, execution control, and experimental design \cite{guide}. Components share mutable source state: edits invalidate spans, failures change retrieval needs, and additional context consumes repair resources. Interaction effects require empirical measurement.
 \section{Technical Challenges}
-Python's dynamic behavior limits static call resolution. Ambiguous targets must remain explicit rather than being assigned false certainty. Parser byte columns and character-based transformation positions require validated translation. Query diagnostics may contain both noise and useful failure evidence. Context packing may remove the correct node even when retrieval finds it. The final experiment must also distinguish genuine improvement from longer computation or repeated exposure to the same issues.
-
+Key challenges are dynamic Python resolution, parser byte/character coordinate conversion, query sanitization, context selection, safe source updates, and comparable experiment budgets.
 \section{Research Findings and Design Decisions}
-Rank fusion combines ordered evidence without requiring equal raw score scales. The adopted reciprocal-rank expression and $k=60$ appear in Cormack, Clarke, and Buettcher's primary paper \cite{rrf}; that value is an adopted setting, not a proven optimum for code retrieval. Robertson, Zaragoza, and Taylor study adapting BM25 to weighted document fields \cite{bm25f}. Patchwork's lexical calculation is its own implementation, not a claimed reproduction of that paper's full formula or numerical settings.
+RRF combines ranks using $1/(k+r)$; Patchwork adopts $k=60$ from Cormack et al. \cite{rrf}. The four selected channels are project design choices. BM25's weighted-field extension motivates field-aware retrieval \cite{bm25f}; Patchwork uses its own lexical calculation and fixed weights.
 
-The parser split uses tree-sitter for graph extraction and LibCST for planned transformations, joined through tested positions. It does not eliminate LibCST parsing or guarantee unchanged coordinates after edits. SWE-Bench Pro \cite{swepro} supplies the pinned held-out localization set and is the planned repair-evaluation family; the latter experiment's subset remains to be finalized. Unverified proposal references such as CodeStruct and TraceCoder are not used here to justify algorithms, performance claims, or licenses.
+Tree-sitter and LibCST communicate through symbol/span contracts. SWE-bench Pro supplies the pinned held-out corpus and planned repair benchmark \cite{swepro}. Unverified CodeStruct and TraceCoder entries remain excluded from technical claims.

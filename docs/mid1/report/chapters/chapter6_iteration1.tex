@@ -58,6 +58,6 @@ Context packing selects at most 15 nodes within 3,500 estimated tokens. Oversize
 \section{Tools, Frameworks and Technologies}
 Python 3.12+, tree-sitter, and the Python grammar support runtime extraction. uv/Hatchling provide dependency management and packaging. pytest, Ruff, Pyright, NetworkX/SciPy, LibCST, PyArrow, and unidiff support testing and evaluation. Versions are locked in \path{uv.lock}. CI runs Ruff and pytest; Pyright was checked locally.
 \section{Demonstration Evidence}
-Reproduction commands are listed in the CLI table and must run at \baseline. Validation evidence is stored in \path{evidence/validation-cd3ca9c.json} and \path{evidence/quality-checks.json}. Held-out results are preserved in \path{evidence/source-records/swebench-pro-results.json}. Chapter~\ref{ch:testing} reports measurements and acceptance outcomes.
+The CLI table lists commands for reproducing the demonstrated workflows. Validation evidence is stored in \path{evidence/validation-mid1.json} and \path{evidence/quality-checks.json}. Held-out results are preserved in \path{evidence/source-records/swebench-pro-results.json}. Chapter~\ref{ch:testing} reports measurements and acceptance outcomes.
 \section{Iteration Outcome}
 Iteration 1 delivers the graph-to-context pipeline and localization evaluation. Remaining acceptance gaps are FR-3 fix coverage, model-tokenizer validation, broader span/call coverage, and integration with M3--M5.

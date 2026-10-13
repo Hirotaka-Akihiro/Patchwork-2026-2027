@@ -9,6 +9,16 @@ root = Path(__file__).resolve().parents[1]
 repo = root.parents[2]
 pdf = PdfReader(root / "Patchwork_Mid1_Report.pdf")
 pages = [p.extract_text() or "" for p in pdf.pages]
+implementation_records = json.loads((root / "evidence/implementation-records.json").read_text())
+visible_commit_ids = sorted({
+    revision for revision in implementation_records["records"].values()
+    if any(revision in text for text in pages)
+})
+pdf_text = " ".join(" ".join(pages).split()).lower()
+snapshot_references = [phrase for phrase in (
+    "snapshot", "mid-1 evaluated implementation", "evaluated mid-1 version",
+    "earlier main-branch implementation", "implementation-records.json",
+) if phrase in pdf_text]
 main = (root / "main.tex").read_text(encoding="utf-8")
 includes = re.findall(r"\\input\{(chapters/[^}]+)\}", main)
 sources = {name: (root / (name + ".tex")).read_text(encoding="utf-8") for name in includes}
@@ -39,6 +49,8 @@ even_margin = float(re.search(r"\\evensidemargin=([0-9.]+)pt", log).group(1))
 horizontal = re.search(r"h-part:\(L,W,R\)=\(([0-9.]+)pt, ([0-9.]+)pt, ([0-9.]+)pt\)", log)
 result = {
     "pdf_pages": len(pdf.pages),
+    "visible_commit_ids": visible_commit_ids,
+    "snapshot_or_opaque_version_references": snapshot_references,
     "all_pages_a4": all(abs(float(p.mediabox.width) - 595.276) < 1 and abs(float(p.mediabox.height) - 841.89) < 1 for p in pdf.pages),
     "abstract_words": len(words),
     "abstract_sentences": len(sentences),
@@ -58,6 +70,8 @@ result = {
 (root / "evidence/document-audit.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
 print(json.dumps({k: v for k, v in result.items() if k != "page_text_starts"}, indent=2))
 assert result["all_pages_a4"]
+assert not result["visible_commit_ids"]
+assert not result["snapshot_or_opaque_version_references"]
 assert 50 <= len(words) <= 125 and 3 <= len(sentences) <= 5
 assert 1 <= result["executive_summary_pages"] <= 2
 assert len(chapters) == 10 and len(appendices) == 6

@@ -1,6 +1,6 @@
 \chapter{Detailed Test Cases}
 \label{app:tests}
-Validation at \baseline{} on 12 October 2026: 249 tests passed in 73.60 s. The table groups existing cases by input and oracle.
+Mid-1 test results recorded on 12 October 2026: 249 tests passed in 73.60 s. The table groups existing cases by input and oracle.
 \begin{longtable}{@{}p{0.10\textwidth}p{0.34\textwidth}p{0.46\textwidth}@{}}
 \toprule Case & Input & Expected result / test source\\\midrule\endhead
 TC-01 & Duplicate node; invalid edge; missing call status & \texttt{GraphError}; \path{tests/m1/test_graph.py}.\\
@@ -37,6 +37,6 @@ Default E1 context inspection uses the prepared Requests graph, top-15 ranking, 
 6711 & 3 & 3,423 & 12 & Yes\\
 7003 & 4 & 2,377 & 15 & Yes\\\bottomrule
 \end{longtable}
-Missing symbols are \texttt{HTTPAdapter.proxy\_headers} (3659) and \texttt{super\_len} (6586). Labels: \path{benchmarks/e1/labels.json}. Measurements: \path{evidence/validation-cd3ca9c.json}.
+Missing symbols are \texttt{HTTPAdapter.proxy\_headers} (3659) and \texttt{super\_len} (6586). Labels: \path{benchmarks/e1/labels.json}. Measurements: \path{evidence/validation-mid1.json}.
 
 Remaining coverage: explicit fix-inclusion assertions, actual tokenizer counts, Unicode coordinate translation, complete CLI error normalization, and decorator/higher-order call enumeration. Mutation adequacy and systematic branch coverage are unmeasured.

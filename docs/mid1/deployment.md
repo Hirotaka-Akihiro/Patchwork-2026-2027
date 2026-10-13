@@ -128,3 +128,12 @@ failure.
    recorded in the Final-1 run log.
 5. **GPU availability** — live-LLM deployment needs the RTX 3090 host;
    the offline/heuristic fallback path is the recovery if it is absent.
+
+## Report Production Tools (2026-10-13)
+
+The Mid-1 report uses XeLaTeX/MiKTeX, the supplied FAST class, and installed
+Times New Roman/Arial/Consolas fonts. Python/pypdf checks document structure;
+Poppler renders pages for inspection. These support tools are separate from
+Patchwork runtime dependencies. OpenAI Codex provided core-assist editing.
+Use, validation and review status are recorded in
+`report/evidence/report-disclosure.md` and the AI-use log.

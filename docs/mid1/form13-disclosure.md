@@ -28,3 +28,12 @@
 - AI usage log: see `docs/mid1/ai-usage-log.md` (maintained in the same commits as the work it describes).
 
 **Member signatures / dates:** ______________________ (fill at submission; supervisor countersign session before Mid-1)
+
+## Report Revision Addendum (2026-10-13)
+
+OpenAI Codex provided **core-assist** for report prose and formatting.
+XeLaTeX/MiKTeX, the FAST template, Python/pypdf and Poppler provided **support**
+for typesetting and validation. Checks covered handbook margins, required
+headings, citations, measurement consistency, page limits and rendered layout.
+Students must review and defend the edited report; signatures remain pending.
+Detailed record: `report/evidence/report-disclosure.md`.

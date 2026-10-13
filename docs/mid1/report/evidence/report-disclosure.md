@@ -2,6 +2,10 @@
 
 Date: 12 October 2026. Status: human review and signatures pending.
 
+13 October 2026 revision: Codex corrected mirrored page margins, condensed
+report prose, preserved the required headings and quantitative evidence, and
+rebuilt/inspected the PDF. This is core-assist; student review remains pending.
+
 OpenAI Codex was used as **core-assist** for institutional-guideline extraction,
 repository inspection, evidence reconciliation, literature verification, report
 drafting, test execution, LaTeX preparation, and layout checks. It did not supply

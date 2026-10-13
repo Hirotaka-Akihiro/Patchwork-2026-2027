@@ -1,5 +1,7 @@
 PATCHWORK: FYP-1 MID REPORT
 Prepared 12 October 2026
+Layout and editorial revision: 13 October 2026
+Fixed left/right margins on every page; concise section text.
 
 OPEN
   Patchwork_Mid1_Report.pdf   Ready-to-read report

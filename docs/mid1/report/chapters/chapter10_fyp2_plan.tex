@@ -1,19 +1,19 @@
 \chapter{Remaining FYP Plan}
 \label{ch:plan}
 \section{Remaining Scope}
-Close context acceptance, implement editing and repair, integrate the harness, and conduct the controlled experiment. Two implemented modules are not a verified percentage of total project effort.
+Complete context acceptance, guarded editing, bounded repair, the factorial experiment, and deployment.
 \section{Remaining Modules and Features}
-M3 needs targeted edits, compile validation, safe writes, and sandbox integration. M4 needs traceback parsing, bounded retries, and telemetry. M5 needs eight configurations, fixed instance selection, isolated grading, a results schema, and analysis. MCP is a Final-2 deliverable.
+M3: targeted LibCST edits, compile validation, safe writes. M4: traceback parsing, bounded retries, telemetry. M5: eight configurations, isolated grading, SQLite results, analysis. Final-2 adds MCP.
 \section{Remaining Iterations}
-The next iteration closes FR-3 and integrates M1--M3 for Final-1. The following iteration adds M4 and the M5 pilot for Mid-2. The final iteration executes the frozen study and packages the artifact. GitHub issues govern task state; this is an evidence-dated report plan.
+Final-1 integrates M1--M3. Mid-2 adds M4 and the M5 pilot. Final-2 executes the study and packages the artifact. Live issues govern task status.
 \section{Implementation Plan}
-Validate budgets with the chosen tokenizer and characterize context misses before M3 integration; estimator-based oversize-node handling is already corrected. Extend span contracts for Unicode and source changes. Validate edits in memory before writes; invalidate or rebuild graph coordinates after edits. Distinguish tool failure, test failure, missing frames, and exhausted budgets. Pin model, tokenizer, decoding settings, runtime, and container image before definitive runs.
+Validate the model tokenizer and Unicode spans. Check edits before writes and rebuild graph positions afterward. Pin the model, decoding settings, runtime, and container image before trials.
 \section{Testing and Validation Plan}
-Test malformed-edit rejection, valid-edit behavior, innermost-frame lookup, repair boundaries, sandbox failures, and complete telemetry. A held-out pilot must establish time and memory feasibility.
+Test valid/invalid edits, innermost-frame mapping, retry limits, sandbox failures, and telemetry completeness. Pilot time and memory use.
 
-The SRS proposes a binomial GLMM for resolved/unresolved. Its random-intercept structure remains to be pre-registered. Proposed ANOVA for other metrics requires justification against outcome scale and residual assumptions; counts and proportions cannot automatically be treated as normal. No statistical interaction result exists yet.
+The planned resolved-outcome model is a binomial GLMM. Preregister its random effects. Select analysis for validity, turns, and tokens according to outcome scale and residual assumptions.
 \section{Deployment Plan}
-Current deployment is a local editable CLI. Final-1 requires a clean package installation and an integrated Docker run on a held-out instance. Planned limits cover memory, network, and time. If model inference is a separate local service, its transport must remain compatible with the isolation policy. Final-2 adds MCP over the same core APIs.
+Final-1 requires clean package installation and a Docker run on a held-out instance with time, memory, and network limits. Final-2 exposes the same APIs through MCP.
 \section{Tentative Timeline}
 \begin{longtable}{@{}p{0.18\textwidth}p{0.42\textwidth}p{0.30\textwidth}@{}}
 \caption{Gate-relative remaining plan.}\\
@@ -26,4 +26,4 @@ Final-2 & Evaluation, analysis, CLI/MCP & Data, analysis, package, poster\\
 \end{longtable}
 Mid evaluations occur around week eight. Exact deadlines and supervisor approval of the tentative schedule are not inferred.
 \section{Expected Final Deliverables}
-Deliverables are documented source/tests, CLI/MCP, pinned environment, experiment protocol, rollout data, analysis scripts, failure taxonomy, final report, and presentation/poster. Publication is an intended route; venue acceptance is not an established result.
+Source/tests, CLI/MCP, pinned environment, experiment protocol, rollout data, analysis scripts, failure taxonomy, final report, and presentation/poster.

@@ -1,19 +1,19 @@
 {
-  "pdf_pages": 64,
+  "pdf_pages": 54,
   "all_pages_a4": true,
   "abstract_words": 100,
   "abstract_sentences": 5,
-  "executive_summary_pages": 2,
+  "executive_summary_pages": 1,
   "main_chapters": 10,
   "appendices": 6,
   "missing_citations": [],
   "unused_bibliography": [],
-  "overfull_boxes": [
-    "Overfull \\hbox (2.90573pt too wide) in paragraph at lines 9--10",
-    "Overfull \\hbox (37.29866pt too wide) in paragraph at lines 49--50"
-  ],
+  "overfull_boxes": [],
   "undefined_references": false,
   "heading_differences": [],
+  "fixed_margins": true,
+  "left_margin_inches": 2.0,
+  "right_margin_inches": 0.9999998616299988,
   "page_text_starts": [
     {
       "page": 1,
@@ -25,7 +25,7 @@
     },
     {
       "page": 3,
-      "start": "Anti-Plagiarism Statement\nThis is to declare that the FYP report under the title Patchwork: A Controlled Factorial\nStudy of Structural Retri"
+      "start": "Anti-Plagiarism Statement\nThis is to declare that the FYP report under the title Patchwork: A Controlled Facto-\nrial Study of Structural Ret"
     },
     {
       "page": 4,
@@ -33,7 +33,7 @@
     },
     {
       "page": 5,
-      "start": "Abstract\nPatchwork investigates how structural retrieval, editing, and traceback-guided repair in-\nteract in repository-level coding agents "
+      "start": "Abstract\nPatchwork investigates how structural retrieval, editing, and traceback-guided repair\ninteract in repository-level coding agents un"
     },
     {
       "page": 6,
@@ -41,235 +41,195 @@
     },
     {
       "page": 7,
-      "start": "Executive Summary\nPatchwork is a Stream A research-derived BS Data Science FYP at FAST NUCES Islam-\nabad. It investigates whether structural"
+      "start": "Executive Summary\nPatchwork is a Stream A BS Data Science project at FAST NUCES Islamabad. It in-\nvestigates interactions between structural"
     },
     {
       "page": 8,
-      "start": "claimed.\nThe three proposal comments recorded by the team are addressed through cost disclo-\nsure, measurable evaluation, and the planned co"
+      "start": "Contents\nStudents\u2019 Submission i\nAnti-Plagiarism Statement ii\nAuthors\u2019 Declaration iii\nAbstract iv\nAcknowledgments v\nExecutive Summary vi\nLis"
     },
     {
       "page": 9,
-      "start": "Contents viii\n2.2 Existing Solutions / Products . . . . . . . . . . . . . . . . . . . . . . . 44\n2.3 Comparison of Existing Solutions . . . "
+      "start": "Contents viii\n2.8 Research Findings and Design Decisions . . . . . . . . . . . . . . . . . 6\n3 Proposal Feedback and Iteration Plan 7\n3.1 Pr"
     },
     {
       "page": 10,
-      "start": "Patchwork: FYP-1 Mid Report ix\n5.8 Process / Behavior Design . . . . . . . . . . . . . . . . . . . . . . . . 1818\n6 Iteration 1: Design and "
+      "start": "Patchwork: FYP-1 Mid Report ix\n6.4 Implementation . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 16\n6.5 Completed Features / Mo"
     },
     {
       "page": 11,
-      "start": "9.4 Implementation Plan . . . . . . . . . . . . . . . . . . . . . . . . . . . 3434\n9.5 Testing and V alidation Plan . . . . . . . . . . . . "
+      "start": "Contents x\n10 Conclusion 28\nA Proposal Action Register 29\nB Detailed Requirements 31\nC Detailed Test Cases 33\nD Repository and Contribution "
     },
     {
       "page": 12,
-      "start": "Patchwork: FYP-1 Mid Report xi\n5.1 Principal data records and constraints. . . . . . . . . . . . . . . . . . . 1717\n7.2 Fresh quality checks"
+      "start": "List of Figures\n4.1 Operator interactions\u037e dashed cases are planned. . . . . . . . . . . . . . 9\n5.1 Component pipeline. Dashed elements are"
     },
     {
       "page": 13,
-      "start": "List of Abbreviations\nAST Abstract Syntax Tree\nCCP Complex Computing Problem\nCI Continuous Integration\u037e confidence interval where stated\nCLI"
+      "start": "List of Tables\n1.1 Module responsibilities and current evidence. . . . . . . . . . . . . . . 2\n2.1 Project-relevant comparison of verified s"
     },
     {
       "page": 14,
-      "start": "Chapter 1\nIntroduction and Project Vision\n1.1 Project Overview\nPatchwork is a repository-level code retrieval and repair research system. A "
+      "start": "List of Abbreviations\nAST Abstract Syntax Tree\nCCP Complex Computing Problem\nCI Continuous Integration\u037e confidence interval where stated\nCLI"
     },
     {
       "page": 15,
-      "start": "1.5 Project Objectives\n1. Construct deterministic typed graphs with explicit call-resolution uncertainty.\n2. Meet E1 file-at-one \u2265 2/3 and f"
+      "start": "Chapter 1\nIntroduction and Project Vision\n1.1 Project Overview\nPatchwork is a Python repository retrieval and repair system for LLM coding a"
     },
     {
       "page": 16,
-      "start": "and clear failures\u037e maintainers need interfaces and regression tests. Students own im-\nplementation and interpretation, while the supervisor"
+      "start": "validity, tool turns, tokens, and failures.\n6. Deliver the CLI and, at Final-2, an MCP interface with reproduction instructions.\n1.6 Project"
     },
     {
       "page": 17,
-      "start": "Chapter 2\nResearch and Existing Solutions\n2.1 Research Method / Approach\nThe repository\u2019s literature ledger was used as a discovery list, no"
+      "start": "1.10 Constraints and Assumptions\nThe environment requires Python 3.12 or later and locked uv dependencies. Planned\ninference uses one RTX 30"
     },
     {
       "page": 18,
-      "start": "2.3 Comparison of Existing Solutions\nTable 2.1: Project-relevant comparison of verified sources.\nSource Primary mechanism Implication for Pa"
+      "start": "Chapter 2\nResearch and Existing Solutions\n2.1 Research Method / Approach\nThe literature ledger supplied candidate sources. Selected identifi"
     },
     {
       "page": 19,
-      "start": "2.5 Proposed Solution\nPatchwork exposes three planned experimental factors: structural retrieval (M1/M2),\nguarded structural editing (M3), a"
+      "start": "Table 2.1: Project-relevant comparison of verified sources.\nSource Primary mechanism Implication for Patchwork\nLibCST Formatting-aware synta"
     },
     {
       "page": 20,
-      "start": "Patchwork: FYP-1 Mid Report 7\nremains to be finalized. Unverified proposal references such as CodeStruct and Trace-\nCoder are not used here "
+      "start": "2. Research and Existing Solutions 6\n2.8 Research Findings and Design Decisions\nRRF combines ranks using1/(k+r)\u037e Patchwork adopts k = 60 fro"
     },
     {
       "page": 21,
-      "start": "Chapter 3\nProposal Feedback and Iteration Plan\n3.1 Proposal Feedback Summary\nThe proposal defense took place on 26 September 2026 according "
+      "start": "Chapter 3\nProposal Feedback and Iteration Plan\n3.1 Proposal Feedback Summary\nThe team\u2019s docs/mid1/panel\u2010actions.md records the 26 September "
     },
     {
       "page": 22,
-      "start": "3.3 Iteration Strategy\nM1 constructs the graph\u037e M2 retrieves context\u037e M3 will apply guarded edits\u037e M4 will\nuse failure evidence for bounded "
+      "start": "3.6 Work Breakdown and Responsibilities\nThe defense deck assigns M. Abdullah Ali (23i-2523) to M1\u2013M2, M. Abdullah Aamir\n(23i-2538) to M3, an"
     },
     {
       "page": 23,
-      "start": "3.7 Progress Against Plan\nFresh checks of cd3ca9c give 1,273 nodes and 3,921 edges from 37 Requests files,\nE1 file@1 of 0.70, and function M"
-    },
-    {
-      "page": 24,
       "start": "Chapter 4\nSoftware Requirements\n4.1 User Interactions / Use Cases\nThe research operator builds graphs (UC-1), ranks issues (UC-2), evaluates"
     },
     {
+      "page": 24,
+      "start": "UC-3 loads labeled issues, ranks each one, computes metrics and bootstrap intervals,\nand optionally writes JSON. The newer held-out Python A"
+    },
+    {
       "page": 25,
-      "start": "UC-3 loads labeled issues, ranks each one, computes metrics and bootstrap intervals, and\noptionally writes JSON. The newer held-out Python A"
+      "start": "definitive trials. Planned.\nFR-7 (Must): provide version/help, build, rank, and eval with clear failures. Com-\nmands are implemented\u037e broad "
     },
     {
       "page": 26,
-      "start": "planned issues with isolated execution and per-rollout telemetry. Freeze analysis before\ndefinitive trials. Planned.\nFR-7 (Must): provide ve"
+      "start": "4.6 Acceptance Criteria\nAcceptance requires the stated checks and measurable thresholds. Chapter 7 records\noutcomes\u037e Appendix B maps each re"
     },
     {
       "page": 27,
-      "start": "4.6 Acceptance Criteria\nAcceptance follows each stated check. E1 success does not establish FR-3, edit valid-\nity, repair effectiveness, or "
-    },
-    {
-      "page": 28,
       "start": "Chapter 5\nSystem Design\n5.1 System Architecture\nThe implemented path is repository ingestion, graph construction, graph preparation,\nissue s"
     },
     {
-      "page": 29,
+      "page": 28,
       "start": "weighted seeds, explicit mentions, and unresolved terms. rank returns ordered\nRankedNode records. assemble_context returns selected nodes, r"
     },
     {
+      "page": 29,
+      "start": "The parser interface uses shared identifiers and spans. Later revisions add definition\nmerging, relative-import corrections, and estimator-b"
+    },
+    {
       "page": 30,
-      "start": "and a decorated-definition span contract. The change is evidenced by commits a4b4a4d,\n1b17970, 1a1c018, and ae98f1f. These engineering chang"
+      "start": "Chapter 6\nIteration 1: Design and Implementation\n6.1 Iteration Objectives\nImplement Python graph construction (FR-1), four-channel retrieval"
     },
     {
       "page": 31,
-      "start": "5. System Design 18\n5.8 Process / Behavior Design\nThe system sequence in Appendix EE shows the current operator/build/rank path. In\ningestio"
+      "start": "Command Inputs and implemented output\nm1 build Source-tree argument\u037e optional \u2010\u2010out graph\nJSON and \u2010\u2010report report JSON. Prints file,\nnode, "
     },
     {
       "page": 32,
-      "start": "Chapter 6\nIteration 1: Design and Implementation\n6.1 Iteration Objectives\nIteration 1 establishes the executable foundation of Patchwork: Py"
+      "start": "6.7 Algorithms and Technical Decisions\nSeed mapping splits identifiers, removes stop words and selected diagnostics, normal-\nizes suffixes, "
     },
     {
       "page": 33,
-      "start": "The graph contains module, class, function, and field nodes with containment, defini-\ntion, import, and call edges. Definition identifiers c"
+      "start": "Chapter 7\nTesting and Early Validation\n7.1 Testing Strategy\nTests use graph invariants, specified fixtures, LibCST positions, NetworkX outpu"
     },
     {
       "page": 34,
-      "start": "6.5 Completed Features / Module\nM1 provides typed graph construction, serialization and reconstruction, content hash-\ning, call-resolution l"
+      "start": "Area Observable assertions\nReporting Reference parser, resolver handling and verification-result\nbehavior\u037e passing parser tests alone does n"
     },
     {
       "page": 35,
-      "start": "These limits constrain whole-program and traceback-location claims.\nsrc/patchwork/m2_retrieval/context.py returns selected node metadata, fo"
+      "start": "differ from the held-out evaluation.\nHistorical artifacts record E1 MRR 0.531667 and older graph counts. Current measure-\nments above use cd"
     },
     {
       "page": 36,
-      "start": "6.8 Tools, Frameworks and Technologies\npyproject.toml specifies Python 3.12 or later, Hatchling packaging, and tree-sitter\nwith its Python g"
+      "start": "7.6 Edge and Failure Cases\nTests cover context truncation, tiny budgets, repeated definitions, and relative imports.\nRemaining limits includ"
     },
     {
       "page": 37,
-      "start": "6. Iteration 1: Design and Implementation 24\ngates must be determined from live project issues, not inferred from this chapter."
+      "start": "Chapter 8\nProject Management and Development Evidence\n8.1 Work Completed\nImplemented: M1 graphs, M2 retrieval/context, localization evaluati"
     },
     {
       "page": 38,
-      "start": "Chapter 7\nTesting and Early Validation\n7.1 Testing Strategy\nV alidation separates executable assertions, freshly measured outcomes, and comm"
+      "start": "8.6 Milestones and Commit Evidence\nM1 tag: 56726d7, 26 September 2026. M2 tag: 05baf47, 29 September 2026. Context\ncommit: 1a1c018. E1/span-"
     },
     {
       "page": 39,
-      "start": "Area Observable assertions\nM1 graph Reject invalid endpoints/duplicate insertion\u037e preserve call\nuncertainty\u037e merge same-name definitions det"
+      "start": "Patchwork: FYP-1 Mid Report 25\n8.11 Current Limitations\nFR-3 is partial\u037e repair and factorial results are pending. The held-out study is a s"
     },
     {
       "page": 40,
-      "start": "Patchwork: FYP-1 Mid Report 27\nration are recorded in the JSON evidence. No runtime-success count is interpreted as\ngraph-resolution accurac"
+      "start": "Chapter 9\nRemaining FYP Plan\n9.1 Remaining Scope\nComplete context acceptance, guarded editing, bounded repair, the factorial experiment,\nand"
     },
     {
       "page": 41,
-      "start": "files present at the base revision: 31 mixed-file instances are retained using eligible\ngolds\u037e no instance has zero eligible golds. This ref"
+      "start": "9.6 Deployment Plan\nFinal-1 requires clean package installation and a Docker run on a held-out instance with\ntime, memory, and network limit"
     },
     {
       "page": 42,
-      "start": "7.6 Edge and Failure Cases\nThe newer implementation fixes the older first-node truncation overflow through mea-\nsured framing cost, prefix s"
+      "start": "Chapter 10\nConclusion\nMid-1 delivers typed Python graphs, deterministic retrieval, context assembly, and lo-\ncalization evaluation. V alidat"
     },
     {
       "page": 43,
-      "start": "Chapter 8\nProject Management and Development Evidence\n8.1 Work Completed\nThe technical baseline cd3ca9c contains M1 graph construction, M2 r"
+      "start": "Appendix A\nProposal Action Register\nSource: team-maintained docs/mid1/panel\u2010actions.md , version 1.0, 11 October\n2026. It paraphrases the 26"
     },
     {
       "page": 44,
-      "start": "actually own. No equal-contribution percentage is inferred. Form 11 applies where\na contribution concern is evidenced and prohibits assessme"
+      "start": "A. Proposal Action Register 30\nField Record\nPanel dis-\nposition\nNot recorded.\nID / stage P3 / Proposal defense, 26 September 2026\nRequired\na"
     },
     {
       "page": 45,
-      "start": "results, confirm ownership, and sign the appropriate forms. Human review and the\nsupervisor\u2019s countersignature remain pending [ 44].\n8.8 Ext"
+      "start": "Appendix B\nDetailed Requirements\nThis matrix preserves the SRS identifiers while distinguishing implemented evidence\nfrom planned acceptance"
     },
     {
       "page": 46,
-      "start": "Patchwork: FYP-1 Mid Report 33\n8.11 Current Limitations\nFresh local checks support the stated source baseline, but do not resolve FR-3 or de"
+      "start": "B. Detailed Requirements 32\nTable B.1: Requirement-to-artifact traceability.\nID Design / implementation Test evidence and status\nNFR-5 E1 me"
     },
     {
       "page": 47,
-      "start": "Chapter 9\nRemaining FYP Plan\n9.1 Remaining Scope\nClose context acceptance, implement editing and repair, integrate the harness, and con-\nduc"
+      "start": "Appendix C\nDetailed Test Cases\nV alidation atcd3ca9c on 12 October 2026: 249 tests passed in 73.60 s. The table groups\nexisting cases by inp"
     },
     {
       "page": 48,
-      "start": "time and memory feasibility.\nThe SRS proposes a binomial GLMM for resolved/unresolved. Its random-intercept\nstructure remains to be pre-regi"
+      "start": "C. Detailed Test Cases 34\nCase Input Expected result / test source\nTC-16 Corpus/patch/base-source\nfixtures\nCorrect labels, exclusions, metri"
     },
     {
       "page": 49,
-      "start": "Chapter 10\nConclusion\nPatchwork has an implemented typed Python graph, deterministic retrieval, bounded\ncontext estimation, and held-out loc"
+      "start": "Appendix D\nRepository and Contribution Evidence\nEvidence baseline: cd3ca9c on origin/docs/mid1\u2010finalize. Tags, commits, tasks,\nand member ow"
     },
     {
       "page": 50,
-      "start": "Chapter A\nProposal Action Register\nThis register reproduces all three proposal comments from docs/mid1/panel\u2010actio\nns.md, version 1.0, dated"
+      "start": "D. Repository and Contribution Evidence 36\nMember Recorded responsibility\nM. Abdullah Ali\n23i-2523\nSystem and Problem Lead\u037e M1\u2013M2 struc-\ntur"
     },
     {
       "page": 51,
-      "start": "A. Proposal Action Register 38\nField Record\nRecorded\nstatus\nRetrieval protocol executed\u037e repair evaluation scheduled.\nEvidence docs/eval/pre"
+      "start": "Appendix E\nAdditional Design Diagrams\nFigure E.1 expands the implemented use cases in Chapter 4.\nOperator CLI Graph API Retrieval\nbuild(root"
     },
     {
       "page": 52,
-      "start": "Chapter B\nDetailed Requirements\nThis matrix preserves the SRS identifiers while distinguishing implemented evidence\nfrom planned acceptance."
+      "start": "Appendix F\nMeeting and Progress Evidence\nThe handbook requires weekly supervisor meetings and maintained task/attendance\nrecords [4, 5]. Ava"
     },
     {
       "page": 53,
-      "start": "B. Detailed Requirements 40\nTable B.1: Requirement-to-artifact traceability.\nID Design / implementation Test evidence and status\nNFR-6 Quali"
+      "start": "References\n[1] Chen, Zhaoling\u037e Tang, Xiangru\u037e Deng, Gangda\u037e Wu, Fang\u037e Wu, Jialong\u037e Jiang,\nZhiwei\u037e Prasanna, Viktor\u037e Cohan, Arman\u037e and Wang, "
     },
     {
       "page": 54,
-      "start": "Chapter C\nDetailed Test Cases\nThe following case groups identify executable assertions already present in the reposi-\ntory. Local validation"
-    },
-    {
-      "page": 55,
-      "start": "C. Detailed Test Cases 42\nCase Input, oracle, and evidence\nTC-06 Build the Requests corpus twice. Expected: at least 1,200\nnodes and 3,500 e"
-    },
-    {
-      "page": 56,
-      "start": "Patchwork: FYP-1 Mid Report 43\nCase Input, oracle, and evidence\nTC-12 Assemble two short functions under 100 estimated to-\nkens and a larger"
-    },
-    {
-      "page": 57,
-      "start": "C. Detailed Test Cases 44\nmark JSON and not actual model-tokenizer measurements.\nIssue Fix rank Est. tokens Nodes Fix node included\n#6628 3 "
-    },
-    {
-      "page": 58,
-      "start": "Chapter D\nRepository and Contribution Evidence\nThis appendix identifies evidence inspectable at baseline cd3ca9c on origin/docs/mi\nd1\u2010finali"
-    },
-    {
-      "page": 59,
-      "start": "D. Repository and Contribution Evidence 46\nMember Recorded responsibility\nM. Abdullah Ali\n23i-2523\nSystem and Problem Lead\u037e M1\u2013M2 struc-\ntur"
-    },
-    {
-      "page": 60,
-      "start": "Chapter E\nAdditional Design Diagrams\nFigure E.1E.1 expands the implemented use cases in Chapter 44.\nOperator CLI Graph API Retrieval\nbuild(r"
-    },
-    {
-      "page": 61,
-      "start": "Chapter F\nMeeting and Progress Evidence\nThe handbook requires a supervisor meeting at least once each week and requires su-\npervisors to mai"
-    },
-    {
-      "page": 62,
-      "start": "Patchwork: FYP-1 Mid Report 49\nremains pending and is distinct from both a supervisor meeting and an institutional ap-\nproval."
-    },
-    {
-      "page": 63,
-      "start": "Bibliography\n[1] Chen, Zhaoling\u037e Tang, Xiangru\u037e Deng, Gangda\u037e Wu, Fang\u037e Wu, Jialong\u037e Jiang,\nZhiwei\u037e Prasanna, Viktor\u037e Cohan, Arman\u037e and Wang"
-    },
-    {
-      "page": 64,
-      "start": "Patchwork: FYP-1 Mid Report 51\n[9] NetworkX developers (accessed 12 October 2026). NetworkX 3.7 Documentation:\npagerank. Official NetworkX P"
+      "start": "References 40\n[9] NetworkX developers (accessed 12 October 2026). NetworkX 3.7 Documentation:\npagerank. Official NetworkX PageRank reference"
     }
   ]
 }

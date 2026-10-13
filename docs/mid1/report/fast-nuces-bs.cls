@@ -43,7 +43,6 @@
                 breaklinks = true,
                 linktocpage,
                 pagebackref = false,
-                ocgcolorlinks,
 				colorlinks = true,
                 linkcolor = blue,
                 urlcolor  = blue,

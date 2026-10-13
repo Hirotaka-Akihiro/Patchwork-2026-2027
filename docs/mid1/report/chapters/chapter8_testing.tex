@@ -1,13 +1,9 @@
 \chapter{Testing and Early Validation}
 \label{ch:testing}
 \section{Testing Strategy}
-Validation separates executable assertions, freshly measured outcomes, and committed experiment artifacts. The current technical baseline is \baseline{} on \path{origin/docs/mid1-finalize}; an isolated source snapshot was tested on 12 October 2026 using Python 3.12.14 on Windows. Its measurements are in \path{evidence/validation-cd3ca9c.json} and \path{evidence/quality-checks.json}. The older local main-line validation at \texttt{eff509d} is retained only as explicitly labeled provenance.
-
-Oracles include graph invariants, independently specified fixtures, LibCST positions, NetworkX PageRank output, upstream-fix labels, and analytical random-ranking formulas. Expected outputs are not manufactured from the ranker's predictions. No mutation score or comprehensive branch-coverage measurement was produced during this report preparation.
+Tests use graph invariants, specified fixtures, LibCST positions, NetworkX output, fix labels, and analytical baseline formulas. Revision \baseline{} was validated on 12 October 2026 in an isolated Windows/Python 3.12.14 environment. Evidence: \path{evidence/quality-checks.json} and \path{evidence/validation-cd3ca9c.json}.
 \section{Test Levels and Techniques}
-Unit tests cover graph validation, relative imports, repeated definitions, overload handling, tokenization, rank ordering, context budgets, metrics, and input guards. Integration tests connect source parsing, graph construction, ranking, context rendering, and evaluation. Corpus tests check graph repeatability and E1 acceptance. The held-out evaluation tests exercise pinned-corpus filtering, structural labels, base-source handling, runner isolation, aggregates, and baselines.
-
-The tree-sitter/LibCST contract fixture covers decorated and nested definitions, multiline signatures, classes, and an ASCII position comparison. It does not prove Unicode byte/character equivalence for all source encodings. NetworkX parity checks the local numerical routine on controlled inputs; it does not establish semantic call-graph accuracy.
+Unit tests cover graphs, seeds, ranks, budgets, metrics, and guards. Integration tests connect parsing, ranking, context, and evaluation. Corpus tests check repeatability and E1 gates. Held-out fixtures test filters, structural labels, base sources, and error isolation. LibCST/NetworkX provide position/numerical comparisons.
 \section{Test Cases}
 Appendix~\ref{app:tests} gives representative behavioral cases and E1 context outcomes.
 \begin{longtable}{@{}p{0.22\textwidth}p{0.68\textwidth}@{}}
@@ -19,7 +15,7 @@ Evaluation & Structural gold labels; frozen filters; exact analytical baseline f
 Reporting & Reference parser, resolver handling and verification-result behavior; passing parser tests alone does not verify every paper.\\
 CLI & Invalid-input cases and exit/error behavior alongside root-help/version smoke checks; coverage is not proof of every error path.\\\bottomrule
 \end{longtable}
-Passing cases demonstrate those assertions. They do not establish complete syntax coverage, real-tokenizer compliance, universal correct localization, or adequate mutation resistance.
+Model-tokenizer compliance, mutation adequacy, and systematic branch coverage are unmeasured.
 \section{Test Results}
 The isolated newer snapshot produced the following fresh results.
 \begin{longtable}{@{}p{0.57\textwidth}p{0.33\textwidth}@{}}
@@ -31,9 +27,9 @@ Ruff \texttt{check .} & All checks passed\\
 Ruff \texttt{format --check .} & 54 files formatted\\
 Pyright & 0 errors; 0 warnings\\\bottomrule
 \end{longtable}
-Fresh Requests graph construction gives 1,273 nodes and 3,921 edges over 37 files. Repeated builds have the same SHA-256; the full hash and measured single-build duration are recorded in the JSON evidence. No runtime-success count is interpreted as graph-resolution accuracy.
+Requests: 37 files, 1,273 nodes, 3,921 edges; repeated hashes match. Hash and timing are recorded in the validation JSON.
 
-The current E1 development-set results differ slightly from the stored September result.
+E1 development-set results:
 \begin{longtable}{@{}p{0.29\textwidth}p{0.20\textwidth}p{0.41\textwidth}@{}}
 \caption{Fresh E1 measurements, ten Requests issues.}\\
 \toprule Metric & Estimate & 95\% bootstrap interval\\\midrule\endhead
@@ -42,11 +38,11 @@ File@10 & 0.90 & Not computed by E1 artifact\\
 Function@10 & 0.80 & Not computed by E1 artifact\\
 Function MRR & 0.525 & [0.258333, 0.791667]\\\bottomrule
 \end{longtable}
-E1 uses 1,000 resamples, seed 42. Its MRR is truncated by the returned top-15 node list; its file@10 is computed from the first ten ranked nodes, not ten distinct files. E1 uses a fixed, already-patched Requests snapshot, including symbols introduced by fixes. It is a development localization diagnostic, not a pre-fix repair trial.
+E1 uses 1,000 bootstrap resamples, seed 42, and a post-fix Requests snapshot. MRR uses the returned top-15 list; file@10 uses the first ten ranked nodes. These definitions differ from the held-out evaluation.
 
-The committed \path{benchmarks/results/m2-e1.json} records the earlier MRR 0.531667. The older \texttt{eff509d} local check reproduced that number with 72 tests and 1,406 graph nodes. Neither those counts nor the September M1 artifact's 1,282 nodes/3,900 edges describe the current graph. They are not controlled ablations.
+Historical artifacts record E1 MRR 0.531667 and older graph counts. Current measurements above use \baseline; historical differences are not controlled ablations.
 
-The separate held-out study is recorded in \path{docs/eval/swebench-pro-results.json} and its Markdown counterpart. It evaluated 79 qutebrowser instances with zero recorded errors in 614.122355 seconds at code commit \texttt{8942ddb3fd650f8db6a2a4791fe986855e6d9d5e}. These are committed measurements; the full 79-instance experiment was not rerun for this report.
+The stored held-out run at \texttt{8942ddb} evaluated 79 qutebrowser instances with zero errors in 614.122355 s. Source: \path{docs/eval/swebench-pro-results.json}. The full experiment was not rerun during report preparation.
 \begin{longtable}{@{}p{0.22\textwidth}p{0.16\textwidth}p{0.32\textwidth}p{0.20\textwidth}@{}}
 \caption{Committed held-out localization results, 79 instances.}\\
 \toprule Metric & Estimate & 95\% interval & Random baseline\\\midrule\endhead
@@ -56,28 +52,18 @@ Function MRR & 0.393648 & [0.303059, 0.487429] & 0.010885\\
 Function MAP & 0.209535 & [0.158640, 0.269059] & 0.004187\\\bottomrule
 \end{longtable}
 
-The protocol pins SWE-bench Pro v1 and a 266-instance Python subset: 79 qutebrowser held out, with 187 Ansible/OpenLibrary instances reserved. It consumes problem statements verbatim and builds each instance at its base revision. Labels derive from reference patches and structural function spans. Addendum A restricts file golds to Python files present at the base revision: 31 mixed-file instances are retained using eligible golds; no instance has zero eligible golds. This refinement followed label characterization before ranking and must be disclosed, not described as an unchanged original filter.
+Protocol: pinned SWE-bench Pro v1; 79 qutebrowser held out and 187 Ansible/OpenLibrary instances reserved. Inputs are verbatim problem statements and base-revision source; labels derive from reference patches and structural spans. Addendum A limits gold files to Python files present at the base revision. All 31 mixed-file instances retain eligible golds; none is excluded for zero eligible golds.
 
-Held-out ranking covers the full eligible subgraph. Files are deduplicated in rank order, and function MRR/MAP use the full function ranking. Consequently its metrics are not directly interchangeable with E1's truncated-node definitions. Context uses the separate 15-node/3,500-estimated-token configuration.
+Held-out metrics use the full eligible ranking, deduplicated files, and function-only ranks. Context separately uses 15 nodes/3,500 estimated tokens.
 
-For $n$ candidate files and $g$ eligible gold files, uniform random file@10 expectation is $1-\binom{n-10}{g}/\binom{n}{g}$. For $m$ functions and $r$ gold functions, expected reciprocal rank is $\binom{m}{r}^{-1}\sum_{j=1}^{m-r+1}\binom{m-j}{r-1}/j$. The recorded baselines average the per-instance expectations. H1 and H2 are met because the respective lower confidence bounds exceed these baselines. MAP is descriptive, not a third preregistered hypothesis. This establishes neither superiority over lexical retrieval nor over another coding agent.
+For $n$ candidate files and $g$ eligible gold files, uniform random file@10 expectation is $1-\binom{n-10}{g}/\binom{n}{g}$. For $m$ functions and $r$ gold functions, expected reciprocal rank is $\binom{m}{r}^{-1}\sum_{j=1}^{m-r+1}\binom{m-j}{r-1}/j$. Baselines average per-instance expectations. H1/H2 pass because lower confidence bounds exceed their baselines. MAP is descriptive. Agent/lexical-baseline comparisons remain pending.
 \section{Acceptance Testing / Validation}
-E1 meets FR-2's point-estimate gates: file@1 $\geq2/3$ and function MRR $\geq0.50$. With ten binary outcomes, both the test's 0.67 threshold and the evaluator's exact two-thirds require seven successes. Small samples and broad intervals limit inference.
+FR-2/NFR-5 pass on E1: file@1 $\geq2/3$ and function MRR $\geq0.50$. FR-3 is partial: eight contexts include a labeled fix; issues 3659 and 6586 miss the top 15. All estimates meet 3,500 tokens; actual tokenizer validation is pending.
 
-FR-3 also requires true-fix context inclusion. Fresh packing retains an explicit labeled fix node for eight of ten E1 issues. Neither issue 3659 nor 6586 has a labeled fix in the retrieved top 15 at this revision. All ten estimates fit within 3,500, but the estimator is not the model tokenizer. FR-3 is therefore partial even where older traceability wording marks it complete.
-
-M1 performance evidence is operation- and machine-specific. Two fresh Requests single-build observations were 0.168649 s and 1.550548 s;
-the second is retained in the saved JSON. Thus this session does not establish
-consistent sub-second performance. The historical qutebrowser graph artifact reports 0.907089 seconds for a single build, 1.747 seconds inside the CLI, and 2.129 seconds overall. Do not conflate these measurements or treat the held-out batch duration as that older graph benchmark.
-
-FR-4--FR-6 have no completed repair/factorial acceptance evidence. An isolated locked environment was created for checks, but the extraction is not a full clean-clone deployment or container-isolation test. Remote CI status and institutional acceptance were not independently confirmed.
+NFR-1 has mixed evidence: Requests single-build observations were 0.168649 s and 1.550548 s. Historical qutebrowser single-build time is 0.907089 s. Consistent sub-second performance is unestablished. FR-4--FR-6 and container deployment remain pending.
 \section{Edge and Failure Cases}
-The newer implementation fixes the older first-node truncation overflow through measured framing cost, prefix search, and final estimator-based clamping. It also handles repeated graph definitions and corrects relative imports. The test suite contains corresponding boundary and collision cases. Those corrected defects are not listed as current failures.
-
-Remaining limits include Unicode position contracts, incomplete dynamic-call semantics, source-less class context, graph invalidation after future edits, and lack of model-tokenizer measurement. Sanitization drops traceback material from M2 issue text; its tradeoff against retaining that evidence has not been isolated experimentally.
-
-The held-out set covers one unseen repository, not the entire Python ecosystem. Eligible-gold restrictions, shared repository characteristics, software-version differences, and estimation uncertainty limit generalization. No repair success rate or retrieval/edit/repair interaction effect is measured.
+Tests cover context truncation, tiny budgets, repeated definitions, and relative imports. Remaining limits include Unicode coordinates, dynamic calls, placeholder class source, overlapping spans, and graph invalidation after edits. Held-out results cover one repository and eligible Python golds.
 \section{Defects and Corrective Actions}
-The report reconciles stale graph counts, stored versus fresh E1 results, and FR-3's optimistic completion label. Remaining work is to assert fix inclusion after packing, validate the actual tokenizer, broaden span and call-coverage fixtures, and connect retrieval to guarded editing. Corrective changes should include parent-failing regressions and updated traceability. No production code was changed solely to make this report's results pass.
+Add fix-inclusion assertions, validate the model tokenizer, extend span/call fixtures, and integrate guarded editing. Update traceability to mark FR-3 partial and preserve revision-specific measurements.
 \section{Current Validation Status}
-The evidence supports implemented M1/M2 components, 249 passing tests, E1 gate satisfaction, and a committed held-out localization study above analytical random baselines. It also records two context misses and unresolved full-system acceptance. M3--M5, comparative agent experiments, final deployment, and institutional sign-off remain separate future gates.
+M1/M2 pass their component checks; E1 retrieval gates pass. The stored held-out study exceeds analytical random baselines. Context acceptance, repair experiments, and final deployment remain incomplete.

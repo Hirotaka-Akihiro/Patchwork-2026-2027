@@ -30,7 +30,7 @@ The structural rank iteration can be expressed as
 \[
 x_{t+1}=\alpha P^\mathsf{T}x_t+(1-\alpha)p,
 \]
-with dangling mass redistributed through personalization $p$. Current code uses $\alpha=0.85$, tolerance $10^{-6}$, and a 100-iteration limit. These are implementation settings; fixture parity with NetworkX \cite{networkx} supports numerical agreement, not universal graph accuracy.
+with dangling mass redistributed through personalization $p$. Current code uses $\alpha=0.85$, tolerance $10^{-6}$, and a 100-iteration limit. NetworkX fixture parity checks numerical agreement \cite{networkx}.
 
 For candidate $d$, the fusion is
 \[
@@ -38,11 +38,11 @@ s(d)=\sum_{c:d\in c}\frac{1}{60+r_c(d)}.
 \]
 Here $r_c$ is the one-based rank in lexical, structural, file, or explicit-mention evidence. The formula follows RRF \cite{rrf}; the chosen four channels and their correlations are project design decisions.
 
-Lexical code uses name/qualified-name/docstring/source weights of 3/2/1/1 and prose-field normalization with $b=0.75$. These values remain configuration assumptions without a project-specific optimality claim. Source inspection does not justify describing the entire system as free of heuristic choices. First-node truncation now measures framing cost and clamps the final rendered estimate. Validation against the actual inference-model tokenizer remains outstanding.
+Lexical code uses name/qualified-name/docstring/source weights of 3/2/1/1 and prose-field normalization with $b=0.75$. These are fixed configuration settings. First-node truncation now measures framing cost and clamps the final rendered estimate. Validation against the actual inference-model tokenizer remains outstanding.
 \section{Design Evolution}
-The repository records a move from mixed score sums to four-channel rank fusion, issue-boilerplate normalization, more specific explicit-mention resolution, context packing, and a decorated-definition span contract. The change is evidenced by commits \texttt{a4b4a4d}, \texttt{1b17970}, \texttt{1a1c018}, and \texttt{ae98f1f}. These engineering changes do not by themselves prove a causal benefit; a controlled ablation is still required.
+The repository records a move from mixed score sums to four-channel rank fusion, issue-boilerplate normalization, more specific explicit-mention resolution, context packing, and a decorated-definition span contract. The change is evidenced by commits \texttt{a4b4a4d}, \texttt{1b17970}, \texttt{1a1c018}, and \texttt{ae98f1f}. Their effects require controlled ablation.
 
-The earlier shared-parser description is replaced by a shared identifier/span contract across two parsers. The current M1 counts differ from the earlier acceptance artifact because definition handling changed. Context implementation exists despite an older SDS paragraph listing it as remaining work.
+The parser interface uses shared identifiers and spans. Later revisions add definition merging, relative-import corrections, and estimator-based context clamping.
 \section{Domain Model}
 A repository contains source files and definitions. A graph node represents a module, class, function, or field; an edge captures containment, definition, import, or call evidence. An issue produces a seed result and ranked nodes. Context nodes carry source and locations for inspection. Expected fix labels belong to evaluation inputs and never to the production ranking interface.
 \section{Data Design}
@@ -57,6 +57,6 @@ AssembledContext & Selected context nodes, rendered text, estimated token count,
 E1 result & Issue/fix provenance, expected symbols, rankings, metrics, bootstrap intervals and gates\\
 \bottomrule
 \end{longtable}
-Future rollout storage is planned in SQLite. No current database schema is asserted as implemented. IDs are stable for an unchanged source tree; source edits can change symbol identity or position.
+Rollout storage is planned in SQLite. Source edits require refreshed identifiers and spans.
 \section{Process / Behavior Design}
-The system sequence in Appendix~\ref{app:diagrams} shows the current operator/build/rank path. In ingestion, undecodable files are reported; in parsing, syntax-error files are excluded and reported. Missing CLI paths are explicit errors, while some malformed payloads still raise exceptions. A future edit must be validated before write and the graph refreshed before reuse. This ordering is a design requirement rather than implemented transaction behavior.
+The system sequence in Appendix~\ref{app:diagrams} shows the current operator/build/rank path. In ingestion, undecodable files are reported; in parsing, syntax-error files are excluded and reported. Missing CLI paths are explicit errors, while some malformed payloads still raise exceptions. A future edit must be validated before write and the graph refreshed before reuse. M3 will implement this write-validation sequence.

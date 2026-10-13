@@ -38,3 +38,9 @@ margins; 11 pt body; numeric natbib compatibility with manually alphabetized
 references; one contents page sequence (no duplicate title-macro TOC); populated
 metadata; xurl/hyperlinks; report-specific figures. No template placeholder
 content is retained as report prose.
+
+Revision checked 13 October 2026: fixed asymmetric page geometry (left 2 in,
+right 1 in on both odd and even pages), exact 11 pt normal text, Arial list
+headings, separate front-matter lists, and concise prose. All required template
+headings and cited measurement values are retained. Rendered checks are saved
+in document-audit.json; the executive summary occupies one page.

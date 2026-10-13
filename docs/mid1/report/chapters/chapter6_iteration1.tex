@@ -1,49 +1,14 @@
 \chapter{Iteration 1: Design and Implementation}
 \section{Iteration Objectives}
-Iteration 1 establishes the executable foundation of Patchwork: Python source
-ingestion and graph construction (M1), followed by issue-directed retrieval and
-context assembly (M2). The deliverable is a local component pipeline whose inputs,
-intermediate graph, rankings, and evaluation outputs can be inspected. It does not
-yet generate, apply, or validate a repair patch.
-
-The requirements baseline is \path{docs/mid1/srs.md}. FR-1 concerns the code graph,
-FR-2 retrieval, FR-3 bounded context, and FR-7/FR-8 the CLI and package. This chapter
-describes the implementation in \path{src/patchwork/}; requirement completion is
-qualified by the evidence and limitations below. In particular, the completion
-label for FR-3 in \path{docs/mid1/traceability.md} exceeds demonstrated coverage.
+Implement Python graph construction (FR-1), four-channel retrieval (FR-2), context assembly (FR-3), and CLI/package support (FR-7/FR-8). The deliverable connects source ingestion to ranked, inspectable context.
 \section{Selected Use Cases / Features}
-The implemented workflow starts with a local Python source tree. A user builds a
-graph, optionally saves its JSON representation and build report, and supplies an
-issue text file to retrieve ranked symbols. A separate evaluation command applies
-the same retrieval preparation to the ten labeled Requests E1 issues. Python
-callers can additionally assemble ranked nodes into a formatted context bundle.
-
-Inputs are repository files and local issue text; these operations do not require
-an inference endpoint. The selected use cases exercise code navigation and
-localization, rather than autonomous repair. Structural editing, compile-gated
-writes, traceback-driven retries, Docker rollouts, and factorial evaluation remain
-future modules under FR-4--FR-6.
+Build a graph from a Python tree, save graph/report JSON, rank a local issue file, evaluate E1, and assemble context through the Python API. These operations require no inference endpoint.
 \section{Design}
-M1 separates language registration, ingestion, graph invariants, and construction
-into \path{src/patchwork/m1_graph/}. The registry supports Python
-\texttt{.py} and \texttt{.pyi} files. Ingestion excludes hidden path components and
-selected generated directories, then tries UTF-8, UTF-8 with a signature, and
-UTF-16 decoding. Undecodable inputs are recorded; syntax-error files are reported
-during tree-sitter parsing.
+M1 separates language registration, ingestion, graph invariants, and construction. It accepts \texttt{.py}/\texttt{.pyi} files, excludes hidden/generated paths, attempts UTF-8/UTF-16 decoding, and reports parse failures.
 
-The graph contains module, class, function, and field nodes with containment,
-definition, import, and call edges. Definition identifiers combine a relative
-path and qualified symbol; module identifiers are paths. Synthetic external nodes
-represent unresolved targets. Spans carry byte offsets and line/column positions.
-Function nodes retain source text, allowing retrieval from serialized graphs
-without reopening source files. Class nodes currently retain docstrings but not
-their complete source bodies.
+Nodes represent modules, classes, functions, and fields; edges represent containment, definitions, imports, and calls. Definitions use \texttt{path\#symbol} identifiers. Spans record bytes and line/column positions. Function nodes retain source; class nodes retain docstrings.
 
-M2 prepares a function/class subgraph, excluding modules, fields, external nodes,
-and paths with a \texttt{test} or \texttt{tests} directory component. Issue evidence
-is mapped to seeds and fused into a deterministic ranking. Context assembly and
-evaluation consume that ranking independently; evaluation does not measure the
-context that would actually reach a repair model.
+M2 filters to source functions/classes, maps issue evidence to seeds, and ranks candidates. Evaluation and context assembly consume the ranking independently.
 \section{Implementation}
 \path{src/patchwork/cli.py} defines the console interface through
 \texttt{argparse}. The installed entry point is \texttt{patchwork}, version
@@ -69,132 +34,30 @@ it is not a working ranking command. \\
 \end{longtable}
 \endgroup
 
-There is no CLI command for context assembly, patch editing, repair, or MCP
-serving. Ranking prints human-readable results, not a context bundle.
-\texttt{m2 eval} returns zero after successful computation even when a metric gate
-is false; automation must inspect the gate fields. Missing top-level input paths
-receive explicit errors, but malformed JSON, missing E1 member files, decoding
-errors, invalid ranking parameters, and empty seeds are not uniformly converted
-to concise CLI diagnostics.
+Context assembly is API-only; editing, repair, and MCP commands are pending.
+Evaluation returns gate flags in JSON; a failed metric gate does not change its
+successful execution exit code. CLI error normalization remains partial.
 \section{Completed Features / Module}
-M1 provides typed graph construction, serialization and reconstruction, content
-hashing, call-resolution labels, and position lookup. M2 provides lexical seed
-mapping, four-channel ranking, unresolved-term reporting, E1 metrics and bootstrap
-intervals. These are operational component capabilities, not evidence that every
-Python construct is modeled correctly.
+M1 implements graph construction, JSON round trips, content hashes, resolution labels, and span lookup. M2 implements seeds, four-channel ranking, unresolved-term reporting, context assembly, and E1 metrics. Held-out utilities implement corpus pinning, structural labels, base-revision evaluation, and error isolation.
 
-Context assembly exists but FR-3 is incomplete. Fresh baseline validation retained
-the labeled true-fix function in eight of ten assembled E1 contexts. Both
-misses (issues \#3659 and \#6586) have no labeled true-fix function in the
-top 15 at this revision. The older main-line result for \#3659 was instead
-a packing miss and must not be substituted for this result. The current \baseline{} results are reported in
-\path{docs/mid1/report/evidence/validation-cd3ca9c.json}.
-
-M3, M4, and M5 implementation directories are absent. The existing
-\texttt{Graph.node\_at} lookup is a useful prerequisite for M4, but no traceback
-parser, bounded repair controller, or telemetry database is implemented.
+FR-3 retains fix nodes in eight of ten E1 contexts. Issues 3659 and 6586 have no labeled fix in the top 15. M3--M5 repair modules remain planned.
 \section{Technical Implementation Details}
-\path{src/patchwork/m1_graph/graph.py} checks unique node IDs, edge endpoints,
-non-null call resolution, and candidate presence for ambiguous calls.
-\texttt{Graph.node\_at} returns containing spans ordered by increasing byte size.
-Serialization sorts nodes and JSON keys but retains edge insertion order; repeated
-deterministic builds are the tested guarantee, rather than canonical equivalence
-under arbitrary edge insertion orders.
+Graph checks enforce unique IDs, existing endpoints, call-resolution status, and candidates for ambiguous calls. \texttt{node\_at} orders matching spans by byte size. Serialization sorts nodes/keys and preserves edge insertion order.
 
-\path{src/patchwork/m1_graph/builder.py} records definitions and imports, collects
-calls, and resolves lexical, class, module, import, and repository-global targets.
-Ambiguity preserves candidate IDs but assigns the first candidate as the edge
-destination. The class traversal is a limited local inheritance walk, not Python's
-full runtime method-resolution semantics. Imports are collected from direct module
-children; dynamic receivers and conditional or local imports have limited support.
+The builder resolves lexical, class, module, import, and global targets. Repeated definitions replace metadata; structural edges are deduplicated while call/import sites are retained. Bare and qualified overload stubs are skipped.
 
-The claim that no call is dropped is broader than the implementation: call
-collection recognizes identifier and attribute callees, while decorator/default
-expressions and other callable expressions are not comprehensively represented.
-Definitions inside control-flow blocks are not generally visited as
-definitions. Repeated qualified definitions encountered by the builder are now
-merged: later source/span metadata replaces earlier metadata, structural edges
-are deduplicated, and calls/imports retain their per-site multiplicity. Both bare
-and qualified overload stubs are skipped. This static visit-order policy is not
-a proof of Python's path-dependent runtime binding semantics.
-Module spans currently end at line one, and syntax-error files can leave a module
-placeholder. These limits constrain whole-program and traceback-location claims.
-
-\path{src/patchwork/m2_retrieval/context.py} returns selected node metadata,
-formatted source blocks, estimated token usage, and a dropped count. It scans the
-supplied ranking, accepts fitting blocks, and targets at most 15 nodes. Missing
-source falls back to an identifier comment and docstring or \texttt{pass}; a class
-entry is therefore not necessarily its actual code. Overlapping function spans
-are not deduplicated.
+Coverage limits include control-flow definitions, dynamic receivers, local imports, and decorator/default-expression calls. Module spans end at line one. Context may use placeholder source for classes and may contain overlapping function spans.
 \section{Algorithms and Technical Decisions}
-\path{src/patchwork/m2_retrieval/seeds.py} splits identifiers, removes stop words,
-applies suffix normalization, and strips selected diagnostic sections and
-tracebacks. Features are token sets for name, qualified name, docstring, and
-source. Matching uses the first matching field in that order, smoothed IDF,
-field-length normalization, title weighting, and explicit-mention contributions.
-Thus the implementation is more specific than the generic ``TF-IDF'' label: it
-does not accumulate conventional raw term frequency across all fields.
+Seed mapping splits identifiers, removes stop words and selected diagnostics, normalizes suffixes, and matches name/qualified-name/docstring/source token sets. Scoring uses smoothed IDF, field normalization, and title/mention evidence.
 
-\path{src/patchwork/m2_retrieval/rank.py} fuses lexical, personalized PageRank,
-file-evidence, and explicit-mention ranks by summing \(1/(60+r)\) for each
-participating channel. Graph adjacency is symmetrized and deduplicated, discarding
-edge-type distinctions and multiplicity. Personalized PageRank is implemented
-locally with damping 0.85, tolerance \(10^{-6}\), and at most 100 iterations;
-non-convergence raises an error. NetworkX is a development-time comparison oracle,
-not the production ranking engine.
+Ranking fuses lexical, personalized PageRank, file, and mention ranks using $1/(60+r)$. Adjacency is symmetrized and deduplicated. PageRank settings are damping 0.85, tolerance $10^{-6}$, and 100 iterations. Non-convergence raises an error.
 
-The current code still contains selected constants: field weights 3/2/1/1, title
-multiplier 1.5, prose normalization 0.75, and mention-specificity offsets
-1000/500/300/100. Describing the entire pipeline as parameter-free or free of
-heuristics would be inaccurate. Their research justification and sensitivity
-remain separate from demonstrating that the implementation runs; comments alone
-do not establish externally verified provenance.
+Lexical weights are 3/2/1/1, title multiplier 1.5, and prose normalization 0.75; mention tiers use 1000/500/300/100. These are fixed settings with no project-specific optimality claim.
 
-The context estimator counts word and punctuation matches, not model-tokenizer
-tokens. For an oversize first block, the current implementation measures framing
-cost and searches for the largest fitting source prefix; it also clamps the final
-rendered estimate. This replaces the older fixed character-ratio truncation.
-Budget-boundary tests now cover dense input and tiny positive budgets. Truncating
-a fix body may still remove essential code, and the actual model-tokenizer bound
-and Unicode position contract remain unvalidated.
+Context packing selects at most 15 nodes within 3,500 estimated tokens. Oversize-first-node truncation measures framing cost and searches a fitting prefix; final text is clamped with the same estimator. Actual model-tokenizer validation remains pending.
 \section{Tools, Frameworks and Technologies}
-\path{pyproject.toml} specifies Python 3.12 or later, Hatchling packaging, and
-tree-sitter with its Python grammar as runtime dependencies. Development extras
-include pytest, Ruff, pyright, NetworkX, SciPy, LibCST, PyArrow, and unidiff. LibCST is currently
-used for position-contract tests, not production structural edits. Dependency
-resolution is recorded in \path{uv.lock}.
-
-\path{.github/workflows/ci.yml} installs all extras and runs Ruff linting, format
-checking, and pytest. It does not currently run pyright. Dependency installation
-may require network access; local graph building and retrieval have no network
-calls. The dependency and disclosure records under \path{docs/mid1/} should be
-read alongside the executable package configuration.
+Python 3.12+, tree-sitter, and the Python grammar support runtime extraction. uv/Hatchling provide dependency management and packaging. pytest, Ruff, Pyright, NetworkX/SciPy, LibCST, PyArrow, and unidiff support testing and evaluation. Versions are locked in \path{uv.lock}. CI runs Ruff and pytest; Pyright was checked locally.
 \section{Demonstration Evidence}
-The committed M1 record, \path{benchmarks/results/m1-acceptance.json}, reports
-Requests at 1,282 nodes/3,900 edges over 37 files and qutebrowser at
-9,658 nodes/41,720 edges over 419 files. Recorded single-build times are 0.080820 s
-and 0.907089 s. These are historical component measurements. The CLI builds twice
-to obtain graph and report; its elapsed time is not the single-build time.
-
-The committed \path{benchmarks/results/m2-e1.json} reports historical file@1
-0.70 and function MRR 0.531667. Fresh validation of \baseline{} on
-12 October 2026 gives 0.70 and 0.525 respectively, with 1,273 nodes and 3,921
-edges over 37 Requests files and equal repeated graph hashes. All 249 tests pass;
-Ruff and Pyright checks are clean. The evidence file is
-\path{docs/mid1/report/evidence/validation-cd3ca9c.json}.
-
-The newer branch includes \path{src/patchwork/evalcorpus/}: corpus pinning,
-base-revision retrieval, structural gold extraction, labeling, ranking, metrics,
-and per-instance error isolation. It records a 79-instance held-out qutebrowser
-run with file@10 0.784810 and function MRR 0.393648. Chapter~\ref{ch:testing}
-explains its distinct metric definitions and run revision. This is a stored
-experiment, not a fresh rerun or a completed M5 repair harness.
+Reproduction commands are listed in the CLI table. Validation evidence is stored in \path{evidence/validation-cd3ca9c.json} and \path{evidence/quality-checks.json}. Held-out results are in \path{docs/eval/swebench-pro-results.json}. Chapter~\ref{ch:testing} reports measurements and acceptance outcomes.
 \section{Iteration Outcome}
-The iteration delivers an inspectable graph-to-ranking pipeline and an initial
-context API. E1 supports a bounded retrieval-quality claim on one fixed Requests
-snapshot; the committed held-out run adds evidence on one unseen repository.
-Neither establishes successful repair or interaction benefits between retrieval,
-editing, and repair. FR-3, comprehensive
-call coverage, robust CLI failure handling, and general span compatibility remain
-open technical limitations. Completion of subsequent modules and validation gates
-must be determined from live project issues, not inferred from this chapter.
+Iteration 1 delivers the graph-to-context pipeline and localization evaluation. Remaining acceptance gaps are FR-3 fix coverage, model-tokenizer validation, broader span/call coverage, and integration with M3--M5.

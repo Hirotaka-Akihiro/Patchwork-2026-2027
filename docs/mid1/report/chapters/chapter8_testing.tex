@@ -17,21 +17,21 @@ CLI & Invalid-input cases and exit/error behavior alongside root-help/version sm
 \end{longtable}
 Model-tokenizer compliance, mutation adequacy, and systematic branch coverage are unmeasured.
 \section{Test Results}
-The isolated newer snapshot produced the following fresh results.
+The isolated \baseline{} snapshot produced these results on 12 October 2026.
 \begin{longtable}{@{}p{0.57\textwidth}p{0.33\textwidth}@{}}
-\caption{Fresh quality checks at \baseline.}\\
+\caption{Quality checks at \baseline{} on 12 October 2026.}\\
 \toprule Check & Result\\\midrule\endhead
 \texttt{uv sync --frozen --all-extras} & Succeeded\\
 \texttt{uv run --frozen --offline pytest -q} & 249 passed in 73.60 s\\
 Ruff \texttt{check .} & All checks passed\\
-Ruff \texttt{format --check .} & 54 files formatted\\
+Ruff \texttt{format --check .} & 54 files already formatted\\
 Pyright & 0 errors; 0 warnings\\\bottomrule
 \end{longtable}
 Requests: 37 files, 1,273 nodes, 3,921 edges; repeated hashes match. Hash and timing are recorded in the validation JSON.
 
 E1 development-set results:
 \begin{longtable}{@{}p{0.29\textwidth}p{0.20\textwidth}p{0.41\textwidth}@{}}
-\caption{Fresh E1 measurements, ten Requests issues.}\\
+\caption{E1 measurements on 12 October 2026, ten Requests issues.}\\
 \toprule Metric & Estimate & 95\% bootstrap interval\\\midrule\endhead
 File@1 & 0.70 & [0.40, 0.90]\\
 File@10 & 0.90 & Not computed by E1 artifact\\
@@ -40,7 +40,7 @@ Function MRR & 0.525 & [0.258333, 0.791667]\\\bottomrule
 \end{longtable}
 E1 uses 1,000 bootstrap resamples, seed 42, and a post-fix Requests snapshot. MRR uses the returned top-15 list; file@10 uses the first ten ranked nodes. These definitions differ from the held-out evaluation.
 
-Historical artifacts record E1 MRR 0.531667 and older graph counts. Current measurements above use \baseline; historical differences are not controlled ablations.
+Historical artifacts record E1 MRR 0.531667 and older graph counts. The measurements above use \baseline; revision differences are not controlled ablations.
 
 The stored held-out run at \texttt{8942ddb} evaluated 79 qutebrowser instances with zero errors in 614.122355 s. The preserved source is \path{evidence/source-records/swebench-pro-results.json}; its original baseline path is \path{docs/eval/swebench-pro-results.json}. The full experiment was not rerun during report preparation.
 \begin{longtable}{@{}p{0.22\textwidth}p{0.16\textwidth}p{0.32\textwidth}p{0.20\textwidth}@{}}
@@ -52,7 +52,7 @@ Function MRR & 0.393648 & [0.303059, 0.487429] & 0.010885\\
 Function MAP & 0.209535 & [0.158640, 0.269059] & 0.004187\\\bottomrule
 \end{longtable}
 
-Protocol: pinned SWE-bench Pro v1; 79 qutebrowser held out and 187 Ansible/OpenLibrary instances reserved. Inputs are verbatim problem statements and base-revision source; labels derive from reference patches and structural spans. Addendum A limits gold files to Python files present at the base revision. All 31 mixed-file instances retain eligible golds; none is excluded for zero eligible golds.
+Protocol: pinned SWE-bench Pro v1; 79 qutebrowser held out and 187 Ansible/OpenLibrary instances reserved. Inputs are verbatim problem statements and base-revision source; labels derive from reference patches and structural spans. Addendum A limits reference files to Python files present at the base revision. All 31 mixed-file instances retain eligible reference files; none is excluded for lacking them.
 
 Held-out metrics use the full eligible ranking, deduplicated files, and function-only ranks. Context separately uses 15 nodes/3,500 estimated tokens.
 
@@ -60,10 +60,10 @@ For $n$ candidate files and $g$ eligible gold files, uniform random file@10 expe
 \section{Acceptance Testing / Validation}
 FR-2/NFR-5 pass on E1: file@1 $\geq2/3$ and function MRR $\geq0.50$. FR-3 is partial: eight contexts include a labeled fix; issues 3659 and 6586 miss the top 15. All estimates meet 3,500 tokens; actual tokenizer validation is pending.
 
-NFR-1 has mixed evidence: Requests single-build observations were 0.168649 s and 1.550548 s. A 13 October verification rerun took 0.520826 s; this does not negate the earlier threshold miss. Historical qutebrowser single-build time is 0.907089 s. Consistent sub-second performance is unestablished. FR-4--FR-6 and container deployment remain pending.
+NFR-1 has mixed evidence: Requests single-build observations were 0.168649 s and 1.550548 s. A 13 October verification rerun took 0.520826 s; the earlier threshold miss remains relevant. Historical qutebrowser single-build time is 0.907089 s. Consistent sub-second performance is not established. FR-4--FR-6 and container deployment remain pending.
 \section{Edge and Failure Cases}
-Tests cover context truncation, tiny budgets, repeated definitions, and relative imports. Remaining limits include Unicode coordinates, dynamic calls, placeholder class source, overlapping spans, and graph invalidation after edits. Held-out results cover one repository and eligible Python golds.
+Tests cover context truncation, tiny budgets, repeated definitions, and relative imports. Remaining limits include Unicode coordinates, dynamic calls, placeholder class source, overlapping spans, and graph invalidation after edits. Held-out results cover one repository and eligible Python reference-patch labels.
 \section{Defects and Corrective Actions}
-Add fix-inclusion assertions, validate the model tokenizer, extend span/call fixtures, and integrate guarded editing. Update traceability to mark FR-3 partial and preserve revision-specific measurements.
+Add fix-inclusion assertions, validate the model tokenizer, extend span/call fixtures, and integrate guarded editing. Keep FR-3 partial until its acceptance criteria are met; preserve revision-specific measurements.
 \section{Current Validation Status}
 M1/M2 pass their component checks; E1 retrieval gates pass. The stored held-out study exceeds analytical random baselines. Context acceptance, repair experiments, and final deployment remain incomplete.

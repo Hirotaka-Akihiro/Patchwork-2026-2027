@@ -13,11 +13,11 @@ UC-1 requires a readable source directory. The operator invokes \texttt{m1 build
 
 UC-2 requires graph JSON and an issue file. The system filters the graph, maps seeds, ranks candidates, and prints IDs and scores. Missing files produce explicit errors. Error normalization remains partial.
 
-UC-3 loads labeled issues, ranks each one, computes metrics and bootstrap intervals, and optionally writes JSON. The newer held-out Python API additionally loads pinned base revisions and eligible gold labels, evaluates all 79 qutebrowser instances, and records per-instance failures. Missing directories fail; metric gates are recorded in the output.
+UC-3 loads labeled issues, ranks each one, computes metrics and bootstrap intervals, and optionally writes JSON. The held-out Python API loads pinned base revisions and eligible reference-patch labels, evaluates all 79 qutebrowser instances, and records per-instance failures. Missing directories fail; metric gates are recorded in the output.
 
-UC-4 calls \texttt{assemble\_context} with a graph and ranked nodes. It returns selected node metadata, rendered text, estimated tokens, and dropped-count telemetry. Tokenizer validation and fix coverage are partial.
+UC-4 calls \texttt{assemble\_context} with a graph and ranked nodes. It returns selected node metadata, rendered text, estimated tokens, and dropped-count telemetry. Fix-node inclusion is 8/10; actual-tokenizer validation remains unperformed.
 
-UC-5 validates a candidate edit before writing. UC-6 maps a failure frame and retries at most three times. UC-7 runs eight configurations with comparable budgets and complete telemetry. M3--M5 are planned.
+Planned UC-5 will validate candidate edits before writing. UC-6 will map failure frames and retry at most three times. UC-7 will run eight configurations with comparable budgets and complete telemetry.
 \section{Functional Requirements}
 IDs and priorities retain the baseline SRS. Must denotes required capability; Should denotes a committed but degradable capability.
 \subsection{Module 1}
@@ -42,9 +42,9 @@ NFR-3 requires invalid input to be reported without crashes. Syntax/decoding fix
 \subsection{Usability}
 FR-7 requires a single entry point, help/version, readable identifiers, and clear missing-file errors. The documented workflows provide observable checks.
 \subsection{Performance}
-NFR-1 targets graph construction below one second per corpus on the development machine. Fresh Requests observations are 0.168649 and 1.550548 seconds, so consistent sub-second behavior is not established. Qutebrowser has a historical 0.907-second observation. The CLI performs two builds, so its wall time is a different measurement.
+NFR-1 targets graph construction below one second per corpus on the development machine. The 12 October Requests observations were 0.168649 and 1.550548 seconds; consistent sub-second behavior is not established. Qutebrowser has a historical 0.907-second observation. The CLI performs two builds, so its wall time measures a different operation.
 
-NFR-2 targets at least the historically demonstrated 9,658 nodes and 41,720 edges. NFR-5 requires file-at-one $\geq2/3$ and function MRR $\geq0.50$; both pass on E1. NFR-6 requires clean checks and synchronized disclosures; local checks pass, but signatures and remote CI confirmation remain pending.
+NFR-2 targets at least the historically demonstrated 9,658 nodes and 41,720 edges. NFR-5 requires file-at-one $\geq2/3$ and function MRR $\geq0.50$; both pass on E1. NFR-6 requires clean checks and synchronized disclosures; local checks pass, but remote CI confirmation remains pending. Submission signatures are a separate institutional requirement.
 \subsection{Security}
 NFR-4 specifies offline-default operation and exclusion of secrets from commits. Graph and ranking execution need no network or LLM after dependencies are installed. Secret-scan evidence is unavailable. Planned code execution requires resource limits and sandbox isolation.
 \section{Acceptance Criteria}

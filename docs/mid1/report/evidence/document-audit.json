@@ -1,7 +1,7 @@
 {
-  "pdf_pages": 58,
+  "pdf_pages": 57,
   "all_pages_a4": true,
-  "abstract_words": 101,
+  "abstract_words": 96,
   "abstract_sentences": 5,
   "executive_summary_pages": 1,
   "main_chapters": 10,
@@ -37,7 +37,7 @@
     },
     {
       "page": 6,
-      "start": "Acknowledgments\nThe team acknowledges Ms. Saira Qamar as project supervisor and the FAST School\nof Computing for the FYP framework under whi"
+      "start": "Acknowledgments\nThe team thanks Ms. Saira Qamar for supervising the project and the FAST School of\nComputing for its FYP framework. We ackno"
     },
     {
       "page": 7,
@@ -61,7 +61,7 @@
     },
     {
       "page": 12,
-      "start": "List of Figures\n4.1 UML use cases. Packages distinguish implemented and planned scope. 10\n5.1 UML components: implemented dependencies (uppe"
+      "start": "List of Figures\n4.1 UML use cases. Groups distinguish implemented and planned scope. . 10\n5.1 UML components: implemented dependencies (uppe"
     },
     {
       "page": 13,
@@ -73,7 +73,7 @@
     },
     {
       "page": 15,
-      "start": "Chapter 1\nIntroduction and Project Vision\n1.1 Project Overview\nPatchwork is a Python repository retrieval and repair system for LLM coding a"
+      "start": "Chapter 1\nIntroduction and Project Vision\n1.1 Project Overview\nPatchwork retrieves Python repository context for LLM coding agents. Structur"
     },
     {
       "page": 16,
@@ -113,11 +113,11 @@
     },
     {
       "page": 25,
-      "start": "UC-3 loads labeled issues, ranks each one, computes metrics and bootstrap intervals,\nand optionally writes JSON. The newer held-out Python A"
+      "start": "UC-3 loads labeled issues, ranks each one, computes metrics and bootstrap intervals,\nand optionally writes JSON. The held-out Python API loa"
     },
     {
       "page": 26,
-      "start": "definitive trials. Planned.\nFR-7 (Must): provide version/help, build, rank, and eval with clear failures. Com-\nmands are implemented\u037e broad "
+      "start": "FR-7 (Must): provide version/help, build, rank, and eval with clear failures. Com-\nmands are implemented\u037e broad error normalization is parti"
     },
     {
       "page": 27,
@@ -129,7 +129,7 @@
     },
     {
       "page": 29,
-      "start": "does not call context assembly and evaluates E1 only. Gold labels enter evalua-\ntion, never production retrieval. Planned capabilities corre"
+      "start": "evaluates E1 only and does not call context assembly. Reference-patch labels enter\nevaluation, never production retrieval. Planned M3\u2013M5 cap"
     },
     {
       "page": 30,
@@ -149,7 +149,7 @@
     },
     {
       "page": 34,
-      "start": "6.7 Algorithms and Technical Decisions\nSeed mapping splits identifiers, removes stop words and selected diagnostics, normal-\nizes suffixes, "
+      "start": "placeholder source for classes and may contain overlapping function spans.\n6.7 Algorithms and Technical Decisions\nSeed mapping splits identi"
     },
     {
       "page": 35,
@@ -161,11 +161,11 @@
     },
     {
       "page": 37,
-      "start": "differ from the held-out evaluation.\nHistorical artifacts record E1 MRR 0.531667 and older graph counts. Current measure-\nments above use cd"
+      "start": "uses the returned top-15 list\u037e file@10 uses the first ten ranked nodes. These definitions\ndiffer from the held-out evaluation.\nHistorical ar"
     },
     {
       "page": 38,
-      "start": "tent sub-second performance is unestablished. FR-4\u2013FR-6 and container deployment\nremain pending.\n7.6 Edge and Failure Cases\nTests cover cont"
+      "start": "remains relevant. Historical qutebrowser single-build time is 0.907089 s. Consistent\nsub-second performance is not established. FR-4\u2013FR-6 an"
     },
     {
       "page": 39,
@@ -221,31 +221,27 @@
     },
     {
       "page": 52,
-      "start": "D. Repository and Contribution Evidence 38\nHistory anchor Evidence and interpretation\n1a1c018\n29 September 2026\nCommit recording context ass"
+      "start": "D. Repository and Contribution Evidence 38\nHistory anchor Evidence and interpretation\nae98f1f\n29 September 2026\nCommit recording E1 gate clo"
     },
     {
       "page": 53,
-      "start": "Patchwork: FYP-1 Mid Report 39\nIssues #1/#2 track components and #3 the roadmap. Live issue state was unverified on\nthe validation date. AI-"
-    },
-    {
-      "page": 54,
       "start": "Appendix E\nAdditional Design Diagrams\nOperator Patchwork\nBuild graph\nBuild graph from repository\nReturn graph summary\nRank issue\nFind code r"
     },
     {
-      "page": 55,
-      "start": "Patchwork: FYP-1 Mid Report 41\nRepository graph\nCode elements\nRelationships\nCode element\nSymbol identity\nElement type\nSource text\nDocumentat"
+      "page": 54,
+      "start": "E. Additional Design Diagrams 40\nRepository graph\nCode elements\nRelationships\nCode element\nSymbol identity\nElement type\nSource text\nDocument"
     },
     {
-      "page": 56,
+      "page": 55,
       "start": "Appendix F\nMeeting and Progress Evidence\nThe handbook requires weekly supervisor meetings and maintained task/attendance\nrecords [4, 5]. Ava"
     },
     {
-      "page": 57,
+      "page": 56,
       "start": "References\n[1] Chen, Zhaoling\u037e Tang, Xiangru\u037e Deng, Gangda\u037e Wu, Fang\u037e Wu, Jialong\u037e Jiang,\nZhiwei\u037e Prasanna, Viktor\u037e Cohan, Arman\u037e and Wang, "
     },
     {
-      "page": 58,
-      "start": "References 44\n[9] NetworkX developers (accessed 12 October 2026). NetworkX 3.7 Documentation:\npagerank. Official NetworkX PageRank reference"
+      "page": 57,
+      "start": "Patchwork: FYP-1 Mid Report 43\n[9] NetworkX developers (accessed 12 October 2026). NetworkX 3.7 Documentation:\npagerank. Official NetworkX P"
     }
   ]
 }

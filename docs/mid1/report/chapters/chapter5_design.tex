@@ -7,7 +7,7 @@ The implemented path is repository ingestion, graph construction, graph preparat
 \includegraphics[width=.76\textwidth]{diagrams/architecture-planned.pdf}
 \caption{UML components: implemented dependencies (upper) and planned dependencies (lower).}\label{fig:architecture}
 \end{figure}
-Dependency arrows point from consumer to provider. Code analysis and retrieval groups M1 and M2; the diagrams omit internal module links. The command interface does not call context assembly and evaluates E1 only. Gold labels enter evaluation, never production retrieval. Planned capabilities correspond to M3--M5 and are independently configurable.
+Dependency arrows point from consumer to provider. The analysis/retrieval component groups M1 and M2; internal module links are omitted. The command interface evaluates E1 only and does not call context assembly. Reference-patch labels enter evaluation, never production retrieval. Planned M3--M5 capabilities are independently configurable.
 \section{Architectural Components}
 M1 separates ingestion, parser registration, construction, and graph invariants. M2 separates seed evidence, graph propagation/ranking, context packing, metric definitions, and E1 orchestration. The CLI delegates to these modules. M3--M5 have design contracts but no production modules at this baseline.
 \section{Interfaces and Dependencies}
@@ -29,7 +29,7 @@ s(d)=\sum_{c:d\in c}\frac{1}{60+r_c(d)}.
 \]
 Here $r_c$ is the one-based rank in lexical, structural, file, or explicit-mention evidence. The formula follows RRF \cite{rrf}; the chosen four channels and their correlations are project design decisions.
 
-Lexical code uses name/qualified-name/docstring/source weights of 3/2/1/1 and prose-field normalization with $b=0.75$. These are fixed configuration settings. First-node truncation now measures framing cost and clamps the final rendered estimate. Validation against the actual inference-model tokenizer remains outstanding.
+Lexical code uses name/qualified-name/docstring/source weights of 3/2/1/1 and prose-field normalization with $b=0.75$. These are fixed settings. First-node truncation accounts for framing cost and clamps the final rendered estimate. Actual inference-model tokenizer validation remains pending.
 \section{Design Evolution}
 The repository records a move from mixed score sums to four-channel rank fusion, issue-boilerplate normalization, more specific explicit-mention resolution, context packing, and a decorated-definition span contract. The change is evidenced by commits \texttt{a4b4a4d}, \texttt{1b17970}, \texttt{1a1c018}, and \texttt{ae98f1f}. Their effects require controlled ablation.
 

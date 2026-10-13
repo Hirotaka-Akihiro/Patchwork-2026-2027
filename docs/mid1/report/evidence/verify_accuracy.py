@@ -40,7 +40,10 @@ def verify(report):
     assert "H1/H2 pass" not in testing, "Protocol is descriptive, not a pass/fail gate"
     assert "not an accept/reject gate" in testing
     intro = (report / "chapters/chapter1_introduction.tex").read_text()
-    assert "not the older implementation in main" in intro
+    assert r"revision \baseline{}" in intro
+    appendix_history = (report / "chapters/appendix_repository.tex").read_text()
+    assert r"original 13 October verification, main was \texttt{879d017}" in appendix_history
+    assert "not merged into main" not in appendix_history
 
     original = json.loads((HERE / "validation-cd3ca9c.json").read_text())
     fresh = json.loads((REPO / ".scratch/report-verification-newer.json").read_text())
@@ -86,7 +89,7 @@ def verify(report):
         "baseline_matches_prior_measurements": True,
         "held_out_fresh_execution": False, "held_out_recomputed_aggregates": checks,
         "baseline_record_fields": record_fields,
-        "current_main": {k: main[k] for k in ("nodes", "edges", "sha256")},
+        "main_at_original_verification": {k: main[k] for k in ("nodes", "edges", "sha256")},
         "report_baseline": {k: fresh[k] for k in ("nodes", "edges", "sha256")},
         "newer_single_build_seconds": fresh["single_build_seconds"],
         "main_e1": main["e1"]["aggregate"], "baseline_e1": fresh["e1"]["aggregate"],

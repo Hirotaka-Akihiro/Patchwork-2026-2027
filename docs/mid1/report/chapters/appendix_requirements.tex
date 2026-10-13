@@ -5,14 +5,14 @@ This matrix preserves the SRS identifiers while distinguishing implemented evide
 \caption{Requirement-to-artifact traceability.}\\
 \toprule ID & Design / implementation & Test evidence and status\\\midrule\endhead
 FR-1 & M1 graph, builder, ingestion & M1 graph/builder/golden tests; tested checks pass\\
-FR-2 & M2 seeds/rank/eval & E1 acceptance and parity tests; point gates pass\\
+FR-2 & M2 seeds/rank/eval & E1 acceptance and parity tests; point-estimate thresholds pass\\
 FR-3 & M2 context; shared spans & Context/F6 tests; explicit fix inclusion 8/10, partial\\
 FR-4 & Planned M3 transformation gate & No edit integration suite; planned\\
 FR-5 & M1 node lookup; planned M4 & Lookup tests only; repair planned\\
 FR-6 & Planned M5 and SQLite & E1 does not implement factorial harness\\
 FR-7 & CLI argparse commands & Smoke tests; malformed-input coverage partial\\
 FR-8 & Manifest, lock, CI workflow & Editable sync verified; clean wheel/remote CI unverified\\
-NFR-1 & M1 build performance & Fresh Requests 0.169/1.551 s; consistent threshold not established\\
+NFR-1 & M1 build performance & Requests 0.169/1.551 s; consistent threshold not established\\
 NFR-2 & Graph capacity/serialization & Historical qutebrowser scale; repeated current Requests hash\\
 NFR-3 & Skip/report failures & Syntax/encoding fixtures pass; broad zero-crash claim unproven\\
 NFR-4 & Offline default; secret handling & M1/M2 no network required; no secret-audit certification\\

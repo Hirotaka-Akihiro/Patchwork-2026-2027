@@ -2,10 +2,10 @@
 \label{app:repository-evidence}
 Evidence baseline: \baseline{} on \path{origin/docs/mid1-finalize}. Tags, commits, tasks, and member ownership support the development record \cite{handbook,midrubric,template}.
 
-The technical branch is not merged into main. At the 13 October verification, main was \texttt{879d017}; its implementation is unchanged from \texttt{eff509d}. The report describes \baseline, not main's package. Preserved evidence under \path{evidence/source-records/} remains available without switching branches.
+At the original 13 October verification, main was \texttt{879d017} and retained the \texttt{eff509d} implementation. The comparison below describes those revisions, not main after subsequent merges. Evidence is preserved under \path{evidence/source-records/}.
 \begin{longtable}{@{}p{0.38\textwidth}p{0.25\textwidth}p{0.27\textwidth}@{}}
 \caption{Revision-specific verification; measurements are not interchangeable.}\\
-\toprule Check & Main implementation & Report baseline\\\midrule\endhead
+\toprule Check & Main at verification & Report baseline\\\midrule\endhead
 Technical revision & \texttt{eff509d} & \baseline\\
 Passing tests & 72 & 249\\
 Requests nodes / edges & 1,406 / 3,921 & 1,273 / 3,921\\
@@ -24,11 +24,11 @@ History anchor & Evidence and interpretation \\
 \endhead
 \texttt{174c1ba}\newline 26 September 2026 & Proposal correction commit; evidence of internal claims reconciliation. \\
 \texttt{m1-complete}\newline \texttt{56726d7}\newline 26 September 2026 & M1 milestone tag. The stored acceptance result is in \path{benchmarks/results/m1-acceptance.json}. \\
-\texttt{1a1c018}\newline 29 September 2026 & Commit recording context assembly bounded to 3.5K tokens. \\
+\texttt{1a1c018}\newline 29 September 2026 & Introduced context assembly with a 3.5K-token target. \\
 \texttt{ae98f1f}\newline 29 September 2026 & Commit recording E1 gate closure and F6 LibCST span-contract work. Results are in \path{benchmarks/results/m2-e1.json}. \\
 \texttt{m2-complete}\newline \texttt{05baf47}\newline 29 September 2026 & M2 milestone tag; its target commit updates the README milestone account. \\
 \texttt{eff509d}\newline 10 October 2026 & Older main-line anchor adding the institutional template and rubrics. \\
-\texttt{cd3ca9c} & Current report baseline on the newer report branch; includes held-out evaluation utilities and 249 freshly passing tests. \\
+\texttt{cd3ca9c} & Report baseline; includes held-out evaluation utilities and 249 passing tests. \\
 \texttt{8942ddb} & Recorded execution revision for the 79-instance held-out experiment; results are not relabeled as a fresh run. \\
 \bottomrule
 \end{longtable}

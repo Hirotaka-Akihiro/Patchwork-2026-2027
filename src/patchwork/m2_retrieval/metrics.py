@@ -16,7 +16,7 @@ Metrics
 Bootstrap CIs
 -------------
 Percentile bootstrap with ``n_boot`` resamples (with replacement) over the
-per-issue metric values. With the E1 set (n=3) the CIs are wide and should
+per-issue metric values. With the E1 set (n=10) the CIs are wide and should
 be read as *directional* evidence, not precise estimates. This caveat is
 documented in the E1.md provenance and the results JSON.
 """
@@ -168,8 +168,8 @@ def bootstrap_ci(
 
     Notes
     -----
-    With n=3 (E1) the bootstrap distribution is discrete and the CIs are
-    wide. This is a known limitation of small-sample bootstrap; the CIs
+    With n=10 (E1) the bootstrap distribution is still coarse and the CIs
+    are wide. This is a known limitation of small-sample bootstrap; the CIs
     should be read as *directional* evidence, not precise estimates.
     """
     n = len(values)

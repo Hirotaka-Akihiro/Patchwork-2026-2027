@@ -14,9 +14,13 @@ Theoretical Foundation
 Field weighting reflects document zones (short name, qualified name parts,
 docstrings, and source body), prioritizing high-specificity identifier matches.
 The two variable-length prose zones (docstring, source) are length-normalized
-with BM25F (Robertson et al., CIKM 2004) so that a giant node (e.g. a 141-token
+with the BM25F per-field form (Robertson, S., Zaragoza, H., & Taylor, M. (2004),
+"Simple BM25 extension to multiple weighted fields", Proc. 13th ACM CIKM,
+pp. 42-49, DOI: 10.1145/1031171.1031181) so that a giant node (e.g. a 141-token
 docstring) cannot act as a lexical sponge: its per-field term weight is divided
-by ``1 - b_f + b_f * (len_f / avg_len_f)`` with ``b_doc = b_source = 0.75``.
+by ``1 - b_f + b_f * (len_f / avg_len_f)``. The specific ``b_doc = b_source =
+0.75`` value is the standard BM25 length-normalization default (Okapi
+lineage), retained as a spec constant rather than a CIKM-2004 parameter.
 Unresolved tokens (tokens matching no node) are reported for caller inspection.
 Explicit identifier mentions (dotted paths, snake_case) are extracted as
 candidate mention targets for reciprocal rank fusion.
@@ -39,7 +43,9 @@ from pathlib import PurePosixPath
 
 from patchwork.m1_graph import Graph
 
-# Closed-class prose terms carrying little localization signal.
+# Closed-class prose terms carrying little localization signal. Pre-registered
+# spec constant, fixed before the E1 gate runs (issue #2 pre-registration,
+# 2026-09-26); frozen -- retuning requires re-registration.
 _STOP_WORDS = frozenset(
     "a an and are as at be been but by can could did do does for from has have if in into is "
     "it its may of on or our should so than that the their then there these they this to was "
@@ -70,23 +76,32 @@ _TOKEN_RE = re.compile(r"[A-Z]+(?=[A-Z][a-z])|[A-Z]?[a-z]+|[A-Z]+|\d+")
 _HEADER_RE = re.compile(r"^\s*(#{1,6})\s+(.*)$")
 # "System Information" / "System Info" section headers (any level).
 _SYSTEM_INFO_HEADER_RE = re.compile(r"^\s*#{1,6}\s+system\s+info(?:rmation)?\b", re.IGNORECASE)
-# The ``python -m requests.help`` diagnostic command line.
-_HELP_CMD_RE = re.compile(r"python\s+-m\s+requests\.help", re.IGNORECASE)
+# The ``python -m <module>.help`` diagnostic command line. The pattern is
+# structural (any dotted module ending in ``.help``) rather than a corpus-
+# specific literal, so it generalizes across libraries without a blacklist.
+_HELP_CMD_RE = re.compile(r"python\s+-m\s+[\w.]+\.help\b", re.IGNORECASE)
 # Python traceback opener line.
 _TRACEBACK_OPEN_RE = re.compile(r"^\s*Traceback \(most recent call last\):")
 
-# Standard IR field weights across AST node document zones
+# Standard IR field weights across AST node document zones.
+# Pre-registered spec constant, fixed before the E1 gate runs (issue #2
+# pre-registration, 2026-09-26); frozen -- retuning requires re-registration.
 WEIGHT_NAME = 3.0
 WEIGHT_QUALNAME = 2.0
 WEIGHT_DOCSTRING = 1.0
 WEIGHT_SOURCE = 1.0
 TITLE_MULTIPLIER = 1.5
 
-# BM25F per-field length penalties (Robertson et al., CIKM 2004).
-# name/qual are short identifier zones (no length penalty); docstring and
-# source are variable-length prose zones, so a giant node (e.g. a 141-token
-# docstring) is penalized relative to the corpus average to stop it acting
-# as a lexical sponge.
+# BM25F per-field length penalties (Robertson, S., Zaragoza, H., & Taylor, M.
+# (2004), "Simple BM25 extension to multiple weighted fields", Proc. 13th ACM
+# CIKM, pp. 42-49, DOI: 10.1145/1031171.1031181).
+# B_NAME / B_QUAL: pre-registered spec constants, fixed before the E1 gate
+# runs (issue #2 pre-registration, 2026-09-26); frozen -- retuning requires
+# re-registration. Rationale: short identifier zones -- no length penalty.
+# B_DOC / B_SOURCE: standard BM25 length-normalization default (Okapi
+# lineage), retained as spec constants for the variable-length prose zones,
+# so a giant node (e.g. a 141-token docstring) is penalized relative to the
+# corpus average to stop it acting as a lexical sponge.
 B_NAME = 0.0
 B_QUAL = 0.0
 B_DOC = 0.75
@@ -128,7 +143,12 @@ def tokenize(text: str) -> list[str]:
 
 
 def _canonical(token: str) -> str:
-    """Light identifier-oriented suffix normalization."""
+    """Light identifier-oriented suffix normalization.
+
+    Closed-class suffix-stripping heuristic; pre-registered spec constant,
+    fixed before the E1 gate runs (issue #2 pre-registration, 2026-09-26);
+    frozen -- retuning requires re-registration.
+    """
     if len(token) > 5 and token.endswith("ing"):
         return token[:-3]
     if len(token) > 4 and token.endswith("ed"):
@@ -154,7 +174,8 @@ def _node_tokens(node) -> tuple[set[str], set[str], set[str], set[str]]:
 
 
 def _bm25f_weight(weight: float, b: float, field_len: int, avg_len: float) -> float:
-    """BM25F per-field length normalization (Robertson et al., CIKM 2004).
+    """BM25F per-field length normalization (Robertson, Zaragoza, & Taylor,
+    2004, Proc. 13th ACM CIKM, DOI: 10.1145/1031171.1031181).
 
     ``norm_tf = weight / (1 - b + b * (field_len / avg_len))``. With ``b = 0``
     the field is unpenalized (short identifier zones); with ``b > 0`` a field
@@ -305,7 +326,9 @@ def map_seeds(graph: Graph, issue_text: str) -> SeedResult:
         score = 0.0
         for tok in tokens:
             canonical = _canonical(tok)
-            # Standard smoothed IDF: ln(1 + N / df)
+            # Lucene-style smoothed IDF: ln(1 + N/(df+1)) (Lucene classic
+            # similarity); term-specificity concept: Spärck Jones (1972),
+            # DOI 10.1108/eb026526.
             idf = math.log(1.0 + num_nodes / (document_frequency[tok] + 1.0))
             q_weight = TITLE_MULTIPLIER if tok in title_tokens else 1.0
 

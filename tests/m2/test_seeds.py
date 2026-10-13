@@ -193,6 +193,26 @@ def test_sanitize_removes_help_command_outside_section() -> None:
     assert "See the log above." in out
 
 
+def test_sanitize_removes_help_command_for_any_module() -> None:
+    # The sanitizer must drop a ``python -m <module>.help`` diagnostic line for a
+    # NON-requests module too. This is the no-corpus-specific-blacklist mandate:
+    # the pattern is structural (any dotted module ending in ``.help``), not a
+    # hard-coded ``requests`` literal.
+    text = (
+        "Credentials are rejected on every call.\n"
+        "\n"
+        "    $ python -m botocore.help --service s3\n"
+        "\n"
+        "It fails before any request is made."
+    )
+    out = sanitize_issue_text(text)
+    # The diagnostic help line (and its corpus-specific tokens) is removed...
+    assert "botocore.help" not in out
+    # ...while the bug's own vocabulary survives.
+    assert "Credentials" in out
+    assert "It fails before any request is made." in out
+
+
 def test_sanitize_removes_traceback_block() -> None:
     text = (
         "The request raised an error.\n"
@@ -234,6 +254,96 @@ def test_sanitize_multiline_fenced_json_dump() -> None:
     assert "urllib3" not in out
     assert "platform" not in out
     assert "Bug title line." in out
+
+
+def test_sanitize_removes_traceback_at_eof_without_trailing_blank_line() -> None:
+    # Branch: the traceback extends to the very end of the text, so the loop's
+    # ``j + 1 >= n`` terminator (no blank-line delimiter follows) closes the
+    # block. The whole traceback must still be removed, not left dangling.
+    text = (
+        "The parser raised here.\n"
+        "\n"
+        "Traceback (most recent call last):\n"
+        '  File "app/parser.py", line 12, in parse\n'
+        "    return self.parse(body)\n"
+        "app.errors.ParseError: bad token"
+    )
+    out = sanitize_issue_text(text)
+    # The entire traceback (opener, frame line, exception) is removed...
+    assert "Traceback" not in out
+    assert "app/parser.py" not in out
+    assert "ParseError" not in out
+    # ...while the prose preceding it is preserved.
+    assert "The parser raised here." in out
+
+
+def test_sanitize_removes_abbreviated_system_info_header() -> None:
+    # Branch: ``_SYSTEM_INFO_HEADER_RE`` also matches the abbreviated
+    # lowercase "system info" form (not just "## System Information").
+    text = (
+        "Content-Length is wrong for unicode data.\n"
+        "\n"
+        "### system info\n"
+        "\n"
+        '    "chardet": {"version": null}\n'
+        "\n"
+        "## Reproduction\n"
+        "\n"
+        "```python\n"
+        "import requests\n"
+        "```\n"
+    )
+    out = sanitize_issue_text(text)
+    assert "chardet" not in out
+    assert "system info" not in out
+    # The section that follows the removed one (lower level) survives.
+    assert "Reproduction" in out
+    assert "import requests" in out
+    assert "Content-Length" in out
+
+
+def test_sanitize_removes_help_command_with_irregular_whitespace_and_casing() -> None:
+    # Branch: ``_HELP_CMD_RE`` is case-insensitive and tolerates extra
+    # whitespace between tokens (``\s+``), so an irregular command line
+    # ("Python -M   Some_Pkg.Help") is still recognized and removed.
+    text = "Request hangs.\n\nPython -M   Some_Pkg.Help\n\nIt hangs before any response."
+    out = sanitize_issue_text(text)
+    assert "Some_Pkg.Help" not in out
+    assert "Request hangs." in out
+    assert "It hangs before any response." in out
+
+
+def test_sanitize_system_info_section_stops_at_level_one_header() -> None:
+    # Branch: a System Info section terminates at the next header of
+    # equal-or-higher level. A level-1 ``# Heading`` closes a level-2 section
+    # early; the heading and everything after it must be preserved.
+    text = (
+        "Bug in the parser.\n"
+        "\n"
+        "## System Info\n"
+        "\n"
+        '    "chardet": {"version": null}\n'
+        "\n"
+        "# Steps to reproduce\n"
+        "\n"
+        "The bug is in the parser."
+    )
+    out = sanitize_issue_text(text)
+    # The section up to (and including) the level-1 header is removed...
+    assert "chardet" not in out
+    assert "System Info" not in out
+    # ...but the level-1 header and the prose after it survive.
+    assert "# Steps to reproduce" in out
+    assert "The bug is in the parser." in out
+
+
+def test_sanitize_clean_text_is_exact_round_trip() -> None:
+    # Guard against over-removal: text containing none of the three
+    # structural patterns must be returned byte-for-byte unchanged (after the
+    # documented trailing-newline trim).
+    text = "The response body is truncated on unicode.\n\nIt also drops the last byte."
+    out = sanitize_issue_text(text)
+    assert out == text
 
 
 def test_map_seeds_ignores_system_info_tokens() -> None:

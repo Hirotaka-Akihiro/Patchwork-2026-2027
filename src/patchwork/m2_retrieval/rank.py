@@ -34,9 +34,10 @@ from pathlib import PurePosixPath
 from patchwork.m1_graph import Graph, Node
 from patchwork.m2_retrieval.seeds import Seed, SeedResult
 
+# 0.85: standard PageRank damping factor (Brin & Page 1998, "The Anatomy of a Large-Scale
+# Hypertextual Web Search Engine", 10.1016/S0169-7552(98)00110-X); Haveliwala (2003) variants.
 DAMPING = 0.85
 TOL = 1e-6
-EPSILON = 1e-6
 MAX_ITER = 100
 RRF_K = 60  # Standard parameter from Cormack et al. (SIGIR 2009)
 
@@ -79,10 +80,9 @@ def _resolve_mentions_specific(
 ) -> dict[str, int]:
     """Assign each explicit mention to the single most-specific matching node.
 
-    A mention (e.g. ``requests.auth``) previously matched *every* node whose
-    qualname contained it, spraying mass across a whole module (19 nodes for
-    ``requests.auth``) and creating a false attractor. Here each mention is
-    resolved to exactly one node by specificity:
+    An over-broad qualified-name mention can otherwise match *every* node whose
+    qualname contains it, collapsing many same-prefix nodes into a single false
+    attractor. Here each mention is resolved to exactly one node by specificity:
 
       1. exact full qualname match (``m == short_name``)
       2. longest qualname prefix (``short_name`` starts with ``m + "."``)
@@ -105,6 +105,9 @@ def _resolve_mentions_specific(
         best_id: str | None = None
         best_spec = -1
         for nid, short_name, leaf_name, stem in info:
+            # Pre-registered ordinal specificity tiers, fixed before the E1
+            # gate runs (issue #2 pre-registration, 2026-09-26); frozen —
+            # retuning requires re-registration.
             spec = -1
             if m == short_name:
                 spec = 1000 + len(short_name)

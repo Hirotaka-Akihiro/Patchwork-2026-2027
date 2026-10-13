@@ -97,6 +97,24 @@ def test_damping_constant_is_spec_value() -> None:
     assert DAMPING == 0.85
 
 
+def test_rrf_k_constant_is_spec_value() -> None:
+    # k=60 is the constant published with Reciprocal Rank Fusion (Cormack,
+    # Clarke, Buettcher, SIGIR 2009, DOI 10.1145/1571941.1572114); frozen spec
+    # value, not tuned.
+    from patchwork.m2_retrieval.rank import RRF_K
+
+    assert RRF_K == 60
+
+
+def test_dead_epsilon_constant_is_absent() -> None:
+    """The unused EPSILON constant must not exist at import level."""
+    import patchwork.m2_retrieval as m2
+    import patchwork.m2_retrieval.rank as rank_mod
+
+    assert "EPSILON" not in dir(m2)
+    assert not hasattr(rank_mod, "EPSILON")
+
+
 def test_end_to_end_map_then_rank() -> None:
     g = build_seed_graph()
     res = map_seeds(g, "greet")
@@ -105,6 +123,56 @@ def test_end_to_end_map_then_rank() -> None:
     assert ranked, "expected a non-empty ranking"
     # the top seed should appear in the ranking
     assert ranked[0].node_id == res.seeds[0].node_id
+
+
+def test_top_k_larger_than_graph_returns_all_rankable_nodes() -> None:
+    g = build_rank_graph()  # 6 nodes
+    res = rank(g, {"leaf": 1.0}, top_k=100)
+    # no crash / no padding: every rankable node is returned exactly once
+    assert len(res) == 6
+    # each node exactly once, no duplicates, no padding
+    assert sorted(rn.node_id for rn in res) == sorted(set(rn.node_id for rn in res))
+    # ordering still by descending fused score, 1-based ranks
+    scores = [rn.score for rn in res]
+    assert all(scores[i] >= scores[i + 1] for i in range(len(scores) - 1))
+    assert [rn.rank for rn in res] == [1, 2, 3, 4, 5, 6]
+    assert all(rn.score > 0.0 for rn in res)
+
+
+def test_single_node_graph_ppr_converges_trivially() -> None:
+    from patchwork.m1_graph import Graph, Node, NodeKind, Span
+
+    # One node, no edges: the node is dangling and PPR collapses to the
+    # personalization mass on the first iteration (no zero-size / division failure).
+    g = Graph()
+    g.add_node(Node("solo", NodeKind.FUNCTION, Span("src/solo.py", 0, 10, 1, 0, 1, 0)))
+    res = rank(g, {"solo": 1.0}, top_k=5)
+    assert len(res) == 1
+    assert res[0].node_id == "solo"
+    assert res[0].rank == 1
+    assert res[0].score > 0.0
+
+
+def test_two_node_graph_is_deterministic_and_sane() -> None:
+    from patchwork.m1_graph import Edge, EdgeKind, Graph, Node, NodeKind, Span
+
+    def _build() -> Graph:
+        # Smallest non-trivial graph: two nodes, one symmetrized edge.
+        g = Graph()
+        g.add_node(Node("a", NodeKind.FUNCTION, Span("src/a.py", 0, 10, 1, 0, 1, 0)))
+        g.add_node(Node("b", NodeKind.FUNCTION, Span("src/b.py", 0, 10, 1, 0, 1, 0)))
+        g.add_edge(Edge("a", "b", EdgeKind.CONTAINS))
+        return g
+
+    a = rank(_build(), {"a": 2.0, "b": 1.0}, top_k=2)
+    b = rank(_build(), {"a": 2.0, "b": 1.0}, top_k=2)
+    c = rank(_build(), {"a": 2.0, "b": 1.0}, top_k=2)
+    # determinism across calls and independently built identical graphs
+    assert a == b == c
+    # the more strongly seeded node ranks first, with a strictly higher score
+    assert [rn.node_id for rn in a] == ["a", "b"]
+    assert a[0].score > a[1].score
+    assert [rn.rank for rn in a] == [1, 2]
 
 
 def test_mention_resolves_to_single_most_specific_node() -> None:

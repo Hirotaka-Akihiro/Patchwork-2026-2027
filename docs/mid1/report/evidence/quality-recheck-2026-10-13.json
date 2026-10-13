@@ -1,0 +1,117 @@
+{
+  "checked_on": "2026-10-13",
+  "checks": [
+    {
+      "scope": "main_implementation",
+      "command": [
+        "uv",
+        "run",
+        "--frozen",
+        "--offline",
+        "pytest",
+        "-q"
+      ],
+      "exit_code": 0,
+      "output": "........................................................................ [100%]\n72 passed in 4.82s\n",
+      "passed": 72,
+      "seconds": 4.82
+    },
+    {
+      "scope": "main_implementation",
+      "command": [
+        "uv",
+        "run",
+        "--frozen",
+        "--offline",
+        "ruff",
+        "check",
+        "."
+      ],
+      "exit_code": 0,
+      "output": "All checks passed!\n"
+    },
+    {
+      "scope": "main_implementation",
+      "command": [
+        "uv",
+        "run",
+        "--frozen",
+        "--offline",
+        "ruff",
+        "format",
+        "--check",
+        "."
+      ],
+      "exit_code": 0,
+      "output": "31 files already formatted\n"
+    },
+    {
+      "scope": "main_implementation",
+      "command": [
+        "uv",
+        "run",
+        "--frozen",
+        "--offline",
+        "pyright"
+      ],
+      "exit_code": 0,
+      "output": "0 errors, 0 warnings, 0 informations\n"
+    },
+    {
+      "scope": "report_baseline_cd3ca9c",
+      "command": [
+        "uv",
+        "run",
+        "--frozen",
+        "--offline",
+        "pytest",
+        "-q"
+      ],
+      "exit_code": 0,
+      "output": "........................................................................ [ 28%]\n........................................................................ [ 57%]\n........................................................................ [ 86%]\n.................................                                        [100%]\n249 passed in 42.99s\n",
+      "passed": 249,
+      "seconds": 42.99
+    },
+    {
+      "scope": "report_baseline_cd3ca9c",
+      "command": [
+        "uv",
+        "run",
+        "--frozen",
+        "--offline",
+        "ruff",
+        "check",
+        "."
+      ],
+      "exit_code": 0,
+      "output": "All checks passed!\n"
+    },
+    {
+      "scope": "report_baseline_cd3ca9c",
+      "command": [
+        "uv",
+        "run",
+        "--frozen",
+        "--offline",
+        "ruff",
+        "format",
+        "--check",
+        "."
+      ],
+      "exit_code": 0,
+      "output": "54 files already formatted\n"
+    },
+    {
+      "scope": "report_baseline_cd3ca9c",
+      "command": [
+        "uv",
+        "run",
+        "--frozen",
+        "--offline",
+        "pyright"
+      ],
+      "exit_code": 0,
+      "output": "0 errors, 0 warnings, 0 informations\n"
+    }
+  ]
+}

@@ -3,19 +3,10 @@
 \section{User Interactions / Use Cases}
 The research operator builds graphs (UC-1), ranks issues (UC-2), evaluates E1 (UC-3), and assembles context through the Python API (UC-4). Planned interactions are guarded editing (UC-5), failure-guided repair (UC-6), and controlled experimentation (UC-7).
 \section{Use Case Diagram}
+The diagrams use standard UML notation \cite{uml}; official example-to-project mappings are recorded in \path{diagrams/README.md}.
 \begin{figure}[H]\centering
-\begin{tikzpicture}[font=\small,uc/.style={draw,ellipse,align=center,text width=3.8cm,minimum height=.8cm}]
-\node[draw,align=center] (u) at (0,0) {Research\\operator};
-\node[uc] (a) at (5,2.7) {UC-1 Build graph};
-\node[uc] (b) at (5,1.8) {UC-2 Rank issue};
-\node[uc] (c) at (5,.9) {UC-3 Evaluate E1};
-\node[uc] (d) at (5,0) {UC-4 Assemble context};
-\node[uc,dashed] (e) at (5,-.9) {UC-5 Guarded edit};
-\node[uc,dashed] (f) at (5,-1.8) {UC-6 Repair failure};
-\node[uc,dashed] (g) at (5,-2.7) {UC-7 Experiment};
-\foreach \n in {a,b,c,d,e,f,g}{\draw (u.east)--(\n.west);}
-\end{tikzpicture}
-\caption{Operator interactions; dashed cases are planned.}
+\includegraphics[width=.92\textwidth,height=.68\textheight,keepaspectratio]{diagrams/use-cases.pdf}
+\caption{UML use cases. Groups distinguish implemented and planned scope.}
 \end{figure}
 \section{Detailed Use Cases}
 UC-1 requires a readable source directory. The operator invokes \texttt{m1 build} with optional output paths. It returns graph counts and resolution information; the postcondition is a graph with explicit spans and call status. A missing directory returns exit code 2. Invalid source files are reported and omitted.
@@ -30,7 +21,7 @@ UC-5 validates a candidate edit before writing. UC-6 maps a failure frame and re
 \section{Functional Requirements}
 IDs and priorities retain the baseline SRS. Must denotes required capability; Should denotes a committed but degradable capability.
 \subsection{Module 1}
-\textbf{FR-1 (Must):} build module/class/function/field nodes, contains/defines/imports/calls edges, stable IDs, and byte plus line-column spans. Preserve call uncertainty. Acceptance requires deterministic repeated serialization, call status, and corpus thresholds. Tested checks pass.
+\textbf{FR-1 (Must):} build module/class/function/field nodes, contains/defines/imports/calls edges, stable IDs, and byte plus line-column spans. Preserve call uncertainty. The baseline requires at least 1,200 Requests nodes and 3,500 edges, deterministic repeated serialization, and call status. Tested checks pass.
 \subsection{Module 2}
 \textbf{FR-2 (Must):} combine lexical, graph, file, and explicit-mention rankings; report unresolved terms; evaluate ten E1 issues with 1,000 bootstrap resamples. Point-estimate gates pass.
 

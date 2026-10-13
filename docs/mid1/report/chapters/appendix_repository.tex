@@ -2,6 +2,21 @@
 \label{app:repository-evidence}
 Evidence baseline: \baseline{} on \path{origin/docs/mid1-finalize}. Tags, commits, tasks, and member ownership support the development record \cite{handbook,midrubric,template}.
 
+The technical branch is not merged into main. At the 13 October verification, main was \texttt{879d017}; its implementation is unchanged from \texttt{eff509d}. The report describes \baseline, not main's package. Preserved evidence under \path{evidence/source-records/} remains available without switching branches.
+\begin{longtable}{@{}p{0.38\textwidth}p{0.25\textwidth}p{0.27\textwidth}@{}}
+\caption{Revision-specific verification; measurements are not interchangeable.}\\
+\toprule Check & Main implementation & Report baseline\\\midrule\endhead
+Technical revision & \texttt{eff509d} & \baseline\\
+Passing tests & 72 & 249\\
+Requests nodes / edges & 1,406 / 3,921 & 1,273 / 3,921\\
+E1 file@1 / function MRR & 0.70 / 0.531667 & 0.70 / 0.525\\
+E1 context fix inclusion & 8/10 & 8/10\\
+Dense-input estimator ceiling & Counterexample exceeds budget & Tested clamping implemented\\
+Definition merging / structural deduplication & Absent & Implemented\\
+Held-out / reference utilities & Absent & Implemented\\\bottomrule
+\end{longtable}
+Verification inputs, hashes, per-issue values, and exact source identities are recorded in \path{evidence/accuracy-audit.json}. Historical measurements are retained rather than overwritten.
+
 \begin{longtable}{@{}p{0.27\textwidth}p{0.57\textwidth}@{}}
 \toprule
 History anchor & Evidence and interpretation \\

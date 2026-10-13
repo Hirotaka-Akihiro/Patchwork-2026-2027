@@ -1,7 +1,7 @@
 {
-  "pdf_pages": 54,
+  "pdf_pages": 58,
   "all_pages_a4": true,
-  "abstract_words": 100,
+  "abstract_words": 101,
   "abstract_sentences": 5,
   "executive_summary_pages": 1,
   "main_chapters": 10,
@@ -53,15 +53,15 @@
     },
     {
       "page": 10,
-      "start": "Patchwork: FYP-1 Mid Report ix\n6.4 Implementation . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 16\n6.5 Completed Features / Mo"
+      "start": "Patchwork: FYP-1 Mid Report ix\n6.4 Implementation . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 18\n6.5 Completed Features / Mo"
     },
     {
       "page": 11,
-      "start": "Contents x\n10 Conclusion 28\nA Proposal Action Register 29\nB Detailed Requirements 31\nC Detailed Test Cases 33\nD Repository and Contribution "
+      "start": "Contents x\n10 Conclusion 30\nA Proposal Action Register 31\nB Detailed Requirements 33\nC Detailed Test Cases 35\nD Repository and Contribution "
     },
     {
       "page": 12,
-      "start": "List of Figures\n4.1 Operator interactions\u037e dashed cases are planned. . . . . . . . . . . . . . 9\n5.1 Component pipeline. Dashed elements are"
+      "start": "List of Figures\n4.1 UML use cases. Packages distinguish implemented and planned scope. 10\n5.1 UML components: implemented dependencies (uppe"
     },
     {
       "page": 13,
@@ -77,7 +77,7 @@
     },
     {
       "page": 16,
-      "start": "validity, tool turns, tokens, and failures.\n6. Deliver the CLI and, at Final-2, an MCP interface with reproduction instructions.\n1.6 Project"
+      "start": "repair attempts.\n5. Evaluate all eight configurations on a planned 40-issue sample, recording outcomes,\nvalidity, tool turns, tokens, and fa"
     },
     {
       "page": 17,
@@ -109,127 +109,143 @@
     },
     {
       "page": 24,
-      "start": "UC-3 loads labeled issues, ranks each one, computes metrics and bootstrap intervals,\nand optionally writes JSON. The newer held-out Python A"
+      "start": "Patchwork\nPlanned\nImplemented\nUC-7 Run controlled experiments\nUC-6 Repair failed tests\nUC-5 Edit code safely\nUC-4 Prepare code context\nUC-3 "
     },
     {
       "page": 25,
-      "start": "definitive trials. Planned.\nFR-7 (Must): provide version/help, build, rank, and eval with clear failures. Com-\nmands are implemented\u037e broad "
+      "start": "UC-3 loads labeled issues, ranks each one, computes metrics and bootstrap intervals,\nand optionally writes JSON. The newer held-out Python A"
     },
     {
       "page": 26,
-      "start": "4.6 Acceptance Criteria\nAcceptance requires the stated checks and measurable thresholds. Chapter 7 records\noutcomes\u037e Appendix B maps each re"
+      "start": "definitive trials. Planned.\nFR-7 (Must): provide version/help, build, rank, and eval with clear failures. Com-\nmands are implemented\u037e broad "
     },
     {
       "page": 27,
-      "start": "Chapter 5\nSystem Design\n5.1 System Architecture\nThe implemented path is repository ingestion, graph construction, graph preparation,\nissue s"
+      "start": "4.6 Acceptance Criteria\nAcceptance requires the stated checks and measurable thresholds. Chapter 7 records\noutcomes\u037e Appendix B maps each re"
     },
     {
       "page": 28,
-      "start": "weighted seeds, explicit mentions, and unresolved terms. rank returns ordered\nRankedNode records. assemble_context returns selected nodes, r"
+      "start": "Chapter 5\nSystem Design\n5.1 System Architecture\nThe implemented path is repository ingestion, graph construction, graph preparation,\nissue s"
     },
     {
       "page": 29,
-      "start": "The parser interface uses shared identifiers and spans. Later revisions add definition\nmerging, relative-import corrections, and estimator-b"
+      "start": "does not call context assembly and evaluates E1 only. Gold labels enter evalua-\ntion, never production retrieval. Planned capabilities corre"
     },
     {
       "page": 30,
-      "start": "Chapter 6\nIteration 1: Design and Implementation\n6.1 Iteration Objectives\nImplement Python graph construction (FR-1), four-channel retrieval"
+      "start": "Here rc is the one-based rank in lexical, structural, file, or explicit-mention evidence.\nThe formula follows RRF [2]\u037e the chosen four chann"
     },
     {
       "page": 31,
-      "start": "Command Inputs and implemented output\nm1 build Source-tree argument\u037e optional \u2010\u2010out graph\nJSON and \u2010\u2010report report JSON. Prints file,\nnode, "
+      "start": "Table 5.1: Principal data records and constraints.\nRecord Fields and invariant\nAssembledContext Selected context nodes, rendered text, estim"
     },
     {
       "page": 32,
-      "start": "6.7 Algorithms and Technical Decisions\nSeed mapping splits identifiers, removes stop words and selected diagnostics, normal-\nizes suffixes, "
+      "start": "Chapter 6\nIteration 1: Design and Implementation\n6.1 Iteration Objectives\nImplement Python graph construction (FR-1), four-channel retrieval"
     },
     {
       "page": 33,
-      "start": "Chapter 7\nTesting and Early Validation\n7.1 Testing Strategy\nTests use graph invariants, specified fixtures, LibCST positions, NetworkX outpu"
+      "start": "Command Inputs and implemented output\nm1 build Source-tree argument\u037e optional \u2010\u2010out graph\nJSON and \u2010\u2010report report JSON. Prints file,\nnode, "
     },
     {
       "page": 34,
-      "start": "Area Observable assertions\nReporting Reference parser, resolver handling and verification-result\nbehavior\u037e passing parser tests alone does n"
+      "start": "6.7 Algorithms and Technical Decisions\nSeed mapping splits identifiers, removes stop words and selected diagnostics, normal-\nizes suffixes, "
     },
     {
       "page": 35,
-      "start": "differ from the held-out evaluation.\nHistorical artifacts record E1 MRR 0.531667 and older graph counts. Current measure-\nments above use cd"
+      "start": "Chapter 7\nTesting and Early Validation\n7.1 Testing Strategy\nTests use graph invariants, specified fixtures, LibCST positions, NetworkX outpu"
     },
     {
       "page": 36,
-      "start": "7.6 Edge and Failure Cases\nTests cover context truncation, tiny budgets, repeated definitions, and relative imports.\nRemaining limits includ"
+      "start": "Area Observable assertions\nReporting Reference parser, resolver handling and verification-result\nbehavior\u037e passing parser tests alone does n"
     },
     {
       "page": 37,
-      "start": "Chapter 8\nProject Management and Development Evidence\n8.1 Work Completed\nImplemented: M1 graphs, M2 retrieval/context, localization evaluati"
+      "start": "differ from the held-out evaluation.\nHistorical artifacts record E1 MRR 0.531667 and older graph counts. Current measure-\nments above use cd"
     },
     {
       "page": 38,
-      "start": "8.6 Milestones and Commit Evidence\nM1 tag: 56726d7, 26 September 2026. M2 tag: 05baf47, 29 September 2026. Context\ncommit: 1a1c018. E1/span-"
+      "start": "tent sub-second performance is unestablished. FR-4\u2013FR-6 and container deployment\nremain pending.\n7.6 Edge and Failure Cases\nTests cover cont"
     },
     {
       "page": 39,
-      "start": "Patchwork: FYP-1 Mid Report 25\n8.11 Current Limitations\nFR-3 is partial\u037e repair and factorial results are pending. The held-out study is a s"
+      "start": "Chapter 8\nProject Management and Development Evidence\n8.1 Work Completed\nImplemented: M1 graphs, M2 retrieval/context, localization evaluati"
     },
     {
       "page": 40,
-      "start": "Chapter 9\nRemaining FYP Plan\n9.1 Remaining Scope\nComplete context acceptance, guarded editing, bounded repair, the factorial experiment,\nand"
+      "start": "8.6 Milestones and Commit Evidence\nM1 tag: 56726d7, 26 September 2026. M2 tag: 05baf47, 29 September 2026. Context\ncommit: 1a1c018. E1/span-"
     },
     {
       "page": 41,
-      "start": "9.6 Deployment Plan\nFinal-1 requires clean package installation and a Docker run on a held-out instance with\ntime, memory, and network limit"
+      "start": "Patchwork: FYP-1 Mid Report 27\n8.11 Current Limitations\nFR-3 is partial\u037e repair and factorial results are pending. The held-out study is a s"
     },
     {
       "page": 42,
-      "start": "Chapter 10\nConclusion\nMid-1 delivers typed Python graphs, deterministic retrieval, context assembly, and lo-\ncalization evaluation. V alidat"
+      "start": "Chapter 9\nRemaining FYP Plan\n9.1 Remaining Scope\nComplete context acceptance, guarded editing, bounded repair, the factorial experiment,\nand"
     },
     {
       "page": 43,
-      "start": "Appendix A\nProposal Action Register\nSource: team-maintained docs/mid1/panel\u2010actions.md , version 1.0, 11 October\n2026. It paraphrases the 26"
+      "start": "9.6 Deployment Plan\nFinal-1 requires clean package installation and a Docker run on a held-out instance with\ntime, memory, and network limit"
     },
     {
       "page": 44,
-      "start": "A. Proposal Action Register 30\nField Record\nPanel dis-\nposition\nNot recorded.\nID / stage P3 / Proposal defense, 26 September 2026\nRequired\na"
+      "start": "Chapter 10\nConclusion\nMid-1 delivers typed Python graphs, deterministic retrieval, context assembly, and lo-\ncalization evaluation. V alidat"
     },
     {
       "page": 45,
-      "start": "Appendix B\nDetailed Requirements\nThis matrix preserves the SRS identifiers while distinguishing implemented evidence\nfrom planned acceptance"
+      "start": "Appendix A\nProposal Action Register\nSource: team-maintained docs/mid1/panel\u2010actions.md , version 1.0, 11 October\n2026. It paraphrases the 26"
     },
     {
       "page": 46,
-      "start": "B. Detailed Requirements 32\nTable B.1: Requirement-to-artifact traceability.\nID Design / implementation Test evidence and status\nNFR-5 E1 me"
+      "start": "A. Proposal Action Register 32\nField Record\nPanel dis-\nposition\nNot recorded.\nID / stage P3 / Proposal defense, 26 September 2026\nRequired\na"
     },
     {
       "page": 47,
-      "start": "Appendix C\nDetailed Test Cases\nV alidation atcd3ca9c on 12 October 2026: 249 tests passed in 73.60 s. The table groups\nexisting cases by inp"
+      "start": "Appendix B\nDetailed Requirements\nThis matrix preserves the SRS identifiers while distinguishing implemented evidence\nfrom planned acceptance"
     },
     {
       "page": 48,
-      "start": "C. Detailed Test Cases 34\nCase Input Expected result / test source\nTC-16 Corpus/patch/base-source\nfixtures\nCorrect labels, exclusions, metri"
+      "start": "B. Detailed Requirements 34\nTable B.1: Requirement-to-artifact traceability.\nID Design / implementation Test evidence and status\nNFR-5 E1 me"
     },
     {
       "page": 49,
-      "start": "Appendix D\nRepository and Contribution Evidence\nEvidence baseline: cd3ca9c on origin/docs/mid1\u2010finalize. Tags, commits, tasks,\nand member ow"
+      "start": "Appendix C\nDetailed Test Cases\nV alidation atcd3ca9c on 12 October 2026: 249 tests passed in 73.60 s. The table groups\nexisting cases by inp"
     },
     {
       "page": 50,
-      "start": "D. Repository and Contribution Evidence 36\nMember Recorded responsibility\nM. Abdullah Ali\n23i-2523\nSystem and Problem Lead\u037e M1\u2013M2 struc-\ntur"
+      "start": "C. Detailed Test Cases 36\nCase Input Expected result / test source\nTC-15 Same-name/property defini-\ntions\nDeterministic metadata replacement"
     },
     {
       "page": 51,
-      "start": "Appendix E\nAdditional Design Diagrams\nFigure E.1 expands the implemented use cases in Chapter 4.\nOperator CLI Graph API Retrieval\nbuild(root"
+      "start": "Appendix D\nRepository and Contribution Evidence\nEvidence baseline: cd3ca9c on origin/docs/mid1\u2010finalize. Tags, commits, tasks,\nand member ow"
     },
     {
       "page": 52,
-      "start": "Appendix F\nMeeting and Progress Evidence\nThe handbook requires weekly supervisor meetings and maintained task/attendance\nrecords [4, 5]. Ava"
+      "start": "D. Repository and Contribution Evidence 38\nHistory anchor Evidence and interpretation\n1a1c018\n29 September 2026\nCommit recording context ass"
     },
     {
       "page": 53,
-      "start": "References\n[1] Chen, Zhaoling\u037e Tang, Xiangru\u037e Deng, Gangda\u037e Wu, Fang\u037e Wu, Jialong\u037e Jiang,\nZhiwei\u037e Prasanna, Viktor\u037e Cohan, Arman\u037e and Wang, "
+      "start": "Patchwork: FYP-1 Mid Report 39\nIssues #1/#2 track components and #3 the roadmap. Live issue state was unverified on\nthe validation date. AI-"
     },
     {
       "page": 54,
-      "start": "References 40\n[9] NetworkX developers (accessed 12 October 2026). NetworkX 3.7 Documentation:\npagerank. Official NetworkX PageRank reference"
+      "start": "Appendix E\nAdditional Design Diagrams\nOperator Patchwork\nBuild graph\nBuild graph from repository\nReturn graph summary\nRank issue\nFind code r"
+    },
+    {
+      "page": 55,
+      "start": "Patchwork: FYP-1 Mid Report 41\nRepository graph\nCode elements\nRelationships\nCode element\nSymbol identity\nElement type\nSource text\nDocumentat"
+    },
+    {
+      "page": 56,
+      "start": "Appendix F\nMeeting and Progress Evidence\nThe handbook requires weekly supervisor meetings and maintained task/attendance\nrecords [4, 5]. Ava"
+    },
+    {
+      "page": 57,
+      "start": "References\n[1] Chen, Zhaoling\u037e Tang, Xiangru\u037e Deng, Gangda\u037e Wu, Fang\u037e Wu, Jialong\u037e Jiang,\nZhiwei\u037e Prasanna, Viktor\u037e Cohan, Arman\u037e and Wang, "
+    },
+    {
+      "page": 58,
+      "start": "References 44\n[9] NetworkX developers (accessed 12 October 2026). NetworkX 3.7 Documentation:\npagerank. Official NetworkX PageRank reference"
     }
   ]
 }

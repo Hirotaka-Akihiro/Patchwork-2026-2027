@@ -44,3 +44,13 @@ right 1 in on both odd and even pages), exact 11 pt normal text, Arial list
 headings, separate front-matter lists, and concise prose. All required template
 headings and cited measurement values are retained. Rendered checks are saved
 in document-audit.json; the executive summary occupies one page.
+
+Accuracy revision, 13 October: baseline cd3ca9c is explicitly distinguished
+from main's eff509d implementation. Stored held-out metrics/intervals are
+recomputed without claiming a fresh full run or a pass/fail gate. Required
+headings remain unchanged. Following the user's subsequent instruction,
+standard UML figures based on official Internet sources now fill the four
+diagram spaces. Component dependencies and planned scope are distinguished;
+the record model matches the baseline and qualifies endpoint IDs by graph.
+Editable sources/provenance and validation are retained under diagrams/ and
+evidence/diagram-verification.json.

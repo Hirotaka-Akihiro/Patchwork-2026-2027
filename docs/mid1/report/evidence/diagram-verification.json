@@ -1,0 +1,93 @@
+{
+  "baseline": "cd3ca9c",
+  "concept_mapping": {
+    "Graph": {
+      "title": "Repository graph",
+      "attributes": {
+        "Code elements": [
+          "_nodes"
+        ],
+        "Relationships": [
+          "_edges"
+        ]
+      }
+    },
+    "Node": {
+      "title": "Code element",
+      "attributes": {
+        "Symbol identity": [
+          "id"
+        ],
+        "Element type": [
+          "kind"
+        ],
+        "Source text": [
+          "source"
+        ],
+        "Documentation": [
+          "docstring"
+        ]
+      }
+    },
+    "Span": {
+      "title": "Source location",
+      "attributes": {
+        "Source file": [
+          "path"
+        ],
+        "Line range": [
+          "start_line",
+          "end_line"
+        ],
+        "Column range": [
+          "start_col",
+          "end_col"
+        ]
+      }
+    },
+    "Edge": {
+      "title": "Code relationship",
+      "attributes": {
+        "Relationship type": [
+          "kind"
+        ],
+        "Source identity": [
+          "src"
+        ],
+        "Target identity": [
+          "dst"
+        ],
+        "Call status": [
+          "resolution"
+        ],
+        "Possible targets": [
+          "candidates"
+        ]
+      }
+    }
+  },
+  "implemented_dependencies": [
+    [
+      "cli",
+      "analysis"
+    ],
+    [
+      "cli",
+      "evaluation"
+    ],
+    [
+      "context",
+      "analysis"
+    ],
+    [
+      "evaluation",
+      "analysis"
+    ]
+  ],
+  "scope": "Reader-facing overview; byte offsets, collection internals and detailed CLI diagnostics remain in report text",
+  "status": "source and render checks passed",
+  "discriminator": {
+    "injected_fault": "invented Code element attribute",
+    "detected": "Node: unexpected conceptual attributes ['Symbol identity', 'Element type', 'Source text', 'Student name']"
+  }
+}

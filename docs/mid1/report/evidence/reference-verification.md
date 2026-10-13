@@ -31,3 +31,14 @@ not adopted as algorithmic or performance authority. CodeStruct/TraceCoder appea
 only when faithfully reporting names in the team's proposal-action record.
 The report does not claim an exhaustive novelty search, Q1 status for every
 source, equivalence to full BM25F, or optimality of selected constants.
+
+13 October diagram notation source: Object Management Group, *OMG Unified
+Modeling Language, Version 2.5.1*, December 2017, formal/2017-12-05.
+The official specification page and PDF resolve at
+https://www.omg.org/spec/UML/2.5.1 and its /PDF endpoint. PDF cover metadata
+was inspected; class/property, component, interaction/sequence and use-case
+sections support the standard notation. Official PlantUML examples for the
+four diagram types were inspected separately. This is notation/tool authority,
+not evidence for a novel algorithm or a measured project outcome. Mapping and
+source URLs are retained in `../diagrams/README.md`; figures contain verified
+project labels rather than copied benchmark results.

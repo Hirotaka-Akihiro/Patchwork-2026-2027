@@ -1,7 +1,7 @@
 \chapter{Introduction and Project Vision}
 \label{ch:introduction}
 \section{Project Overview}
-Patchwork is a Python repository retrieval and repair system for LLM coding agents. It locates relevant symbols, assembles code context, and provides interfaces for planned structural editing and failure-guided repair. This report covers technical revision \baseline{} and its recorded Mid-1 validation \cite{repository}.
+Patchwork is a Python repository retrieval and repair system for LLM coding agents. It locates relevant symbols, assembles code context, and provides interfaces for planned structural editing and failure-guided repair. This report covers technical revision \baseline{} on \path{docs/mid1-finalize}, not the older implementation in main \cite{repository}. All implementation descriptions and primary measurements refer to that baseline unless another revision is named. Appendix~\ref{app:repository-evidence} compares the two revisions.
 \section{Problem Statement}
 Retrieval, editing, and repair compete for finite context, tool calls, and execution time. Their combined effect may differ from their individual effects. Patchwork measures these interactions under a common model, issue set, environment, and resource budget.
 \section{Problem Context and Motivation}

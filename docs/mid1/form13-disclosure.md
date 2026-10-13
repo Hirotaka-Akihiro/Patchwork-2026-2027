@@ -37,3 +37,14 @@ for typesetting and validation. Checks covered handbook margins, required
 headings, citations, measurement consistency, page limits and rendered layout.
 Students must review and defend the edited report; signatures remain pending.
 Detailed record: `report/evidence/report-disclosure.md`.
+
+Accuracy addendum: Codex provided core-assist source/evidence review. The
+technical baseline and main results are explicitly separated; student review
+is pending.
+
+Standards-based diagram addendum: Codex provided core-assist research and
+mapping of official UML examples to verified project artifacts. PlantUML MIT
+1.2025.0, Graphviz 12.2.1, Java 8 and Playwright 1.62.1/Chromium provided
+support-only local diagram rendering and visual validation. Editable sources
+and example provenance are retained; no AI image generator or rendering
+service was used. Student review and signatures remain pending.

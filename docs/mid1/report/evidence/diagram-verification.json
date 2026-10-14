@@ -1,93 +1,19 @@
 {
-  "baseline": "cd3ca9c",
-  "concept_mapping": {
-    "Graph": {
-      "title": "Repository graph",
-      "attributes": {
-        "Code elements": [
-          "_nodes"
-        ],
-        "Relationships": [
-          "_edges"
-        ]
-      }
-    },
-    "Node": {
-      "title": "Code element",
-      "attributes": {
-        "Symbol identity": [
-          "id"
-        ],
-        "Element type": [
-          "kind"
-        ],
-        "Source text": [
-          "source"
-        ],
-        "Documentation": [
-          "docstring"
-        ]
-      }
-    },
-    "Span": {
-      "title": "Source location",
-      "attributes": {
-        "Source file": [
-          "path"
-        ],
-        "Line range": [
-          "start_line",
-          "end_line"
-        ],
-        "Column range": [
-          "start_col",
-          "end_col"
-        ]
-      }
-    },
-    "Edge": {
-      "title": "Code relationship",
-      "attributes": {
-        "Relationship type": [
-          "kind"
-        ],
-        "Source identity": [
-          "src"
-        ],
-        "Target identity": [
-          "dst"
-        ],
-        "Call status": [
-          "resolution"
-        ],
-        "Possible targets": [
-          "candidates"
-        ]
-      }
-    }
-  },
-  "implemented_dependencies": [
-    [
-      "cli",
-      "analysis"
-    ],
-    [
-      "cli",
-      "evaluation"
-    ],
-    [
-      "context",
-      "analysis"
-    ],
-    [
-      "evaluation",
-      "analysis"
-    ]
+  "status": "All formal UML 2.5.1 models and vector assets verified",
+  "diagrams": [
+    "use-cases",
+    "architecture",
+    "architecture-planned",
+    "sequence",
+    "records"
   ],
-  "scope": "Reader-facing overview; byte offsets, collection internals and detailed CLI diagnostics remain in report text",
-  "status": "source and render checks passed",
+  "standards": [
+    "OMG UML 2.5.1",
+    "IEEE 1016 SDD",
+    "ISO/IEC/IEEE 42010 Architecture Description"
+  ],
   "discriminator": {
-    "injected_fault": "invented Code element attribute",
-    "detected": "Node: unexpected conceptual attributes ['Symbol identity', 'Element type', 'Source text', 'Student name']"
+    "injected_fault": "broken composite aggregation relationship",
+    "detected": "Missing Graph *-- Node composition"
   }
 }

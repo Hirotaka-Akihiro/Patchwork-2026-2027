@@ -34,7 +34,7 @@ packages = ["src/patchwork"]
 [tool.ruff]
 line-length = 100
 src = ["src"]
-extend-exclude = ["defense", "docs", "scratch", ".scratch", "benchmarks/corpora"]
+extend-exclude = ["defense", "docs", "scratch", ".scratch", "benchmarks/corpora", "data"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
@@ -45,3 +45,9 @@ testpaths = ["tests"]
 [tool.pyright]
 include = ["src", "tests"]
 exclude = ["**/__pycache__", "benchmarks", "scratch", ".scratch", "defense", "docs"]
+
+[dependency-groups]
+dev = [
+    "pyarrow>=26.0.0",
+    "unidiff>=1.0.1",
+]

@@ -1,14 +1,14 @@
 \chapter{Additional Design Diagrams}
 \label{app:diagrams}
 \begin{figure}[H]\centering
-\includegraphics[width=.80\textwidth,height=.66\textheight,keepaspectratio]{diagrams/sequence.pdf}
+\includegraphics[width=.92\textwidth,height=.66\textheight,keepaspectratio]{diagrams/sequence.pdf}
 \caption{UML system sequence: UC-1 and UC-2 success paths.}\label{fig:ssd}
 \end{figure}
 Context assembly is a separate Python API call. It consumes the graph and ranked records; it is not automatically invoked by the CLI ranking command.
 The sequence summarizes observable requests and responses; exact commands, optional exports and diagnostic fields are documented in Chapter~6.
 
 \begin{figure}[H]\centering
-\includegraphics[width=.66\textwidth]{diagrams/records.pdf}
-\caption{Conceptual UML model of code elements, relationships and source locations.}
+\includegraphics[width=.74\textwidth]{diagrams/records.pdf}
+\caption{Conceptual UML model of code elements, relationships, and source locations.}
 \end{figure}
 A graph contains nodes and an ordered, nonunique edge collection. Contains/defines edges are deduplicated; call/import entries retain repeated sites. Edge endpoints are string IDs: each resolves to one node within each containing graph, not to a globally fixed object. Calls require resolution metadata; ambiguous calls require nonempty candidates. Node names are derived from IDs. Lines are one-based and columns zero-based; Unicode byte/character translation remains unverified.

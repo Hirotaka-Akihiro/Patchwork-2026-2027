@@ -66,6 +66,7 @@ def test_generate_visualization_html_basic() -> None:
     html_out = generate_visualization_html(g, repo_name="TestRepo")
     assert "<!DOCTYPE html>" in html_out
     assert "TestRepo" in html_out
+    assert "network-container" in html_out
     assert "graph-canvas" in html_out
     assert "node-inspector-details" in html_out
     assert "ladder-body" in html_out

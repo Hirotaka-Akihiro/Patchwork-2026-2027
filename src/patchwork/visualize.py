@@ -186,7 +186,24 @@ def generate_visualization_html(
     }
     bundle_json = json.dumps(data_bundle).replace("</script>", "<\\/script>")
     template = TEMPLATE_PATH.read_text(encoding="utf-8")
-    return template.replace("__DATA_BUNDLE_PLACEHOLDER__", bundle_json)
+    vis_js = ""
+    try:
+        import pyvis
+
+        pyvis_dir = Path(pyvis.__file__).parent
+        candidates = sorted(pyvis_dir.rglob("vis-network.min.js"))
+        if candidates:
+            vis_js = candidates[-1].read_text(encoding="utf-8")
+    except Exception:
+        pass
+
+    if not vis_js:
+        bundled = TEMPLATE_PATH.parent / "vis-network.min.js"
+        if bundled.is_file():
+            vis_js = bundled.read_text(encoding="utf-8")
+
+    html_content = template.replace("__DATA_BUNDLE_PLACEHOLDER__", bundle_json)
+    return html_content.replace("/*__VIS_NETWORK_JS__*/", vis_js)
 
 
 def export_visualization(

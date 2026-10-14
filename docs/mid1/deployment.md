@@ -34,8 +34,11 @@ shaped around demo hardware.
 - **Package**: `patchwork` 0.1.0, MIT, `requires-python >=3.12`,
   build backend hatchling (`pyproject.toml`).
 - **Entry point**: console script `patchwork = patchwork.cli:app`.
-- **Runtime deps** (pinned in `uv.lock`): `tree-sitter 0.26.0` and
-  `tree-sitter-python 0.25.0`. M2's deterministic PPR is in-repo.
+- **Runtime deps** (pinned in `uv.lock`): `tree-sitter 0.26.0`,
+  `tree-sitter-python 0.25.0`, and `pyvis >= 0.3.2` (used by `patchwork visualize`
+  to inline the standard OSS `vis-network` interactive graph library for
+  offline, self-contained CPG & retrieval visualization). M2's deterministic
+  PPR is in-repo.
 - **Dev-only deps** (`[project.optional-dependencies] dev`, Form 13
   disclosure): `libcst >= 1.1.0` (F6 span-translation contract test in
   `tests/m2/test_f6_contract.py`; becomes a runtime dep when M3 lands),

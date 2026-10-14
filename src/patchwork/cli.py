@@ -49,12 +49,45 @@ def _add_m2(subparsers: argparse._SubParsersAction) -> None:
     eval_cmd.add_argument("--out", type=Path, default=None, help="Write results JSON here")
 
 
+def _add_visualize(subparsers: argparse._SubParsersAction) -> None:
+    vis = subparsers.add_parser(
+        "visualize",
+        help="Export self-contained interactive graph visualizer HTML",
+    )
+    vis.add_argument("target", type=Path, help="Source directory or graph JSON file")
+    vis.add_argument(
+        "--issue",
+        type=Path,
+        default=None,
+        help="Issue text file (runs M2 retrieval & overlays ranking)",
+    )
+    vis.add_argument(
+        "--out",
+        type=Path,
+        default=Path("graph.html"),
+        help="Output HTML file path (default: graph.html)",
+    )
+    vis.add_argument(
+        "--top-k",
+        type=int,
+        default=15,
+        help="Number of ranked nodes to display (default: 15)",
+    )
+    vis.add_argument(
+        "--max-tokens",
+        type=int,
+        default=3500,
+        help="Context assembly token limit (default: 3500)",
+    )
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="patchwork", description=__doc__)
     parser.add_argument("--version", action="version", version=f"patchwork {__version__}")
     subparsers = parser.add_subparsers(dest="module", required=True)
     _add_m1(subparsers)
     _add_m2(subparsers)
+    _add_visualize(subparsers)
     return parser
 
 
@@ -155,6 +188,34 @@ def _cmd_m2_eval(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_visualize(args: argparse.Namespace) -> int:
+    """Export interactive self-contained visualizer HTML."""
+    from patchwork.visualize import export_visualization
+
+    target: Path = args.target
+    if not target.exists():
+        print(f"error: target not found: {target}", flush=True)
+        return 2
+
+    out_path: Path = args.out
+    issue_path: Path | None = args.issue
+    if issue_path and not issue_path.is_file():
+        print(f"error: issue file not found: {issue_path}", flush=True)
+        return 2
+
+    t0 = time.perf_counter()
+    out = export_visualization(
+        target=target,
+        out_file=out_path,
+        issue_file=issue_path,
+        top_k=args.top_k,
+        max_tokens=args.max_tokens,
+    )
+    wall = time.perf_counter() - t0
+    print(f"visualizer: wrote {out} ({out.stat().st_size:,} bytes) in {wall:.3f}s", flush=True)
+    return 0
+
+
 def app(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -168,6 +229,8 @@ def app(argv: list[str] | None = None) -> int:
         elif args.m2_command == "eval":
             return _cmd_m2_eval(args)
         print(f"m2 {args.m2_command}: not implemented")
+    elif args.module == "visualize":
+        return _cmd_visualize(args)
     return 0
 
 

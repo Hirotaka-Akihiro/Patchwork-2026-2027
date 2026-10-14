@@ -122,13 +122,44 @@ class Graph:
     def __init__(self) -> None:
         self._nodes: dict[str, Node] = {}
         self._edges: list[Edge] = []
+        # Structural (``contains`` / ``defines``) edges form a set-valued
+        # relation: a parent contains a child exactly once, even if that child
+        # was emitted twice (merge-on-collision in the builder). We de-dup them
+        # here so the builder can unconditionally emit them. ``calls`` /
+        # ``imports`` edges are kept as a multiset (one per call-site / import
+        # statement) so downstream count statistics stay stable.
+        self._seen_structural: set[Edge] = set()
 
     def add_node(self, node: Node) -> None:
         if node.id in self._nodes:
             raise GraphError(f"duplicate node id: {node.id}")
         self._nodes[node.id] = node
 
-    def add_edge(self, edge: Edge) -> None:
+    def update_node(self, node: Node) -> None:
+        """Replace an existing node in place (a merge, not a new insertion).
+
+        Used by the builder's merge-on-collision: when a later definition in
+        the same module redefines an already-emitted ``(path, qualname)``, the
+        node's span / docstring / source are updated to that later
+        (runtime-visible) definition *without* creating a second node. This is
+        a distinct operation from :meth:`add_node` and does **not** weaken its
+        unique-id invariant — :meth:`add_node` still raises on a duplicate,
+        and :meth:`update_node` raises :class:`GraphError` when the id does
+        not already exist (it cannot create a node, only re-bind one).
+        """
+        if node.id not in self._nodes:
+            raise GraphError(f"unknown node id: {node.id}")
+        self._nodes[node.id] = node
+
+    def add_edge(self, edge: Edge) -> bool:
+        """Validate and record ``edge``. Returns whether it was kept.
+
+        Returns ``False`` when the edge was dropped as a duplicate structural
+        (``contains`` / ``defines``) edge — a no-op re-emit from a
+        merge-on-collision redefinition. Returns ``True`` otherwise (the edge
+        was appended to :meth:`edges`). Raises :class:`GraphError` on an
+        unknown-endpoint or malformed-calls edge, as before.
+        """
         if edge.src not in self._nodes or edge.dst not in self._nodes:
             raise GraphError(f"edge references unknown node: {edge.src} -> {edge.dst}")
         if edge.kind is EdgeKind.CALLS:
@@ -136,7 +167,14 @@ class Graph:
                 raise GraphError("calls edge requires a resolution")
             if edge.resolution is CallResolution.AMBIGUOUS and not edge.candidates:
                 raise GraphError("ambiguous calls edge requires at least one candidate")
+        if edge.kind in (EdgeKind.CONTAINS, EdgeKind.DEFINES):
+            if edge in self._seen_structural:
+                # Set-valued relation: a re-emitted structural edge (from a
+                # merge-on-collision redefinition) is a no-op.
+                return False
+            self._seen_structural.add(edge)
         self._edges.append(edge)
+        return True
 
     def node(self, node_id: str) -> Node:
         return self._nodes[node_id]

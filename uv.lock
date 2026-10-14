@@ -192,10 +192,12 @@ dependencies = [
 dev = [
     { name = "libcst" },
     { name = "networkx" },
+    { name = "pyarrow" },
     { name = "pyright" },
     { name = "pytest" },
     { name = "ruff" },
     { name = "scipy" },
+    { name = "unidiff" },
 ]
 
 [package.dev-dependencies]
@@ -208,12 +210,14 @@ dev = [
 requires-dist = [
     { name = "libcst", marker = "extra == 'dev'", specifier = ">=1.1.0" },
     { name = "networkx", marker = "extra == 'dev'", specifier = ">=3.0" },
+    { name = "pyarrow", marker = "extra == 'dev'", specifier = ">=16.0" },
     { name = "pyright", marker = "extra == 'dev'", specifier = ">=1.1" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8.0" },
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.5" },
     { name = "scipy", marker = "extra == 'dev'", specifier = ">=1.12" },
     { name = "tree-sitter", specifier = ">=0.23" },
     { name = "tree-sitter-python", specifier = ">=0.23" },
+    { name = "unidiff", marker = "extra == 'dev'", specifier = ">=1.0" },
 ]
 provides-extras = ["dev"]
 

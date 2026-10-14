@@ -1,0 +1,1632 @@
+{
+  "n_instances": 79,
+  "per_instance": [
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-01d1d1494411380d97cac14614a829d3a69cecaf-v2ef375ac784985212b1805e1d0431dc8f1b3c171",
+      "file_at_1": 0.0,
+      "file_at_10": 1.0,
+      "function_mrr": 0.03333333333333333,
+      "function_map": 0.021746142395568716,
+      "ranked_files_top10": [
+        "qutebrowser/browser/downloads.py",
+        "qutebrowser/browser/qtnetworkdownloads.py",
+        "qutebrowser/browser/webengine/webenginedownloads.py",
+        "qutebrowser/components/utils/blockutils.py",
+        "qutebrowser/misc/crashsignal.py",
+        "qutebrowser/browser/downloadview.py",
+        "qutebrowser/utils/version.py",
+        "qutebrowser/browser/webkit/mhtml.py",
+        "qutebrowser/api/downloads.py",
+        "qutebrowser/mainwindow/prompt.py"
+      ],
+      "m_functions": 3085
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-0833b5f6f140d04200ec91605f88704dd18e2970-v059c6fdc75567943479b23ebca7c07b5e9a7f34c",
+      "file_at_1": 0.0,
+      "file_at_10": 1.0,
+      "function_mrr": 0.1111111111111111,
+      "function_map": 0.04871187061041104,
+      "ranked_files_top10": [
+        "qutebrowser/browser/webkit/webkittab.py",
+        "qutebrowser/browser/webkit/network/networkreply.py",
+        "qutebrowser/browser/webengine/webenginetab.py",
+        "qutebrowser/utils/version.py",
+        "qutebrowser/browser/webkit/webkitelem.py",
+        "qutebrowser/browser/qtnetworkdownloads.py",
+        "qutebrowser/mainwindow/tabbedbrowser.py",
+        "qutebrowser/browser/browsertab.py",
+        "qutebrowser/browser/webelem.py",
+        "qutebrowser/browser/webengine/notification.py"
+      ],
+      "m_functions": 3304
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-0aa57e4f7243024fa4bba8853306691b5dbd77b3-v5149fcda2a9a6fe1d35dfed1bade1444a11ef271",
+      "file_at_1": 0.0,
+      "file_at_10": 0.0,
+      "function_mrr": 0.018518518518518517,
+      "function_map": 0.009697471353913072,
+      "ranked_files_top10": [
+        "qutebrowser/misc/sql.py",
+        "qutebrowser/utils/version.py",
+        "qutebrowser/browser/webengine/webengineelem.py",
+        "qutebrowser/misc/backendproblem.py",
+        "qutebrowser/browser/webelem.py",
+        "qutebrowser/config/websettings.py",
+        "qutebrowser/browser/webengine/webenginetab.py",
+        "qutebrowser/config/configfiles.py",
+        "scripts/mkvenv.py",
+        "qutebrowser/browser/webkit/webkitelem.py"
+      ],
+      "m_functions": 3383
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-0b621cb0ce2b54d3f93d8d41d8ff4257888a87e5-v2ef375ac784985212b1805e1d0431dc8f1b3c171",
+      "file_at_1": 0.0,
+      "file_at_10": 1.0,
+      "function_mrr": 0.018867924528301886,
+      "function_map": 0.02795248078266946,
+      "ranked_files_top10": [
+        "qutebrowser/browser/hints.py",
+        "qutebrowser/misc/guiprocess.py",
+        "qutebrowser/misc/crashdialog.py",
+        "qutebrowser/browser/browsertab.py",
+        "qutebrowser/browser/commands.py",
+        "qutebrowser/misc/crashsignal.py",
+        "qutebrowser/browser/webengine/webenginetab.py",
+        "qutebrowser/browser/webkit/webkittab.py",
+        "qutebrowser/config/configtypes.py",
+        "qutebrowser/misc/ipc.py"
+      ],
+      "m_functions": 3155
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-0d2afd58f3d0e34af21cee7d8a3fc9d855594e9f-vnan",
+      "file_at_1": 0.0,
+      "file_at_10": 1.0,
+      "function_mrr": 0.25,
+      "function_map": 0.07805719527604026,
+      "ranked_files_top10": [
+        "qutebrowser/browser/webkit/webkittab.py",
+        "qutebrowser/keyinput/keyutils.py",
+        "qutebrowser/misc/miscwidgets.py",
+        "qutebrowser/browser/eventfilter.py",
+        "qutebrowser/mainwindow/tabwidget.py",
+        "qutebrowser/browser/webengine/webenginetab.py",
+        "qutebrowser/mainwindow/tabbedbrowser.py",
+        "qutebrowser/mainwindow/mainwindow.py",
+        "qutebrowser/browser/browsertab.py",
+        "qutebrowser/browser/commands.py"
+      ],
+      "m_functions": 3359
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-0fc6d1109d041c69a68a896db87cf1b8c194cef7-v2ef375ac784985212b1805e1d0431dc8f1b3c171",
+      "file_at_1": 0.0,
+      "file_at_10": 0.0,
+      "function_mrr": 0.008928571428571428,
+      "function_map": 0.008928571428571428,
+      "ranked_files_top10": [
+        "qutebrowser/browser/downloads.py",
+        "qutebrowser/completion/models/completionmodel.py",
+        "qutebrowser/completion/completionwidget.py",
+        "qutebrowser/browser/commands.py",
+        "qutebrowser/browser/history.py",
+        "qutebrowser/browser/webengine/webenginetab.py",
+        "scripts/dev/src2asciidoc.py",
+        "qutebrowser/browser/urlmarks.py",
+        "qutebrowser/misc/sql.py",
+        "qutebrowser/completion/completer.py"
+      ],
+      "m_functions": 3082
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-16de05407111ddd82fa12e54389d532362489da9-v363c8a7e5ccdf6968fc7ab84a2053ac78036691d",
+      "file_at_1": 0.0,
+      "file_at_10": 0.0,
+      "function_mrr": 0.0009487666034155598,
+      "function_map": 0.0009505737778982561,
+      "ranked_files_top10": [
+        "qutebrowser/misc/crashdialog.py",
+        "qutebrowser/misc/crashsignal.py",
+        "qutebrowser/browser/webengine/webenginetab.py",
+        "qutebrowser/misc/backendproblem.py",
+        "qutebrowser/mainwindow/tabbedbrowser.py",
+        "qutebrowser/browser/webkit/webkittab.py",
+        "qutebrowser/browser/commands.py",
+        "qutebrowser/browser/webkit/webpage.py",
+        "qutebrowser/browser/browsertab.py",
+        "qutebrowser/config/configtypes.py"
+      ],
+      "m_functions": 3137
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-1943fa072ec3df5a87e18a23b0916f134c131016-vafb3e8e01b31319c66c4e666b8a3b1d8ba55db24",
+      "file_at_1": 1.0,
+      "file_at_10": 1.0,
+      "function_mrr": 0.1111111111111111,
+      "function_map": 0.120917550590704,
+      "ranked_files_top10": [
+        "qutebrowser/mainwindow/tabbedbrowser.py",
+        "qutebrowser/mainwindow/windowundo.py",
+        "qutebrowser/browser/browsertab.py",
+        "qutebrowser/mainwindow/tabwidget.py",
+        "qutebrowser/browser/webengine/webenginetab.py",
+        "qutebrowser/browser/commands.py",
+        "qutebrowser/mainwindow/mainwindow.py",
+        "qutebrowser/browser/webkit/webkittab.py",
+        "qutebrowser/mainwindow/statusbar/bar.py",
+        "qutebrowser/misc/sql.py"
+      ],
+      "m_functions": 3061
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-1a9e74bfaf9a9db2a510dc14572d33ded6040a57-v2ef375ac784985212b1805e1d0431dc8f1b3c171",
+      "file_at_1": 0.0,
+      "file_at_10": 0.0,
+      "function_mrr": 0.07142857142857142,
+      "function_map": 0.04819510406952942,
+      "ranked_files_top10": [
+        "qutebrowser/browser/webengine/webenginetab.py",
+        "qutebrowser/commands/command.py",
+        "qutebrowser/browser/history.py",
+        "qutebrowser/browser/qutescheme.py",
+        "qutebrowser/config/configtypes.py",
+        "qutebrowser/browser/greasemonkey.py",
+        "qutebrowser/browser/webkit/webkittab.py",
+        "qutebrowser/browser/webengine/webengineelem.py",
+        "qutebrowser/utils/docutils.py",
+        "qutebrowser/browser/urlmarks.py"
+      ],
+      "m_functions": 3019
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-1af602b258b97aaba69d2585ed499d95e2303ac2-v2ef375ac784985212b1805e1d0431dc8f1b3c171",
+      "file_at_1": 1.0,
+      "file_at_10": 1.0,
+      "function_mrr": 0.5,
+      "function_map": 0.5,
+      "ranked_files_top10": [
+        "qutebrowser/components/readlinecommands.py",
+        "qutebrowser/browser/commands.py",
+        "qutebrowser/mainwindow/statusbar/command.py",
+        "qutebrowser/config/configcommands.py",
+        "qutebrowser/browser/hints.py",
+        "qutebrowser/mainwindow/prompt.py",
+        "qutebrowser/commands/command.py",
+        "qutebrowser/browser/downloads.py",
+        "qutebrowser/browser/webelem.py",
+        "qutebrowser/browser/browsertab.py"
+      ],
+      "m_functions": 3252
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-21b426b6a20ec1cc5ecad770730641750699757b-v363c8a7e5ccdf6968fc7ab84a2053ac78036691d",
+      "file_at_1": 0.0,
+      "file_at_10": 1.0,
+      "function_mrr": 0.2,
+      "function_map": 0.06746349251602105,
+      "ranked_files_top10": [
+        "qutebrowser/keyinput/keyutils.py",
+        "qutebrowser/keyinput/modeparsers.py",
+        "qutebrowser/keyinput/basekeyparser.py",
+        "qutebrowser/config/configutils.py",
+        "qutebrowser/config/config.py",
+        "qutebrowser/config/configfiles.py",
+        "qutebrowser/utils/urlmatch.py",
+        "qutebrowser/config/configtypes.py",
+        "qutebrowser/mainwindow/prompt.py",
+        "qutebrowser/misc/keyhintwidget.py"
+      ],
+      "m_functions": 2886
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-233cb1cc48635130e5602549856a6fa4ab4c087f-v35616345bb8052ea303186706cec663146f0f184",
+      "file_at_1": 0.0,
+      "file_at_10": 1.0,
+      "function_mrr": 0.041666666666666664,
+      "function_map": 0.015423096884970575,
+      "ranked_files_top10": [
+        "qutebrowser/mainwindow/statusbar/bar.py",
+        "qutebrowser/browser/webengine/webenginetab.py",
+        "qutebrowser/browser/webkit/webkittab.py",
+        "qutebrowser/browser/webengine/webengineelem.py",
+        "qutebrowser/config/configutils.py",
+        "qutebrowser/config/configfiles.py",
+        "qutebrowser/config/configtypes.py",
+        "qutebrowser/utils/jinja.py",
+        "qutebrowser/mainwindow/tabwidget.py",
+        "qutebrowser/misc/crashdialog.py"
+      ],
+      "m_functions": 2992
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-2dd8966fdcf11972062c540b7a787e4d0de8d372-v363c8a7e5ccdf6968fc7ab84a2053ac78036691d",
+      "file_at_1": 0.0,
+      "file_at_10": 1.0,
+      "function_mrr": 0.047619047619047616,
+      "function_map": 0.01962405891313187,
+      "ranked_files_top10": [
+        "qutebrowser/config/config.py",
+        "qutebrowser/config/configtypes.py",
+        "qutebrowser/utils/debug.py",
+        "qutebrowser/utils/objreg.py",
+        "qutebrowser/utils/utils.py",
+        "qutebrowser/mainwindow/tabwidget.py",
+        "qutebrowser/utils/log.py",
+        "qutebrowser/app.py",
+        "qutebrowser/mainwindow/statusbar/bar.py",
+        "qutebrowser/browser/commands.py"
+      ],
+      "m_functions": 2785
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-2e961080a85d660148937ee8f0f6b3445a8f2c01-v363c8a7e5ccdf6968fc7ab84a2053ac78036691d",
+      "file_at_1": 0.0,
+      "file_at_10": 1.0,
+      "function_mrr": 0.021739130434782608,
+      "function_map": 0.011468726391747206,
+      "ranked_files_top10": [
+        "qutebrowser/utils/version.py",
+        "qutebrowser/browser/webengine/notification.py",
+        "scripts/mkvenv.py",
+        "qutebrowser/misc/earlyinit.py",
+        "scripts/dev/build_release.py",
+        "qutebrowser/config/configfiles.py",
+        "qutebrowser/browser/webengine/webenginetab.py",
+        "qutebrowser/utils/utils.py",
+        "qutebrowser/config/qtargs.py",
+        "qutebrowser/misc/backendproblem.py"
+      ],
+      "m_functions": 3363
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-305e7c96d5e2fdb3b248b27dfb21042fb2b7e0b8-v2ef375ac784985212b1805e1d0431dc8f1b3c171",
+      "file_at_1": 1.0,
+      "file_at_10": 1.0,
+      "function_mrr": 1.0,
+      "function_map": 0.24476566763617505,
+      "ranked_files_top10": [
+        "qutebrowser/browser/commands.py",
+        "qutebrowser/browser/downloads.py",
+        "qutebrowser/mainwindow/tabbedbrowser.py",
+        "qutebrowser/completion/models/miscmodels.py",
+        "qutebrowser/completion/models/completionmodel.py",
+        "qutebrowser/mainwindow/tabwidget.py",
+        "qutebrowser/commands/command.py",
+        "qutebrowser/completion/completionwidget.py",
+        "qutebrowser/browser/browsertab.py",
+        "qutebrowser/browser/webengine/webenginetab.py"
+      ],
+      "m_functions": 2966
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-322834d0e6bf17e5661145c9f085b41215c280e8-v488d33dd1b2540b234cbb0468af6b6614941ce8f",
+      "file_at_1": 0.0,
+      "file_at_10": 1.0,
+      "function_mrr": 0.2,
+      "function_map": 0.08202833302623087,
+      "ranked_files_top10": [
+        "qutebrowser/browser/webengine/certificateerror.py",
+        "qutebrowser/utils/usertypes.py",
+        "qutebrowser/browser/webkit/certificateerror.py",
+        "qutebrowser/qt/machinery.py",
+        "qutebrowser/utils/utils.py",
+        "qutebrowser/utils/version.py",
+        "qutebrowser/config/configtypes.py",
+        "qutebrowser/browser/browsertab.py",
+        "qutebrowser/misc/earlyinit.py",
+        "qutebrowser/utils/log.py"
+      ],
+      "m_functions": 3344
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-34a13afd36b5e529d553892b1cd8b9d5ce8881c4-vafb3e8e01b31319c66c4e666b8a3b1d8ba55db24",
+      "file_at_1": 0.0,
+      "file_at_10": 1.0,
+      "function_mrr": 0.5,
+      "function_map": 0.15847902097902097,
+      "ranked_files_top10": [
+        "qutebrowser/utils/qtutils.py",
+        "qutebrowser/utils/log.py",
+        "qutebrowser/misc/elf.py",
+        "qutebrowser/utils/version.py",
+        "qutebrowser/utils/debug.py",
+        "qutebrowser/browser/browsertab.py",
+        "qutebrowser/components/hostblock.py",
+        "qutebrowser/browser/webengine/webenginetab.py",
+        "qutebrowser/misc/sql.py",
+        "qutebrowser/browser/downloads.py"
+      ],
+      "m_functions": 3119
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-35168ade46184d7e5b91dfa04ca42fe2abd82717-v363c8a7e5ccdf6968fc7ab84a2053ac78036691d",
+      "file_at_1": 1.0,
+      "file_at_10": 1.0,
+      "function_mrr": 1.0,
+      "function_map": 0.18236406390346518,
+      "ranked_files_top10": [
+        "qutebrowser/config/config.py",
+        "qutebrowser/utils/utils.py",
+        "qutebrowser/mainwindow/tabbedbrowser.py",
+        "qutebrowser/browser/webengine/webenginetab.py",
+        "qutebrowser/config/configtypes.py",
+        "qutebrowser/mainwindow/tabwidget.py",
+        "qutebrowser/browser/webkit/rfc6266.py",
+        "qutebrowser/browser/webkit/webkittab.py",
+        "qutebrowser/misc/earlyinit.py",
+        "qutebrowser/browser/qutescheme.py"
+      ],
+      "m_functions": 2827
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-36ade4bba504eb96f05d32ceab9972df7eb17bcc-v2ef375ac784985212b1805e1d0431dc8f1b3c171",
+      "file_at_1": 0.0,
+      "file_at_10": 1.0,
+      "function_mrr": 1.0,
+      "function_map": 0.8666666666666667,
+      "ranked_files_top10": [
+        "qutebrowser/config/configtypes.py",
+        "qutebrowser/config/qtargs.py",
+        "qutebrowser/browser/webengine/webenginetab.py",
+        "qutebrowser/misc/lineparser.py",
+        "qutebrowser/browser/webengine/webengineelem.py",
+        "qutebrowser/commands/command.py",
+        "qutebrowser/mainwindow/prompt.py",
+        "qutebrowser/browser/webkit/webkittab.py",
+        "qutebrowser/browser/commands.py",
+        "qutebrowser/browser/webengine/webview.py"
+      ],
+      "m_functions": 3086
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-394bfaed6544c952c6b3463751abab3176ad4997-vafb3e8e01b31319c66c4e666b8a3b1d8ba55db24",
+      "file_at_1": 1.0,
+      "file_at_10": 1.0,
+      "function_mrr": 0.07142857142857142,
+      "function_map": 0.032517557303035904,
+      "ranked_files_top10": [
+        "qutebrowser/utils/version.py",
+        "qutebrowser/misc/earlyinit.py",
+        "scripts/mkvenv.py",
+        "qutebrowser/browser/webengine/webenginetab.py",
+        "qutebrowser/misc/sql.py",
+        "qutebrowser/config/websettings.py",
+        "qutebrowser/browser/webkit/webkitelem.py",
+        "qutebrowser/config/config.py",
+        "qutebrowser/utils/qtutils.py",
+        "qutebrowser/browser/commands.py"
+      ],
+      "m_functions": 3105
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-3d01c201b8aa54dd71d4f801b1dd12feb4c0a08a-v5fc38aaf22415ab0b70567368332beee7955b367",
+      "file_at_1": 1.0,
+      "file_at_10": 1.0,
+      "function_mrr": 1.0,
+      "function_map": 0.8581539794886609,
+      "ranked_files_top10": [
+        "qutebrowser/utils/resources.py",
+        "qutebrowser/resources.py",
+        "qutebrowser/utils/jinja.py",
+        "qutebrowser/components/hostblock.py",
+        "scripts/dev/build_release.py",
+        "qutebrowser/browser/webengine/webenginetab.py",
+        "scripts/mkvenv.py",
+        "setup.py",
+        "qutebrowser/browser/commands.py",
+        "qutebrowser/browser/browsertab.py"
+      ],
+      "m_functions": 3137
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-3e21c8214a998cb1058defd15aabb24617a76402-v5fc38aaf22415ab0b70567368332beee7955b367",
+      "file_at_1": 1.0,
+      "file_at_10": 1.0,
+      "function_mrr": 0.5,
+      "function_map": 0.34312017835113234,
+      "ranked_files_top10": [
+        "qutebrowser/keyinput/keyutils.py",
+        "qutebrowser/misc/backendproblem.py",
+        "qutebrowser/browser/browsertab.py",
+        "qutebrowser/browser/commands.py",
+        "qutebrowser/config/configtypes.py",
+        "qutebrowser/browser/webengine/webenginetab.py",
+        "qutebrowser/misc/earlyinit.py",
+        "qutebrowser/keyinput/modeparsers.py",
+        "qutebrowser/mainwindow/prompt.py",
+        "qutebrowser/browser/downloads.py"
+      ],
+      "m_functions": 3304
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-3fd8e12949b8feda401930574facf09dd4180bba",
+      "file_at_1": 1.0,
+      "file_at_10": 1.0,
+      "function_mrr": 1.0,
+      "function_map": 0.3098204831101439,
+      "ranked_files_top10": [
+        "qutebrowser/mainwindow/statusbar/command.py",
+        "qutebrowser/misc/miscwidgets.py",
+        "qutebrowser/browser/commands.py",
+        "qutebrowser/config/configcommands.py",
+        "qutebrowser/commands/command.py",
+        "scripts/dev/src2asciidoc.py",
+        "qutebrowser/config/configfiles.py",
+        "qutebrowser/commands/runners.py",
+        "qutebrowser/browser/qtnetworkdownloads.py",
+        "qutebrowser/browser/webengine/webenginetab.py"
+      ],
+      "m_functions": 3360
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-44e64199ed38003253f0296badd4a447645067b6-v2ef375ac784985212b1805e1d0431dc8f1b3c171",
+      "file_at_1": 1.0,
+      "file_at_10": 1.0,
+      "function_mrr": 1.0,
+      "function_map": 0.4714975845410627,
+      "ranked_files_top10": [
+        "qutebrowser/utils/version.py",
+        "qutebrowser/browser/webengine/webenginetab.py",
+        "qutebrowser/browser/webengine/webengineelem.py",
+        "scripts/mkvenv.py",
+        "qutebrowser/config/configtypes.py",
+        "qutebrowser/browser/hints.py",
+        "qutebrowser/browser/browsertab.py",
+        "qutebrowser/browser/webelem.py",
+        "qutebrowser/browser/webkit/webkittab.py",
+        "qutebrowser/browser/webengine/webview.py"
+      ],
+      "m_functions": 3140
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-46e6839e21d9ff72abb6c5d49d5abaa5a8da8a81-v2ef375ac784985212b1805e1d0431dc8f1b3c171",
+      "file_at_1": 1.0,
+      "file_at_10": 1.0,
+      "function_mrr": 0.3333333333333333,
+      "function_map": 0.14631933242605738,
+      "ranked_files_top10": [
+        "qutebrowser/utils/version.py",
+        "qutebrowser/misc/earlyinit.py",
+        "qutebrowser/browser/webengine/webenginetab.py",
+        "qutebrowser/utils/qtutils.py",
+        "qutebrowser/misc/backendproblem.py",
+        "qutebrowser/browser/webkit/webkitelem.py",
+        "qutebrowser/misc/autoupdate.py",
+        "scripts/dev/check_coverage.py",
+        "qutebrowser/browser/commands.py",
+        "qutebrowser/misc/crashdialog.py"
+      ],
+      "m_functions": 3028
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-473a15f7908f2bb6d670b0e908ab34a28d8cf7e2-v363c8a7e5ccdf6968fc7ab84a2053ac78036691d",
+      "file_at_1": 0.0,
+      "file_at_10": 0.0,
+      "function_mrr": 0.034482758620689655,
+      "function_map": 0.02239601848560256,
+      "ranked_files_top10": [
+        "qutebrowser/browser/webengine/webenginetab.py",
+        "qutebrowser/misc/crashdialog.py",
+        "qutebrowser/misc/crashsignal.py",
+        "qutebrowser/browser/browsertab.py",
+        "qutebrowser/browser/webkit/webkittab.py",
+        "qutebrowser/mainwindow/tabbedbrowser.py",
+        "qutebrowser/browser/webkit/webpage.py",
+        "scripts/mkvenv.py",
+        "qutebrowser/utils/version.py",
+        "qutebrowser/browser/webengine/webengineelem.py"
+      ],
+      "m_functions": 3137
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-479aa075ac79dc975e2e949e188a328e95bf78ff-vc2f56a753b62a190ddb23cd330c257b9cf560d12",
+      "file_at_1": 0.0,
+      "file_at_10": 1.0,
+      "function_mrr": 0.058823529411764705,
+      "function_map": 0.058823529411764705,
+      "ranked_files_top10": [
+        "qutebrowser/utils/version.py",
+        "qutebrowser/browser/webengine/certificateerror.py",
+        "qutebrowser/utils/utils.py",
+        "qutebrowser/config/configfiles.py",
+        "qutebrowser/misc/sql.py",
+        "qutebrowser/browser/webengine/webenginetab.py",
+        "qutebrowser/config/websettings.py",
+        "scripts/mkvenv.py",
+        "qutebrowser/misc/elf.py",
+        "qutebrowser/browser/webelem.py"
+      ],
+      "m_functions": 3345
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-50efac08f623644a85441bbe02ab9347d2b71a9d-v9f8e9d96c85c85a605e382f1510bd08563afc566",
+      "file_at_1": 0.0,
+      "file_at_10": 1.0,
+      "function_mrr": 0.3333333333333333,
+      "function_map": 0.16731517509727625,
+      "ranked_files_top10": [
+        "qutebrowser/config/configtypes.py",
+        "qutebrowser/browser/webengine/darkmode.py",
+        "qutebrowser/misc/crashdialog.py",
+        "qutebrowser/utils/qtutils.py",
+        "qutebrowser/mainwindow/statusbar/bar.py",
+        "qutebrowser/keyinput/keyutils.py",
+        "scripts/mkvenv.py",
+        "qutebrowser/keyinput/modeman.py",
+        "qutebrowser/browser/webengine/webenginetab.py",
+        "qutebrowser/keyinput/basekeyparser.py"
+      ],
+      "m_functions": 3363
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-52708364b5f91e198defb022d1a5b4b3ebd9b563-v2ef375ac784985212b1805e1d0431dc8f1b3c171",
+      "file_at_1": 0.0,
+      "file_at_10": 1.0,
+      "function_mrr": 0.08333333333333333,
+      "function_map": 0.027555585626530668,
+      "ranked_files_top10": [
+        "qutebrowser/mainwindow/prompt.py",
+        "qutebrowser/mainwindow/tabwidget.py",
+        "qutebrowser/browser/webelem.py",
+        "qutebrowser/browser/webkit/webkitelem.py",
+        "qutebrowser/misc/miscwidgets.py",
+        "qutebrowser/browser/webengine/webengineelem.py",
+        "qutebrowser/mainwindow/statusbar/bar.py",
+        "qutebrowser/browser/webkit/webkitsettings.py",
+        "qutebrowser/browser/browsertab.py",
+        "qutebrowser/browser/webengine/webenginetab.py"
+      ],
+      "m_functions": 3225
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-54bcdc1eefa86cc20790973d6997b60c3bba884c-v2ef375ac784985212b1805e1d0431dc8f1b3c171",
+      "file_at_1": 0.0,
+      "file_at_10": 1.0,
+      "function_mrr": 0.25,
+      "function_map": 0.18681917211328977,
+      "ranked_files_top10": [
+        "setup.py",
+        "scripts/mkvenv.py",
+        "qutebrowser/utils/utils.py",
+        "qutebrowser/utils/version.py",
+        "scripts/dictcli.py",
+        "qutebrowser/browser/browsertab.py",
+        "qutebrowser/browser/webkit/network/networkreply.py",
+        "qutebrowser/config/configtypes.py",
+        "qutebrowser/browser/webengine/webenginetab.py",
+        "qutebrowser/misc/earlyinit.py"
+      ],
+      "m_functions": 3101
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-5cef49ff3074f9eab1da6937a141a39a20828502-v02ad04386d5238fe2d1a1be450df257370de4b6a",
+      "file_at_1": 0.0,
+      "file_at_10": 1.0,
+      "function_mrr": 0.025,
+      "function_map": 0.039399979580664296,
+      "ranked_files_top10": [
+        "qutebrowser/misc/crashsignal.py",
+        "qutebrowser/misc/crashdialog.py",
+        "qutebrowser/utils/debug.py",
+        "qutebrowser/browser/signalfilter.py",
+        "qutebrowser/misc/guiprocess.py",
+        "qutebrowser/browser/browsertab.py",
+        "qutebrowser/browser/webengine/webenginetab.py",
+        "qutebrowser/mainwindow/tabbedbrowser.py",
+        "qutebrowser/components/misccommands.py",
+        "qutebrowser/mainwindow/mainwindow.py"
+      ],
+      "m_functions": 3338
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-5e0d6dc1483cb3336ea0e3dcbd4fe4aa00fc1742-v5149fcda2a9a6fe1d35dfed1bade1444a11ef271",
+      "file_at_1": 0.0,
+      "file_at_10": 1.0,
+      "function_mrr": 0.05263157894736842,
+      "function_map": 0.05263157894736842,
+      "ranked_files_top10": [
+        "qutebrowser/utils/version.py",
+        "qutebrowser/browser/webengine/webview.py",
+        "qutebrowser/browser/webengine/webenginetab.py",
+        "qutebrowser/browser/webengine/webengineelem.py",
+        "qutebrowser/misc/earlyinit.py",
+        "scripts/dev/build_release.py",
+        "qutebrowser/utils/utils.py",
+        "qutebrowser/browser/webelem.py",
+        "qutebrowser/browser/webkit/webkittab.py",
+        "qutebrowser/browser/webkit/webpage.py"
+      ],
+      "m_functions": 3291
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-5fdc83e5da6222fe61163395baaad7ae57fa2cb4-v363c8a7e5ccdf6968fc7ab84a2053ac78036691d",
+      "file_at_1": 1.0,
+      "file_at_10": 1.0,
+      "function_mrr": 0.5,
+      "function_map": 0.24407826882060726,
+      "ranked_files_top10": [
+        "qutebrowser/config/configfiles.py",
+        "qutebrowser/config/websettings.py",
+        "qutebrowser/config/configtypes.py",
+        "qutebrowser/browser/webkit/rfc6266.py",
+        "qutebrowser/config/configdata.py",
+        "qutebrowser/browser/webengine/webenginesettings.py",
+        "qutebrowser/config/config.py",
+        "qutebrowser/config/configcommands.py",
+        "qutebrowser/config/configutils.py",
+        "qutebrowser/browser/browsertab.py"
+      ],
+      "m_functions": 2920
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-66cfa15c372fa9e613ea5a82d3b03e4609399fb6-v363c8a7e5ccdf6968fc7ab84a2053ac78036691d",
+      "file_at_1": 0.0,
+      "file_at_10": 0.0,
+      "function_mrr": 0.004739336492890996,
+      "function_map": 0.002524272438795671,
+      "ranked_files_top10": [
+        "qutebrowser/browser/webengine/webenginetab.py",
+        "qutebrowser/utils/version.py",
+        "qutebrowser/misc/crashdialog.py",
+        "qutebrowser/misc/backendproblem.py",
+        "scripts/mkvenv.py",
+        "qutebrowser/browser/webkit/webkittab.py",
+        "qutebrowser/mainwindow/tabbedbrowser.py",
+        "qutebrowser/browser/webengine/webview.py",
+        "qutebrowser/utils/log.py",
+        "qutebrowser/browser/browsertab.py"
+      ],
+      "m_functions": 3137
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-6b320dc18662580e1313d2548fdd6231d2a97e6d-v363c8a7e5ccdf6968fc7ab84a2053ac78036691d",
+      "file_at_1": 1.0,
+      "file_at_10": 1.0,
+      "function_mrr": 1.0,
+      "function_map": 1.0,
+      "ranked_files_top10": [
+        "qutebrowser/config/configtypes.py",
+        "qutebrowser/utils/utils.py",
+        "qutebrowser/utils/version.py",
+        "qutebrowser/browser/webkit/network/networkreply.py",
+        "qutebrowser/utils/log.py",
+        "qutebrowser/commands/runners.py",
+        "qutebrowser/config/configutils.py",
+        "qutebrowser/browser/webengine/webenginetab.py",
+        "qutebrowser/utils/qtutils.py",
+        "qutebrowser/extensions/loader.py"
+      ],
+      "m_functions": 2768
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-6dd402c0d0f7665d32a74c43c5b4cf5dc8aff28d-v5fc38aaf22415ab0b70567368332beee7955b367",
+      "file_at_1": 1.0,
+      "file_at_10": 1.0,
+      "function_mrr": 1.0,
+      "function_map": 0.5007390983000739,
+      "ranked_files_top10": [
+        "qutebrowser/components/braveadblock.py",
+        "qutebrowser/misc/crashdialog.py",
+        "qutebrowser/misc/crashsignal.py",
+        "qutebrowser/utils/utils.py",
+        "qutebrowser/config/configfiles.py",
+        "qutebrowser/misc/sql.py",
+        "qutebrowser/browser/browsertab.py",
+        "qutebrowser/browser/webelem.py",
+        "qutebrowser/browser/downloads.py",
+        "qutebrowser/browser/commands.py"
+      ],
+      "m_functions": 3231
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-70248f256f93ed9b1984494d0a1a919ddd774892-v2ef375ac784985212b1805e1d0431dc8f1b3c171",
+      "file_at_1": 0.0,
+      "file_at_10": 1.0,
+      "function_mrr": 0.008620689655172414,
+      "function_map": 0.005195300579798596,
+      "ranked_files_top10": [
+        "qutebrowser/browser/greasemonkey.py",
+        "qutebrowser/browser/webengine/webenginetab.py",
+        "qutebrowser/browser/commands.py",
+        "qutebrowser/browser/browsertab.py",
+        "qutebrowser/mainwindow/tabwidget.py",
+        "qutebrowser/mainwindow/prompt.py",
+        "qutebrowser/browser/webkit/webpage.py",
+        "qutebrowser/utils/utils.py",
+        "qutebrowser/config/configtypes.py",
+        "qutebrowser/config/configcommands.py"
+      ],
+      "m_functions": 3037
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-77c3557995704a683cdb67e2a3055f7547fa22c3-v363c8a7e5ccdf6968fc7ab84a2053ac78036691d",
+      "file_at_1": 1.0,
+      "file_at_10": 1.0,
+      "function_mrr": 1.0,
+      "function_map": 0.11084913196884517,
+      "ranked_files_top10": [
+        "qutebrowser/config/configutils.py",
+        "qutebrowser/config/configtypes.py",
+        "qutebrowser/utils/urlmatch.py",
+        "qutebrowser/components/adblock.py",
+        "qutebrowser/browser/history.py",
+        "qutebrowser/utils/usertypes.py",
+        "scripts/dev/ua_fetch.py",
+        "qutebrowser/browser/qutescheme.py",
+        "qutebrowser/misc/sql.py",
+        "qutebrowser/components/misccommands.py"
+      ],
+      "m_functions": 2766
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-7b603dd6bf195e3e723ce08ff64a82b406e3f6b6-v9f8e9d96c85c85a605e382f1510bd08563afc566",
+      "file_at_1": 0.0,
+      "file_at_10": 1.0,
+      "function_mrr": 0.25,
+      "function_map": 0.06777563589225788,
+      "ranked_files_top10": [
+        "qutebrowser/config/configtypes.py",
+        "qutebrowser/browser/browsertab.py",
+        "qutebrowser/misc/backendproblem.py",
+        "qutebrowser/browser/webengine/webview.py",
+        "qutebrowser/browser/webkit/webkittab.py",
+        "qutebrowser/browser/webengine/webenginetab.py",
+        "qutebrowser/browser/commands.py",
+        "qutebrowser/completion/models/miscmodels.py",
+        "qutebrowser/utils/urlmatch.py",
+        "qutebrowser/browser/webelem.py"
+      ],
+      "m_functions": 3365
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-7f9713b20f623fc40473b7167a082d6db0f0fd40-va0fd88aac89cde702ec1ba84877234da33adce8a",
+      "file_at_1": 0.0,
+      "file_at_10": 1.0,
+      "function_mrr": 0.03333333333333333,
+      "function_map": 0.01247083569684559,
+      "ranked_files_top10": [
+        "qutebrowser/utils/version.py",
+        "qutebrowser/browser/webengine/notification.py",
+        "qutebrowser/browser/webengine/webenginetab.py",
+        "qutebrowser/browser/webengine/webenginesettings.py",
+        "scripts/dev/build_release.py",
+        "qutebrowser/misc/backendproblem.py",
+        "qutebrowser/browser/webkit/webkittab.py",
+        "qutebrowser/browser/webengine/webengineelem.py",
+        "qutebrowser/browser/webengine/webview.py",
+        "scripts/asciidoc2html.py"
+      ],
+      "m_functions": 3368
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-85b867fe8d4378c8e371f055c70452f546055854-v2ef375ac784985212b1805e1d0431dc8f1b3c171",
+      "file_at_1": 0.0,
+      "file_at_10": 0.0,
+      "function_mrr": 0.001017293997965412,
+      "function_map": 0.0016121405628443837,
+      "ranked_files_top10": [
+        "qutebrowser/misc/crashdialog.py",
+        "qutebrowser/config/configtypes.py",
+        "qutebrowser/commands/cmdexc.py",
+        "qutebrowser/config/websettings.py",
+        "qutebrowser/browser/commands.py",
+        "qutebrowser/misc/crashsignal.py",
+        "qutebrowser/config/configcommands.py",
+        "qutebrowser/misc/sql.py",
+        "qutebrowser/utils/urlutils.py",
+        "qutebrowser/config/configexc.py"
+      ],
+      "m_functions": 3263
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-8cd06741bb56cdca49f5cdc0542da97681154315-v5149fcda2a9a6fe1d35dfed1bade1444a11ef271",
+      "file_at_1": 0.0,
+      "file_at_10": 1.0,
+      "function_mrr": 0.5,
+      "function_map": 0.16891791753554306,
+      "ranked_files_top10": [
+        "qutebrowser/utils/version.py",
+        "qutebrowser/misc/sql.py",
+        "qutebrowser/browser/webengine/darkmode.py",
+        "qutebrowser/browser/webengine/webenginetab.py",
+        "qutebrowser/browser/webengine/webenginesettings.py",
+        "qutebrowser/config/websettings.py",
+        "qutebrowser/browser/webengine/webengineelem.py",
+        "qutebrowser/misc/backendproblem.py",
+        "qutebrowser/config/configfiles.py",
+        "qutebrowser/browser/webkit/webkittab.py"
+      ],
+      "m_functions": 3384
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-8d05f0282a271bfd45e614238bd1b555c58b3fc1-v35616345bb8052ea303186706cec663146f0f184",
+      "file_at_1": 0.0,
+      "file_at_10": 1.0,
+      "function_mrr": 0.06666666666666667,
+      "function_map": 0.07502568347535944,
+      "ranked_files_top10": [
+        "qutebrowser/misc/crashdialog.py",
+        "qutebrowser/config/configfiles.py",
+        "qutebrowser/misc/crashsignal.py",
+        "qutebrowser/utils/utils.py",
+        "qutebrowser/config/websettings.py",
+        "qutebrowser/config/configtypes.py",
+        "qutebrowser/mainwindow/tabbedbrowser.py",
+        "qutebrowser/browser/webkit/webpage.py",
+        "qutebrowser/browser/webengine/webenginesettings.py",
+        "qutebrowser/browser/webkit/webkitsettings.py"
+      ],
+      "m_functions": 3015
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-8f46ba3f6dc7b18375f7aa63c48a1fe461190430-v2ef375ac784985212b1805e1d0431dc8f1b3c171",
+      "file_at_1": 0.0,
+      "file_at_10": 0.0,
+      "function_mrr": 0.0004286326618088298,
+      "function_map": 0.0008314355857138057,
+      "ranked_files_top10": [
+        "qutebrowser/mainwindow/statusbar/command.py",
+        "qutebrowser/utils/urlutils.py",
+        "qutebrowser/config/configtypes.py",
+        "qutebrowser/browser/commands.py",
+        "qutebrowser/mainwindow/prompt.py",
+        "qutebrowser/commands/command.py",
+        "qutebrowser/config/configcommands.py",
+        "qutebrowser/mainwindow/tabbedbrowser.py",
+        "qutebrowser/browser/webkit/webpage.py",
+        "qutebrowser/misc/miscwidgets.py"
+      ],
+      "m_functions": 3245
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-96b997802e942937e81d2b8a32d08f00d3f4bc4e-v5fc38aaf22415ab0b70567368332beee7955b367",
+      "file_at_1": 0.0,
+      "file_at_10": 1.0,
+      "function_mrr": 0.0010416666666666667,
+      "function_map": 0.0009284974181274629,
+      "ranked_files_top10": [
+        "qutebrowser/config/configtypes.py",
+        "qutebrowser/utils/debug.py",
+        "scripts/dev/src2asciidoc.py",
+        "qutebrowser/mainwindow/prompt.py",
+        "qutebrowser/browser/commands.py",
+        "qutebrowser/utils/utils.py",
+        "qutebrowser/misc/crashdialog.py",
+        "qutebrowser/browser/browsertab.py",
+        "qutebrowser/config/websettings.py",
+        "qutebrowser/browser/webengine/webenginetab.py"
+      ],
+      "m_functions": 3035
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-99029144b5109bb1b2a53964a7c129e009980cd9-va0fd88aac89cde702ec1ba84877234da33adce8a",
+      "file_at_1": 0.0,
+      "file_at_10": 0.0,
+      "function_mrr": 0.04,
+      "function_map": 0.010071122705058097,
+      "ranked_files_top10": [
+        "qutebrowser/utils/urlmatch.py",
+        "qutebrowser/browser/webengine/webenginetab.py",
+        "qutebrowser/browser/greasemonkey.py",
+        "qutebrowser/config/configexc.py",
+        "qutebrowser/utils/version.py",
+        "qutebrowser/config/configutils.py",
+        "qutebrowser/browser/webengine/webengineelem.py",
+        "qutebrowser/browser/webelem.py",
+        "qutebrowser/browser/browsertab.py",
+        "qutebrowser/config/configtypes.py"
+      ],
+      "m_functions": 3387
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-996487c43e4fcc265b541f9eca1e7930e3c5cf05-v2ef375ac784985212b1805e1d0431dc8f1b3c171",
+      "file_at_1": 0.0,
+      "file_at_10": 1.0,
+      "function_mrr": 0.2,
+      "function_map": 0.07958543417366946,
+      "ranked_files_top10": [
+        "qutebrowser/config/websettings.py",
+        "qutebrowser/config/configtypes.py",
+        "qutebrowser/misc/ipc.py",
+        "qutebrowser/mainwindow/tabbedbrowser.py",
+        "qutebrowser/browser/webkit/webpage.py",
+        "qutebrowser/browser/webengine/notification.py",
+        "qutebrowser/browser/webengine/webenginesettings.py",
+        "qutebrowser/browser/webengine/webenginetab.py",
+        "qutebrowser/config/configexc.py",
+        "qutebrowser/browser/browsertab.py"
+      ],
+      "m_functions": 3229
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-9b71c1ea67a9e7eb70dd83214d881c2031db6541-v363c8a7e5ccdf6968fc7ab84a2053ac78036691d",
+      "file_at_1": 0.0,
+      "file_at_10": 0.0,
+      "function_mrr": 0.0011037527593818985,
+      "function_map": 0.0010464362214318,
+      "ranked_files_top10": [
+        "qutebrowser/browser/webengine/webenginetab.py",
+        "qutebrowser/browser/webkit/webpage.py",
+        "qutebrowser/mainwindow/tabbedbrowser.py",
+        "qutebrowser/browser/webkit/webkittab.py",
+        "qutebrowser/misc/crashdialog.py",
+        "qutebrowser/browser/browsertab.py",
+        "qutebrowser/utils/debug.py",
+        "qutebrowser/mainwindow/tabwidget.py",
+        "qutebrowser/misc/crashsignal.py",
+        "qutebrowser/utils/log.py"
+      ],
+      "m_functions": 3137
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-9ed748effa8f3bcd804612d9291da017b514e12f-v363c8a7e5ccdf6968fc7ab84a2053ac78036691d",
+      "file_at_1": 1.0,
+      "file_at_10": 1.0,
+      "function_mrr": 0.25,
+      "function_map": 0.25,
+      "ranked_files_top10": [
+        "qutebrowser/config/configtypes.py",
+        "qutebrowser/config/configexc.py",
+        "qutebrowser/utils/usertypes.py",
+        "qutebrowser/utils/urlutils.py",
+        "qutebrowser/utils/utils.py",
+        "qutebrowser/browser/browsertab.py",
+        "qutebrowser/browser/downloads.py",
+        "scripts/dev/src2asciidoc.py",
+        "qutebrowser/browser/commands.py",
+        "qutebrowser/browser/webkit/webkittab.py"
+      ],
+      "m_functions": 2775
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-a25e8a09873838ca9efefd36ea8a45170bbeb95c-vc2f56a753b62a190ddb23cd330c257b9cf560d12",
+      "file_at_1": 0.0,
+      "file_at_10": 1.0,
+      "function_mrr": 0.125,
+      "function_map": 0.07996967654986523,
+      "ranked_files_top10": [
+        "qutebrowser/config/configtypes.py",
+        "qutebrowser/misc/backendproblem.py",
+        "qutebrowser/qt/machinery.py",
+        "qutebrowser/utils/usertypes.py",
+        "qutebrowser/browser/webkit/webkittab.py",
+        "qutebrowser/browser/downloads.py",
+        "qutebrowser/browser/webengine/certificateerror.py",
+        "qutebrowser/browser/browsertab.py",
+        "qutebrowser/utils/version.py",
+        "qutebrowser/browser/commands.py"
+      ],
+      "m_functions": 3344
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-a84ecfb80a00f8ab7e341372560458e3f9cfffa2-v2ef375ac784985212b1805e1d0431dc8f1b3c171",
+      "file_at_1": 0.0,
+      "file_at_10": 1.0,
+      "function_mrr": 0.03225806451612903,
+      "function_map": 0.023664941521975704,
+      "ranked_files_top10": [
+        "qutebrowser/browser/commands.py",
+        "qutebrowser/browser/downloads.py",
+        "qutebrowser/mainwindow/statusbar/command.py",
+        "qutebrowser/keyinput/modeman.py",
+        "qutebrowser/browser/webengine/webenginetab.py",
+        "qutebrowser/config/configcommands.py",
+        "qutebrowser/commands/parser.py",
+        "qutebrowser/misc/miscwidgets.py",
+        "qutebrowser/commands/command.py",
+        "qutebrowser/browser/browsertab.py"
+      ],
+      "m_functions": 3259
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-bedc9f7fadf93f83d8dee95feeecb9922b6f063f-v2ef375ac784985212b1805e1d0431dc8f1b3c171",
+      "file_at_1": 1.0,
+      "file_at_10": 1.0,
+      "function_mrr": 1.0,
+      "function_map": 0.3147077018452677,
+      "ranked_files_top10": [
+        "qutebrowser/utils/utils.py",
+        "qutebrowser/api/downloads.py",
+        "scripts/utils.py",
+        "qutebrowser/mainwindow/tabbedbrowser.py",
+        "qutebrowser/utils/qtutils.py",
+        "qutebrowser/browser/downloads.py",
+        "qutebrowser/misc/crashdialog.py",
+        "qutebrowser/browser/qtnetworkdownloads.py",
+        "qutebrowser/browser/browsertab.py",
+        "qutebrowser/mainwindow/tabwidget.py"
+      ],
+      "m_functions": 3029
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-bf045f7ec7c27709ea3ef61cf41a24e8fdd2e7da-v059c6fdc75567943479b23ebca7c07b5e9a7f34c",
+      "file_at_1": 1.0,
+      "file_at_10": 1.0,
+      "function_mrr": 1.0,
+      "function_map": 0.5460819335819335,
+      "ranked_files_top10": [
+        "qutebrowser/browser/webengine/webenginetab.py",
+        "qutebrowser/browser/webkit/webkittab.py",
+        "qutebrowser/browser/browsertab.py",
+        "qutebrowser/browser/commands.py",
+        "qutebrowser/utils/urlutils.py",
+        "qutebrowser/browser/webengine/webengineelem.py",
+        "qutebrowser/config/configtypes.py",
+        "qutebrowser/browser/webelem.py",
+        "qutebrowser/browser/webkit/webpage.py",
+        "qutebrowser/browser/webengine/webview.py"
+      ],
+      "m_functions": 3275
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-c09e1439f145c66ee3af574386e277dd2388d094-v2ef375ac784985212b1805e1d0431dc8f1b3c171",
+      "file_at_1": 1.0,
+      "file_at_10": 1.0,
+      "function_mrr": 0.3333333333333333,
+      "function_map": 0.20582126207126208,
+      "ranked_files_top10": [
+        "qutebrowser/misc/guiprocess.py",
+        "qutebrowser/config/configtypes.py",
+        "qutebrowser/utils/debug.py",
+        "qutebrowser/browser/webkit/webkithistory.py",
+        "qutebrowser/extensions/loader.py",
+        "qutebrowser/browser/downloads.py",
+        "qutebrowser/utils/usertypes.py",
+        "qutebrowser/commands/argparser.py",
+        "qutebrowser/browser/qutescheme.py",
+        "qutebrowser/browser/webengine/webenginetab.py"
+      ],
+      "m_functions": 3168
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-c0be28ebee3e1837aaf3f30ec534ccd6d038f129-v9f8e9d96c85c85a605e382f1510bd08563afc566",
+      "file_at_1": 0.0,
+      "file_at_10": 0.0,
+      "function_mrr": 0.043478260869565216,
+      "function_map": 0.05877616747181964,
+      "ranked_files_top10": [
+        "qutebrowser/utils/version.py",
+        "qutebrowser/browser/webengine/webenginetab.py",
+        "qutebrowser/config/configtypes.py",
+        "qutebrowser/misc/sql.py",
+        "qutebrowser/browser/webengine/interceptor.py",
+        "qutebrowser/utils/utils.py",
+        "qutebrowser/utils/usertypes.py",
+        "qutebrowser/browser/webkit/webkittab.py",
+        "qutebrowser/misc/backendproblem.py",
+        "scripts/dictcli.py"
+      ],
+      "m_functions": 3364
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-c580ebf0801e5a3ecabc54f327498bb753c6d5f2-v2ef375ac784985212b1805e1d0431dc8f1b3c171",
+      "file_at_1": 1.0,
+      "file_at_10": 1.0,
+      "function_mrr": 1.0,
+      "function_map": 0.42565869437967374,
+      "ranked_files_top10": [
+        "qutebrowser/components/hostblock.py",
+        "qutebrowser/components/braveadblock.py",
+        "qutebrowser/browser/webengine/webenginetab.py",
+        "qutebrowser/utils/usertypes.py",
+        "qutebrowser/browser/browsertab.py",
+        "qutebrowser/utils/urlmatch.py",
+        "qutebrowser/browser/commands.py",
+        "qutebrowser/config/configtypes.py",
+        "qutebrowser/browser/webengine/interceptor.py",
+        "qutebrowser/browser/webkit/webkittab.py"
+      ],
+      "m_functions": 3231
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-cc360cd4a34a126274c7b51f3b63afbaf3e05a02-v5fc38aaf22415ab0b70567368332beee7955b367",
+      "file_at_1": 1.0,
+      "file_at_10": 1.0,
+      "function_mrr": 1.0,
+      "function_map": 0.500374251497006,
+      "ranked_files_top10": [
+        "qutebrowser/utils/utils.py",
+        "qutebrowser/config/configtypes.py",
+        "qutebrowser/mainwindow/prompt.py",
+        "qutebrowser/browser/commands.py",
+        "qutebrowser/browser/browsertab.py",
+        "qutebrowser/browser/network/pac.py",
+        "qutebrowser/browser/webengine/webenginetab.py",
+        "qutebrowser/browser/webelem.py",
+        "qutebrowser/keyinput/keyutils.py",
+        "qutebrowser/misc/crashdialog.py"
+      ],
+      "m_functions": 3036
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-cf06f4e3708f886032d4d2a30108c2fddb042d81-v2ef375ac784985212b1805e1d0431dc8f1b3c171",
+      "file_at_1": 1.0,
+      "file_at_10": 1.0,
+      "function_mrr": 1.0,
+      "function_map": 0.4584782608695653,
+      "ranked_files_top10": [
+        "qutebrowser/misc/guiprocess.py",
+        "qutebrowser/utils/utils.py",
+        "qutebrowser/utils/qtutils.py",
+        "qutebrowser/misc/crashdialog.py",
+        "qutebrowser/browser/webengine/webenginetab.py",
+        "qutebrowser/commands/userscripts.py",
+        "qutebrowser/commands/argparser.py",
+        "qutebrowser/browser/browsertab.py",
+        "scripts/mkvenv.py",
+        "qutebrowser/browser/webkit/webkittab.py"
+      ],
+      "m_functions": 3169
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-de4a1c1a2839b5b49c3d4ce21d39de48d24e2091-v2ef375ac784985212b1805e1d0431dc8f1b3c171",
+      "file_at_1": 1.0,
+      "file_at_10": 1.0,
+      "function_mrr": 1.0,
+      "function_map": 0.7478693181818182,
+      "ranked_files_top10": [
+        "qutebrowser/config/configinit.py",
+        "qutebrowser/browser/webengine/webenginetab.py",
+        "qutebrowser/config/configtypes.py",
+        "qutebrowser/config/configcommands.py",
+        "qutebrowser/browser/webkit/webkittab.py",
+        "qutebrowser/browser/webelem.py",
+        "qutebrowser/browser/browsertab.py",
+        "qutebrowser/config/configfiles.py",
+        "qutebrowser/browser/webengine/webengineelem.py",
+        "qutebrowser/browser/commands.py"
+      ],
+      "m_functions": 3018
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-deeb15d6f009b3ca0c3bd503a7cef07462bd16b4-v363c8a7e5ccdf6968fc7ab84a2053ac78036691d",
+      "file_at_1": 1.0,
+      "file_at_10": 1.0,
+      "function_mrr": 1.0,
+      "function_map": 1.0,
+      "ranked_files_top10": [
+        "qutebrowser/utils/urlutils.py",
+        "qutebrowser/browser/urlmarks.py",
+        "qutebrowser/config/configtypes.py",
+        "qutebrowser/browser/browsertab.py",
+        "qutebrowser/misc/sql.py",
+        "qutebrowser/browser/qutescheme.py",
+        "qutebrowser/browser/commands.py",
+        "qutebrowser/browser/downloads.py",
+        "qutebrowser/mainwindow/prompt.py",
+        "qutebrowser/browser/webengine/webenginetab.py"
+      ],
+      "m_functions": 2786
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-e15d26630934d0b6415ed2295ac42fd570a57620-va0fd88aac89cde702ec1ba84877234da33adce8a",
+      "file_at_1": 1.0,
+      "file_at_10": 1.0,
+      "function_mrr": 1.0,
+      "function_map": 0.5434782608695652,
+      "ranked_files_top10": [
+        "qutebrowser/browser/webengine/interceptor.py",
+        "qutebrowser/browser/webkit/webpage.py",
+        "qutebrowser/misc/httpclient.py",
+        "qutebrowser/browser/webengine/webenginesettings.py",
+        "qutebrowser/mainwindow/tabbedbrowser.py",
+        "qutebrowser/browser/browsertab.py",
+        "qutebrowser/browser/webengine/webenginetab.py",
+        "scripts/dictcli.py",
+        "qutebrowser/misc/elf.py",
+        "qutebrowser/browser/webkit/network/networkmanager.py"
+      ],
+      "m_functions": 3396
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-e34dfc68647d087ca3175d9ad3f023c30d8c9746-v363c8a7e5ccdf6968fc7ab84a2053ac78036691d",
+      "file_at_1": 1.0,
+      "file_at_10": 1.0,
+      "function_mrr": 1.0,
+      "function_map": 0.7441468253968254,
+      "ranked_files_top10": [
+        "qutebrowser/utils/urlutils.py",
+        "qutebrowser/config/configtypes.py",
+        "qutebrowser/browser/commands.py",
+        "qutebrowser/browser/webengine/webenginetab.py",
+        "qutebrowser/browser/browsertab.py",
+        "qutebrowser/browser/downloads.py",
+        "qutebrowser/browser/webelem.py",
+        "qutebrowser/browser/webengine/webengineelem.py",
+        "qutebrowser/browser/webkit/webkittab.py",
+        "qutebrowser/mainwindow/tabwidget.py"
+      ],
+      "m_functions": 2864
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-e5340c449f23608803c286da0563b62f58ba25b0-v059c6fdc75567943479b23ebca7c07b5e9a7f34c",
+      "file_at_1": 1.0,
+      "file_at_10": 1.0,
+      "function_mrr": 1.0,
+      "function_map": 0.32962636017038427,
+      "ranked_files_top10": [
+        "qutebrowser/browser/webkit/certificateerror.py",
+        "qutebrowser/utils/usertypes.py",
+        "qutebrowser/browser/webengine/certificateerror.py",
+        "qutebrowser/browser/webkit/webkitelem.py",
+        "qutebrowser/browser/webkit/webkittab.py",
+        "qutebrowser/browser/webengine/webenginetab.py",
+        "qutebrowser/browser/webelem.py",
+        "qutebrowser/config/configtypes.py",
+        "qutebrowser/browser/browsertab.py",
+        "qutebrowser/misc/backendproblem.py"
+      ],
+      "m_functions": 3306
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-e57b6e0eeeb656eb2c84d6547d5a0a7333ecee85-v2ef375ac784985212b1805e1d0431dc8f1b3c171",
+      "file_at_1": 1.0,
+      "file_at_10": 1.0,
+      "function_mrr": 0.5,
+      "function_map": 0.13441019028246878,
+      "ranked_files_top10": [
+        "qutebrowser/components/utils/blockutils.py",
+        "qutebrowser/browser/downloads.py",
+        "qutebrowser/browser/greasemonkey.py",
+        "qutebrowser/browser/qtnetworkdownloads.py",
+        "qutebrowser/utils/urlmatch.py",
+        "qutebrowser/browser/webengine/webenginedownloads.py",
+        "qutebrowser/browser/webkit/network/networkmanager.py",
+        "qutebrowser/browser/webengine/webenginetab.py",
+        "qutebrowser/misc/crashsignal.py",
+        "qutebrowser/utils/debug.py"
+      ],
+      "m_functions": 3080
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-e64622cd2df5b521342cf4a62e0d4cb8f8c9ae5a-v363c8a7e5ccdf6968fc7ab84a2053ac78036691d",
+      "file_at_1": 1.0,
+      "file_at_10": 1.0,
+      "function_mrr": 1.0,
+      "function_map": 0.5344827586206896,
+      "ranked_files_top10": [
+        "qutebrowser/utils/debug.py",
+        "qutebrowser/utils/version.py",
+        "qutebrowser/config/configtypes.py",
+        "qutebrowser/misc/autoupdate.py",
+        "qutebrowser/browser/hints.py",
+        "scripts/dictcli.py",
+        "qutebrowser/browser/commands.py",
+        "qutebrowser/utils/usertypes.py",
+        "qutebrowser/browser/browsertab.py",
+        "qutebrowser/keyinput/keyutils.py"
+      ],
+      "m_functions": 2864
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-e70f5b03187bdd40e8bf70f5f3ead840f52d1f42-v02ad04386d5238fe2d1a1be450df257370de4b6a",
+      "file_at_1": 1.0,
+      "file_at_10": 1.0,
+      "function_mrr": 0.07692307692307693,
+      "function_map": 0.04932311581006712,
+      "ranked_files_top10": [
+        "qutebrowser/misc/guiprocess.py",
+        "qutebrowser/misc/crashdialog.py",
+        "qutebrowser/components/misccommands.py",
+        "qutebrowser/misc/crashsignal.py",
+        "qutebrowser/browser/webkit/webpage.py",
+        "qutebrowser/mainwindow/tabbedbrowser.py",
+        "qutebrowser/browser/qutescheme.py",
+        "qutebrowser/browser/downloads.py",
+        "qutebrowser/browser/webengine/notification.py",
+        "qutebrowser/browser/webengine/webenginetab.py"
+      ],
+      "m_functions": 3338
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-ebfe9b7aa0c4ba9d451f993e08955004aaec4345-v059c6fdc75567943479b23ebca7c07b5e9a7f34c",
+      "file_at_1": 1.0,
+      "file_at_10": 1.0,
+      "function_mrr": 1.0,
+      "function_map": 0.44638752052545155,
+      "ranked_files_top10": [
+        "qutebrowser/utils/log.py",
+        "qutebrowser/utils/qtlog.py",
+        "qutebrowser/misc/backendproblem.py",
+        "qutebrowser/misc/crashsignal.py",
+        "qutebrowser/config/configtypes.py",
+        "qutebrowser/browser/webkit/webkittab.py",
+        "qutebrowser/browser/webengine/webenginetab.py",
+        "qutebrowser/browser/browsertab.py",
+        "qutebrowser/utils/qtutils.py",
+        "scripts/mkvenv.py"
+      ],
+      "m_functions": 3353
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-ec2dcfce9eee9f808efc17a1b99e227fc4421dea-v5149fcda2a9a6fe1d35dfed1bade1444a11ef271",
+      "file_at_1": 0.0,
+      "file_at_10": 0.0,
+      "function_mrr": 0.02631578947368421,
+      "function_map": 0.02631578947368421,
+      "ranked_files_top10": [
+        "qutebrowser/utils/log.py",
+        "qutebrowser/browser/eventfilter.py",
+        "qutebrowser/config/config.py",
+        "qutebrowser/browser/webengine/webenginetab.py",
+        "qutebrowser/browser/browsertab.py",
+        "qutebrowser/commands/userscripts.py",
+        "qutebrowser/browser/hints.py",
+        "qutebrowser/keyinput/eventfilter.py",
+        "qutebrowser/browser/signalfilter.py",
+        "qutebrowser/config/configfiles.py"
+      ],
+      "m_functions": 3299
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-ed19d7f58b2664bb310c7cb6b52c5b9a06ea60b2-v059c6fdc75567943479b23ebca7c07b5e9a7f34c",
+      "file_at_1": 1.0,
+      "file_at_10": 1.0,
+      "function_mrr": 0.25,
+      "function_map": 0.06760732836300666,
+      "ranked_files_top10": [
+        "qutebrowser/config/configcommands.py",
+        "qutebrowser/completion/models/configmodel.py",
+        "scripts/dev/src2asciidoc.py",
+        "qutebrowser/config/configfiles.py",
+        "qutebrowser/config/websettings.py",
+        "qutebrowser/mainwindow/tabbedbrowser.py",
+        "qutebrowser/browser/commands.py",
+        "qutebrowser/browser/webkit/webpage.py",
+        "qutebrowser/browser/webkit/webkitsettings.py",
+        "qutebrowser/config/config.py"
+      ],
+      "m_functions": 3342
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-ef5ba1a0360b39f9eff027fbdc57f363597c3c3b-v363c8a7e5ccdf6968fc7ab84a2053ac78036691d",
+      "file_at_1": 0.0,
+      "file_at_10": 0.0,
+      "function_mrr": 0.013888888888888888,
+      "function_map": 0.00789773329096494,
+      "ranked_files_top10": [
+        "qutebrowser/browser/webengine/webenginetab.py",
+        "qutebrowser/utils/version.py",
+        "qutebrowser/browser/webengine/webengineelem.py",
+        "qutebrowser/browser/webengine/webview.py",
+        "qutebrowser/browser/webelem.py",
+        "scripts/mkvenv.py",
+        "qutebrowser/browser/webkit/webkittab.py",
+        "qutebrowser/config/configtypes.py",
+        "qutebrowser/browser/webkit/webkitelem.py",
+        "qutebrowser/browser/browsertab.py"
+      ],
+      "m_functions": 3137
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-f631cd4422744160d9dcf7a0455da532ce973315-v35616345bb8052ea303186706cec663146f0f184",
+      "file_at_1": 0.0,
+      "file_at_10": 0.0,
+      "function_mrr": 0.020833333333333332,
+      "function_map": 0.008531925235989588,
+      "ranked_files_top10": [
+        "qutebrowser/misc/sql.py",
+        "qutebrowser/browser/eventfilter.py",
+        "qutebrowser/utils/log.py",
+        "qutebrowser/mainwindow/prompt.py",
+        "qutebrowser/config/configtypes.py",
+        "qutebrowser/utils/utils.py",
+        "qutebrowser/browser/browsertab.py",
+        "qutebrowser/browser/commands.py",
+        "qutebrowser/mainwindow/tabbedbrowser.py",
+        "qutebrowser/keyinput/eventfilter.py"
+      ],
+      "m_functions": 3093
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-f7753550f2c1dcb2348e4779fd5287166754827e-v059c6fdc75567943479b23ebca7c07b5e9a7f34c",
+      "file_at_1": 0.0,
+      "file_at_10": 1.0,
+      "function_mrr": 0.037037037037037035,
+      "function_map": 0.0652074514609272,
+      "ranked_files_top10": [
+        "qutebrowser/misc/crashsignal.py",
+        "qutebrowser/browser/webengine/webenginetab.py",
+        "qutebrowser/misc/crashdialog.py",
+        "qutebrowser/keyinput/keyutils.py",
+        "qutebrowser/misc/miscwidgets.py",
+        "qutebrowser/keyinput/modeman.py",
+        "qutebrowser/browser/webkit/webkittab.py",
+        "qutebrowser/browser/browsertab.py",
+        "qutebrowser/browser/eventfilter.py",
+        "qutebrowser/keyinput/modeparsers.py"
+      ],
+      "m_functions": 3345
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-f8e7fea0becae25ae20606f1422068137189fe9e",
+      "file_at_1": 0.0,
+      "file_at_10": 0.0,
+      "function_mrr": 0.0013315579227696406,
+      "function_map": 0.0011440190379032327,
+      "ranked_files_top10": [
+        "qutebrowser/browser/webengine/webview.py",
+        "qutebrowser/browser/webkit/webview.py",
+        "qutebrowser/completion/completionwidget.py",
+        "qutebrowser/browser/downloadview.py",
+        "qutebrowser/misc/backendproblem.py",
+        "qutebrowser/browser/webengine/webengineelem.py",
+        "qutebrowser/config/stylesheet.py",
+        "qutebrowser/browser/webengine/webenginetab.py",
+        "qutebrowser/misc/keyhintwidget.py",
+        "qutebrowser/mainwindow/messageview.py"
+      ],
+      "m_functions": 3364
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-f91ace96223cac8161c16dd061907e138fe85111-v059c6fdc75567943479b23ebca7c07b5e9a7f34c",
+      "file_at_1": 1.0,
+      "file_at_10": 1.0,
+      "function_mrr": 1.0,
+      "function_map": 0.5234077863388208,
+      "ranked_files_top10": [
+        "qutebrowser/utils/log.py",
+        "qutebrowser/utils/qtlog.py",
+        "qutebrowser/browser/eventfilter.py",
+        "qutebrowser/browser/webkit/webkittab.py",
+        "qutebrowser/keyinput/eventfilter.py",
+        "qutebrowser/misc/nativeeventfilter.py",
+        "qutebrowser/config/config.py",
+        "qutebrowser/browser/webengine/webenginetab.py",
+        "scripts/mkvenv.py",
+        "qutebrowser/browser/signalfilter.py"
+      ],
+      "m_functions": 3354
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-fcfa069a06ade76d91bac38127f3235c13d78eb1-v5fc38aaf22415ab0b70567368332beee7955b367",
+      "file_at_1": 0.0,
+      "file_at_10": 0.0,
+      "function_mrr": 0.014285714285714285,
+      "function_map": 0.014285714285714285,
+      "ranked_files_top10": [
+        "qutebrowser/mainwindow/prompt.py",
+        "qutebrowser/commands/userscripts.py",
+        "qutebrowser/utils/utils.py",
+        "qutebrowser/browser/browsertab.py",
+        "qutebrowser/config/configfiles.py",
+        "qutebrowser/browser/downloads.py",
+        "qutebrowser/browser/commands.py",
+        "qutebrowser/browser/webengine/webenginetab.py",
+        "qutebrowser/config/configexc.py",
+        "qutebrowser/utils/qtutils.py"
+      ],
+      "m_functions": 3077
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-fd6790fe8c02b144ab2464f1fc8ab3d02ce3c476-v2ef375ac784985212b1805e1d0431dc8f1b3c171",
+      "file_at_1": 1.0,
+      "file_at_10": 1.0,
+      "function_mrr": 1.0,
+      "function_map": 0.5324526929675242,
+      "ranked_files_top10": [
+        "qutebrowser/completion/models/miscmodels.py",
+        "qutebrowser/browser/commands.py",
+        "qutebrowser/config/configcommands.py",
+        "qutebrowser/completion/completionwidget.py",
+        "scripts/dev/src2asciidoc.py",
+        "qutebrowser/mainwindow/tabwidget.py",
+        "qutebrowser/completion/completer.py",
+        "qutebrowser/browser/webkit/webkittab.py",
+        "qutebrowser/browser/browsertab.py",
+        "qutebrowser/browser/webengine/webenginetab.py"
+      ],
+      "m_functions": 3090
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-fea33d607fde83cf505b228238cf365936437a63-v9f8e9d96c85c85a605e382f1510bd08563afc566",
+      "file_at_1": 0.0,
+      "file_at_10": 0.0,
+      "function_mrr": 0.05555555555555555,
+      "function_map": 0.07125603864734299,
+      "ranked_files_top10": [
+        "qutebrowser/misc/earlyinit.py",
+        "qutebrowser/utils/version.py",
+        "qutebrowser/utils/utils.py",
+        "qutebrowser/config/configfiles.py",
+        "qutebrowser/config/configtypes.py",
+        "scripts/mkvenv.py",
+        "qutebrowser/misc/autoupdate.py",
+        "qutebrowser/misc/sql.py",
+        "qutebrowser/misc/crashdialog.py",
+        "qutebrowser/browser/eventfilter.py"
+      ],
+      "m_functions": 3365
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-fec187c2cb53d769c2682b35ca77858a811414a8-v363c8a7e5ccdf6968fc7ab84a2053ac78036691d",
+      "file_at_1": 0.0,
+      "file_at_10": 1.0,
+      "function_mrr": 0.3333333333333333,
+      "function_map": 0.2327485380116959,
+      "ranked_files_top10": [
+        "qutebrowser/browser/browsertab.py",
+        "qutebrowser/utils/urlutils.py",
+        "scripts/importer.py",
+        "scripts/dev/pylint_checkers/qute_pylint/openencoding.py",
+        "qutebrowser/utils/utils.py",
+        "qutebrowser/config/configtypes.py",
+        "qutebrowser/browser/webengine/webenginetab.py",
+        "qutebrowser/commands/command.py",
+        "qutebrowser/browser/webkit/webkittab.py",
+        "qutebrowser/browser/commands.py"
+      ],
+      "m_functions": 2842
+    },
+    {
+      "instance_id": "instance_qutebrowser__qutebrowser-ff1c025ad3210506fc76e1f604d8c8c27637d88e-v363c8a7e5ccdf6968fc7ab84a2053ac78036691d",
+      "file_at_1": 0.0,
+      "file_at_10": 1.0,
+      "function_mrr": 0.5,
+      "function_map": 0.09771923932052673,
+      "ranked_files_top10": [
+        "qutebrowser/config/websettings.py",
+        "qutebrowser/config/configtypes.py",
+        "qutebrowser/config/configfiles.py",
+        "qutebrowser/config/configutils.py",
+        "qutebrowser/misc/consolewidget.py",
+        "qutebrowser/browser/webengine/webenginesettings.py",
+        "qutebrowser/browser/webkit/webkitsettings.py",
+        "scripts/dev/src2asciidoc.py",
+        "qutebrowser/mainwindow/tabwidget.py",
+        "qutebrowser/browser/webengine/webenginetab.py"
+      ],
+      "m_functions": 2927
+    }
+  ],
+  "errors": [],
+  "aggregates": {
+    "file_at_1": {
+      "point": 0.4177215189873418,
+      "ci_low": 0.31645569620253167,
+      "ci_high": 0.5189873417721519,
+      "n": 79,
+      "n_boot": 1000,
+      "seed": 42
+    },
+    "file_at_10": {
+      "point": 0.7848101265822784,
+      "ci_low": 0.6962025316455697,
+      "ci_high": 0.8734177215189873,
+      "n": 79,
+      "n_boot": 1000,
+      "seed": 42
+    },
+    "func_mrr": {
+      "point": 0.39364765201136875,
+      "ci_low": 0.3030593319511097,
+      "ci_high": 0.4874285805650275,
+      "n": 79,
+      "n_boot": 1000,
+      "seed": 42
+    },
+    "func_map": {
+      "point": 0.20953535378658275,
+      "ci_low": 0.15863992171021188,
+      "ci_high": 0.26905917982656063,
+      "n": 79,
+      "n_boot": 1000,
+      "seed": 42
+    }
+  },
+  "baselines": {
+    "file_at_k": {
+      "k": 10,
+      "value": 0.0197925682500176
+    },
+    "func_mrr": {
+      "value": 0.01088467953251422
+    },
+    "func_map": {
+      "value": 0.004186923908843999
+    }
+  }
+}

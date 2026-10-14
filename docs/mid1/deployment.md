@@ -40,8 +40,12 @@ shaped around demo hardware.
   disclosure): `libcst >= 1.1.0` (F6 span-translation contract test in
   `tests/m2/test_f6_contract.py`; becomes a runtime dep when M3 lands),
   `networkx >= 3.0` and `scipy >= 1.12` (dev-only PPR parity check in
-  `tests/m2/test_networkx_parity.py`), `ruff`, `pyright`, `pytest`.
-  None of these ship in the production wheel.
+  `tests/m2/test_networkx_parity.py`), `pyarrow >= 16.0` (parquet reader
+  for the evalcorpus corpus loader in `src/patchwork/evalcorpus/`),
+  `unidiff >= 1.0` (unified-diff patch parser for evalcorpus), `ruff`,
+  `pyright`, `pytest`. None of these ship in the production wheel —
+  evalcorpus is an eval-only extra, not a runtime dependency of the
+  shipped M1–M3 pipeline.
 - **Install & run**:
 
   ```bash
@@ -128,22 +132,3 @@ failure.
    recorded in the Final-1 run log.
 5. **GPU availability** — live-LLM deployment needs the RTX 3090 host;
    the offline/heuristic fallback path is the recovery if it is absent.
-
-## Report Production Tools (2026-10-13)
-
-The Mid-1 report uses XeLaTeX/MiKTeX, the supplied FAST class, and installed
-Times New Roman/Arial/Consolas fonts. Python/pypdf checks document structure;
-Poppler renders pages for inspection. These support tools are separate from
-Patchwork runtime dependencies. OpenAI Codex provided core-assist editing.
-Use, validation and review status are recorded in
-`report/evidence/report-disclosure.md` and the AI-use log.
-
-The report's technical dependencies and measurements refer to cd3ca9c, which
-is not merged into main; main lacks its held-out PyArrow/unidiff extras.
-
-Standards-based report diagrams use PlantUML MIT 1.2025.0, portable Graphviz
-12.2.1, Java 8 and Playwright 1.62.1/Chromium for local vector export and
-inspection. These support-only tools are not runtime dependencies. Official
-UML/PlantUML sources, mappings, versions, licenses and rebuild instructions
-are recorded in `report/diagrams/README.md`. No remote rendering or AI image
-generation is used.

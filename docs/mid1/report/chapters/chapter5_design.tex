@@ -3,13 +3,16 @@
 \section{System Architecture}
 The implemented path is repository ingestion, graph construction, graph preparation, issue seeding, ranking, and either evaluation or context assembly. Planned stages consume the ranked context and source identity.
 \begin{figure}[H]\centering
-\includegraphics[width=.76\textwidth]{diagrams/architecture.pdf}\par\vspace{6pt}
-\includegraphics[width=.76\textwidth]{diagrams/architecture-planned.pdf}
-\caption{UML components: implemented dependencies (upper) and planned dependencies (lower).}\label{fig:architecture}
+\includegraphics[width=\linewidth]{diagrams/architecture.pdf}
+\caption{UML component architecture: implemented subsystems and interface bindings (M1 \& M2).}\label{fig:architecture}
 \end{figure}
 Dependency arrows point from consumer to provider. The analysis/retrieval component groups M1 and M2; internal module links are omitted. The command interface evaluates E1 only and does not call context assembly. Reference-patch labels enter evaluation, never production retrieval. Planned M3--M5 capabilities are independently configurable.
 \section{Architectural Components}
 M1 separates ingestion, parser registration, construction, and graph invariants. M2 separates seed evidence, graph propagation/ranking, context packing, metric definitions, and E1 orchestration. The CLI delegates to these modules. M3--M5 have design contracts but are not implemented for Mid-1.
+\begin{figure}[H]\centering
+\includegraphics[width=0.60\linewidth]{diagrams/architecture-planned.pdf}
+\caption{UML component architecture: planned research interventions and execution environment (M3--M5).}\label{fig:architecture-planned}
+\end{figure}
 \section{Interfaces and Dependencies}
 \texttt{build\_graph(root)} returns a \texttt{Graph}; \texttt{build\_report(root)} independently builds diagnostic counts. Graph JSON preserves node/edge metadata. \texttt{map\_seeds} returns weighted seeds, explicit mentions, and unresolved terms. \texttt{rank} returns ordered \texttt{RankedNode} records. \texttt{assemble\_context} returns selected nodes, rendered text, estimated cost, and drop telemetry.
 
@@ -36,6 +39,8 @@ The repository records a move from mixed score sums to four-channel rank fusion,
 The parser interface uses shared identifiers and spans. The implementation also includes definition merging, relative-import corrections, and estimator-based context clamping.
 \section{Domain Model}
 A repository contains source files and definitions. A graph node represents a module, class, function, or field; an edge captures containment, definition, import, or call evidence. An issue produces a seed result and ranked nodes. Context nodes carry source and locations for inspection. Expected fix labels belong to evaluation inputs and never to the production ranking interface.
+
+\clearpage
 \section{Data Design}
 \begin{longtable}{@{}p{0.26\textwidth}p{0.64\textwidth}@{}}
 \caption{Principal data records and constraints.}\\

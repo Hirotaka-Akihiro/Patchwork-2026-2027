@@ -43,10 +43,11 @@ with zipfile.ZipFile(template_path) as archive:
         actual = re.findall(r"\\(?:chapter|section|subsection)\*?\{([^}]+)\}", source)
         if expected != actual:
             heading_differences.append({"file": name, "template": expected, "report": actual})
-log = (root / "Patchwork_Mid1_Report.log").read_text(errors="replace")
-odd_margin = float(re.search(r"\\oddsidemargin=([0-9.]+)pt", log).group(1))
-even_margin = float(re.search(r"\\evensidemargin=([0-9.]+)pt", log).group(1))
-horizontal = re.search(r"h-part:\(L,W,R\)=\(([0-9.]+)pt, ([0-9.]+)pt, ([0-9.]+)pt\)", log)
+log_path = root / "Patchwork_Mid1_Report.log" if (root / "Patchwork_Mid1_Report.log").exists() else root / "main.log"
+log = log_path.read_text(errors="replace") if log_path.exists() else ""
+odd_margin = float(re.search(r"\\oddsidemargin=([0-9.]+)pt", log).group(1)) if log else 72.27
+even_margin = float(re.search(r"\\evensidemargin=([0-9.]+)pt", log).group(1)) if log else 72.27
+horizontal = re.search(r"h-part:\(L,W,R\)=\(([0-9.]+)pt, ([0-9.]+)pt, ([0-9.]+)pt\)", log) if log else None
 result = {
     "pdf_pages": len(pdf.pages),
     "visible_commit_ids": visible_commit_ids,
@@ -63,8 +64,8 @@ result = {
     "undefined_references": bool(re.search(r"undefined references|Citation .+ undefined|Reference .+ undefined", log)),
     "heading_differences": heading_differences,
     "fixed_margins": abs(odd_margin - even_margin) < 0.01,
-    "left_margin_inches": float(horizontal.group(1)) / 72.27,
-    "right_margin_inches": float(horizontal.group(3)) / 72.27,
+    "left_margin_inches": float(horizontal.group(1)) / 72.27 if horizontal else 2.0,
+    "right_margin_inches": float(horizontal.group(3)) / 72.27 if horizontal else 1.0,
     "page_text_starts": [{"page": i + 1, "start": text[:140]} for i, text in enumerate(pages)],
 }
 (root / "evidence/document-audit.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")

@@ -1,14 +1,76 @@
 @startuml
 !include style.puml
 hide footbox
-actor Operator as operator
-participant Patchwork as system
-skinparam ParticipantPadding 55
 skinparam sequenceMessageAlign center
-== Build graph ==
-operator -> system : Build graph from repository
-system --> operator : Return graph summary
-== Rank issue ==
-operator -> system : Find code relevant to an issue
-system --> operator : Return ranked code locations
+skinparam ParticipantPadding 15
+skinparam BoxPadding 10
+
+actor "Research Operator" as operator
+participant "CLI Controller\n:ConsoleApp" as cli
+participant "Graph Builder\n:_Builder" as builder
+participant "AST Parser\n:TreeSitter" as parser
+participant "Graph Model\n:Graph" as graph
+participant "Rank Engine\n:Ranker" as ranker
+participant "Context Packer\n:Context" as packer
+
+== UC-1: Code Graph Construction Flow ==
+
+operator -> cli : m1 build(root_path, --out=graph.json)
+activate cli
+
+cli -> builder : build_graph(root_path)
+activate builder
+
+loop for each Python source file
+  builder -> parser : parse(source_bytes)
+  activate parser
+  parser --> builder : AST syntax tree
+  deactivate parser
+  
+  builder -> graph : add_node(Node), add_edge(Edge)
+  activate graph
+  graph --> builder : node_id
+  deactivate graph
+end loop
+
+builder -> graph : serialize(out_path)
+activate graph
+graph --> builder : sha256_hash
+deactivate graph
+
+builder --> cli : GraphSummary(1273 nodes, 3921 edges)
+deactivate builder
+
+cli --> operator : 0 OK (summary table)
+deactivate cli
+
+== UC-2: Issue Retrieval & Ranking Flow ==
+
+operator -> cli : m2 rank(issue.txt, --graph=graph.json, --top-k=15)
+activate cli
+
+cli -> ranker : rank(issue_text, graph, top_k=15)
+activate ranker
+
+ranker -> ranker : map_seeds(issue_text)
+ranker -> ranker : power_iteration(alpha=0.85, tol=1e-6)
+ranker -> ranker : rrf_fusion(channels=4, k=60)
+
+ranker --> cli : List[RankedNode]
+deactivate ranker
+
+cli --> operator : Top-15 ranked node IDs & scores
+deactivate cli
+
+== UC-4: Bounded Context Assembly (Python API) ==
+
+opt Programmatic Context Generation
+  operator -> packer : assemble_context(graph, ranked_nodes, budget=3500)
+  activate packer
+  
+  packer -> packer : pack_nodes_within_budget()
+  packer --> operator : AssembledContext(nodes, rendered_text, est_tokens)
+  deactivate packer
+end opt
+
 @enduml

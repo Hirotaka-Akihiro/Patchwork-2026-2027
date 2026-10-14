@@ -1,21 +1,89 @@
 skinparam backgroundColor white
 skinparam defaultFontName Arial
-skinparam defaultFontSize 16
+skinparam defaultFontSize 12
 skinparam shadowing false
-skinparam roundcorner 0
-skinparam ArrowColor #333333
-skinparam LineColor #333333
+skinparam roundcorner 3
+skinparam ArrowColor #2B2D42
+skinparam ArrowThickness 1.2
+skinparam LineColor #2B2D42
+skinparam LineThickness 1.2
 skinparam defaultTextAlignment center
 skinparam componentStyle uml2
 skinparam classAttributeIconSize 0
-skinparam componentBackgroundColor white
-skinparam classBackgroundColor white
-skinparam usecaseBackgroundColor white
-skinparam packageBackgroundColor white
-skinparam rectangleBackgroundColor white
-skinparam sequenceParticipantBackgroundColor white
-skinparam sequenceGroupBackgroundColor white
-skinparam NoteBackgroundColor #F6F6F6
-skinparam NoteBorderColor #777777
-skinparam nodesep 20
-skinparam ranksep 25
+
+skinparam actor {
+  BackgroundColor white
+  BorderColor #2B2D42
+}
+
+skinparam usecase {
+  BackgroundColor white
+  BorderColor #2B2D42
+  BorderThickness 1.2
+  FontSize 12
+}
+
+skinparam package {
+  BackgroundColor #FAFAFA
+  BorderColor #555555
+  BorderThickness 1.2
+  FontName Arial
+  FontSize 13
+  FontStyle bold
+}
+
+skinparam rectangle {
+  BackgroundColor #FAFAFA
+  BorderColor #444444
+  BorderThickness 1.2
+  FontName Arial
+  FontSize 13
+  FontStyle bold
+}
+
+skinparam component {
+  BackgroundColor white
+  BorderColor #2B2D42
+  BorderThickness 1.2
+  FontSize 12
+}
+
+skinparam interface {
+  BackgroundColor white
+  BorderColor #2B2D42
+  BorderThickness 1.2
+  FontSize 11
+}
+
+skinparam class {
+  BackgroundColor white
+  BorderColor #2B2D42
+  BorderThickness 1.2
+  HeaderBackgroundColor #F0F2F5
+  FontSize 12
+  AttributeFontSize 11
+}
+
+skinparam enum {
+  BackgroundColor white
+  BorderColor #2B2D42
+  BorderThickness 1.2
+  HeaderBackgroundColor #F0F2F5
+  FontSize 11
+  AttributeFontSize 10
+}
+
+skinparam sequence {
+  ParticipantBackgroundColor white
+  ParticipantBorderColor #2B2D42
+  ParticipantBorderThickness 1.2
+  LifeLineBorderColor #2B2D42
+  LifeLineBackgroundColor #E2E8F0
+  GroupBackgroundColor #F8FAFC
+  GroupBorderColor #64748B
+  DividerBackgroundColor #F1F5F9
+  DividerBorderColor #64748B
+}
+
+skinparam nodesep 30
+skinparam ranksep 35

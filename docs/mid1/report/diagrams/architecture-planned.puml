@@ -1,17 +1,54 @@
 @startuml
 !include style.puml
 top to bottom direction
-skinparam linetype ortho
-skinparam nodesep 65
-skinparam ranksep 60
-package "Planned" as future {
-  component "Controlled experiments" as m5
-  component "Safe code editing" as m3
-  component "Failure-guided repair" as m4
-  m5 ..> m3
-  m5 ..> m4
+skinparam nodesep 30
+skinparam ranksep 35
+
+package "Implemented Baseline (M1 & M2)" as baseline_pkg {
+  component "M1: Code Graph Engine\n(AST parser & graph model)" as m1_comp
+  component "M2: Retrieval Engine\n(PPR, RRF & context packer)" as m2_comp
+  m1_comp -[hidden]right- m2_comp
 }
-component "Code analysis, retrieval\nand context assembly" as analysis
-future ..> analysis
-m4 -[hidden]down- analysis
+
+interface "IGraphQuery" as IGraphQuery
+interface "IContextPacker" as IContextPacker
+
+m1_comp -down- IGraphQuery
+m2_comp -down- IContextPacker
+IGraphQuery -[hidden]right- IContextPacker
+
+package "Planned Research Interventions (M3 -- M5)" as planned_pkg {
+  component "M3: LibCST Guarded Editor\n(syntax & compile gate)" as m3 <<planned>>
+  component "M4: Traceback Repair Loop\n(frame localization & retry <= 3)" as m4 <<planned>>
+  component "M5: Factorial Harness\n(2^3 factorial study, 320 rollouts)" as m5 <<planned>>
+  
+  m3 -[hidden]right- m4
+  m4 -[hidden]right- m5
+  
+  interface "ICSTEdit" as ICSTEdit
+  interface "IRepairLoop" as IRepairLoop
+  
+  m3 -down- ICSTEdit
+  m4 -down- IRepairLoop
+  
+  m4 ..( ICSTEdit : applies validated edits
+  m5 ..( IRepairLoop : executes repair arms
+}
+
+package "Execution Sandbox Environment" as env_pkg {
+  interface "ISandbox" as ISandbox
+  component "Docker Container Isolation\n(ephemeral environment)" as sandbox <<infrastructure>>
+  ISandbox -down- sandbox
+}
+
+' Stacking hints
+IGraphQuery -[hidden]down- m4
+IContextPacker -[hidden]down- m5
+IRepairLoop -[hidden]down- ISandbox
+
+' Cross-package interface bindings
+m4 ..( IGraphQuery : maps traceback frames
+m5 ..( IContextPacker : retrieves context
+m5 ..( ISandbox : executes patches
+
 @enduml

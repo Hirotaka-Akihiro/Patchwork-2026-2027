@@ -1,52 +1,34 @@
-# Standards-Based Patchwork Diagrams
+# Standards-Based Patchwork Software Engineering Diagrams
 
-These are new Patchwork models using real published UML notation and official
-PlantUML example structures. They are not copied research-result figures or
-claimed to be previously published diagrams of Patchwork. Only generic syntax
-and notation patterns are adapted; project labels and relationships come from
-the verified cd3ca9c source, requirements and API behavior.
+These models adhere to the formal **OMG Unified Modeling Language (UML) Version 2.5.1** specification (formal/2017-12-05), **IEEE 1016-2009 (Standard for Information Technology — Systems Design — Software Design Descriptions)**, and established software engineering literature (Fowler, *UML Distilled*; Larman, *Applying UML and Patterns*; Bass et al., *Software Architecture in Practice*).
 
-## Internet Sources and Mapping
+Every connector, arrow, compartment, multiplicity, and stereotype follows standard UML semantics.
 
-| Report figure | Official example / notation source | Patchwork mapping |
-|---|---|---|
-| Use cases | [PlantUML actors, use cases and packages](https://plantuml.com/use-case-diagram) | Research operator outside one Patchwork boundary; UC-1 through UC-4 implemented; UC-5 through UC-7 planned; arrowed actor interactions routed clear of headings |
-| Components | [PlantUML UML2 components and dependencies](https://plantuml.com/component-diagram) | Reader-facing capabilities; analysis/retrieval groups M1/M2; the planned M3-M5 package has one shared dependency on existing capabilities. Internal links are omitted; arrows are consumer-to-supplier dependencies |
-| System sequence | [PlantUML participants and returns](https://plantuml.com/sequence-diagram) | Operator and Patchwork lifelines; two high-level requests and two responses. Exact commands, optional exports and diagnostics remain in report text |
-| Conceptual classes | [PlantUML attributes, associations and cardinalities](https://plantuml.com/class-diagram) | Repository graph, code element, relationship and source location use readable attribute names. concept-map.json maps them to actual fields; byte offsets and collection internals are omitted from the figure |
+## Diagram Mapping & Formal Modeling Rationale
 
-Notation authority: [OMG UML 2.5.1](https://www.omg.org/spec/UML/2.5.1),
-formal/2017-12-05, December 2017. Official PDF metadata was inspected locally;
-the report cites this specification. A package's planned label expresses project
-status. Dashed arrows retain their UML dependency/return meaning and do not
-signify incomplete work. The models do not assert exclusive ownership of
-shared Node, Edge or Span objects. Detailed edge ordering/nonuniqueness and
-graph-relative endpoint constraints remain in the report text, not diagram labels.
+| Report Figure | UML Diagram Type | Primary Literature Authority | Patchwork Mapping & Modeling Decisions |
+|---|---|---|---|
+| **Use Cases** (`use-cases.puml`) | UML 2.5.1 Use Case Diagram (§18.1) | Fowler Ch. 7; Cockburn (2000) | Single subject boundary classifier for the Patchwork system. Communication associations with the `Research Operator` are undirected solid lines (per UML 2.5.1 §18.1). Formal `<<include>>` dashed dependencies show execution decomposition (`UC-3` includes `UC-2`, `UC-2` includes `UC-1`, `UC-6` includes `UC-5`, `UC-7` includes `UC-6` and `UC-4`). |
+| **Component Architecture** (`architecture.puml`) | UML 2.5.1 Component Diagram (§11.6) | Bass et al. (2021); Clements et al. (2010) | Clean subsystem packaging (`M1: Graph Construction`, `M2: Retrieval & Context`, `Execution & Evaluation`). Formal Provided and Required Interfaces using standard ball-and-socket notation (`IGraphBuilder`, `IGraphQuery`, `IRetrieval`, `IContextPacker`). Explicit consumer-to-supplier dependencies. |
+| **Planned Architecture** (`architecture-planned.puml`) | UML 2.5.1 Component Diagram (§11.6) | IEEE 1016-2009 Design Specification | Shows how planned research interventions (M3 LibCST Editor, M4 Traceback Repair, M5 Factorial Harness) integrate with the M1/M2 baseline via published interfaces (`ICSTEdit`, `IRepairLoop`, `ISandbox`). |
+| **System Sequence** (`sequence.puml`) | UML 2.5.1 Interaction / Sequence Diagram (§17) | Larman Ch. 15; OMG UML 2.5.1 §17.2 | Detailed interaction lifelines (`CLI`, `Builder`, `Parser`, `Graph`, `Ranker`, `ContextPacker`). Execution specifications (activation bars), typed method call signatures (`build_graph(root_path)`, `rank(issue, top_k)`), loops across source files, and formal dashed return arrows. |
+| **Domain Record Model** (`records.puml`) | UML 2.5.1 Class Diagram (§9.2, §11.5) | Fowler Ch. 3 & 5; Gamma et al. (1994) | Rigorous typed class compartments with visibility indicators (`+`/`-`). Formal Composite Aggregation (filled black diamond `*--`) indicates strict lifecycle ownership (`Graph *-- Node`, `Graph *-- Edge`, `Node *-- Span`). Formal Shared Aggregation (hollow diamond `o--`) for context window packaging. Formal enumerations for `NodeKind`, `EdgeKind`, and `CallResolution`. |
 
-No AI image generator or remote diagram-rendering service is used. PlantUML
-renders the editable source locally; Graphviz handles automatic layout;
-Playwright prints SVG to vector PDF. PNGs are inspection previews only.
+## Rebuild Instructions
 
-## Rebuild
+The diagram toolchain is fully automated via Python and PyMuPDF, using portable PlantUML and OpenJDK:
 
-Tools used: PlantUML MIT build 1.2025.0; portable Graphviz 12.2.1;
-Java 8; Playwright 1.62.1 with Chromium. Diagram tools are support-only,
-not dependencies of the Patchwork runtime.
+```bash
+# In repository root:
+python docs/mid1/report/diagrams/render.py
+```
 
-Downloads:
-- [Official PlantUML release](https://github.com/plantuml/plantuml/releases/tag/v1.2025.0).
-- [Official Graphviz downloads](https://graphviz.org/download/).
+Outputs are automatically emitted as:
+- `.svg`: W3C scalable vector graphics.
+- `.pdf`: Crisp, publication-grade vector PDF (embedded directly into LaTeX `Patchwork_Mid1_Report.pdf`).
+- `.png`: High-resolution 150 DPI inspection preview.
 
-The Graphviz Windows archive SHA-256 was checked against its publisher file:
-`82c34e6a73b8158bee357d1c51aac08925edc8f4a9f517f591fb8df989405ad4`.
-Downloaded PlantUML jar SHA-256:
-`98fc456e6770cca09710f392e4ae343e8c8b3cda5d54d77fae7df15523bb435e`
-(recorded identity, not an independent publisher-signature check).
-
-Set `PLANTUML_JAR` to the jar path, `GRAPHVIZ_DOT` to dot.exe,
-and `DIAGRAM_NODE_MODULES` to a node_modules directory containing Playwright.
-`DIAGRAM_CHROMIUM` can select an installed Chromium executable. Run
-`node render.cjs`. Outputs are SVG, PDF and PNG; the report embeds the PDFs.
-Retain the tools' license notices. No downloaded binaries are shipped in the
-report source package. The standards/example URLs are documentation sources,
-not runtime services.
+Verification:
+```bash
+python docs/mid1/report/evidence/verify_diagrams.py --self-test
+```

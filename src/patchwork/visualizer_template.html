@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Patchwork // Code Property Graph & Retrieval Visualizer</title>
+  <style>
+    :root {
+      --bg-dark: #080C14;
+      --bg-panel: #0E1424;
+      --bg-card: #151D33;
+      --border: #1F2C47;
+      --border-focus: #38BDF8;
+      --text-main: #F1F5F9;
+      --text-muted: #94A3B8;
+      --text-faint: #64748B;
+      --accent-module: #818CF8;
+      --accent-class: #F59E0B;
+      --accent-function: #06B6D4;
+      --accent-resolved: #10B981;
+      --accent-ambiguous: #F97316;
+      --accent-unresolved: #EF4444;
+      --accent-seed: #38BDF8;
+      --accent-gold: #FBBF24;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg-dark);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-size: 13px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100vw;
+    }
+    /* Header */
+    header {
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 48px;
+      flex-shrink: 0;
+      z-index: 20;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+    .brand .logo {
+      background: linear-gradient(135deg, #38BDF8, #6366F1);
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      color: white;
+    }
+    .brand .badge {
+      font-size: 10px;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--border-focus);
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      font-weight: 600;
+    }
+    .telemetry-pills {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+    .pill {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 11px;
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .pill .val { font-weight: 700; color: var(--text-main); }
+    .pill .lbl { color: var(--text-faint); text-transform: uppercase; font-size: 9px; }
+
+    /* Main Container */
+    .app-body {
+      display: flex;
+      flex: 1;
+      height: calc(100vh - 48px);
+      position: relative;
+    }
+
+    /* Left Sidebar: Controls & Scenarios */
+    .sidebar-left {
+      width: 320px;
+      background: var(--bg-panel);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      z-index: 10;
+      overflow-y: auto;
+    }
+    .sidebar-right {
+      width: 420px;
+      background: var(--bg-panel);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      z-index: 10;
+      overflow-y: auto;
+    }
+    .section-box {
+      padding: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .section-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    select, input[type="text"], textarea {
+      width: 100%;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      outline: none;
+      transition: border 0.15s;
+    }
+    select:focus, input[type="text"]:focus, textarea:focus {
+      border-color: var(--border-focus);
+    }
+    .btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 600;
+      transition: all 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn:hover {
+      background: var(--border);
+      border-color: var(--border-focus);
+    }
+    .btn-primary {
+      background: #2563EB;
+      border-color: #3B82F6;
+      color: white;
+    }
+    .btn-primary:hover {
+      background: #1D4ED8;
+    }
+
+    /* Filter Chips */
+    .filter-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .check-label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+    .check-label input { cursor: pointer; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+    /* Canvas Area */
+    .canvas-container {
+      flex: 1;
+      position: relative;
+      background: var(--bg-dark);
+      overflow: hidden;
+    }
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+    }
+    canvas:active { cursor: grabbing; }
+
+    /* Floating Canvas Controls */
+    .canvas-hud {
+      position: absolute;
+      bottom: 16px;
+      left: 16px;
+      display: flex;
+      gap: 8px;
+      z-index: 5;
+    }
+    .legend-box {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      background: rgba(14, 20, 36, 0.85);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 11px;
+      z-index: 5;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: none;
+    }
+    .legend-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text-muted);
+    }
+
+    /* Tab navigation in right panel */
+    .tabs-bar {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-panel);
+    }
+    .tab-item {
+      flex: 1;
+      text-align: center;
+      padding: 10px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-faint);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: all 0.15s;
+    }
+    .tab-item:hover { color: var(--text-main); }
+    .tab-item.active {
+      color: var(--border-focus);
+      border-bottom-color: var(--border-focus);
+      background: rgba(56, 189, 248, 0.05);
+    }
+
+    /* Code & Markdown Inspector */
+    pre, code {
+      font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+      font-size: 11px;
+    }
+    .code-block {
+      background: var(--bg-dark);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px;
+      overflow-x: auto;
+      max-height: 280px;
+      white-space: pre;
+      line-height: 1.4;
+      color: #E2E8F0;
+    }
+    .ladder-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11px;
+    }
+    .ladder-table th {
+      text-align: left;
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--border);
+      color: var(--text-faint);
+      font-size: 10px;
+      text-transform: uppercase;
+    }
+    .ladder-table td {
+      padding: 6px 8px;
+      border-bottom: 1px solid rgba(31, 44, 71, 0.5);
+      cursor: pointer;
+    }
+    .ladder-table tr:hover td {
+      background: var(--bg-card);
+      color: var(--border-focus);
+    }
+    .ladder-table tr.active td {
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--border-focus);
+      font-weight: 600;
+    }
+    .badge-budget {
+      background: rgba(16, 185, 129, 0.2);
+      color: var(--accent-resolved);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 9px;
+      font-weight: 600;
+    }
+    .badge-dropped {
+      background: rgba(239, 68, 68, 0.2);
+      color: var(--accent-unresolved);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 9px;
+      font-weight: 600;
+    }
+    .progress-bar-wrap {
+      background: var(--bg-dark);
+      border: 1px solid var(--border);
+      height: 10px;
+      border-radius: 5px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+    .progress-bar-fill {
+      background: linear-gradient(90deg, #10B981, #38BDF8);
+      height: 100%;
+      width: 0%;
+      transition: width 0.3s;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Navigation Header -->
+  <header>
+    <div class="brand">
+      <div class="logo">P</div>
+      <span>Patchwork Visualizer</span>
+      <span class="badge" id="lbl-repo">Codebase</span>
+    </div>
+    <div class="telemetry-pills">
+      <div class="pill">
+        <span class="lbl">Nodes</span>
+        <span class="val" id="pill-nodes">0</span>
+      </div>
+      <div class="pill">
+        <span class="lbl">Edges</span>
+        <span class="val" id="pill-edges">0</span>
+      </div>
+      <div class="pill">
+        <span class="lbl">Call Resolution</span>
+        <span class="val" id="pill-resolution">--</span>
+      </div>
+      <div class="pill">
+        <span class="lbl">Retrieval RRF</span>
+        <span class="val">k=60</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- App Body Layout -->
+  <div class="app-body">
+
+    <!-- Left Controls Panel -->
+    <div class="sidebar-left">
+      <!-- Scenario Selector -->
+      <div class="section-box">
+        <div class="section-title">
+          <span>Retrieval Scenario</span>
+          <span style="font-size: 9px; color: var(--border-focus);" id="scenario-status">ACTIVE</span>
+        </div>
+        <select id="select-scenario" onchange="onScenarioChange(this.value)">
+          <option value="">(No active issue query)</option>
+        </select>
+        <div id="scenario-desc" style="font-size: 11px; color: var(--text-muted); margin-top: 8px; line-height: 1.4; max-height: 80px; overflow-y: auto;">
+          No issue selected. Select an E1 evaluation issue or enter custom issue text below.
+        </div>
+      </div>
+
+      <!-- Graph Filters -->
+      <div class="section-box">
+        <div class="section-title">Node & Subgraph Filters</div>
+        <div class="filter-grid" style="margin-bottom: 12px;">
+          <label class="check-label"><input type="checkbox" id="chk-mod" checked onchange="onFilterChange()"> <span class="dot" style="background: var(--accent-module);"></span> Modules</label>
+          <label class="check-label"><input type="checkbox" id="chk-cls" checked onchange="onFilterChange()"> <span class="dot" style="background: var(--accent-class);"></span> Classes</label>
+          <label class="check-label"><input type="checkbox" id="chk-fn" checked onchange="onFilterChange()"> <span class="dot" style="background: var(--accent-function);"></span> Functions</label>
+          <label class="check-label"><input type="checkbox" id="chk-topk-only" onchange="onFilterChange()"> Focus Top-K Subgraph</label>
+        </div>
+        <div class="section-title">Edge Filters</div>
+        <div class="filter-grid">
+          <label class="check-label"><input type="checkbox" id="chk-calls" checked onchange="onFilterChange()"> Calls</label>
+          <label class="check-label"><input type="checkbox" id="chk-contains" checked onchange="onFilterChange()"> Contains</label>
+          <label class="check-label"><input type="checkbox" id="chk-defines" checked onchange="onFilterChange()"> Defines</label>
+          <label class="check-label"><input type="checkbox" id="chk-imports" onchange="onFilterChange()"> Imports</label>
+        </div>
+      </div>
+
+      <!-- Search Box -->
+      <div class="section-box">
+        <div class="section-title">Graph Node Search</div>
+        <input type="text" id="input-search" placeholder="Type symbol or file path..." oninput="onSearchInput(this.value)">
+      </div>
+
+      <!-- M1 Build Telemetry -->
+      <div class="section-box">
+        <div class="section-title">M1 Build Report</div>
+        <div style="font-size: 11px; color: var(--text-muted); display: flex; flex-direction: column; gap: 4px;" id="build-report-list">
+          <!-- Filled dynamically -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Center Canvas Graph Area -->
+    <div class="canvas-container" id="canvas-wrap">
+      <div class="legend-box">
+        <div style="font-weight: 700; color: var(--text-main); font-size: 10px; text-transform: uppercase;">Graph Legend</div>
+        <div class="legend-row"><span class="dot" style="background: var(--accent-module);"></span> Module Node</div>
+        <div class="legend-row"><span class="dot" style="background: var(--accent-class);"></span> Class Node</div>
+        <div class="legend-row"><span class="dot" style="background: var(--accent-function);"></span> Function / Method Node</div>
+        <div class="legend-row"><span class="dot" style="background: var(--accent-seed); box-shadow: 0 0 6px var(--accent-seed);"></span> BM25F Seed Hit</div>
+        <div class="legend-row"><span class="dot" style="background: var(--accent-gold); box-shadow: 0 0 6px var(--accent-gold);"></span> Top-K Retrieved Node</div>
+      </div>
+
+      <canvas id="graph-canvas"></canvas>
+
+      <div class="canvas-hud">
+        <button class="btn" onclick="resetCamera()">Reset View</button>
+        <button class="btn" onclick="togglePhysics()" id="btn-physics">Pause Physics</button>
+        <button class="btn" onclick="focusTopKNodes()">Focus Top-K</button>
+      </div>
+    </div>
+
+    <!-- Right Inspector Panel -->
+    <div class="sidebar-right">
+      <div class="tabs-bar">
+        <div class="tab-item active" onclick="switchTab('tab-node')">Node Inspector</div>
+        <div class="tab-item" onclick="switchTab('tab-retrieval')">M2 Ladder</div>
+        <div class="tab-item" onclick="switchTab('tab-context')">Context Assembly</div>
+      </div>
+
+      <!-- Tab 1: Node Inspector -->
+      <div id="tab-node" class="tab-content" style="padding: 14px;">
+        <div id="node-inspector-empty" style="color: var(--text-faint); text-align: center; margin-top: 40px;">
+          Click any node in the graph to inspect AST metadata, source span, and call edges.
+        </div>
+        <div id="node-inspector-details" style="display: none;">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
+            <span class="badge" id="insp-kind">FUNCTION</span>
+            <span style="font-size: 11px; color: var(--text-faint);" id="insp-lines">L10-L45</span>
+          </div>
+          <div style="font-weight: 700; font-size: 14px; margin-bottom: 6px; word-break: break-all;" id="insp-id">
+            module#Symbol
+          </div>
+          <div style="font-size: 11px; color: var(--text-muted); margin-bottom: 12px;" id="insp-path">
+            path/to/file.py
+          </div>
+
+          <!-- M2 Rank Badge if present -->
+          <div id="insp-retrieval-box" style="margin-bottom: 14px; padding: 10px; background: var(--bg-card); border-radius: 6px; border: 1px solid var(--border); display: none;">
+            <div style="font-size: 10px; text-transform: uppercase; color: var(--text-faint); margin-bottom: 4px;">Retrieval Status</div>
+            <div style="display: flex; gap: 12px; font-size: 12px;">
+              <div>Rank: <strong id="insp-rank" style="color: var(--accent-gold);">#--</strong></div>
+              <div>RRF Score: <strong id="insp-score">--</strong></div>
+            </div>
+          </div>
+
+          <!-- Docstring -->
+          <div class="section-title" style="margin-top: 10px;">Docstring</div>
+          <div style="font-size: 11px; color: var(--text-muted); background: var(--bg-card); padding: 8px; border-radius: 4px; border: 1px solid var(--border); margin-bottom: 14px; min-height: 24px; max-height: 80px; overflow-y: auto;" id="insp-docstring">
+            (No docstring)
+          </div>
+
+          <!-- Code Snippet -->
+          <div class="section-title">Source Code Span</div>
+          <div class="code-block" id="insp-code"># Source code here</div>
+
+          <!-- Connections -->
+          <div class="section-title" style="margin-top: 14px;">Connections</div>
+          <div style="font-size: 11px; display: flex; flex-direction: column; gap: 4px;" id="insp-edges">
+            <!-- Filled dynamically -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 2: Retrieval Ladder -->
+      <div id="tab-retrieval" class="tab-content" style="display: none; padding: 14px;">
+        <div class="section-title">Top-K Reciprocal Rank Fusion (k=60)</div>
+        <table class="ladder-table">
+          <thead>
+            <tr>
+              <th>Rank</th>
+              <th>Node</th>
+              <th>Score</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="ladder-body">
+            <!-- Filled dynamically -->
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Tab 3: Context Assembly -->
+      <div id="tab-context" class="tab-content" style="display: none; padding: 14px;">
+        <div class="section-title">Bounded Context Assembly (FR-3)</div>
+        <div style="display: flex; justify-content: space-between; font-size: 11px; margin-top: 8px;">
+          <span>Budget Allocation:</span>
+          <span id="lbl-tokens">0 / 3500 tokens</span>
+        </div>
+        <div class="progress-bar-wrap">
+          <div class="progress-bar-fill" id="bar-tokens"></div>
+        </div>
+        <div style="margin-top: 14px;" class="section-title">Formatted Prompt Markdown</div>
+        <div class="code-block" style="max-height: 480px;" id="context-markdown-view"># Prompt preview</div>
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- Embedded Data Payload -->
+  <script>
+    const DATA = __DATA_BUNDLE_PLACEHOLDER__;
+  </script>
+
+  <!-- Interactive Graph & Visualizer Script -->
+  <script>
+    // --- State Initialization ---
+    let graph = DATA.graph;
+    let report = DATA.report;
+    let scenarios = DATA.retrieval_scenarios || {};
+    let activeScenarioKey = DATA.active_scenario;
+    let activeScenario = activeScenarioKey ? scenarios[activeScenarioKey] : null;
+
+    let selectedNodeId = null;
+    let hoveredNodeId = null;
+    let physicsEnabled = true;
+
+    // Filters
+    let filterModule = true;
+    let filterClass = true;
+    let filterFunction = true;
+    let filterCalls = true;
+    let filterContains = true;
+    let filterDefines = true;
+    let filterImports = false;
+    let filterTopKOnly = false;
+    let searchQuery = "";
+
+    // Node lookup maps
+    const nodeMap = new Map();
+    graph.nodes.forEach(n => {
+      n.x = (Math.random() - 0.5) * 800;
+      n.y = (Math.random() - 0.5) * 600;
+      n.vx = 0;
+      n.vy = 0;
+      n.radius = n.kind === 'module' ? 14 : (n.kind === 'class' ? 10 : 7);
+      nodeMap.set(n.id, n);
+    });
+
+    // Populate UI headers
+    document.getElementById('lbl-repo').innerText = DATA.repo_name;
+    document.getElementById('pill-nodes').innerText = graph.nodes.length;
+    document.getElementById('pill-edges').innerText = graph.edges.length;
+
+    // Build resolution stat
+    if (report.resolution && Object.keys(report.resolution).length > 0) {
+      let resolved = report.resolution.resolved || 0;
+      let total = Object.values(report.resolution).reduce((a,b) => a+b, 0);
+      let pct = total > 0 ? Math.round((resolved / total) * 100) : 100;
+      document.getElementById('pill-resolution').innerText = `${pct}% (${resolved}/${total})`;
+    } else {
+      document.getElementById('pill-resolution').innerText = "CPG Built";
+    }
+
+    // Populate scenario dropdown
+    const selectScenario = document.getElementById('select-scenario');
+    Object.keys(scenarios).forEach(key => {
+      let opt = document.createElement('option');
+      opt.value = key;
+      opt.innerText = key;
+      if (key === activeScenarioKey) opt.selected = true;
+      selectScenario.appendChild(opt);
+    });
+
+    // Populate Build Report
+    const reportList = document.getElementById('build-report-list');
+    reportList.innerHTML = `
+      <div><strong>Files:</strong> ${report.files_ok || 0} / ${report.files_total || 0} ok</div>
+      <div><strong>Modules:</strong> ${report.node_counts ? (report.node_counts.module || 0) : 0}</div>
+      <div><strong>Classes:</strong> ${report.node_counts ? (report.node_counts.class || 0) : 0}</div>
+      <div><strong>Functions:</strong> ${report.node_counts ? (report.node_counts.function || 0) : 0}</div>
+      <div><strong>Merged Redefinitions:</strong> ${report.merged_redefinitions || 0}</div>
+    `;
+
+    // Canvas Setup
+    const canvas = document.getElementById('graph-canvas');
+    const ctx = canvas.getContext('2d');
+    let width = canvas.parentElement.clientWidth;
+    let height = canvas.parentElement.clientHeight;
+
+    function resizeCanvas() {
+      width = canvas.parentElement.clientWidth;
+      height = canvas.parentElement.clientHeight;
+      canvas.width = width * window.devicePixelRatio;
+      canvas.height = height * window.devicePixelRatio;
+      ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    // Camera transform
+    let camera = { x: width / 2, y: height / 2, zoom: 0.8 };
+    let isDragging = false;
+    let dragStart = { x: 0, y: 0 };
+    let draggedNode = null;
+
+    // Physics constants
+    const REPULSION = 2200;
+    const SPRING_LEN = 70;
+    const SPRING_K = 0.04;
+    const DAMPING = 0.82;
+    const CENTER_PULL = 0.015;
+
+    function isNodeVisible(n) {
+      if (n.kind === 'module' && !filterModule) return false;
+      if (n.kind === 'class' && !filterClass) return false;
+      if (n.kind === 'function' && !filterFunction) return false;
+
+      if (filterTopKOnly && activeScenario && activeScenario.ranked) {
+        const topSet = new Set(activeScenario.ranked.map(r => r.node_id));
+        if (!topSet.has(n.id)) {
+          // Check if it's connected to top-K
+          let connected = graph.edges.some(e => 
+            (topSet.has(e.src) && e.dst === n.id) || (topSet.has(e.dst) && e.src === n.id)
+          );
+          if (!connected) return false;
+        }
+      }
+
+      if (searchQuery) {
+        if (!n.id.toLowerCase().includes(searchQuery.toLowerCase()) &&
+            !n.path.toLowerCase().includes(searchQuery.toLowerCase())) {
+          return false;
+        }
+      }
+      return true;
+    }
+
+    function isEdgeVisible(e) {
+      if (e.kind === 'calls' && !filterCalls) return false;
+      if (e.kind === 'contains' && !filterContains) return false;
+      if (e.kind === 'defines' && !filterDefines) return false;
+      if (e.kind === 'imports' && !filterImports) return false;
+      let src = nodeMap.get(e.src);
+      let dst = nodeMap.get(e.dst);
+      if (!src || !dst) return false;
+      return isNodeVisible(src) && isNodeVisible(dst);
+    }
+
+    // Step Physics
+    function stepPhysics() {
+      if (!physicsEnabled) return;
+      const visibleNodes = graph.nodes.filter(isNodeVisible);
+      const visibleEdges = graph.edges.filter(isEdgeVisible);
+
+      // Repulsion between nodes
+      for (let i = 0; i < visibleNodes.length; i++) {
+        let n1 = visibleNodes[i];
+        for (let j = i + 1; j < visibleNodes.length; j++) {
+          let n2 = visibleNodes[j];
+          let dx = n2.x - n1.x;
+          let dy = n2.y - n1.y;
+          let distSq = dx * dx + dy * dy || 1;
+          if (distSq < 90000) { // Limit interaction range
+            let dist = Math.sqrt(distSq);
+            let force = REPULSION / distSq;
+            let fx = (dx / dist) * force;
+            let fy = (dy / dist) * force;
+            n1.vx -= fx;
+            n1.vy -= fy;
+            n2.vx += fx;
+            n2.vy += fy;
+          }
+        }
+      }
+
+      // Spring force along edges
+      for (let e of visibleEdges) {
+        let src = nodeMap.get(e.src);
+        let dst = nodeMap.get(e.dst);
+        if (!src || !dst) continue;
+        let dx = dst.x - src.x;
+        let dy = dst.y - src.y;
+        let dist = Math.sqrt(dx * dx + dy * dy) || 1;
+        let diff = dist - SPRING_LEN;
+        let force = diff * SPRING_K;
+        let fx = (dx / dist) * force;
+        let fy = (dy / dist) * force;
+        src.vx += fx;
+        src.vy += fy;
+        dst.vx -= fx;
+        dst.vy -= fy;
+      }
+
+      // Center gravity & update position
+      for (let n of visibleNodes) {
+        if (n === draggedNode) continue;
+        n.vx -= n.x * CENTER_PULL;
+        n.vy -= n.y * CENTER_PULL;
+        n.vx *= DAMPING;
+        n.vy *= DAMPING;
+        n.x += n.vx;
+        n.y += n.vy;
+      }
+    }
+
+    // Render Canvas
+    function render() {
+      stepPhysics();
+
+      ctx.save();
+      ctx.clearRect(0, 0, width, height);
+
+      // World transform
+      ctx.translate(camera.x, camera.y);
+      ctx.scale(camera.zoom, camera.zoom);
+
+      const visibleEdges = graph.edges.filter(isEdgeVisible);
+      const visibleNodes = graph.nodes.filter(isNodeVisible);
+
+      // Draw Edges
+      for (let e of visibleEdges) {
+        let src = nodeMap.get(e.src);
+        let dst = nodeMap.get(e.dst);
+        if (!src || !dst) continue;
+
+        ctx.beginPath();
+        ctx.moveTo(src.x, src.y);
+        ctx.lineTo(dst.x, dst.y);
+
+        let isHighlighted = (src.id === selectedNodeId || dst.id === selectedNodeId);
+
+        if (e.kind === 'calls') {
+          if (e.resolution === 'resolved') ctx.strokeStyle = isHighlighted ? '#10B981' : 'rgba(16, 185, 129, 0.4)';
+          else if (e.resolution === 'ambiguous') ctx.strokeStyle = isHighlighted ? '#F59E0B' : 'rgba(245, 158, 11, 0.4)';
+          else ctx.strokeStyle = isHighlighted ? '#EF4444' : 'rgba(239, 68, 68, 0.4)';
+          ctx.lineWidth = isHighlighted ? 2.5 : 1.2;
+          ctx.setLineDash([]);
+        } else if (e.kind === 'contains') {
+          ctx.strokeStyle = isHighlighted ? '#94A3B8' : 'rgba(148, 163, 184, 0.2)';
+          ctx.lineWidth = isHighlighted ? 1.8 : 0.8;
+          ctx.setLineDash([]);
+        } else if (e.kind === 'defines') {
+          ctx.strokeStyle = isHighlighted ? '#38BDF8' : 'rgba(56, 189, 248, 0.3)';
+          ctx.lineWidth = isHighlighted ? 1.8 : 1.0;
+          ctx.setLineDash([3, 3]);
+        } else {
+          ctx.strokeStyle = 'rgba(100, 116, 139, 0.25)';
+          ctx.lineWidth = 0.8;
+          ctx.setLineDash([2, 4]);
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Draw Nodes
+      const seedSet = new Set(activeScenario && activeScenario.seeds ? activeScenario.seeds.map(s => s.node_id) : []);
+      const rankMap = new Map(activeScenario && activeScenario.ranked ? activeScenario.ranked.map(r => [r.node_id, r.rank]) : []);
+
+      for (let n of visibleNodes) {
+        let isSelected = (n.id === selectedNodeId);
+        let isHovered = (n.id === hoveredNodeId);
+        let isSeed = seedSet.has(n.id);
+        let rankNum = rankMap.get(n.id);
+
+        let baseColor = n.kind === 'module' ? '#818CF8' : (n.kind === 'class' ? '#F59E0B' : '#06B6D4');
+        let r = n.radius;
+        if (rankNum) r = Math.max(r, 16 - Math.min(rankNum, 10));
+
+        // Seed / Top-K Glow
+        if (rankNum && rankNum <= 5) {
+          ctx.beginPath();
+          ctx.arc(n.x, n.y, r + 6, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(251, 191, 36, 0.25)';
+          ctx.fill();
+        } else if (isSeed) {
+          ctx.beginPath();
+          ctx.arc(n.x, n.y, r + 5, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
+          ctx.fill();
+        }
+
+        // Main Node Shape
+        ctx.beginPath();
+        if (n.kind === 'module') {
+          ctx.rect(n.x - r, n.y - r, r * 2, r * 2);
+        } else {
+          ctx.arc(n.x, n.y, r, 0, Math.PI * 2);
+        }
+        ctx.fillStyle = isSelected ? '#FFFFFF' : baseColor;
+        ctx.fill();
+        ctx.lineWidth = isSelected ? 3 : (rankNum ? 2 : 1);
+        ctx.strokeStyle = rankNum ? '#FBBF24' : (isSeed ? '#38BDF8' : '#0E1424');
+        ctx.stroke();
+
+        // Node Label
+        if (camera.zoom > 0.6 || isSelected || rankNum || isSeed) {
+          let label = n.id.split('#')[1] || n.id;
+          ctx.font = `${rankNum ? 'bold ' : ''}10px -apple-system, sans-serif`;
+          ctx.fillStyle = rankNum ? '#FBBF24' : (isSelected ? '#FFFFFF' : '#CBD5E1');
+          let labelText = rankNum ? `#${rankNum} ${label}` : label;
+          ctx.fillText(labelText, n.x + r + 4, n.y + 3);
+        }
+      }
+
+      ctx.restore();
+      requestAnimationFrame(render);
+    }
+    requestAnimationFrame(render);
+
+    // Mouse Interaction
+    function getNodeAt(x, y) {
+      let wx = (x - camera.x) / camera.zoom;
+      let wy = (y - camera.y) / camera.zoom;
+      for (let n of graph.nodes) {
+        if (!isNodeVisible(n)) continue;
+        let dx = n.x - wx;
+        let dy = n.y - wy;
+        if (dx * dx + dy * dy <= (n.radius + 5) * (n.radius + 5)) {
+          return n;
+        }
+      }
+      return null;
+    }
+
+    canvas.addEventListener('mousedown', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      const hit = getNodeAt(x, y);
+      if (hit) {
+        draggedNode = hit;
+        selectNode(hit.id);
+      } else {
+        isDragging = true;
+        dragStart = { x: e.clientX - camera.x, y: e.clientY - camera.y };
+      }
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+
+      if (draggedNode) {
+        draggedNode.x = (x - camera.x) / camera.zoom;
+        draggedNode.y = (y - camera.y) / camera.zoom;
+        draggedNode.vx = 0;
+        draggedNode.vy = 0;
+      } else if (isDragging) {
+        camera.x = e.clientX - dragStart.x;
+        camera.y = e.clientY - dragStart.y;
+      } else {
+        const hit = getNodeAt(x, y);
+        hoveredNodeId = hit ? hit.id : null;
+      }
+    });
+
+    window.addEventListener('mouseup', () => {
+      isDragging = false;
+      draggedNode = null;
+    });
+
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const zoomFactor = e.deltaY < 0 ? 1.15 : 0.85;
+      const newZoom = Math.min(Math.max(camera.zoom * zoomFactor, 0.2), 4.0);
+
+      const rect = canvas.getBoundingClientRect();
+      const mouseX = e.clientX - rect.left;
+      const mouseY = e.clientY - rect.top;
+
+      camera.x = mouseX - (mouseX - camera.x) * (newZoom / camera.zoom);
+      camera.y = mouseY - (mouseY - camera.y) * (newZoom / camera.zoom);
+      camera.zoom = newZoom;
+    }, { passive: false });
+
+    // UI Helpers
+    function selectNode(nodeId) {
+      selectedNodeId = nodeId;
+      const n = nodeMap.get(nodeId);
+      if (!n) return;
+
+      document.getElementById('node-inspector-empty').style.display = 'none';
+      document.getElementById('node-inspector-details').style.display = 'block';
+
+      document.getElementById('insp-kind').innerText = n.kind.toUpperCase();
+      document.getElementById('insp-lines').innerText = `L${n.start_line} - L${n.end_line} (${n.end_byte - n.start_byte} B)`;
+      document.getElementById('insp-id').innerText = n.id;
+      document.getElementById('insp-path').innerText = n.path;
+      document.getElementById('insp-docstring').innerText = n.docstring || "(No docstring recorded in AST)";
+      document.getElementById('insp-code').innerText = n.source || "# Source not stored";
+
+      // Retrieval info
+      let retBox = document.getElementById('insp-retrieval-box');
+      if (activeScenario && activeScenario.ranked) {
+        let r = activeScenario.ranked.find(x => x.node_id === n.id);
+        if (r) {
+          retBox.style.display = 'block';
+          document.getElementById('insp-rank').innerText = `#${r.rank}`;
+          document.getElementById('insp-score').innerText = r.score.toFixed(6);
+        } else {
+          retBox.style.display = 'none';
+        }
+      } else {
+        retBox.style.display = 'none';
+      }
+
+      // Edges list
+      const edgeBox = document.getElementById('insp-edges');
+      let inc = graph.edges.filter(e => e.dst === n.id);
+      let out = graph.edges.filter(e => e.src === n.id);
+
+      edgeBox.innerHTML = `
+        <div style="color: var(--text-faint); margin-top: 4px;">Incoming (${inc.length}):</div>
+        ${inc.slice(0, 5).map(e => `<div style="cursor: pointer; color: var(--text-muted);" onclick="selectAndCenterNode('${e.src}')">← [${e.kind}] ${e.src}</div>`).join('')}
+        <div style="color: var(--text-faint); margin-top: 6px;">Outgoing (${out.length}):</div>
+        ${out.slice(0, 5).map(e => `<div style="cursor: pointer; color: var(--text-muted);" onclick="selectAndCenterNode('${e.dst}')">→ [${e.kind}] ${e.dst}</div>`).join('')}
+      `;
+    }
+
+    function selectAndCenterNode(nodeId) {
+      selectNode(nodeId);
+      const n = nodeMap.get(nodeId);
+      if (n) {
+        camera.x = width / 2 - n.x * camera.zoom;
+        camera.y = height / 2 - n.y * camera.zoom;
+      }
+    }
+
+    function resetCamera() {
+      camera = { x: width / 2, y: height / 2, zoom: 0.8 };
+    }
+
+    function togglePhysics() {
+      physicsEnabled = !physicsEnabled;
+      document.getElementById('btn-physics').innerText = physicsEnabled ? "Pause Physics" : "Resume Physics";
+    }
+
+    function focusTopKNodes() {
+      filterTopKOnly = true;
+      document.getElementById('chk-topk-only').checked = true;
+      if (activeScenario && activeScenario.ranked && activeScenario.ranked.length > 0) {
+        selectAndCenterNode(activeScenario.ranked[0].node_id);
+      }
+    }
+
+    function onFilterChange() {
+      filterModule = document.getElementById('chk-mod').checked;
+      filterClass = document.getElementById('chk-cls').checked;
+      filterFunction = document.getElementById('chk-fn').checked;
+      filterTopKOnly = document.getElementById('chk-topk-only').checked;
+
+      filterCalls = document.getElementById('chk-calls').checked;
+      filterContains = document.getElementById('chk-contains').checked;
+      filterDefines = document.getElementById('chk-defines').checked;
+      filterImports = document.getElementById('chk-imports').checked;
+    }
+
+    function onSearchInput(val) {
+      searchQuery = val.trim();
+      if (searchQuery) {
+        let match = graph.nodes.find(n => n.id.toLowerCase().includes(searchQuery.toLowerCase()));
+        if (match) selectNode(match.id);
+      }
+    }
+
+    function onScenarioChange(key) {
+      activeScenarioKey = key;
+      activeScenario = scenarios[key] || null;
+      updateScenarioViews();
+    }
+
+    function updateScenarioViews() {
+      if (!activeScenario) {
+        document.getElementById('scenario-desc').innerText = "No active retrieval query selected.";
+        document.getElementById('ladder-body').innerHTML = `<tr><td colspan="4" style="color: var(--text-faint); text-align: center;">No retrieval scenario active</td></tr>`;
+        return;
+      }
+
+      document.getElementById('scenario-desc').innerText = activeScenario.issue_text ? activeScenario.issue_text.slice(0, 160) + "..." : "(No text)";
+
+      // Populate Ladder table
+      const ladderBody = document.getElementById('ladder-body');
+      ladderBody.innerHTML = '';
+      if (activeScenario.ranked) {
+        activeScenario.ranked.forEach(r => {
+          let tr = document.createElement('tr');
+          let inBudget = activeScenario.context && activeScenario.context.selected_nodes.some(sn => sn.node_id === r.node_id);
+          tr.innerHTML = `
+            <td>#${r.rank}</td>
+            <td title="${r.node_id}">${r.node_id.split('#')[1] || r.node_id}</td>
+            <td>${r.score.toFixed(4)}</td>
+            <td>${inBudget ? '<span class="badge-budget">IN CONTEXT</span>' : '<span class="badge-dropped">DROPPED</span>'}</td>
+          `;
+          tr.onclick = () => selectAndCenterNode(r.node_id);
+          ladderBody.appendChild(tr);
+        });
+      }
+
+      // Populate Context tab
+      if (activeScenario.context) {
+        const ctxData = activeScenario.context;
+        const est = ctxData.total_tokens_est || 0;
+        const max = ctxData.max_tokens || 3500;
+        const pct = Math.min(Math.round((est / max) * 100), 100);
+        document.getElementById('lbl-tokens').innerText = `${est.toLocaleString()} / ${max.toLocaleString()} tokens (${pct}%)`;
+        document.getElementById('bar-tokens').style.width = `${pct}%`;
+        document.getElementById('context-markdown-view').innerText = ctxData.rendered_markdown || "(No context rendered)";
+      }
+
+      // If active node, re-select
+      if (selectedNodeId) selectNode(selectedNodeId);
+      else if (activeScenario.ranked && activeScenario.ranked[0]) selectNode(activeScenario.ranked[0].node_id);
+    }
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-item').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(c => c.style.display = 'none');
+      document.getElementById(tabId).style.display = 'block';
+
+      if (tabId === 'tab-node') document.querySelectorAll('.tab-item')[0].classList.add('active');
+      else if (tabId === 'tab-retrieval') document.querySelectorAll('.tab-item')[1].classList.add('active');
+      else if (tabId === 'tab-context') document.querySelectorAll('.tab-item')[2].classList.add('active');
+    }
+
+    // Initialize scenario view
+    updateScenarioViews();
+  </script>
+</body>
+</html>

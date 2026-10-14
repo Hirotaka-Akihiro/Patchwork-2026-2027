@@ -118,15 +118,18 @@ def test_export_visualization_from_graph_json(tmp_path: Path) -> None:
     assert "Worker run fails" in content
 
 
-def test_cli_visualize_success(tmp_path: Path) -> None:
+def test_cli_visualize_success(capsys: pytest.CaptureFixture[str], tmp_path: Path) -> None:
     src_dir = tmp_path / "repo"
     src_dir.mkdir()
     (src_dir / "app.py").write_text("class Core:\n    pass\n", encoding="utf-8")
     out_html = tmp_path / "out.html"
 
-    rc = app(["visualize", str(src_dir), "--out", str(out_html)])
+    rc = app(["visualize", str(src_dir), "--out", str(out_html), "--no-open"])
     assert rc == 0
     assert out_html.is_file()
+    out = capsys.readouterr().out
+    assert "visualizer: wrote" in out
+    assert "visualizer: open -> file:///" in out
 
 
 def test_cli_visualize_missing_target_returns_2(

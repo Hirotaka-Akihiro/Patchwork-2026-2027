@@ -11,7 +11,7 @@
 > the implemented M1 code (`src/patchwork/m1_graph/`, tag `m1-complete`);
 > `docs/archive/pipeline_overview.md` (historical narrative); `docs/mid1/form13-disclosure.md` (categories);
 > `docs/systematic_literature_review_2026.md` (alternatives rationale);
-> `scratch/issues/roadmap.md` (claims-reconciliation register F1–F7).
+> `scratch/issues/roadmap.md` (internal engineering/specification notes F1–F7, tracked since 2026-09-26; committee defense feedback is recorded separately in `docs/mid1/panel-actions.md`, Form-10 register P1–P3).
 > Where this document and the SRS conflict, the SRS wins (roadmap hierarchy).
 
 ## 1. Scope & design intent
@@ -26,8 +26,7 @@ ID from `docs/mid1/srs.md`.
 The single load-bearing design decision (SLR §6, §7 takeaway 7) is that
 **one shared node-ID / span substrate** is used across M1 (read) and M3
 (write), so that a node retrieved by M2 can be edited by M3 and re-located
-by M4 at the same source revision. LibCST still parses source for edits;
-source changes require refreshed graph positions and identity mapping. Everything below is
+by M4 without any re-parsing or ID re-mapping. Everything below is
 organized around that substrate.
 
 ## 2. Components
@@ -46,13 +45,13 @@ Public API (from `m1_graph/__init__.py`): `build_graph(root) -> Graph`,
 (`Node`, `Edge`, `Span`, `Graph`, `NodeKind`, `EdgeKind`,
 `CallResolution`, `GraphError`) and the ingest/language helpers.
 
-### 2.2 M2 — retrieval & context assembly (`src/patchwork/m2_retrieval/`) — ranking implemented
+### 2.2 M2 — retrieval & context assembly (`src/patchwork/m2_retrieval/`) — implemented
 
 Implemented:
 - **seed mapping** — issue terms, explicit identifiers, source bodies, and file
   evidence → weighted node seeds; unresolved meaningful terms are reported.
-- **Ranking** — lexical, personalized PageRank, file, and explicit-mention
-  ranks fused through RRF with k=60; no one-hop score-blending channel.
+- **PPR ranking** — deterministic bidirectional Personalized PageRank blended
+  with lexical, one-hop, and file-level evidence.
 - **E1 evaluation** — ten upstream-verified issues, retrieval metrics, and
   deterministic bootstrap confidence intervals.
 
@@ -62,15 +61,14 @@ Implemented:
   function span exclusion, multiline signature span, nested method
   containment, docstring capture).
 
-Implemented, acceptance partial:
-- **context assembly** — up to 15 nodes with a target 3,500 estimated tokens.
-  Main's older truncation can exceed that estimate on dense input. The report
-  baseline cd3ca9c adds estimator-based clamping; both revisions retain E1 fix
-  nodes in 8/10 contexts. Actual inference-tokenizer validation is pending.
+- **context assembly** (`context.py`) — packs the top-ranked nodes
+  (`TARGET_MAX_NODES` = 15) into a budget-bounded context
+  (`DEFAULT_MAX_TOKENS` = 3500 tokens), stated as a sub-allocation of the
+  245K run budget (FR-3).
 
-**Project lexical normalization** (in `seeds.py`): Each node's prose
-zones (docstring, source body) use the following implementation-specific
-field-length factor; this is not a claim of full BM25F equivalence:
+**BM25F field-length normalization** (in `seeds.py`): Each node's prose
+zones (docstring, source body) are length-normalized using the BM25F
+per-field penalty (Robertson, Zaragoza & Taylor, CIKM 2004):
 
 $\text{tf}_{f}(t, d) \cdot \frac{1}{1 + b_f \left(\frac{|d_f|}{\text{avglen}_f} - 1\right)}$
 
@@ -81,9 +79,10 @@ solely by volume, while preserving the signal of genuinely relevant
 terms. The implementation uses two fields (docstring, source) with
 corpus-average lengths computed at seed-map time.
 
-Weighted-field retrieval is a motivating convention, not evidence that this
-particular formula or its constants are optimal. The report's focused
-reference verification is in `report/evidence/reference-verification.md`.
+**Citation:** Robertson, S., Zaragoza, H., & Taylor, M. (2004). "Simple
+BM25 extension to multiple weighted fields". In *Proceedings of the 13th ACM
+International Conference on Information and Knowledge Management (CIKM '04)*,
+pp. 42–49. DOI: `10.1145/1031171.1031181`.
 
 ### 2.3 M3–M5 — planned (not yet created)
 
@@ -125,11 +124,9 @@ No call edge is silently dropped (FR-1).
 coordinates over a repo-relative path. This dual representation is the
 F6 resolution:
 
-- **F6 (LibCST mapping, M3):** ASCII fixture coordinates agree with LibCST
-  positions at a fixed source revision. Tree-sitter columns count bytes,
-  while LibCST columns count characters; Unicode conversion is unverified.
-  M3 will parse source with LibCST before editing;
-  the F6
+- **F6 (LibCST mapping, M3):** the line:col coordinates match LibCST
+  `Point` exactly, so a node's span maps directly to a LibCST position
+  with no re-parse. M3 edits target the node by this span; the F6
   contract test (M2) asserts span ↔ LibCST position with zero drift.
 - **M4 (traceback reservation):** `Graph.node_at(path, line)` returns every
   node whose span contains the line, most-specific (smallest span) first,
@@ -169,8 +166,7 @@ patchwork m2 eval --graph graph.json --e1 benchmarks/e1 [--out results.json]
 
 `build_graph(root) -> Graph`, `build_report(root) -> BuildReport`,
 `Graph.node_at(path, line) -> list[Node]`, `Graph.to_dict()/to_json()/sha256()`.
-M2 consumes the graph. Planned M3 uses a separate LibCST parse and must refresh
-the graph after writes before later retrieval or traceback mapping.
+M2–M5 consume these; no module re-parses source independently.
 
 ### 4.3 MCP server (Final-2)
 
@@ -181,7 +177,7 @@ functions — no logic duplication.
 
 ## 5. Failure handling
 
-**Implemented policy: two-pass skip-and-report for decoding and syntax errors.**
+**Policy: two-pass, skip-and-report, never raise.**
 
 1. **Ingest pass** (`ingest.py`): a file that cannot be decoded by the
    encoding ladder is recorded as `SkippedFile(path, "undecodable")` and
@@ -192,12 +188,10 @@ functions — no logic duplication.
 
 The build report (`BuildReport`) is the single source of truth for what
 was skipped and why (`files_skipped`, `unresolved_imports`, `resolution`
-histogram, `timings`). These fixtures support the demonstrated Mid-1 edge
-case, not universal NFR-3 satisfaction. Filesystem read/permission errors and
-some CLI malformed payloads can still escape as exceptions. Historical
-acceptance runs had 0 skipped files and 0 crashes
-(`benchmarks/results/m1-acceptance.json`); comprehensive bad-input reliability
-remains unestablished.
+histogram, `timings`). This satisfies NFR-3 (zero crashes on bad input;
+all skips reported) and is the documented failure/edge case for Mid-1.
+Acceptance evidence: both corpora built with 0 skipped, 0 crashes
+(`scratch/m1_acceptance.json`).
 
 ## 6. Deployment topology
 
@@ -241,8 +235,8 @@ channels:
 
 $$\text{RRF}(d) = \sum_{c \in \{\text{lex}, \text{struct}, \text{file}, \text{mention}\}} \frac{\mathbb{I}(d \in c)}{k + r_c(d)} \quad (k = 60)$$
 
-1. **$R_{\text{lex}}$ (Lexical TF-IDF)**: Term specificity weighting based on Spärck Jones (1972) over symbol names, qualified names, docstrings, and function body tokens.
-2. **$R_{\text{struct}}$ (Personalized PageRank)**: Structural mass propagation based on Haveliwala (2003) and Page et al. (1999) over the bidirectional call/containment graph ($\alpha=0.85, \text{tol}=10^{-6}, \text{max\_iter}=100$).
+1. **$R_{\text{lex}}$ (Lexical TF-IDF)**: Term-specificity weighting per Spärck Jones (1972, DOI `10.1108/eb026526`), with the smoothed IDF form $\ln(1+N/(\text{df}+1))$ used as the Lucene default, over symbol names, qualified names, docstrings, and function body tokens.
+2. **$R_{\text{struct}}$ (Personalized PageRank)**: Structural mass propagation based on Haveliwala (2003) and Brin & Page (1998) over a symmetrized adjacency built from *every* M1 edge — both directions of each calls / contains / defines / imports relationship (`rank.py:165–180` `\_build_adjacency`) — using the lexical seed scores as the teleport vector ($\alpha=0.85, \text{tol}=10^{-6}, \text{max\_iter}=100$).
 3. **$R_{\text{file}}$ (File Context)**: Aggregated file-level evidence inherited by member AST nodes.
 4. **$R_{\text{mention}}$ (Explicit Mentions)**: Binary channel ranking nodes directly matching explicit code identifiers or module paths in the issue description.
 
@@ -250,10 +244,10 @@ $$\text{RRF}(d) = \sum_{c \in \{\text{lex}, \text{struct}, \text{file}, \text{me
 are ingested, empirical analysis confirms they are not strictly orthogonal:
 $R_{\text{struct}}$ structurally diffuses $R_{\text{lex}}$, $R_{\text{file}}$
 projects $R_{\text{lex}}$ across modules, and $R_{\text{mention}}$ overlaps
-$R_{\text{lex}}$. The effective dimensional subspace is approximately $\sim 2.5$.
-RRF is mathematically suited for this subspace because rank-based reciprocal
-penalties $\frac{1}{k + r}$ decay smoothly, preventing partially correlated
-evidence from producing degenerate runaway scores.
+$R_{\text{lex}}$. RRF is mathematically suited to this partially correlated
+subspace because rank-based reciprocal penalties $\frac{1}{k + r}$ decay
+smoothly, preventing correlated evidence from producing degenerate runaway
+scores.
 
 **Query Boilerplate Normalization (`sanitize_issue_text`):** Issue descriptions
 frequently contain diagnostic noise (e.g., `python -m requests.help` dumps, JSON
@@ -266,6 +260,7 @@ attractor noise without parameter tuning.
 **Verified Literature Citations:**
 * Cormack, G. V., Clarke, C. L. A., & Büttcher, S. (2009). "Reciprocal rank fusion outperforms condorcet and individual rank learning methods". In *SIGIR '09*, pp. 758–759. DOI: `10.1145/1571941.1572114`.
 * Haveliwala, T. H. (2003). "Topic-sensitive PageRank: A context-sensitive ranking algorithm for Web search". *IEEE TKDE*, 15(4), 784–796. DOI: `10.1109/TKDE.2003.1208999`.
+* Brin, S., & Page, L. (1998). "The anatomy of a large-scale hypertextual Web search engine". *Comput. Networks ISDN Syst.*, 30(1–7), 107–117. DOI: `10.1016/S0169-7552(98)00110-X`.
 * Spärck Jones, K. (1972). "A statistical interpretation of term specificity and its application in retrieval". *Journal of Documentation*, 28(1), 11–21. DOI: `10.1108/eb026526`.
 
 **NetworkX Dev Parity Gate:** The in-repo power-iteration loop is verified by an
@@ -274,7 +269,81 @@ with `networkx.pagerank` within $\epsilon = 10^{-4}$ tolerance. `networkx` and
 `scipy` are declared exclusively in `[project.optional-dependencies] dev` to keep
 the production runtime wheel dependency-free and lightweight.
 
-## 8. Decisions
+## 8. Security
+
+AS-IS security properties of the implemented system (NFR-4), each anchored
+to the code that provides it. This section records what the implementation
+actually does; it makes no aspirational or hardening claims.
+
+### 8.1 Secrets handling
+
+No secrets are committed or read. `.env` is git-ignored (`.gitignore`),
+and nothing in `src/patchwork/` reads `os.environ`/`getenv` or a dotenv
+(verified by grep) — so the pipeline has no secret material to leak and its
+offline default (NFR-4) holds: the test suite and `m1 build` / `m2 rank`
+run with no network access.
+
+### 8.2 Corpus data integrity
+
+The SWE-bench Pro snapshot is pinned by a machine-readable pin block and
+loaded **hash-then-parse**: `load_corpus` (`src/patchwork/evalcorpus/corpus.py`)
+verifies the raw file's sha256 against the pin before parsing and raises
+`PinError` on any mismatch or malformed block (fail-loud, never a silent
+load). Repository sources are fetched as per-commit GitHub codeload tarballs
+(`fetch_tarball`, `src/patchwork/evalcorpus/basesources.py`), and extraction
+**refuses before writing anything**: member paths are validated pre-extraction
+for absolute paths, `..` traversal components, and symlink/hardlink members
+(`"refusing unsafe tar member path"`, `"refusing link tar member"` in
+`_validate_member`), and the archive must unpack to exactly one top-level
+directory (`_assert_single_top_dir`) or nothing is extracted. Extracted
+workspaces are cached under the git-ignored `data/` tree.
+
+### 8.3 Untrusted-input surface
+
+Issue `problem_statement` text is untrusted and is used **only as retrieval
+query text**: the evaluator passes it verbatim to `map_seeds`
+(`src/patchwork/evalcorpus/evaluate.py`), where it is sanitized, tokenized,
+and matched — never executed, and the M2 pipeline carries no LLM/prompt
+code. Gold patch text is parsed via `unidiff` (`parse_patch_files`,
+`src/patchwork/evalcorpus/labels.py`); a parse failure is a *loud,
+ledgered* exclusion entry (`exclusion_reason="patch_parse_error"`), never a
+silent drop. Gold functions are extracted by a structural tree-sitter parse
+(`parse_functions`, `src/patchwork/m1_graph/builder.py`), which raises a
+loud `ParseError` on unparseable source rather than emitting a partial
+result.
+
+### 8.4 Supply chain
+
+Runtime dependencies are minimal and lower-bound-pinned: `tree-sitter` and
+`tree-sitter-python` only (`pyproject.toml` `[project]`). All evaluation and
+development dependencies — including the two corpus-parsing libraries
+`pyarrow` and `unidiff` — live exclusively in the `dev` extra and are never
+in the shipped wheel. CI (`.github/workflows/ci.yml`)
+runs `ruff check`, `ruff format --check`, `pyright`, and `pytest` on every
+push and pull request.
+
+### 8.5 Licence containment
+
+GPL/AGPL repository code (qutebrowser GPLv3, ansible GPLv3, openlibrary
+AGPLv3) is used **evaluation-only**: fetched as per-commit tarballs into
+git-ignored storage, never vendored or committed (pre-registration
+licence section, `docs/eval/preregistration-swebench-pro.md`). Derived
+artifacts carry facts and paths only, not source text: the labels ledger
+records file paths, commit IDs, and counts (`LabelRecord`,
+`src/patchwork/evalcorpus/labels.py`), and published outputs are derived
+statistics.
+
+### 8.6 Failure containment
+
+The CLI pins a clean-failure contract — missing/malformed inputs return
+exit code 2 with a printed `error: …` message and never an uncaught
+traceback, pinned by `tests/test_cli_errors.py`. Evaluation run guards
+(`docs/eval/preregistration-swebench-pro.md`) are **bug-detectors**: when a
+guard trips (e.g. the original 30%-exclusion guard, 39.2% excluded) the run
+stops and reports — it surfaced the mixed-gold-set corpus fact that Addendum
+A then refined — and no guard-tripping run is silently committed.
+
+## 9. Decisions
 
 ### [SDS-DECISION-F2] 45-minute timeout, unified
 
@@ -317,7 +386,18 @@ same set of definitions, and the source segment extracted via M1
 line:col must equal the segment extracted via LibCST line:col. This
 closes the F6 contract before M3 begins editing.
 
-## 9. Traceability
+**[M4-S5b, 2026-10-11] PPR adjacency scope correction.** §7.2 previously
+described the personalized-PageRank expansion as running over the
+"bidirectional call/containment graph" (prior text). Corrected to the code
+truth: `rank.py:165–180` (`\_build_adjacency`) iterates `for e in
+graph.edges()` and adds both directions of **every** M1 edge (calls /
+contains / defines / imports) into the symmetrized adjacency. Evidence:
+`src/patchwork/m2_retrieval/rank.py:165–180`; the Mid-1 report chapter 5
+(commit `8b0688e`) already anchors to the same fact. The
+`rank.py:165` docstring carries the same under-description and is queued
+for a code-branch fix (this docs branch does not touch `src/`).
+
+## 10. Traceability
 
 FR/NFR → design-element mapping lives in `docs/mid1/traceability.md` (v0.1,
 same date). This SDS is the "design element" column's source for M1

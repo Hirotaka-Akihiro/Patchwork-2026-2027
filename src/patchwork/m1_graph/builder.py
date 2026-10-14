@@ -14,6 +14,46 @@ and classifies the edge as ``resolved`` (exactly one repo target),
 No call edge is ever dropped.
 
 Files that fail to parse are reported in the build report and never raise.
+
+Conditional redefinition / merge-on-collision policy
+----------------------------------------------------
+A single module can legitimately define the same ``(path, qualname)`` more
+than once — Python name-rebinding means only the *last* definition is the
+runtime-visible binding, yet every definition contributes real code that the
+graph should reflect. The two forms seen in real codebases are:
+
+* an explicit redefinition (``if sys.platform`` / ``try``-``except`` import
+  shims, an unconditional shadow) and
+* a ``@property`` with its ``@<name>.setter`` (getter + setter share the
+  qualname of the property).
+
+The builder treats every such case *uniformly* for functions and classes:
+
+* The **first** definition creates the node.
+* A **later** definition of the same ``(path, qualname)`` does **not** create
+  a second node (that would violate the ``Graph.add_node`` unique-id
+  invariant). Instead it **merges into** the existing node: the node's span,
+  docstring and source are updated to the later (runtime-visible) definition
+  (via :meth:`Graph.update_node`, a re-bind — not a second ``add_node``).
+
+Edge semantics of the merge: the structural ``contains`` / ``defines`` edges
+are a set-valued relation, so re-emitting them from a merged definition is a
+no-op (the parent still contains / defines the child exactly once). The
+``calls`` / ``imports`` edges are kept as a multiset — the call sites of both
+the earlier and later definitions are both recorded (a genuine union), since
+both definitions are part of the module's source.
+
+This makes the build **deterministic by visit order**: a second definition
+always wins for the span/source, and the structural-edge set is
+order-independent (two identical definitions yield the same graph as one).
+The ``Graph.add_node`` duplicate-id contract is left untouched — collisions
+are resolved in the *builder* before ``add_node`` is ever called with a
+duplicated id.
+
+``@overload`` stubs (both the bare ``@overload`` and the qualified
+``@typing.overload``) are *type-checking declarations*, not runtime
+definitions: they are skipped entirely (not merged), so the surviving node is
+the real implementation.
 """
 
 from __future__ import annotations
@@ -121,6 +161,12 @@ class BuildReport:
     resolution: dict[str, int] = field(default_factory=dict)
     unresolved_imports: list[str] = field(default_factory=list)
     timings: dict[str, float] = field(default_factory=dict)
+    #: Number of times a later definition re-bound an already-emitted
+    #: ``(path, qualname)`` node via merge-on-collision (the count of merges,
+    #: i.e. one less than the number of definitions for each collided name).
+    #: Zero for sources with no conditional redefinition. Exposed so the build
+    #: report is observable: a non-zero value means the merge policy fired.
+    merged_redefinitions: int = 0
 
     def to_dict(self) -> dict[str, object]:
         return {
@@ -132,6 +178,7 @@ class BuildReport:
             "resolution": self.resolution,
             "unresolved_imports": self.unresolved_imports,
             "timings": self.timings,
+            "merged_redefinitions": self.merged_redefinitions,
         }
 
 
@@ -152,14 +199,32 @@ class _Builder:
 
     # -- node helpers -------------------------------------------------------
     def _add_node(self, node: Node) -> None:
+        """Add ``node``, merging into an existing same-id node instead of raising.
+
+        Implements the module's merge-on-collision policy: a node id
+        (``path#qualname``) can legitimately appear twice in a module when the
+        source redefines the same name (a ``@property`` + its
+        ``@<name>.setter``, an ``if sys.platform`` / ``try``/``except`` import
+        shim, or an unconditional shadow). The first definition creates the
+        node; a later one re-binds it (:meth:`Graph.update_node`) — the span /
+        docstring / source become those of the later (runtime-visible)
+        definition, and no second node is created. :meth:`Graph.add_node`'s
+        unique-id invariant is never triggered because we never call it with a
+        duplicated id. Structural edges already de-duped in the graph; the
+        per-definition call/import edges are kept (see ``Graph.add_edge``).
+        """
+        if self.graph.has_node(node.id):
+            self.graph.update_node(node)
+            self.report.merged_redefinitions += 1
+            return
         self.graph.add_node(node)
         key = node.kind.value
         self.report.node_counts[key] = self.report.node_counts.get(key, 0) + 1
 
     def _add_edge(self, edge: Edge) -> None:
-        self.graph.add_edge(edge)
-        key = edge.kind.value
-        self.report.edge_counts[key] = self.report.edge_counts.get(key, 0) + 1
+        if self.graph.add_edge(edge):
+            key = edge.kind.value
+            self.report.edge_counts[key] = self.report.edge_counts.get(key, 0) + 1
 
     def _ensure_external(self, name: str, kind: NodeKind) -> str:
         node_id = f"{EXTERNAL}#{name}"
@@ -254,10 +319,19 @@ class _Builder:
             self.report.files_skipped.append((path, "syntax-error"))
             return False
 
+        self._walk_module(info, tree)
+        return True
+
+    def _walk_module(self, info: _ModuleInfo, tree: tree_sitter.Tree) -> None:
+        """Run the structural walk on an already-parsed tree.
+
+        Shared by :meth:`_build_module` (disk-backed build) and the in-memory
+        :func:`parse_functions` front-end so both use identical qualname / span
+        / decorator semantics.
+        """
         self._parse_imports(info, tree.root_node)
         self._visit(tree.root_node, _Ctx(None, None, None, None, False), info)
         self._finalize_module(info)
-        return True
 
     def _visit(self, node: tree_sitter.Node, ctx: _Ctx, info: _ModuleInfo) -> None:
         for child in node.children:
@@ -324,11 +398,24 @@ class _Builder:
         ``@overload`` functions are type-checking stubs (body ``...``) that
         share a qualname with the runtime implementation.  Including both
         would violate the unique-node-id invariant, so the stub is skipped.
+
+        Recognises both the bare ``@overload`` (a top-level ``identifier``)
+        and the qualified ``@typing.overload`` (an ``attribute`` whose
+        trailing ``identifier`` is ``overload``). The qualified form is
+        required: real codebases (e.g. qutebrowser ``keyutils.py``) spell the
+        import as ``import typing`` and decorate with ``@typing.overload``,
+        and the bare-identifier match alone misses them, letting the stub
+        collide with the implementation's qualname.
         """
         for c in node.children:
-            if c.type == "decorator":
-                for d in c.children:
-                    if d.type == "identifier" and d.text == b"overload":
+            if c.type != "decorator":
+                continue
+            for d in c.children:
+                if d.type == "identifier" and d.text == b"overload":
+                    return True
+                if d.type == "attribute":
+                    tail = d.child_by_field_name("attribute")
+                    if tail is not None and tail.text == b"overload":
                         return True
         return False
 
@@ -576,3 +663,63 @@ def build_report(root: Path) -> BuildReport:
     """Build the graph and return a summary report (counts, resolution, timings)."""
     _, report = _Builder(root).build()
     return report
+
+
+class ParseError(Exception):
+    """Raised when a source string fails to parse.
+
+    Distinct from the disk-backed build's fail-soft behaviour (which records a
+    ``syntax-error`` skip instead of raising): the in-memory front-end is a
+    caller contract where parse failure is loud so callers can ledger it as an
+    exclusion.
+    """
+
+
+def parse_functions(
+    module_path: str,
+    source: str,
+) -> tuple[tuple[str, int, int], ...]:
+    """Parse an in-memory Python source string into function node spans.
+
+    Reuses :class:`_Builder`'s exact structural walk (the same qualname,
+    decorator-span, and ``@overload``-skip semantics as the disk-backed build)
+    so the returned ids are byte-identical to the ids of the function nodes in
+    a graph built from the same source.
+
+    ``module_path`` is the repo-relative path used as the node-id prefix (the
+    part before ``#``). ``source`` is the full in-memory file text.
+
+    Returns a tuple of ``(node_id, start_line, end_line)`` for every function
+    node, sorted by node id. Lines are 1-based, inclusive, matching
+    :class:`~patchwork.m1_graph.graph.Span`; decorators are excluded from the
+    span (the span starts at the ``def``/``class`` line, not the ``@`` line).
+
+    Raises :class:`ParseError` if the source fails to parse (i.e. the tree
+    root has an error) — the caller is expected to convert that into an
+    exclusion entry.
+    """
+    # Reuse ``_build_module`` so the function nodes (ids, spans, qualnames)
+    # are byte-identical to what ``build_graph`` would produce for a tree
+    # containing this one file. ``_Builder`` is rooted at a throwaway path;
+    # only its single-module parse + walk runs, no files are touched on disk.
+    builder = _Builder(Path("/"))
+    module_name = _Builder._path_to_module_name(module_path)
+    builder.path_to_module[module_path] = module_name
+    builder.module_index.setdefault(module_name, module_path)
+
+    # Pre-check the parse so we can raise a loud :class:`ParseError` instead
+    # of the disk-backed build's fail-soft "skip" behaviour.
+    tree = builder.parser.parse(source.encode("utf-8"))
+    if tree.root_node.has_error:
+        raise ParseError(f"source at {module_path!r} failed to parse (syntax error)")
+
+    # ``_build_module`` re-parses (cheap) and emits the module + function
+    # nodes into ``builder.graph`` using the shared ``_walk_module`` path.
+    builder._build_module(module_path, source)
+
+    out: list[tuple[str, int, int]] = []
+    for node in builder.graph.nodes():
+        if node.kind == NodeKind.FUNCTION and node.span.path == module_path:
+            out.append((node.id, node.span.start_line, node.span.end_line))
+    out.sort()
+    return tuple(out)

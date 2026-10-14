@@ -24,6 +24,20 @@
       --accent-gold: #FBBF24;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--bg-dark);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #25334E;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #38BDF8;
+    }
     body {
       background: var(--bg-dark);
       color: var(--text-main);
@@ -816,17 +830,25 @@
         ctx.stroke();
 
         // Node Label
-        if (camera.zoom > 0.6 || isSelected || rankNum || isSeed) {
+        let shouldShowLabel = isSelected || isHovered || (rankNum && rankNum <= 10) || camera.zoom > 2.0;
+        if (shouldShowLabel) {
           let label = n.id.split('#')[1] || n.id;
-          ctx.font = `${rankNum ? 'bold ' : ''}10px -apple-system, sans-serif`;
-          ctx.fillStyle = rankNum ? '#FBBF24' : (isSelected ? '#FFFFFF' : '#CBD5E1');
           let labelText = rankNum ? `#${rankNum} ${label}` : label;
-          ctx.fillText(labelText, n.x + r + 4, n.y + 3);
+          ctx.font = `${(rankNum || isSelected) ? 'bold ' : ''}11px -apple-system, sans-serif`;
+          let tw = ctx.measureText(labelText).width;
+          ctx.fillStyle = 'rgba(8, 12, 20, 0.85)';
+          ctx.fillRect(n.x + r + 2, n.y - 8, tw + 6, 16);
+          ctx.fillStyle = rankNum ? '#FBBF24' : (isSelected ? '#FFFFFF' : '#CBD5E1');
+          ctx.fillText(labelText, n.x + r + 5, n.y + 4);
         }
       }
 
       ctx.restore();
       requestAnimationFrame(render);
+    }
+    // Physics warmup
+    for (let i = 0; i < 60; i++) {
+      stepPhysics();
     }
     requestAnimationFrame(render);
 
@@ -1046,8 +1068,21 @@
       else if (tabId === 'tab-context') document.querySelectorAll('.tab-item')[2].classList.add('active');
     }
 
+    function checkUrlHash() {
+      if (window.location.hash) {
+        const hash = window.location.hash.replace('#', '');
+        if (['tab-node', 'tab-retrieval', 'tab-context'].includes(hash)) {
+          switchTab(hash);
+        } else if (hash === 'focus-topk' || hash === 'focus') {
+          focusTopKNodes();
+        }
+      }
+    }
+    window.addEventListener('hashchange', checkUrlHash);
+
     // Initialize scenario view
     updateScenarioViews();
+    checkUrlHash();
   </script>
 </body>
 </html>

@@ -79,6 +79,12 @@ def _add_visualize(subparsers: argparse._SubParsersAction) -> None:
         default=3500,
         help="Context assembly token limit (default: 3500)",
     )
+    vis.add_argument(
+        "--open",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="Open HTML in default browser (default: True, use --no-open to skip)",
+    )
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -212,7 +218,17 @@ def _cmd_visualize(args: argparse.Namespace) -> int:
         max_tokens=args.max_tokens,
     )
     wall = time.perf_counter() - t0
+    uri = out.resolve().as_uri()
     print(f"visualizer: wrote {out} ({out.stat().st_size:,} bytes) in {wall:.3f}s", flush=True)
+    print(f"visualizer: open -> {uri}", flush=True)
+
+    if getattr(args, "open", False):
+        try:
+            import webbrowser
+
+            webbrowser.open(uri)
+        except Exception:
+            pass
     return 0
 
 

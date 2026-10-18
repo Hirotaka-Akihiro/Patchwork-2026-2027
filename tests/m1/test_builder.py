@@ -220,3 +220,25 @@ def test_relative_import_exceeding_package_depth_graceful(tmp_path) -> None:
     # The import parsed to a real (but absent) module path (module not None),
     # so it is not surfaced in ``unresolved_imports`` either.
     assert report.unresolved_imports == []
+
+
+def test_instance_field_constructor_assignment_resolution(tmp_path) -> None:
+    # PyCG field-type assignment relation: self.<attr> = TargetClass(...) in __init__
+    # enables chained call self.<attr>.<method>() to resolve to TargetClass.<method>.
+    _write(
+        tmp_path,
+        "service.py",
+        "class Helper:\n"
+        "    def do_work(self):\n"
+        "        return 42\n"
+        "\n"
+        "class Client:\n"
+        "    def __init__(self):\n"
+        "        self.helper = Helper()\n"
+        "    def run(self):\n"
+        "        return self.helper.do_work()\n",
+    )
+    g = build_graph(tmp_path)
+    e = _find(g, "service.py#Client.run", "service.py#Helper.do_work")
+    assert e is not None
+    assert e.resolution is CallResolution.RESOLVED

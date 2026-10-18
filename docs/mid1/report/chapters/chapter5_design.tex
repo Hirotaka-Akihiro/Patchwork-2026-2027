@@ -18,7 +18,7 @@ M1 separates ingestion, parser registration, construction, and graph invariants.
 
 Tree-sitter and its Python grammar are runtime dependencies. NetworkX/SciPy validate PageRank in development; LibCST validates span fixtures. The M2 CLI does not invoke context assembly or a model. Future editing must use the source files from which the graph was built and refresh spans after changes.
 \section{Architecture Decisions and Rationale}
-The graph stores uncertainty explicitly. An unresolved call can point to a synthetic external node; ambiguous edges carry candidates. Deterministic serialization supports reproducible comparison.
+The graph stores uncertainty explicitly. An unresolved call can point to a synthetic external node; ambiguous edges carry candidates. Following PyCG \cite{pycg}, instance field assignments ($\mathtt{self.attr = Class(\dots)}$) are tracked locally to resolve cross-module method calls across class hierarchies. Standard-library and third-party calls are retained as synthetic external sinks in M1, but pruned during retrieval graph preparation per RepoGraph \cite{repograph}; this prevents ubiquitous utilities (such as \texttt{isinstance} or \texttt{dict.get}) from acting as high-degree shortcut hubs that dilute PageRank diffusion. Deterministic serialization supports reproducible comparison.
 
 The structural rank iteration can be expressed as
 \[
@@ -34,7 +34,7 @@ Here $r_c$ is the one-based rank in lexical, structural, file, or explicit-menti
 
 Lexical code uses name/qualified-name/docstring/source weights of 3/2/1/1 and prose-field normalization with $b=0.75$. These are fixed settings. First-node truncation accounts for framing cost and clamps the final rendered estimate. Actual inference-model tokenizer validation remains pending.
 \section{Design Evolution}
-The repository records a move from mixed score sums to four-channel rank fusion, issue-boilerplate normalization, more specific explicit-mention resolution, context packing, and a decorated-definition span contract. Appendix~\ref{app:repository-evidence} records the corresponding milestones. Their effects require controlled ablation.
+The repository records a move from mixed score sums to four-channel rank fusion, issue-boilerplate normalization, more specific explicit-mention resolution, context packing, and a decorated-definition span contract. Appendix~\ref{app:repository-evidence} records the corresponding milestones. Their effects are evaluated via the multi-channel ablation reported in Chapter~\ref{ch:testing}.
 
 The parser interface uses shared identifiers and spans. The implementation also includes definition merging, relative-import corrections, and estimator-based context clamping.
 \section{Domain Model}

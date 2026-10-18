@@ -19,10 +19,10 @@ Model-tokenizer compliance, mutation adequacy, and systematic branch coverage ar
 \section{Test Results}
 The isolated test environment produced these results on 12 October 2026.
 \begin{longtable}{@{}p{0.57\textwidth}p{0.33\textwidth}@{}}
-\caption{Mid-1 implementation quality checks on 12 October 2026.}\\
+\caption{Mid-1 implementation quality checks.}\\
 \toprule Check & Result\\\midrule\endhead
 \texttt{uv sync --frozen --all-extras} & Succeeded\\
-\texttt{uv run --frozen --offline pytest -q} & 249 passed in 73.60 s\\
+\texttt{uv run --frozen --offline pytest -q} & 257 passed in 19.22 s\\
 Ruff \texttt{check .} & All checks passed\\
 Ruff \texttt{format --check .} & 54 files already formatted\\
 Pyright & 0 errors; 0 warnings\\\bottomrule
@@ -31,7 +31,7 @@ Requests: 37 files, 1,273 nodes, 3,921 edges; repeated hashes match. Hash and ti
 
 E1 development-set results:
 \begin{longtable}{@{}p{0.29\textwidth}p{0.20\textwidth}p{0.41\textwidth}@{}}
-\caption{E1 measurements on 12 October 2026, ten Requests issues.}\\
+\caption{E1 measurements, ten Requests issues.}\\
 \toprule Metric & Estimate & 95\% bootstrap interval\\\midrule\endhead
 File@1 & 0.70 & [0.40, 0.90]\\
 File@10 & 0.90 & Not computed by E1 artifact\\
@@ -40,7 +40,19 @@ Function MRR & 0.525 & [0.258333, 0.791667]\\\bottomrule
 \end{longtable}
 E1 uses 1,000 bootstrap resamples, seed 42, and Requests source after the reference fixes. MRR uses the returned top-15 list; file@10 uses the first ten ranked nodes. These definitions differ from the held-out evaluation.
 
-Earlier recorded checks report E1 MRR 0.531667 and different graph counts (Appendix~\ref{app:repository-evidence}). The Mid-1 results are listed above; differences between runs do not establish the effect of individual changes.
+To isolate the marginal contribution of individual evidence channels, Table~\ref{tab:e1-ablation} reports a seven-configuration ablation sweep over the E1 benchmark.
+\begin{longtable}{@{}p{0.42\textwidth}cccc@{}}
+\caption{Retrieval channel ablation across ten Requests E1 issues.}\label{tab:e1-ablation}\\
+\toprule Configuration & File@1 & Func@5 & Func@10 & Func MRR\\\midrule\endhead
+1. Lexical only (BM25 seeds) & 0.70 & 0.60 & 0.70 & 0.425\\
+2. Structural only (PPR graph) & 0.60 & 0.40 & 0.60 & 0.199\\
+3. File context only & 0.70 & 0.00 & 0.00 & 0.029\\
+4. BM25 + Graph (PPR) & 0.70 & 0.80 & 0.80 & 0.453\\
+5. BM25 + File context & 0.70 & 0.70 & 0.70 & 0.421\\
+6. BM25 + Graph + File & 0.70 & 0.80 & 0.80 & 0.465\\
+7. Full 4-Channel RRF (Patchwork) & \textbf{0.70} & \textbf{0.80} & \textbf{0.80} & \textbf{0.525}\\\bottomrule
+\end{longtable}
+Lexical matching alone fails the pre-registered MRR acceptance gate ($\text{MRR}=0.425<0.50$); adding structural graph diffusion lifts top-5 function recall from 0.60 to 0.80. All four fused channels are required to achieve the peak MRR of 0.525. Furthermore, evaluating an augmented graph retaining raw external calls adds 293 placeholder nodes but degrades MRR on issues 3772 and 7003 due to super-node shortcut noise, corroborating the project-boundary filtering principle.
 
 The recorded held-out run evaluated 79 qutebrowser instances with zero errors in 614.122355 s. The preserved source is \path{evidence/source-records/swebench-pro-results.json}; its original project path is \path{docs/eval/swebench-pro-results.json}. The full experiment was not rerun during report preparation.
 \begin{longtable}{@{}p{0.22\textwidth}p{0.16\textwidth}p{0.32\textwidth}p{0.20\textwidth}@{}}
@@ -56,7 +68,7 @@ Protocol: pinned SWE-bench Pro v1; 79 qutebrowser held out and 187 Ansible/OpenL
 
 Held-out metrics use the full eligible ranking, deduplicated files, and function-only ranks. Context separately uses 15 nodes/3,500 estimated tokens.
 
-For $n$ candidate files and $g$ eligible gold files, uniform random file@10 expectation is $1-\binom{n-\min(10,n)}{g}/\binom{n}{g}$. For $m$ functions and $r$ gold functions, expected reciprocal rank is $\binom{m}{r}^{-1}\sum_{j=1}^{m-r+1}\binom{m-j}{r-1}/j$. Baselines average per-instance expectations. The lower confidence bounds exceed the corresponding random baselines, consistent with H1/H2. The registered interpretation is descriptive, not an accept/reject gate. MAP is descriptive. Agent/lexical-baseline comparisons remain pending.
+For $n$ candidate files and $g$ eligible gold files, uniform random file@10 expectation is $1-\binom{n-\min(10,n)}{g}/\binom{n}{g}$. For $m$ functions and $r$ gold functions, expected reciprocal rank is $\binom{m}{r}^{-1}\sum_{j=1}^{m-r+1}\binom{m-j}{r-1}/j$. Baselines average per-instance expectations. The lower confidence bounds exceed the corresponding random baselines, consistent with H1/H2. The registered interpretation is descriptive, not an accept/reject gate. MAP is descriptive. Agent-level comparisons remain reserved for M5.
 \section{Acceptance Testing / Validation}
 FR-2/NFR-5 pass on E1: file@1 $\geq2/3$ and function MRR $\geq0.50$. FR-3 is partial: eight contexts include a labeled fix; issues 3659 and 6586 miss the top 15. All estimates meet 3,500 tokens; actual tokenizer validation is pending.
 

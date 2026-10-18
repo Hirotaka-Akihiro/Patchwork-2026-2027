@@ -127,6 +127,15 @@ class _ModuleInfo:
     class_methods: dict[str, dict[str, str]] = field(default_factory=dict)  # class_id -> {name: id}
     class_fields: dict[str, dict[str, str]] = field(default_factory=dict)
     class_bases: dict[str, list[str]] = field(default_factory=dict)  # class_id -> [base names]
+    # PyCG-grounded field-type relation: class_id -> {attr -> target type symbol}.
+    # Recorded when a class assigns a field to a constructor call
+    # (``self.<attr> = <Target>(...)`` in a method, or ``<attr> = <Target>(...)``
+    # at class body level). The value is the *bare target symbol* (the trailing
+    # dotted segment, e.g. ``CaseInsensitiveDict``), resolved to a class at
+    # call-resolution time. This is what lets ``self.<attr>.<method>()`` be
+    # resolved against the target class's methods instead of mapping to
+    # ``<external>`` (Salis et al., ICSE 2021).
+    class_field_types: dict[str, dict[str, str]] = field(default_factory=dict)
     imports: list[_Import] = field(default_factory=list)
     func_parent: dict[str, str | None] = field(default_factory=dict)
     func_nested: dict[str, dict[str, str]] = field(default_factory=dict)  # func_id -> {name: id}
@@ -365,6 +374,13 @@ class _Builder:
             elif t == "expression_statement" and ctx.is_class_body:
                 self._handle_class_field(child, ctx, info)
                 self._visit_calls(child, ctx, info)
+            elif t == "expression_statement" and ctx.class_id is not None:
+                # A ``self.<field> = <Target>(...)`` assignment inside a class
+                # method (the PyCG local-assignment relation). Record the field's
+                # target type symbol so later ``self.<field>.<method>()`` calls
+                # can be resolved against the target class.
+                self._handle_method_field(child, ctx, info)
+                self._visit_calls(child, ctx, info)
             else:
                 self._visit_calls(child, ctx, info)
 
@@ -473,7 +489,58 @@ class _Builder:
                     self._add_node(Node(field_id, NodeKind.FIELD, _span(info.path, c)))
                     self._add_edge(Edge(ctx.class_id, field_id, EdgeKind.DEFINES))
                     info.class_fields.setdefault(ctx.class_id, {})[fname] = field_id
+                    # PyCG field-type: ``<attr> = <Target>(...)`` at class-body
+                    # level means instances carry a field of type ``Target``.
+                    target = self._constructor_target(c)
+                    if target is not None:
+                        info.class_field_types.setdefault(ctx.class_id, {})[fname] = target
                 break
+
+    def _handle_method_field(self, node: tree_sitter.Node, ctx: _Ctx, info: _ModuleInfo) -> None:
+        """Record a ``self.<attr> = <Target>(...)`` field-type inside a class method.
+
+        ``ctx.class_id`` is the enclosing class (set even inside method bodies);
+        ``ctx.is_class_body`` is False here, distinguishing this from a
+        class-body field. The value stored is the bare target type symbol so it
+        can be resolved to a class (potentially in another module) at call time.
+        """
+        if ctx.class_id is None or ctx.func_id is None:
+            return
+        for c in node.children:
+            if c.type != "assignment":
+                continue
+            lhs = c.child_by_field_name("left")
+            if lhs is None or lhs.type != "attribute":
+                continue
+            obj = lhs.child_by_field_name("object")
+            attr_node = lhs.child_by_field_name("attribute")
+            if obj is None or _text(obj) not in ("self", "cls") or attr_node is None:
+                continue
+            target = self._constructor_target(c)
+            if target is not None:
+                info.class_field_types.setdefault(ctx.class_id, {})[_text(attr_node)] = target
+            break
+
+    @staticmethod
+    def _constructor_target(assignment: tree_sitter.Node) -> str | None:
+        """Return the bare target type symbol of a ``<lhs> = <Target>(...)`` call RHS.
+
+        The RHS must be a *call* (a constructor); the callee's trailing segment
+        is the type symbol (``CaseInsensitiveDict`` or, for a dotted call like
+        ``threading.local``, ``local``). Non-call RHS values yield ``None`` —
+        only constructor calls establish a usable field type.
+        """
+        rhs = assignment.child_by_field_name("right")
+        if rhs is None or rhs.type != "call":
+            return None
+        fn = rhs.children[0] if rhs.children else None
+        if fn is None:
+            return None
+        if fn.type == "identifier":
+            return _text(fn)
+        if fn.type == "attribute":
+            return _text(fn.child_by_field_name("attribute"))
+        return None
 
     def _register_global(self, name: str, node_id: str) -> None:
         self.global_index.setdefault(name, [])
@@ -545,6 +612,58 @@ class _Builder:
         walk(class_id)
         return order
 
+    # -- cross-module helpers (PyCG field-type resolution) ------------------
+    def _module_of(self, class_id: str) -> _ModuleInfo | None:
+        """The ``_ModuleInfo`` owning ``class_id`` (derived from its path prefix)."""
+        path = class_id.split("#", 1)[0]
+        return self.modules.get(path)
+
+    def _global_bases(self, class_id: str) -> list[str]:
+        info = self._module_of(class_id)
+        return info.class_bases.get(class_id, []) if info is not None else []
+
+    def _class_id_global(self, name: str) -> str | None:
+        """Resolve a bare type symbol to a class node id, across the whole repo.
+
+        Prefers the repo-global class index (top-level classes are registered
+        there in ``_handle_class``); falls back to scanning each module's local
+        ``classes`` map for a symbol that is not top-level in its module.
+        """
+        if name in self._class_index:
+            return self._class_index[name]
+        for info in self.modules.values():
+            if name in info.classes:
+                return info.classes[name]
+        return None
+
+    def _resolve_type(self, name: str, info: _ModuleInfo) -> str | None:
+        """Resolve a field's target type symbol to a class node id (in-module first)."""
+        if name in info.classes:
+            return info.classes[name]
+        return self._class_id_global(name)
+
+    def _methods_of(self, class_id: str) -> dict[str, str]:
+        info = self._module_of(class_id)
+        return info.class_methods.get(class_id, {}) if info is not None else {}
+
+    def _mro_global(self, class_id: str) -> list[str]:
+        """Cross-module MRO: walk bases resolving them across the whole repo."""
+        seen: set[str] = set()
+        order: list[str] = []
+
+        def walk(cid: str) -> None:
+            if cid in seen:
+                return
+            seen.add(cid)
+            order.append(cid)
+            for base in self._global_bases(cid):
+                bid = self._class_id_global(base)
+                if bid is not None:
+                    walk(bid)
+
+        walk(class_id)
+        return order
+
     def _find_class(self, name: str, info: _ModuleInfo) -> str | None:
         if name in info.classes:
             return info.classes[name]
@@ -592,12 +711,59 @@ class _Builder:
                     if attr in info.class_methods.get(cid, {}):
                         return self._resolved(info.class_methods[cid][attr])
             return self._unresolved(attr)
+        # PyCG field-type resolution: a chained call ``self.<field>.<method>()``
+        # (or ``cls.<field>.<method>()``) is resolved by looking up the type of
+        # the ``self.<field>`` assignment and walking that target class's MRO,
+        # instead of mapping the call to ``<external>``.
+        if ctx.class_id is not None:
+            field = self._field_of_base(base)
+            if field is not None:
+                result = self._resolve_field_method(ctx.class_id, field, attr, info)
+                if result is not None:
+                    return result
         for imp in info.imports:
             if imp.local_name == base and imp.is_module and imp.module is not None:
                 target = self._find_symbol(imp.module, attr)
                 if target is not None:
                     return self._resolved(target)
         return self._unresolved(attr)
+
+    @staticmethod
+    def _field_of_base(base: str) -> str | None:
+        """Return ``<field>`` if ``base`` is a simple ``self.<field>``/``cls.<field>``.
+
+        Only single-segment fields are recognised (a deeper chain such as
+        ``self.a.b`` has no single recorded type symbol and yields ``None``).
+        """
+        for prefix in ("self.", "cls."):
+            if base.startswith(prefix):
+                field = base[len(prefix) :]
+                if field and "." not in field:
+                    return field
+        return None
+
+    def _resolve_field_method(
+        self, class_id: str, field: str, attr: str, info: _ModuleInfo
+    ) -> tuple[CallResolution, str, tuple[str, ...]] | None:
+        """Resolve ``self.<field>.<method>()`` via the recorded field type.
+
+        ``class_id`` is the enclosing class of the call site (from ``ctx``).
+        Returns ``None`` when the field's type cannot be resolved to a repo
+        class or the method is not found, so the caller falls through to the
+        import / external path (every call edge always keeps a status).
+        """
+        types = info.class_field_types.get(class_id, {})
+        target_symbol = types.get(field)
+        if target_symbol is None:
+            return None
+        target_class = self._resolve_type(target_symbol, info)
+        if target_class is None:
+            return None
+        for cid in self._mro_global(target_class):
+            methods = self._methods_of(cid)
+            if attr in methods:
+                return self._resolved(methods[attr])
+        return None
 
     def _find_symbol(self, module: str | None, symbol: str) -> str | None:
         if module is None:

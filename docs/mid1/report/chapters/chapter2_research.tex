@@ -3,15 +3,16 @@
 \section{Research Method / Approach}
 The literature ledger supplied candidate sources. Selected identifiers, metadata, and relevant mechanisms were checked against primary papers and official documentation. The verification record is \path{evidence/reference-verification.md}. This review covers graph localization, coding-agent interfaces, feedback, rank fusion, parsing, and benchmarks.
 \section{Existing Solutions / Products}
-RepoGraph uses repository definition/reference relations and graph navigation \cite{repograph}. LocAgent uses a heterogeneous graph for code localization \cite{locagent}. SWE-agent studies agent-computer interfaces for repository tasks \cite{sweagent}. Reflexion uses linguistic feedback across attempts \cite{reflexion}.
+RepoGraph uses repository definition/reference relations and graph navigation \cite{repograph}, filtering external library usages to maintain intra-project focus. LocAgent uses a heterogeneous graph for code localization \cite{locagent}. PyCG formulates practical Python call graph generation via local identifier assignment-to-type relations \cite{pycg}. SWE-agent studies agent-computer interfaces for repository tasks \cite{sweagent}. Reflexion uses linguistic feedback across attempts \cite{reflexion}.
 
 Tree-sitter supplies syntax parsing and error recovery \cite{treesitter}; LibCST supplies formatting-preserving Python transformations \cite{libcst}. These libraries support graph extraction and planned editing.
 \section{Comparison of Existing Solutions}
 \begin{longtable}{@{}p{0.21\textwidth}p{0.33\textwidth}p{0.36\textwidth}@{}}
 \caption{Project-relevant comparison of verified sources.}\\
 \toprule Source & Primary mechanism & Implication for Patchwork\\\midrule\endhead
-RepoGraph & Repository graph navigation & Structural context is a relevant baseline; graph granularity differs\\
-LocAgent & Graph-guided localization & Localization must be evaluated independently of patch success\\
+RepoGraph & Repository graph navigation & Structural context is a relevant baseline; bounds graph to intra-project dependencies \cite{repograph}\\
+LocAgent & Graph-guided localization & Localization must be evaluated independently of patch success \cite{locagent}\\
+PyCG & Local assignment-to-type relations & Resolves intra-repo instance attribute dispatch without whole-program pointer analysis \cite{pycg}\\
 SWE-agent & Agent-computer interface & Hold tool semantics and execution budgets comparable\\
 Reflexion & Feedback retained across trials & Separate feedback policy from localization and edit format\\
 LibCST & Formatting-aware syntax transformations & Support planned targeted editing and position contracts\\
@@ -31,4 +32,4 @@ Key challenges are dynamic Python resolution, parser byte/character coordinate c
 \section{Research Findings and Design Decisions}
 RRF combines ranks using $1/(k+r)$; Patchwork adopts $k=60$ from Cormack et al. \cite{rrf}. The four selected channels are project design choices. BM25's weighted-field extension motivates field-aware retrieval \cite{bm25f}; Patchwork uses its own lexical calculation and fixed weights.
 
-Tree-sitter and LibCST communicate through symbol/span contracts. SWE-bench Pro supplies the pinned held-out corpus and planned repair benchmark \cite{swepro}. Unverified CodeStruct and TraceCoder entries remain excluded from technical claims.
+Tree-sitter and LibCST communicate through symbol/span contracts. Following RepoGraph \cite{repograph}, the code graph bounds its traversal to intra-project dependencies, preventing high-degree external library hubs from short-circuiting relevance diffusion. Following PyCG \cite{pycg}, intra-repository field assignments are mapped to class types to resolve dynamic method calls. SWE-bench Pro supplies the pinned held-out corpus and planned repair benchmark \cite{swepro}. Unverified CodeStruct and TraceCoder entries remain excluded from technical claims.

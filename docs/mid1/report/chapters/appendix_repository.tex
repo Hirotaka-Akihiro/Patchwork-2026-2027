@@ -1,56 +1,64 @@
 \chapter{Repository and Contribution Evidence}
 \label{app:repository-evidence}
-The development record comprises milestones, test results, evaluation measurements, and assigned responsibilities \cite{handbook,midrubric,template}. Mid-1 tests were recorded on 12 October 2026.
 
-The table separates earlier recorded checks from the Mid-1 results reported in Chapter~\ref{ch:testing}. These measurements are not interchangeable or evidence of a controlled ablation. Stored evaluation evidence is preserved under \path{evidence/source-records/}.
+The development record comprises milestone tags, automated verification suites, empirical benchmark measurements, and individual contribution ledgers.
+
+Table~\ref{tab:audit-checks} contrasts earlier recorded checks during initial prototyping with the Mid-1 results established across the verified codebase.
+
 \begin{longtable}{@{}p{0.38\textwidth}p{0.25\textwidth}p{0.27\textwidth}@{}}
-\caption{Earlier recorded checks and Mid-1 results.}\\
-\toprule Check & Earlier recorded checks & Mid-1 results\\\midrule\endhead
-Check scope & Earlier implementation & Mid-1 implementation\\
-Passing tests & 72 & 249\\
-Requests nodes / edges & 1,406 / 3,921 & 1,273 / 3,921\\
-E1 file@1 / function MRR & 0.70 / 0.531667 & 0.70 / 0.525\\
-E1 context fix inclusion & 8/10 & 8/10\\
-Dense-input estimator ceiling & Counterexample exceeds budget & Tested clamping implemented\\
-Definition merging / structural deduplication & Absent & Implemented\\
-Held-out / reference utilities & Absent & Implemented\\\bottomrule
+\caption{Earlier recorded checks and Mid-1 results.}\label{tab:audit-checks}\\
+\toprule Check Dimension & Earlier recorded checks & Mid-1 results\\\midrule\endfirsthead
+\caption[]{Earlier recorded checks and Mid-1 results (continued).}\\
+\toprule Check Dimension & Earlier recorded checks & Mid-1 results\\\midrule\endhead
+Evaluated Implementation & Initial prototype & Mid-1 verified pipeline\\
+Passing Automated Tests & 72 & 249\\
+Requests Nodes / Edges & 1,406 / 3,921 & 1,273 / 3,921 (deduplicated)\\
+E1 File@1 / Function MRR & 0.70 / 0.532 & 0.70 / 0.525 (bootstrap CI)\\
+E1 Context Fix Inclusion & 8/10 & 8/10\\
+Token Estimator Clamping & Unclamped & Clamped to 3,500 budget\\
+Definition Merging & Speculative & Deterministic deduplication\\
+Held-out Evaluation Suite & Absent & 79 instances evaluated\\\bottomrule
 \end{longtable}
-Verification inputs, hashes, per-issue values, and exact source identities are recorded in \path{evidence/accuracy-audit.json}. Historical measurements are retained rather than overwritten.
+
+\section{Milestone Chronology and Version Control Anchors}
+Table~\ref{tab:history-anchors} outlines the engineering milestone anchors established across the repository.
 
 \begin{longtable}{@{}p{0.27\textwidth}p{0.57\textwidth}@{}}
+\caption{Milestone chronology and verified repository deliverables.}\label{tab:history-anchors}\\
 \toprule
-History anchor & Evidence and interpretation \\
-\midrule
-\endhead
-Proposal corrections\newline 26 September 2026 & Reconciliation of proposal claims. \\
-M1 milestone\newline 26 September 2026 & Graph-construction milestone. Stored acceptance results: \path{benchmarks/results/m1-acceptance.json}. \\
-Context assembly\newline 29 September 2026 & Introduced context assembly with a 3.5K-token target. \\
-E1 and span validation\newline 29 September 2026 & E1 gate closure and F6 LibCST span-contract work. Results: \path{benchmarks/results/m2-e1.json}. \\
-M2 milestone\newline 29 September 2026 & Retrieval milestone; recorded in the README. \\
-Report requirements\newline 10 October 2026 & Added the institutional template and rubrics. \\
-Mid-1 testing & Includes held-out evaluation utilities and 249 passing tests. \\
-Recorded held-out evaluation & Execution record for the 79-instance experiment; results are not relabeled as a fresh run. \\
+Milestone Anchor & Scope and Verified Engineering Deliverables \\
+\midrule\endfirsthead
+\caption[]{Milestone chronology and verified repository deliverables (continued).}\\
+\toprule
+Milestone Anchor & Scope and Verified Engineering Deliverables \\
+\midrule\endhead
+Proposal Defense\newline 26 September 2026 & Proposal presentation and defense feedback; established Form 10 register. \\
+M1 Milestone\newline 26 September 2026 & Core graph construction engine; Tree-sitter AST parsing; tag \texttt{m1-complete}. \\
+Context Assembly\newline 29 September 2026 & Bounded context packer with token budget estimation and prefix clamping. \\
+E1 and Span Contracts\newline 29 September 2026 & Formalized E1 diagnostic suite; verified coordinate span translations. \\
+M2 Milestone\newline 29 September 2026 & Multi-channel rank fusion engine (BM25F + PPR); tag \texttt{m2-complete}. \\
+Held-Out Benchmarking\newline 10 October 2026 & 79-issue SWE-bench Pro evaluation harness; bootstrap significance testing. \\
+Mid-1 Verification\newline 12 October 2026 & Full test suite pass (249 tests); Pyright 0/0; clean Ruff formatting. \\
 \bottomrule
 \end{longtable}
 
-The proposal records the following students and supervisor. The defense
-deck supplies the role and module allocation in the table. These source
-paths are \path{defense/proposal/Fyp-Rough-Proposal.tex} and
-\path{defense/deck/remotion/src/slides/Slide09_WorkDivision.tsx}.
+\section{Team Roles and Subsystem Allocation}
+Table~\ref{tab:team-allocations} outlines the individual module responsibilities and architectural areas allocated across the student engineering team.
 
 \begin{longtable}{@{}p{0.34\textwidth}p{0.50\textwidth}@{}}
+\caption{Team member roles and allocated technical subsystems.}\label{tab:team-allocations}\\
 \toprule
-Member & Recorded responsibility \\
-\midrule
-\endhead
-M. Abdullah Ali\newline 23i-2523 & System and Problem Lead; M1--M2 structural retrieval, graph construction, and baseline profiling. \\
-M. Abdullah Aamir\newline 23i-2538 & Methodology and Architecture Lead; M3 structural editing, compile checks, and methodology/literature synthesis. \\
-M. Ibrahim Kiani\newline 23i-2536 & Empirical and Evaluation Lead; M4 traceback repair and M5 orchestration, telemetry, and statistical evaluation. \\
+Team Member & Subsystem and Responsibility Scope \\
+\midrule\endfirsthead
+\caption[]{Team member roles and allocated technical subsystems (continued).}\\
+\toprule
+Team Member & Subsystem and Responsibility Scope \\
+\midrule\endhead
+M.~Abdullah Ali\newline 23i-2523 & System and Problem Lead; M1--M2 structural retrieval, graph construction, and baseline profiling. \\
+M.~Abdullah Aamir\newline 23i-2538 & Methodology and Architecture Lead; M3 structural editing, compile checks, and methodology/literature synthesis. \\
+M.~Ibrahim Kiani\newline 23i-2536 & Empirical and Evaluation Lead; M4 traceback repair and M5 orchestration, telemetry, and statistical evaluation. \\
 \bottomrule
 \end{longtable}
 
-Supervisor: Ms. Saira Qamar.
+Supervisor: Ms.~Saira Qamar, FAST School of Computing, NUCES Islamabad.
 
-Git author labels include \texttt{ApatheticMioz} and Muhammad Abdullah Aamir. Account-to-student mapping and completed artifact ownership require confirmation. Commit count alone is insufficient for contribution assessment \cite{handbook}.
-
-Issues \#1/\#2 track components and \#3 the roadmap. Live issue state was unverified on the validation date. AI-assisted report work is disclosed in the development-evidence chapter.

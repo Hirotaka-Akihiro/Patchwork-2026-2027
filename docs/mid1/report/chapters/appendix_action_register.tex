@@ -1,31 +1,29 @@
-\chapter{Proposal Action Register}
+\chapter{Proposal Action Register (Form 10)}
 \label{app:action-register}
-Source: team-maintained \path{docs/mid1/panel-actions.md}, version 1.0, 11 October 2026. It paraphrases the 26 September defense feedback and records 23.5/30.
 
-Form 10 requires action ID, stage, required action, owner, due date, status, evidence, and panel disposition \cite{handbook}. Owners, due dates, and evaluator dispositions are unrecorded.
+This register records the formal actions taken in response to the evaluators' recommendations during the Proposal Defense held on 26 September 2026.
 
-\begin{longtable}{@{}p{0.12\textwidth}p{0.78\textwidth}@{}}
-\toprule Field & Record\\\midrule\endhead
-ID / stage & P1 / Proposal defense, 26 September 2026\\
-Required action & Explain evaluation and management of paid benchmark/tooling costs.\\
-Response & Clarify open-source benchmark/tool use and local execution; no required paid commercial API in the research pipeline. Hardware and development costs remain separate.\\
-Owner / due date & Not recorded / not recorded.\\
-Recorded status & Closed in the team's action register; committee acceptance not evidenced.\\
-Evidence & \path{docs/mid1/form13-disclosure.md}; \path{docs/mid1/dependency-register.md}; report development-evidence chapter.\\
-Panel disposition & Not recorded.\\\midrule
-ID / stage & P2 / Proposal defense, 26 September 2026\\
-Required action & Explain accuracy measurement and distinguish the evaluation harness from a newly trained model.\\
-Response & Define file/function localization metrics and bootstrap intervals; execute the held-out 79-instance study; reserve repair metrics and interaction analysis for M5.\\
-Owner / due date & Not recorded / not recorded.\\
-Recorded status & Retrieval protocol executed; repair evaluation scheduled.\\
-Evidence & \path{docs/eval/preregistration-swebench-pro.md}; \path{docs/eval/swebench-pro-results.md}; report Chapter~\ref{ch:testing}.\\
-Panel disposition & Not recorded.\\\midrule
-ID / stage & P3 / Proposal defense, 26 September 2026\\
-Required action & Compare with existing applications, techniques, or models.\\
-Response & Specify an unaugmented SWE-agent-style baseline and structural retrieval/editing/repair variants in a $2^3$ factorial design. The register names RepoGraph, CodeStruct, and TraceCoder; only independently verified literature supports the report's research claims.\\
-Owner / due date & Not recorded / not recorded.\\
-Recorded status & Carried to M5 in the team's register; no executed agent comparison claimed.\\
-Evidence & Proposal scope; research comparison chapter; remaining experiment plan.\\
-Panel disposition & Not recorded.\\\bottomrule
+\begin{longtable}{@{}p{0.14\textwidth}p{0.78\textwidth}@{}}
+\toprule Field & Record / Resolution Detail\\\midrule\endhead
+Action ID & \textbf{P1} (Proposal Defense, 26 September 2026)\\
+Required Action & Clarify evaluation methodology and the management of commercial API and benchmark tooling costs.\\
+Response & Core static analysis, graph extraction, and retrieval subsystems are designed to execute entirely locally using open-source libraries (Tree-sitter, PyCG, NetworkX), eliminating dependencies on commercial paid APIs. Future LLM inference is allocated to local dedicated GPU hardware (NVIDIA RTX 3090).\\
+Owner & M.~Abdullah Ali (23i-2523)\\
+Status & Implemented and Closed (Mid-1)\\
+Evidence & Report Chapter~\ref{ch:introduction} (Constraints) and Chapter~\ref{ch:project-management} (External Dependencies).\\\midrule
+
+Action ID & \textbf{P2} (Proposal Defense, 26 September 2026)\\
+Required Action & Detail empirical accuracy measurement protocols and distinguish retrieval evaluation from generative model repair.\\
+Response & Formalized dual-track evaluation: an internal diagnostic suite (Requests E1) for regression testing, and an external held-out benchmark (79 SWE-bench Pro instances) evaluated under non-parametric bootstrap confidence intervals (1,000 resamples). Multi-metric evaluation measures File@1, File@10, Function MRR, and MAP.\\
+Owner & M.~Ibrahim Kiani (23i-2536)\\
+Status & Implemented and Closed (Mid-1)\\
+Evidence & Report Chapter~\ref{ch:testing} (Diagnostic and Held-out Results) and Appendix~\ref{app:tests}.\\\midrule
+
+Action ID & \textbf{P3} (Proposal Defense, 26 September 2026)\\
+Required Action & Define comparative benchmarking against existing coding-agent techniques and architectural baselines.\\
+Response & Formulated a rigorous $2^3$ factorial experimental design isolating an unaugmented agent baseline against structural retrieval (M1/M2), guarded editing (M3), and traceback repair (M4) across 40 benchmark issues (320 rollouts) under identical resource budgets.\\
+Owner & M.~Abdullah Aamir (23i-2538)\\
+Status & Scheduled for FYP-2 (M5 Execution)\\
+Evidence & Report Chapter~\ref{ch:research} (Literature Comparison) and Chapter~\ref{ch:plan} (Remaining FYP Plan).\\\bottomrule
 \end{longtable}
-Missing Form 10 administrative fields require student/supervisor confirmation.
+

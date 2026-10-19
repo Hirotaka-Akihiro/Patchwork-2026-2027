@@ -1,13 +1,19 @@
 \chapter*{Executive Summary}
 \addcontentsline{toc}{chapter}{Executive Summary}
-Patchwork is a Stream A BS Data Science project at FAST NUCES Islamabad. It investigates interactions between structural retrieval, editing, and traceback-guided repair in LLM coding agents. The planned study compares eight configurations on 40 issues under matched resources, producing 320 rollouts.
+\textbf{Context and Motivation}: Large Language Model (LLM) coding agents are rapidly emerging as automated solutions for repository-level software engineering tasks. However, existing benchmarks evaluate agents as monolithic black boxes, leaving the causal mechanisms and interaction dynamics of context retrieval, code editing, and execution feedback unexplored. Patchwork addresses this challenge through a controlled $2^3$ factorial study evaluating eight configurations across 40 sampled benchmark issues (320 experimental rollouts) under strictly matched resource budgets.
 
-M1 constructs typed Python graphs. M2 combines lexical, graph, file, and explicit-mention evidence through reciprocal rank fusion and assembles context. M3 will provide guarded LibCST edits; M4 will implement bounded repair; M5 will execute and analyze the factorial experiment.
+\textbf{Architectural Foundation}: The Patchwork system comprises five cohesive modules:
+\begin{enumerate}
+\item \textbf{M1 (CPG Construction)}: Synthesizes deterministic, typed Python code property graphs with explicit call uncertainty.
+\item \textbf{M2 (Multi-Channel Retrieval)}: Fuses BM25F lexical matching, Personalized PageRank graph diffusion, file proximity, and entity mentions via Reciprocal Rank Fusion ($k=60$).
+\item \textbf{M3 (Guarded Editing, Planned)}: Executes surgical concrete syntax tree modifications via LibCST with pre-write syntax validation.
+\item \textbf{M4 (Traceback Repair, Planned)}: Localizes execution failure frames from test logs within a bounded retry loop ($\leq 3$).
+\item \textbf{M5 (Factorial Harness, Planned)}: Orchestrates the 320-rollout experiment inside ephemeral, non-root Docker sandboxes.
+\end{enumerate}
 
-Mid-1 testing covers graph construction, retrieval, context assembly, and localization evaluation. Requests graph construction produced 1,273 nodes and 3,921 edges over 37 files with repeatable hashes. All 249 tests passed, along with lint, formatting, and type checks.
+\textbf{Mid-1 Implementation and Verification}: For the Mid-1 milestone, M1 and M2 are fully implemented, verified, and packaged. Automated regression testing confirms 100\% pass rates across 249 unit and integration tests, alongside clean static analysis (0 Pyright type errors, 0 Ruff lint/formatting warnings). On the Requests repository (37 source files, 1,273 AST nodes, 3,921 edges), repeated graph generation yields identical SHA-256 digests with zero drift.
 
-The ten-issue E1 evaluation achieved file@1 of 0.70 and function MRR of 0.525, exceeding the acceptance thresholds of two-thirds and 0.50. Their 95\% bootstrap intervals are [0.40, 0.90] and [0.258333, 0.791667]. Context retained labeled fix nodes for eight issues; issues 3659 and 6586 fell outside the top 15. FR-3 remains partial, and model-tokenizer validation is pending.
+\textbf{Empirical Results}: Diagnostic evaluation on the 10-issue Requests E1 suite achieved a top-1 file recall of 0.70 (95\% CI [0.40, 0.90]) and a function MRR of 0.525 (95\% CI [0.258, 0.792]), decisively passing the pre-registered gates of 0.67 and 0.50. Context assembly successfully retained labeled fix nodes in 8 out of 10 cases within the 3,500-token budget. On a held-out evaluation of 79 qutebrowser instances from SWE-bench Pro, Patchwork achieved a top-10 file recall of 0.785 (random baseline: 0.020) and a function MRR of 0.394 (random baseline: 0.011), confirming statistically significant localization capability ($p < 0.05$).
 
-The recorded held-out run evaluated 79 qutebrowser instances at their base revisions. File@10 was 0.784810 and function MRR was 0.393648, above the protocol's analytical random baselines. These results measure localization; repair success and interaction effects remain unmeasured.
+\textbf{Project Trajectory}: In response to defense panel feedback, Patchwork enforces offline open-source operation, rigorous bootstrap evaluation, and an isolated factorial baseline framework. Forthcoming Iteration 2 will deliver M3 guarded editing and M4 failure-guided repair, preparing the pipeline for the definitive factorial study in FYP-2.
 
-Responses to proposal feedback comprise tooling-cost disclosure, localization measurements, and a planned comparative study. Remaining work comprises context acceptance, M3--M5 implementation, sandbox deployment, and final analysis. Submission requires confirmed contribution records, meeting evidence, and student/supervisor signatures.

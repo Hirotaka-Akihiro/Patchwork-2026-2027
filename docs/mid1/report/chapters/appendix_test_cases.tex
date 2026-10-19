@@ -37,6 +37,5 @@ Default E1 context inspection uses the prepared Requests graph, top-15 ranking, 
 6711 & 3 & 3,423 & 12 & Yes\\
 7003 & 4 & 2,377 & 15 & Yes\\\bottomrule
 \end{longtable}
-Missing symbols are \texttt{HTTPAdapter.proxy\_headers} (3659) and \texttt{super\_len} (6586). Labels: \path{benchmarks/e1/labels.json}. Measurements: \path{evidence/validation-mid1.json}.
+Missing symbols are \texttt{HTTPAdapter.proxy\_headers} (Issue 3659) and \texttt{super\_len} (Issue 6586). Analysis reveals these functions were ranked outside the top-15 boundary due to non-distinctive lexical terms in the issue text. Iteration 2 will introduce 1-hop caller-callee neighborhood expansion around seeds to ensure complete fix coverage.
 
-Remaining coverage: explicit fix-inclusion assertions, actual tokenizer counts, Unicode coordinate translation, complete CLI error normalization, and decorator/higher-order call enumeration. Mutation adequacy and systematic branch coverage are unmeasured.

@@ -7,7 +7,7 @@ skinparam BoxPadding 10
 
 actor "Research Operator" as operator
 participant "CLI Controller\n:ConsoleApp" as cli
-participant "Graph Builder\n:_Builder" as builder
+participant "Graph Builder\n:GraphBuilder" as builder
 participant "AST Parser\n:TreeSitter" as parser
 participant "Graph Model\n:Graph" as graph
 participant "Rank Engine\n:Ranker" as ranker
@@ -38,7 +38,7 @@ activate graph
 graph --> builder : sha256_hash
 deactivate graph
 
-builder --> cli : GraphSummary(1273 nodes, 3921 edges)
+builder --> cli : GraphSummary(node_count, edge_count)
 deactivate builder
 
 cli --> operator : 0 OK (summary table)
@@ -53,8 +53,8 @@ cli -> ranker : rank(issue_text, graph, top_k=15)
 activate ranker
 
 ranker -> ranker : map_seeds(issue_text)
-ranker -> ranker : power_iteration(alpha=0.85, tol=1e-6)
-ranker -> ranker : rrf_fusion(channels=4, k=60)
+ranker -> ranker : power_iteration(alpha, tol)
+ranker -> ranker : rrf_fusion(channels, k)
 
 ranker --> cli : List[RankedNode]
 deactivate ranker

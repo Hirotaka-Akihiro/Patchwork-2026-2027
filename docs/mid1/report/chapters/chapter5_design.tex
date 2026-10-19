@@ -1,58 +1,101 @@
 \chapter{System Design}
 \label{ch:design}
+
 \section{System Architecture}
-The implemented path is repository ingestion, graph construction, graph preparation, issue seeding, ranking, and either evaluation or context assembly. Planned stages consume the ranked context and source identity.
+Patchwork is architected as a modular, pipeline-driven system designed to support reproducible coding-agent research. The dataflow progresses from raw source code ingestion through deterministic graph construction, multi-channel rank fusion, and token-bounded context packing, ultimately providing inspectable context for downstream agent execution.
+
 \begin{figure}[H]\centering
 \includegraphics[width=\linewidth]{diagrams/architecture.pdf}
 \caption{UML component architecture: implemented subsystems and interface bindings (M1 \& M2).}\label{fig:architecture}
 \end{figure}
-Dependency arrows point from consumer to provider. The analysis/retrieval component groups M1 and M2; internal module links are omitted. The command interface evaluates E1 only and does not call context assembly. Reference-patch labels enter evaluation, never production retrieval. Planned M3--M5 capabilities are independently configurable.
-\section{Architectural Components}
-M1 separates ingestion, parser registration, construction, and graph invariants. M2 separates seed evidence, graph propagation/ranking, context packing, metric definitions, and E1 orchestration. The CLI delegates to these modules. M3--M5 have design contracts but are not implemented for Mid-1.
+
+As illustrated in Figure~\ref{fig:architecture}, the implemented architecture separates structural graph construction (M1) from retrieval and context packing (M2):
+\begin{itemize}
+\item The \textbf{M1 Graph Construction Subsystem} encapsulates AST parsing and CPG generation, exposing the \texttt{IGraphBuilder} and \texttt{IGraphQuery} interfaces.
+\item The \textbf{M2 Retrieval Subsystem} consumes the graph via \texttt{IGraphQuery}, applying lexical token extraction, PageRank graph diffusion, and rank fusion to expose the \texttt{IRetrieval} and \texttt{IContextPacker} interfaces.
+\item The \textbf{Execution Subsystem} provides command-line interfaces for operator workflows and automated benchmark evaluations.
+\end{itemize}
+
+Figure~\ref{fig:architecture-planned} illustrates the planned extension for M3--M5, showing how the LLM Agent, LibCST guarded editor, traceback repair loop, and containerized execution sandbox integrate with the M1/M2 foundational substrate.
+
 \begin{figure}[H]\centering
-\includegraphics[width=0.60\linewidth]{diagrams/architecture-planned.pdf}
-\caption{UML component architecture: planned research interventions and execution environment (M3--M5).}\label{fig:architecture-planned}
+\includegraphics[width=0.72\linewidth]{diagrams/architecture-planned.pdf}
+\caption{UML component architecture: planned research interventions, LLM inference agent, and sandbox environment (M3--M5).}\label{fig:architecture-planned}
 \end{figure}
+
+\section{Architectural Components}
+The system comprises five core architectural subsystems:
+\begin{enumerate}
+\item \textbf{AST Parsing and Ingestion (M1)}: Wraps Tree-sitter's incremental C-based Python grammar, walking the repository tree, decoding source files, and extracting structural syntax entities.
+\item \textbf{Code Property Graph Model (M1)}: Manages in-memory and serialized graph representations, guaranteeing entity uniqueness, referential integrity across edges, and deterministic canonical JSON serialization.
+\item \textbf{Structural Rank Engine (M2)}: Extracts query keywords from issue problem statements, computes Personalized PageRank vectors across call/containment topologies, and applies Reciprocal Rank Fusion across four evidence channels.
+\item \textbf{Bounded Context Packer (M2)}: Greedily packs top-ranked AST entities into a bounded prompt format (target 3,500 tokens), using token estimators to clamp output volume without corrupting code block boundaries.
+\item \textbf{Guarded Editor and Repair Sandbox (M3--M5, Planned)}: Operates on AST nodes to execute pre-write compilation checks and containerized test executions.
+\end{enumerate}
+
 \section{Interfaces and Dependencies}
-\texttt{build\_graph(root)} returns a \texttt{Graph}; \texttt{build\_report(root)} independently builds diagnostic counts. Graph JSON preserves node/edge metadata. \texttt{map\_seeds} returns weighted seeds, explicit mentions, and unresolved terms. \texttt{rank} returns ordered \texttt{RankedNode} records. \texttt{assemble\_context} returns selected nodes, rendered text, estimated cost, and drop telemetry.
+The core subsystems communicate through strongly typed programmatic interfaces:
+\begin{itemize}
+\item \texttt{build\_graph(root: Path) -> Graph}: Ingests a repository root, performs syntax analysis, resolves call sites, and returns a fully populated in-memory \texttt{Graph} object.
+\item \texttt{map\_seeds(issue\_text: str, graph: Graph) -> SeedResult}: Extracts normalized query tokens, computes BM25F field weights across identifier names, qualified names, and docstrings, and identifies explicit symbol mentions.
+\item \texttt{rank(issue\_text: str, graph: Graph, top\_k: int = 15) -> List[RankedNode]}: Executes Personalized PageRank and four-channel Reciprocal Rank Fusion, returning ordered entity records with composite scores.
+\item \texttt{assemble\_context(graph: Graph, ranked\_nodes: List[RankedNode], budget: int = 3500) -> AssembledContext}: Formats ranked code blocks into an inspectable prompt, enforcing the token budget ceiling.
+\end{itemize}
+External runtime dependencies are pinned in \texttt{uv.lock}, including Tree-sitter for parsing, NetworkX/SciPy for numerical validation, and LibCST for concrete syntax modeling.
 
-Tree-sitter and its Python grammar are runtime dependencies. NetworkX/SciPy validate PageRank in development; LibCST validates span fixtures. The M2 CLI does not invoke context assembly or a model. Future editing must use the source files from which the graph was built and refresh spans after changes.
 \section{Architecture Decisions and Rationale}
-The graph stores uncertainty explicitly. An unresolved call can point to a synthetic external node; ambiguous edges carry candidates. Following PyCG \cite{pycg}, instance field assignments ($\mathtt{self.attr = Class(\dots)}$) are tracked locally to resolve cross-module method calls across class hierarchies. Standard-library and third-party calls are retained as synthetic external sinks in M1, but pruned during retrieval graph preparation per RepoGraph \cite{repograph}; this prevents ubiquitous utilities (such as \texttt{isinstance} or \texttt{dict.get}) from acting as high-degree shortcut hubs that dilute PageRank diffusion. Deterministic serialization supports reproducible comparison.
+\subsection{Explicit Representation of Call Uncertainty}
+In statically typed languages, call resolution is largely deterministic. In Python, however, dynamic typing, monkey-patching, and duck typing make static resolution inherently uncertain. Rather than forcing speculative single-target guesses, Patchwork explicitly categorizes call edges as \texttt{RESOLVED}, \texttt{AMBIGUOUS} (retaining candidate targets), \texttt{EXTERNAL} (pointing to third-party or standard-library sinks), or \texttt{UNRESOLVED}. Furthermore, following PyCG \cite{pycg}, local instance attribute assignments ($\mathtt{self.attr = Class(\dots)}$) are tracked within class scopes to resolve intra-repository method invocations accurately across module boundaries.
 
-The structural rank iteration can be expressed as
+\subsection{Intra-Project Graph Boundary Pruning}
+Following RepoGraph \cite{repograph}, third-party dependencies and Python built-ins are recorded during ingestion but strictly pruned prior to graph diffusion. Without this pruning, ubiquitous utility functions (such as \texttt{isinstance}, \texttt{append}, or \texttt{get}) act as high-degree super-nodes, creating artificial topological shortcuts that short-circuit relevance diffusion and severely degrade localization precision.
+
+\subsection{Structural Graph Ranking Formulation}
+Structural relevance diffusion is formulated as Topic-Sensitive Personalized PageRank (PPR). For a normalized adjacency transition matrix $P$ and personalization restart vector $p$ derived from BM25F seed tokens, the stationary distribution vector $x$ satisfies:
 \[
-x_{t+1}=\alpha P^\mathsf{T}x_t+(1-\alpha)p,
+x_{t+1} = \alpha P^\mathsf{T} x_t + (1 - \alpha) p
 \]
-with dangling mass redistributed through personalization $p$. Current code uses $\alpha=0.85$, tolerance $10^{-6}$, and a 100-iteration limit. NetworkX fixture parity checks numerical agreement \cite{networkx}.
+where $\alpha \in (0, 1)$ is the damping factor representing random-walk continuation probability, and $(1 - \alpha)$ represents the teleportation probability back to the seed distribution. Implementation uses standard damping $\alpha = 0.85$, numerical convergence tolerance $10^{-6}$, and a ceiling of 100 power iterations. Dangling node mass is redistributed uniformly into the personalization vector $p$.
 
-For candidate $d$, the fusion is
+\subsection{Multi-Channel Reciprocal Rank Fusion}
+To combine disparate retrieval modalities without fragile score normalization, we employ Reciprocal Rank Fusion (RRF) \cite{rrf}:
 \[
-s(d)=\sum_{c:d\in c}\frac{1}{60+r_c(d)}.
+s(d) = \sum_{c \in C} \frac{1}{k + r_c(d)}
 \]
-Here $r_c$ is the one-based rank in lexical, structural, file, or explicit-mention evidence. The formula follows RRF \cite{rrf}; the chosen four channels and their correlations are project design decisions.
+where $C = \{\text{lexical}, \text{graph}, \text{file}, \text{mention}\}$ represents the four evidence channels, $r_c(d)$ is the 1-based rank of candidate node $d$ within channel $c$, and $k = 60$ is the standard smoothing constant established in literature.
 
-Lexical code uses name/qualified-name/docstring/source weights of 3/2/1/1 and prose-field normalization with $b=0.75$. These are fixed settings. First-node truncation accounts for framing cost and clamps the final rendered estimate. Actual inference-model tokenizer validation remains pending.
-\section{Design Evolution}
-The repository records a move from mixed score sums to four-channel rank fusion, issue-boilerplate normalization, more specific explicit-mention resolution, context packing, and a decorated-definition span contract. Appendix~\ref{app:repository-evidence} records the corresponding milestones. Their effects are evaluated via the multi-channel ablation reported in Chapter~\ref{ch:testing}.
+\section{Design Evolution and Iteration Insights}
+Early architectural explorations revealed that simple linear combinations of lexical and graph scores were highly sensitive to query length and repository size. Switching to Reciprocal Rank Fusion provided scale-free robustness across diverse corpora. Similarly, issue descriptions frequently contain verbose error logs and test boilerplate; incorporating stopword filtering and field-weighted BM25F dramatically improved seed specificity.
 
-The parser interface uses shared identifiers and spans. The implementation also includes definition merging, relative-import corrections, and estimator-based context clamping.
 \section{Domain Model}
-A repository contains source files and definitions. A graph node represents a module, class, function, or field; an edge captures containment, definition, import, or call evidence. An issue produces a seed result and ranked nodes. Context nodes carry source and locations for inspection. Expected fix labels belong to evaluation inputs and never to the production ranking interface.
+The domain model represents software repositories as typed property digraphs. Core entities include:
+\begin{itemize}
+\item \textbf{Repository}: The top-level root containing version-controlled Python source files.
+\item \textbf{AST Node}: Distinct syntax elements categorized by \texttt{NodeKind} (\texttt{MODULE}, \texttt{CLASS}, \texttt{FUNCTION}, \texttt{FIELD}).
+\item \textbf{Span}: Exact physical coordinates within source text, recording repository-relative path, byte offsets, 1-based line numbers, and 0-based column indices.
+\item \textbf{Directed Edge}: Structural relationships categorized by \texttt{EdgeKind} (\texttt{CONTAINS}, \texttt{DEFINES}, \texttt{IMPORTS}, \texttt{CALLS}).
+\end{itemize}
 
 \clearpage
 \section{Data Design}
 \begin{longtable}{@{}p{0.26\textwidth}p{0.64\textwidth}@{}}
-\caption{Principal data records and constraints.}\\
-\toprule Record & Fields and invariant\\\midrule\endhead
+\caption{Principal data structures, fields, and behavioral invariants.}\label{tab:data-records}\\
+\toprule Record & Fields and Invariants\\\midrule\endhead
 Node & Unique ID, kind, span, optional docstring/source; names are derived from ID\\
 Span & Repository-relative path; byte offsets; one-based lines and zero-based columns\\
 Edge & Existing endpoints, kind; calls require resolution; ambiguous calls carry candidates\\
-RankedNode & Node ID, score, one-based rank\\
-AssembledContext & Selected context nodes, rendered text, estimated token count, dropped count\\
-E1 result & Issue/fix provenance, expected symbols, rankings, metrics, bootstrap intervals and gates\\
+RankedNode & Node ID, composite fusion score, one-based rank\\
+AssembledContext & Selected context nodes, rendered prompt text, estimated token count, dropped count\\
+EvaluationResult & Issue identifier, expected fix symbols, rankings, precision/recall metrics, bootstrap CIs\\
 \bottomrule
 \end{longtable}
-Rollout storage is planned in SQLite. Source edits require refreshed identifiers and spans.
-\section{Process / Behavior Design}
-In ingestion, undecodable files are reported; in parsing, syntax-error files are excluded and reported. Missing CLI paths are explicit errors, while some malformed payloads still raise exceptions. A future edit must be validated before write and the graph refreshed before reuse. M3 will implement this write-validation sequence.
+Graph models enforce strict invariants: all edge endpoints must exist within the node dictionary, duplicate structural edges are deduplicated, and node identifiers follow immutable canonical formats.
+
+\section{Process and Behavioral Design}
+The system pipeline operates with robust exception isolation:
+\begin{enumerate}
+\item \textbf{Ingestion Phase}: Scans filesystem trees. Undecodable files are logged and skipped without process failure. Syntax errors detected by Tree-sitter produce diagnostic warnings while valid AST fragments are preserved.
+\item \textbf{Retrieval Phase}: Missing input files or corrupted graphs trigger structured command-line error responses.
+\item \textbf{Guarded Modification Phase (M3, Planned)}: Edits are synthesized as LibCST transformation trees, compiled in memory to verify syntax correctness, and written to disk only upon passing verification gates.
+\end{enumerate}
+

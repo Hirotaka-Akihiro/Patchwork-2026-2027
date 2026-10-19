@@ -32,7 +32,7 @@ interface "IRetrieval" as IRetrieval
 interface "IContextPacker" as IContextPacker
 
 ' M1 provides interfaces
-graph_model -up- IGraphBuilder
+parser -up- IGraphBuilder
 graph_model -right- IGraphQuery
 
 ' M2 provides interfaces

@@ -1,35 +1,66 @@
 \chapter{Research and Existing Solutions}
 \label{ch:research}
-\section{Research Method / Approach}
-The literature ledger supplied candidate sources. Selected identifiers, metadata, and relevant mechanisms were checked against primary papers and official documentation. The verification record is \path{evidence/reference-verification.md}. This review covers graph localization, coding-agent interfaces, feedback, rank fusion, parsing, and benchmarks.
-\section{Existing Solutions / Products}
-RepoGraph uses repository definition/reference relations and graph navigation \cite{repograph}, filtering external library usages to maintain intra-project focus. LocAgent uses a heterogeneous graph for code localization \cite{locagent}. PyCG formulates practical Python call graph generation via local identifier assignment-to-type relations \cite{pycg}. SWE-agent studies agent-computer interfaces for repository tasks \cite{sweagent}. Reflexion uses linguistic feedback across attempts \cite{reflexion}.
 
-Tree-sitter supplies syntax parsing and error recovery \cite{treesitter}; LibCST supplies formatting-preserving Python transformations \cite{libcst}. These libraries support graph extraction and planned editing.
+\section{Research Method and Approach}
+To establish a rigorous theoretical and empirical foundation, we conducted a systematic review of peer-reviewed software engineering and artificial intelligence literature. The investigation focused on four foundational areas: (1) syntactic code property graphs and static call-graph generation; (2) structural code localization and rank fusion; (3) agent-computer interfaces and iterative feedback loops; and (4) reproducible program-repair benchmark environments. Candidate approaches were evaluated against formal primary literature and reproducible artifacts.
+
+\section{Existing Solutions and Literature}
+Recent literature demonstrates distinct paradigms for code localization and autonomous program repair:
+\begin{itemize}
+\item \textbf{Graph-Guided Retrieval}: RepoGraph constructs repository-level definition-reference graphs and performs guided navigation \cite{repograph}. Notably, it establishes that pruning external library calls prevents generic utility hubs (such as \texttt{isinstance} or \texttt{len}) from acting as artificial shortcuts that dilute structural graph diffusion. LocAgent similarly employs heterogeneous code graphs to navigate software entities for fault localization \cite{locagent}.
+\item \textbf{Static Call-Graph Resolution}: In dynamically typed languages such as Python, whole-program pointer analysis is computationally prohibitive. PyCG establishes a scalable alternative by formulating operational assignment-to-type relations for local identifiers, resolving intra-repository attribute dispatches and class hierarchy invocations without full-program evaluation \cite{pycg}.
+\item \textbf{Agent-Computer Interfaces (ACI)}: SWE-agent demonstrates that standard shell interfaces overwhelm language models with extraneous output, proposing customized agent-computer interfaces with bounded viewing windows and file search commands \cite{sweagent}.
+\item \textbf{Iterative Linguistic Feedback}: Reflexion introduces verbal self-reflection, maintaining memory buffers across successive trial rollouts to guide subsequent attempts \cite{reflexion}.
+\item \textbf{Syntax Parsing and Transformation}: Tree-sitter provides high-speed, incremental concrete syntax tree parsing with robust error recovery \cite{treesitter}. LibCST preserves formatting, whitespace, and comments during Python AST modifications, providing a safe substrate for automated editing \cite{libcst}.
+\end{itemize}
+
 \section{Comparison of Existing Solutions}
-\begin{longtable}{@{}p{0.21\textwidth}p{0.33\textwidth}p{0.36\textwidth}@{}}
-\caption{Project-relevant comparison of verified sources.}\\
-\toprule Source & Primary mechanism & Implication for Patchwork\\\midrule\endhead
-RepoGraph & Repository graph navigation & Structural context is a relevant baseline; bounds graph to intra-project dependencies \cite{repograph}\\
-LocAgent & Graph-guided localization & Localization must be evaluated independently of patch success \cite{locagent}\\
-PyCG & Local assignment-to-type relations & Resolves intra-repo instance attribute dispatch without whole-program pointer analysis \cite{pycg}\\
-SWE-agent & Agent-computer interface & Hold tool semantics and execution budgets comparable\\
-Reflexion & Feedback retained across trials & Separate feedback policy from localization and edit format\\
-LibCST & Formatting-aware syntax transformations & Support planned targeted editing and position contracts\\
-SWE-Bench Pro & Long-horizon repository tasks & Candidate final evaluation source; pin public version and scope\\
+\begin{longtable}{@{}p{0.20\textwidth}p{0.34\textwidth}p{0.38\textwidth}@{}}
+\caption{Comparative analysis of relevant literature and architectural implications.}\label{tab:lit-comparison}\\
+\toprule Source & Primary Mechanism & Architectural Implication for Patchwork\\\midrule\endhead
+RepoGraph \cite{repograph} & Definition/reference graph navigation & Bounds code graph to intra-project dependencies to avoid degree dilution\\
+LocAgent \cite{locagent} & Heterogeneous graph localization & Decouples retrieval evaluation from end-to-end patch generation\\
+PyCG \cite{pycg} & Assignment-to-type relations & Resolves intra-project method dispatch across class definitions efficiently\\
+SWE-agent \cite{sweagent} & Specialized agent-computer interface & Enforces matched tool semantics and execution budgets across experimental arms\\
+Reflexion \cite{reflexion} & Linguistic trial-and-error memory & Motivates separating error feedback policy from code editing format\\
+LibCST \cite{libcst} & Concrete syntax tree transformations & Underpins guarded editing with pre-write syntax validation\\
+SWE-bench Pro \cite{swepro} & Long-horizon multi-file repository tasks & Provides pinned, realistic enterprise benchmarks for held-out evaluation\\
 \bottomrule
 \end{longtable}
-Results are not ranked because models, samples, budgets, and outcomes differ across these sources.
 
-\section{Limitations and Gaps}
-The research question concerns retrieval/editing/repair interactions under matched resources. The reviewed papers motivate this question; an exhaustive novelty claim requires further literature screening. E1 is a ten-issue, post-fix Requests diagnostic. The held-out study covers one additional repository. Neither dataset measures repair interactions.
+Direct quantitative rankings across these approaches are omitted because their underlying evaluation models, repository samples, tool turn limits, and token budgets differ substantially.
+
+\section{Limitations and Research Gaps}
+Despite significant advances, existing research suffers from a key methodological limitation: capabilities are evaluated as monolithic agent architectures. When an agent succeeds or fails on a benchmark like SWE-bench, it remains impossible to attribute the outcome causally to context retrieval quality, concrete syntax manipulation, or iterative retry logic. Furthermore, existing graph retrieval studies frequently lack statistical significance testing or evaluate solely on small, post-fix diagnostic sets. Patchwork addresses this fundamental gap by decomposing the agent lifecycle into orthogonal interventions and evaluating their individual and interaction effects under strictly controlled, identical resource allocations.
+
 \section{Proposed Solution}
-M5 will compare all eight configurations of structural retrieval (M1/M2), structural editing (M3), and traceback repair (M4). Each configuration will use the same model, issues, and budgets. Mid-1 implements graph/retrieval components and localization evaluation.
-\section{Complex Computing Problem}
-The Stream A problem combines static analysis, graph ranking, syntax transformation, execution control, and experimental design \cite{guide}. Components share mutable source state: edits invalidate spans, failures change retrieval needs, and additional context consumes repair resources. Interaction effects require empirical measurement.
-\section{Technical Challenges}
-Key challenges are dynamic Python resolution, parser byte/character coordinate conversion, query sanitization, context selection, safe source updates, and comparable experiment budgets.
-\section{Research Findings and Design Decisions}
-RRF combines ranks using $1/(k+r)$; Patchwork adopts $k=60$ from Cormack et al. \cite{rrf}. The four selected channels are project design choices. BM25's weighted-field extension motivates field-aware retrieval \cite{bm25f}; Patchwork uses its own lexical calculation and fixed weights.
+Patchwork introduces a unified research pipeline structured into five cohesive subsystems:
+\begin{enumerate}
+\item \textbf{M1 (CPG Construction)}: Generates deterministic, typed Python code property graphs with explicit call resolution and coordinate-accurate spans.
+\item \textbf{M2 (Multi-Channel Retrieval)}: Fuses lexical matching (BM25F), Personalized PageRank (PPR) graph diffusion, file-level proximity, and explicit entity mentions via Reciprocal Rank Fusion (RRF).
+\item \textbf{M3 (Guarded CST Editing)}: Applies surgical, AST-level node modifications guarded by pre-write syntax and compilation checks.
+\item \textbf{M4 (Traceback Repair Loop)}: Extracts innermost failure frames from pytest execution outputs to guide targeted secondary edits within a bounded retry loop ($\leq 3$).
+\item \textbf{M5 (Factorial Evaluation Harness)}: Executes an automated $2^3$ factorial experiment across 40 benchmark issues, collecting end-to-end execution telemetry.
+\end{enumerate}
 
-Tree-sitter and LibCST communicate through symbol/span contracts. Following RepoGraph \cite{repograph}, the code graph bounds its traversal to intra-project dependencies, preventing high-degree external library hubs from short-circuiting relevance diffusion. Following PyCG \cite{pycg}, intra-repository field assignments are mapped to class types to resolve dynamic method calls. SWE-bench Pro supplies the pinned held-out corpus and planned repair benchmark \cite{swepro}. Unverified CodeStruct and TraceCoder entries remain excluded from technical claims.
+\section{Complex Computing Problem Formulation}
+Patchwork addresses an inherently complex computing problem spanning multiple computer science disciplines:
+\begin{itemize}
+\item \textbf{Static Analysis and Graph Theory}: Translating dynamic Python semantics into deterministic, typed code property graphs and computing stationary distributions via Personalized PageRank power iteration.
+\item \textbf{Concrete Syntax Manipulation}: Safely mutating source trees while preserving code layout, comments, and character-span synchronization across concurrent edits.
+\item \textbf{Sandboxed Process Orchestration}: Managing isolated container lifecycles, monitoring execution timeouts, and capturing structured failure tracebacks.
+\item \textbf{Factorial Experimental Design}: Constructing a randomized, multi-arm evaluation harness with rigorous statistical modeling (Binomial GLMM) to estimate main and interaction effects.
+\end{itemize}
+
+\section{Technical Challenges}
+Primary engineering challenges include: (1) resolving dynamic Python method calls across polymorphic class instances; (2) converting Tree-sitter byte offsets accurately into 1-based line and 0-based character coordinates; (3) preventing search query noise from issue descriptions through stopword and diagnostic filtering; (4) clamping context within strict token budgets without truncating essential syntax nodes; and (5) ensuring reproducible execution across differing hardware environments.
+
+\section{Research Findings and Design Decisions}
+\begin{itemize}
+\item \textbf{Rank Fusion Parameterization}: Reciprocal Rank Fusion computes composite scores via $s(d) = \sum_{c} \frac{1}{k + r_c(d)}$. We adopt the canonical constant $k = 60$ established by Cormack et al.~\cite{rrf}, which dampens outlier rank variances across diverse channels.
+\item \textbf{Field-Weighted Lexical Matching}: Motivated by BM25F \cite{bm25f}, lexical seeds are weighted across identifier name (3.0), qualified name (2.0), docstring (1.0), and source text (1.0).
+\item \textbf{Intra-Project Graph Boundary}: In accordance with RepoGraph \cite{repograph}, external third-party and standard-library symbols are pruned from graph diffusion, eliminating high-degree shortcut hubs that degrade localization precision.
+\item \textbf{Dynamic Call Approximations}: Adopting PyCG's assignment-to-type formulation \cite{pycg}, local instance attribute bindings ($\mathtt{self.attr = Class(\dots)}$) are tracked to resolve inter-module method calls without whole-program pointer analysis.
+\item \textbf{Evaluation Dataset}: Pinned issues from SWE-bench Pro \cite{swepro} serve as our held-out evaluation corpus, providing realistic multi-file repository challenges.
+\end{itemize}
+

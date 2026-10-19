@@ -1,29 +1,56 @@
 \chapter{Remaining FYP Plan}
 \label{ch:plan}
-\section{Remaining Scope}
-Complete context acceptance, guarded editing, bounded repair, the factorial experiment, and deployment.
-\section{Remaining Modules and Features}
-M3: targeted LibCST edits, compile validation, safe writes. M4: traceback parsing, bounded retries, telemetry. M5: eight configurations, isolated grading, SQLite results, analysis. Final-2 adds MCP.
-\section{Remaining Iterations}
-Final-1 integrates M1--M3. Mid-2 adds M4 and the M5 pilot. Final-2 executes the study and packages the artifact. Live issues govern task status.
-\section{Implementation Plan}
-Validate the model tokenizer and Unicode spans. Check edits before writes and rebuild graph positions afterward. Pin the model, decoding settings, runtime, and container image before trials.
-\section{Testing and Validation Plan}
-Test valid/invalid edits, innermost-frame mapping, retry limits, sandbox failures, and telemetry completeness. Pilot time and memory use.
 
-The planned resolved-outcome model is a binomial GLMM. Preregister its random effects. Select analysis for validity, turns, and tokens according to outcome scale and residual assumptions.
-\section{Deployment Plan}
-Final-1 requires clean package installation and a Docker run on a held-out instance with time, memory, and network limits. Final-2 exposes the same APIs through MCP.
-\section{Tentative Timeline}
-\begin{longtable}{@{}p{0.18\textwidth}p{0.42\textwidth}p{0.30\textwidth}@{}}
-\caption{Gate-relative remaining plan.}\\
-\toprule Gate & Deliverable & Evidence\\\midrule\endhead
-Mid-1 & M1/M2, report, requirements/design & Tests, metrics, signatures\\
-Final-1 & M1--M3; deployment attempt & Edit tests; held-out run\\
-Mid-2 & M4/M5; timing pilot & Eight-arm pilot; frozen protocol\\
-Final-2 & Evaluation, analysis, CLI/MCP & Data, analysis, package, poster\\
+\section{Remaining Scope and Project Trajectory}
+The remaining project lifecycle completes the transition from static code localization to autonomous, closed-loop program repair and rigorous empirical evaluation. Key forthcoming capabilities include concrete syntax tree transformation (M3), execution failure localization (M4), and containerized factorial experimentation (M5).
+
+\section{Remaining Modules and Architectural Deliverables}
+\begin{itemize}
+\item \textbf{M3 (Guarded Syntax Editing)}: Implements surgical LibCST transformers capable of inserting, replacing, and removing AST nodes while preserving file formatting, comments, and whitespace. Integrates an in-memory compilation pass to reject malformed syntax trees before writing to disk.
+\item \textbf{M4 (Traceback-Guided Repair Loop)}: Implements stack-trace parsers that extract failure frames from pytest execution logs, map file-line coordinates back to innermost AST symbols, and manage iterative repair prompts within a bounded retry loop ($\leq 3$ attempts).
+\item \textbf{M5 (Factorial Experimentation Harness)}: Orchestrates the full $2^3$ factorial study across 40 benchmark issues (320 rollouts), executing patches within isolated Docker containers and collecting execution telemetry (patch validity, tool turns, token consumption, task resolution).
+\item \textbf{Integration and Protocol Interface}: Packages the complete toolchain as a production-grade Python package with an optional Model Context Protocol (MCP) server for modern coding agent platforms.
+\end{itemize}
+
+\section{Milestone Iteration Schedule}
+The project schedule maps directly to institutional evaluation gates:
+\begin{enumerate}
+\item \textbf{Final-1 Evaluation (Semester 7 Final)}: Complete integration of M1, M2, and M3. Demonstrates end-to-end context retrieval, guarded code editing, pre-write syntax validation, and initial containerized test runs.
+\item \textbf{Mid-2 Evaluation (Semester 8 Mid)}: Integration of M4 and M5. Conducts an 8-arm pilot rollout on a 5-issue benchmark sample to freeze telemetry pipelines, validate token budgets, and establish execution timing baselines.
+\item \textbf{Final-2 Evaluation (Semester 8 Final)}: Execution of the definitive 320-rollout factorial study, comprehensive statistical modeling (Binomial GLMM for repair success, ANOVA for token/turn efficiency), error taxonomy analysis, and final thesis defense.
+\end{enumerate}
+
+\section{Experimental and Statistical Methodology}
+To rigorously evaluate the main and interaction effects of our three interventions (Retrieval, Editing, Repair), we will model task resolution using a Generalized Linear Mixed Model (GLMM) with a binomial logit link:
+\[
+\text{logit}(P(Y_{ij} = 1)) = \beta_0 + \beta_R R_i + \beta_E E_i + \beta_F F_i + \beta_{RE}(R_i E_i) + \beta_{RF}(R_i F_i) + \beta_{EF}(E_i F_i) + \beta_{REF}(R_i E_i F_i) + u_j
+\]
+where $Y_{ij}$ represents patch resolution for issue $j$ under configuration $i$, $R, E, F$ denote the binary indicators for structural retrieval, guarded editing, and traceback feedback, and $u_j \sim \mathcal{N}(0, \sigma^2)$ captures random repository issue effects. Secondary metrics (token consumption, tool turn counts, compilation failure rates) will be evaluated using appropriate continuous models.
+
+\section{Tentative Timeline and Evaluation Milestones}
+Table~\ref{tab:timeline} outlines the gate-relative timeline for the remainder of the project.
+
+\begin{longtable}{@{}p{0.18\textwidth}p{0.44\textwidth}p{0.28\textwidth}@{}}
+\caption{Gate-relative implementation timeline and expected deliverables.}\label{tab:timeline}\\
+\toprule Evaluation Gate & Primary Engineering Deliverable & Verification Evidence\\\midrule
+\endfirsthead
+\caption[]{Gate-relative implementation timeline and expected deliverables (continued)}\\
+\toprule Evaluation Gate & Primary Engineering Deliverable & Verification Evidence\\\midrule
+\endhead
+Mid-1 & M1/M2 Core Pipeline, Diagnostic & 249 unit tests, E1 metrics, \\
+(Current) & Evaluation, and Architecture Spec & held-out localization suite\\
+\midrule
+Final-1 & M1--M3 Integration; Guarded LibCST & Valid/invalid edit tests;\\
+(Semester 7) & Editing and Pre-write Compilation Gates & containerized test runner\\
+\midrule
+Mid-2 & M4 Traceback Repair; M5 Factorial Pilot & 8-arm pilot execution;\\
+(Semester 8) & and Container Sandboxing & frozen evaluation protocol\\
+\midrule
+Final-2 & Full 320-Rollout Factorial Study, & Statistical GLMM report;\\
+(Semester 8) & Empirical Statistical Analysis, and MCP Server & CLI/MCP packages, thesis\\
 \bottomrule
 \end{longtable}
-Mid evaluations occur around week eight. Exact deadlines and supervisor approval of the tentative schedule are not inferred.
+
 \section{Expected Final Deliverables}
-Source/tests, CLI/MCP, pinned environment, experiment protocol, rollout data, analysis scripts, failure taxonomy, final report, and presentation/poster.
+At project completion, Patchwork will deliver: (1) open-source Python packages for CPG construction and structural retrieval; (2) guarded syntax editing and traceback repair libraries; (3) reproducible Docker experimentation harnesses; (4) complete 320-rollout execution telemetry datasets; (5) peer-reviewed publication-grade research manuscript; and (6) final project presentation and defense poster.
+

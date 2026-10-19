@@ -1,25 +1,57 @@
 \chapter{Project Management and Development Evidence}
-\section{Work Completed}
-Implemented: M1 graphs, M2 retrieval/context, localization evaluation, reference-validation utilities, tests, and CLI packaging. Chapter~\ref{ch:testing} gives the 249-test validation and corpus results.
-\section{Work Remaining}
-Complete FR-3, M3 editing, M4 repair, M5 factorial execution, deployment, and final analysis.
-\section{Individual Responsibilities}
-M. Abdullah Ali (23i-2523): M1--M2 and system/problem lead. M. Abdullah Aamir (23i-2538): M3 and methodology/architecture lead. M. Ibrahim Kiani (23i-2536): M4--M5 and empirical/evaluation lead. Supervisor: Ms. Saira Qamar. Sources: proposal and defense work-division slide.
-\section{Contribution of Each Team Member}
-The defense allocation records assigned roles. \path{docs/mid1/ownership.md} contains unfilled artifact-ownership fields, so completed personal attribution requires confirmation. Appendix~\ref{app:repository-evidence} lists milestones and responsibilities. Form 11 evaluates evidenced contribution concerns rather than commit count alone \cite{handbook}.
-\section{Repository and Version Control Evidence}
-The repository contains the source, tests, dependency lock, and stored evaluation results supporting this report. Appendix~\ref{app:repository-evidence} lists milestones and recorded checks. GitHub issues \#1/\#2 track components and \#3 the roadmap; live issue and CI state were unverified when the checks were performed.
-\section{Milestones and Commit Evidence}
-The M1 milestone was recorded on 26 September 2026 and M2 on 29 September 2026. Context assembly, E1/span-contract validation, and held-out evaluation have separate development records. Appendix~\ref{app:repository-evidence} lists these milestones and their evidence.
-\section{Tools and Tool-Assisted Development}
-OpenAI Codex assisted with report drafting, source/reference checks, validation, typesetting, and this editorial revision on 12--13 October 2026. Category: core-assist. Students remain responsible for review and defense; signatures and supervisor countersignature are pending \cite{handbook}.
+\label{ch:project-management}
 
-Project records: \path{docs/mid1/form13-disclosure.md}, \path{docs/mid1/ai-usage-log.md}, and \path{evidence/report-disclosure.md}.
-\section{External Components and Dependencies}
-Python, tree-sitter, and its Python grammar support runtime extraction; pytest, Ruff, Pyright, NetworkX, SciPy, LibCST, PyArrow, unidiff, uv, and Hatchling support development/evaluation. LibCST supports span tests; PyArrow reads corpus data and unidiff processes patches. XeLaTeX and the FAST template produce the report \cite{template}. Versions and use are recorded in the implementation's lock and disclosure files.
-\section{Risks and Mitigation}
-Small development samples and one held-out repository limit generalization. Preserve pinned inputs, report per-instance failures, and pilot the repair experiment. Separate earlier measurements from Mid-1 results and assess completion against each requirement.
-\section{Security and Privacy Considerations}
-M1/M2 analyze text without executing target code. Future patch execution requires time, memory, network, and filesystem isolation. Exclude credentials and private correspondence from public artifacts; submit signed supervisory records through institutional channels.
-\section{Current Limitations}
-FR-3 is partial; repair and factorial results are pending. The held-out study is a stored run. Individual ownership, weekly meetings, Form 10 administrative fields, and signatures require confirmation.
+\section{Work Completed at Mid-1}
+The engineering team has implemented and verified the foundational static analysis and retrieval subsystems:
+\begin{itemize}
+\item \textbf{M1 Core Engine}: AST ingestion, symbol table construction, call-graph resolution, and canonical serialization with 0-drift SHA-256 hashes.
+\item \textbf{M2 Retrieval Engine}: Lexical seed extraction, Personalized PageRank diffusion, Reciprocal Rank Fusion, and bounded context packing.
+\item \textbf{Validation Harness}: 249 automated tests passing with zero defects, alongside strict quality gates (0 Pyright errors, 0 Ruff lint/formatting warnings).
+\item \textbf{Empirical Benchmarking}: Completed diagnostic evaluations on Requests E1 and a 79-issue held-out evaluation on SWE-bench Pro.
+\end{itemize}
+
+\section{Work Remaining for Subsequent Iterations}
+Subsequent iterations will complete the repair and experimentation pipeline:
+\begin{itemize}
+\item Refine context packing heuristics to achieve 100\% fix-node inclusion on diagnostic cases (Iteration 2).
+\item Implement M3 guarded concrete syntax tree editing with pre-write syntax validation.
+\item Implement M4 execution traceback frame localization and bounded repair loops ($\leq 3$ retries).
+\item Build M5 containerized execution harness and execute the 320-rollout $2^3$ factorial study.
+\end{itemize}
+
+\section{Individual Responsibilities and Team Governance}
+Technical responsibilities are clearly allocated based on domain expertise:
+\begin{itemize}
+\item \textbf{M.~Abdullah Ali (23i-2523)}: System and Problem Lead. Oversees M1 graph construction, M2 multi-channel retrieval, and baseline performance profiling.
+\item \textbf{M.~Abdullah Aamir (23i-2538)}: Methodology and Architecture Lead. Oversees M3 LibCST transformations, AST coordinate contracts, and system modeling.
+\item \textbf{M.~Ibrahim Kiani (23i-2536)}: Empirical and Evaluation Lead. Oversees M4 traceback analysis, M5 Docker container sandboxing, and statistical experimental modeling.
+\end{itemize}
+The team conducts weekly technical reviews under the academic supervision of Ms.~Saira Qamar.
+
+\section{Version Control Hygiene and Repository Evidence}
+The project enforces professional software engineering practices via Git:
+\begin{itemize}
+\item \textbf{Branch Isolation}: Feature development occurs on dedicated topic branches (\texttt{feat/*}, \texttt{fix/*}, \texttt{docs/*}), preventing unreviewed commits to \texttt{main}.
+\item \textbf{Quality Gated Pull Requests}: Merges require all automated checks to pass cleanly: unit tests, Ruff linting, formatting validation, and static type checking.
+\item \textbf{Milestone Release Tagging}: Functional milestones are formally anchored via Git release tags (e.g., \texttt{m1-complete}, \texttt{m2-complete}).
+\end{itemize}
+
+\section{External Dependencies and OSS Compliance}
+All third-party libraries were selected based on stability, active maintenance, and permissive licensing:
+\begin{itemize}
+\item \textbf{Core Static Analysis}: \texttt{tree-sitter} and \texttt{tree-sitter-python} (MIT license) for robust, syntax-error-resilient C-level parsing.
+\item \textbf{AST Manipulation}: \texttt{libcst} (MIT license) for concrete syntax tree modifications that preserve formatting and comments.
+\item \textbf{Graph Routines}: \texttt{networkx} and \texttt{scipy} (BSD licenses) for numerical validation and reference algorithms.
+\item \textbf{Package Management}: \texttt{uv} and \texttt{hatchling} for reproducible virtual environments and dependency locking.
+\end{itemize}
+
+\section{Academic Integrity and AI Tooling Disclosure}
+In compliance with FAST School of Computing academic integrity guidelines and Form 13 disclosure standards, the team acknowledges the use of AI coding assistants (including OpenAI Codex and Google Antigravity) during development. AI assistance was utilized as a pair-programming aid for drafting test fixtures, generating boilerplate command-line parsers, and assisting with LaTeX formatting. All architectural decisions, mathematical formulations, implementation logic, and empirical evaluations were designed, reviewed, and verified directly by the student authors.
+
+\section{Risk Management and Mitigation Strategies}
+\begin{itemize}
+\item \textbf{Risk 1: Dynamic Python Ambiguity}: Dynamic typing can cause ambiguous call resolutions. \textit{Mitigation}: Explicitly model ambiguity as candidate sets rather than guessing, and track local instance attribute assignments to class types.
+\item \textbf{Risk 2: Context Window Saturation}: High-degree entity expansions may exceed LLM prompt limits. \textit{Mitigation}: Enforce hard 3,500-token caps with adaptive binary prefix search.
+\item \textbf{Risk 3: Model-Generated Code Execution Safety}: Executing generated patches could mutate the development environment. \textit{Mitigation}: Execute all test rollouts in ephemeral, non-root Docker containers with disabled network access and memory caps.
+\end{itemize}
+

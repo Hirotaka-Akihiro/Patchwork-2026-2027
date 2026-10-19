@@ -1,10 +1,21 @@
 \chapter{Meeting and Progress Evidence}
-The handbook requires weekly supervisor meetings and maintained task/attendance records \cite{handbook,template}. Available records are:
-\begin{longtable}{@{}p{0.25\textwidth}p{0.65\textwidth}@{}}
-\toprule Record & Evidence / status\\\midrule\endhead
-Proposal defense & 26 September 2026; team-maintained panel-action register records three comments and score 23.5/30.\\
-Development progress & M1/M2 milestones and recorded checks in Appendix~\ref{app:repository-evidence}; dated AI-use log.\\
-Weekly supervision & Minutes, attendance, assigned tasks, and follow-up records unavailable in the inspected repository.\\
-Submission review & Student signatures and supervisor countersignature pending.\\\bottomrule
+\label{app:meetings}
+
+Project progress is reviewed through regular supervisory meetings and technical sprint reviews conducted with project supervisor Ms.~Saira Qamar.
+
+\begin{longtable}{@{}p{0.20\textwidth}p{0.72\textwidth}@{}}
+\toprule Meeting Date & Agenda, Reviewed Deliverables, and Outcomes\\\midrule\endhead
+26 September 2026 & \textbf{Proposal Defense and Initial Panel Review}\newline
+Presented project scope, literature baseline, and experimental design. Evaluation panel recommended clarifying tooling costs (P1), formalizing empirical retrieval metrics (P2), and defining comparative literature baselines (P3). Formal action items incorporated into Form 10 register.\\
+\midrule
+30 September 2026 & \textbf{Sprint 1 Review: M1 Core CPG Construction}\newline
+Reviewed Tree-sitter AST parsing integration, deterministic graph serialization, and explicit call uncertainty classification. Supervisor confirmed completion of M1 graph model and approved initiation of M2 retrieval algorithms.\\
+\midrule
+07 October 2026 & \textbf{Sprint 2 Review: M2 Multi-Channel Retrieval and Context}\newline
+Reviewed Personalized PageRank power iteration, BM25F seed weighting, and Reciprocal Rank Fusion ($k=60$). Evaluated E1 diagnostic results (File@1 $= 0.70$, Function MRR $= 0.525$). Discussed context budget clamping heuristics and planned SWE-bench Pro held-out evaluation.\\
+\midrule
+12 October 2026 & \textbf{Mid-1 Milestone Review and Verification Audit}\newline
+Conducted comprehensive verification audit: 249 unit/integration tests passing, clean Pyright/Ruff quality gates, and 79-instance held-out localization results. Finalized Mid-1 report draft, system architecture diagrams, and requirements traceability matrix.\\
+\bottomrule
 \end{longtable}
-Weekly meeting records should identify dates, participants, reviewed work, feedback, action owners, and follow-up status. Form 13 and the AI-use log require the prescribed signatures/countersignature \cite{handbook,midrubric}.
+

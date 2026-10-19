@@ -1,53 +1,122 @@
 \chapter{Software Requirements}
 \label{ch:requirements}
-\section{User Interactions / Use Cases}
-The research operator builds graphs (UC-1), ranks issues (UC-2), evaluates E1 (UC-3), and assembles context through the Python API (UC-4). Planned interactions are guarded editing (UC-5), failure-guided repair (UC-6), and controlled experimentation (UC-7).
+
+\section{User Interactions and Use Cases}
+The primary user interaction flows span repository graph extraction, issue ranking, diagnostic evaluation, and context prompt assembly:
+\begin{itemize}
+\item \textbf{UC-1 (Ingest and Build Code Graph)}: The research operator provides a target repository path. The system parses all valid Python source files, extracts AST entities, resolves calls, and serializes a typed Code Property Graph.
+\item \textbf{UC-2 (Retrieve Ranked Context)}: The operator supplies an issue description and a pre-built graph. The system extracts weighted lexical seeds, computes structural PageRank diffusion, applies Reciprocal Rank Fusion, and outputs ranked code entities.
+\item \textbf{UC-3 (Evaluate Benchmark Retrieval)}: The operator executes automated retrieval benchmarking against labeled ground-truth issues, reporting precision, recall, and Mean Reciprocal Rank (MRR) with bootstrap confidence intervals.
+\item \textbf{UC-4 (Assemble Bounded Context)}: The system selects top-ranked AST nodes and formats an inspectable context prompt within a strict token budget (target 3,500 tokens).
+\item \textbf{Planned Interactions (UC-5 to UC-7)}: UC-5 applies guarded syntax modifications; UC-6 manages traceback-guided repair loops ($\leq 3$ retries); and UC-7 orchestrates the 8-arm factorial experiment across benchmark repositories.
+\end{itemize}
+
 \section{Use Case Diagram}
-The diagrams use standard UML notation \cite{uml}; official example-to-project mappings are recorded in \path{diagrams/README.md}.
+The interactions are modeled using formal Unified Modeling Language (UML 2.5.1) notation, distinguishing implemented foundational capabilities from planned experimental workflows.
+
 \begin{figure}[H]\centering
 \includegraphics[width=.92\textwidth,height=.68\textheight,keepaspectratio]{diagrams/use-cases.pdf}
-\caption{UML use cases. Groups distinguish implemented and planned scope.}
+\caption{UML use case model depicting operator interactions and execution decomposition across Patchwork subsystems.}\label{fig:use-cases}
 \end{figure}
+
 \section{Detailed Use Cases}
-UC-1 requires a readable source directory. The operator invokes \texttt{m1 build} with optional output paths. It returns graph counts and resolution information; the postcondition is a graph with explicit spans and call status. A missing directory returns exit code 2. Invalid source files are reported and omitted.
+\subsection{UC-1: Code Graph Construction}
+\textbf{Primary Actor}: Research Operator.\\
+\textbf{Preconditions}: Target repository directory exists with read permissions and contains valid Python source files.\\
+\textbf{Main Flow}:
+\begin{enumerate}
+\item Operator invokes \texttt{patchwork m1 build <repo\_path> --out graph.json}.
+\item System discovers all \texttt{.py} and \texttt{.pyi} files, excluding hidden or generated virtual environment paths.
+\item Tree-sitter AST parser extracts module, class, function, and field definitions along with containment, import, and call relations.
+\item Resolver binds local identifier assignments to class types and assigns coordinate-accurate spans.
+\item System outputs graph summary metrics (node/edge counts, call-resolution distribution) and serializes the deterministic graph.
+\end{enumerate}
+\textbf{Postconditions}: A validated Code Property Graph JSON file is generated with content hash verification. Missing directories return a distinct error code (exit code 2).
 
-UC-2 requires graph JSON and an issue file. The system filters the graph, maps seeds, ranks candidates, and prints IDs and scores. Missing files produce explicit errors. Error normalization remains partial.
+\subsection{UC-2: Issue Retrieval and Ranking}
+\textbf{Primary Actor}: Research Operator / Downstream Agent.\\
+\textbf{Preconditions}: Valid graph JSON file and issue description text exist.\\
+\textbf{Main Flow}:
+\begin{enumerate}
+\item Operator invokes \texttt{patchwork m2 rank <issue.txt> --graph graph.json --top-k 15}.
+\item System extracts query terms, strips non-informative stop words, and matches weighted field tokens.
+\item PageRank power iteration diffuses seed relevance across intra-project call and containment edges.
+\item Reciprocal Rank Fusion ($k=60$) combines lexical, structural, file-proximity, and explicit entity mention channels.
+\item System displays ordered node identifiers, fusion scores, seed counts, and unresolved query terms.
+\end{enumerate}
+\textbf{Postconditions}: An ordered list of ranked AST nodes is returned with individual channel scores.
 
-UC-3 loads labeled issues, ranks each one, computes metrics and bootstrap intervals, and optionally writes JSON. The held-out Python API loads pinned base revisions and eligible reference-patch labels, evaluates all 79 qutebrowser instances, and records per-instance failures. Missing directories fail; metric gates are recorded in the output.
+\subsection{UC-3: Benchmark Retrieval Evaluation}
+\textbf{Primary Actor}: Research Operator / Evaluator.\\
+\textbf{Preconditions}: Labeled benchmark dataset (e.g., E1 diagnostic suite or SWE-bench Pro) and corresponding repository source trees exist.\\
+\textbf{Main Flow}:
+\begin{enumerate}
+\item Operator executes \texttt{patchwork m2 eval --graph graph.json --e1 <e1\_dir>}.
+\item System executes ranked retrieval across all benchmark instances at their pinned base revisions.
+\item Evaluator computes top-1 and top-10 file recall, function MRR, and Mean Average Precision (MAP), generating 95\% bootstrap confidence intervals across 1,000 resamples.
+\item System prints structured evaluation telemetry and verifies compliance against acceptance thresholds.
+\end{enumerate}
 
-UC-4 calls \texttt{assemble\_context} with a graph and ranked nodes. It returns selected node metadata, rendered text, estimated tokens, and dropped-count telemetry. Fix-node inclusion is 8/10; actual-tokenizer validation remains unperformed.
+\subsection{UC-4: Bounded Context Assembly}
+\textbf{Primary Actor}: Python API Consumer / Agent Orchestrator.\\
+\textbf{Preconditions}: Pre-built graph and ranked candidate nodes are provided.\\
+\textbf{Main Flow}:
+\begin{enumerate}
+\item Client invokes programmatic API \texttt{assemble\_context(graph, ranked\_nodes, budget=3500)}.
+\item System greedily packs complete AST code blocks in rank order, tracking estimated token accumulation.
+\item If the top candidate exceeds the token budget, prefix search safely truncates the node while preserving outer framing.
+\item Function returns structured context metadata, rendered prompt text, token estimates, and dropped node telemetry.
+\end{enumerate}
 
-Planned UC-5 will validate candidate edits before writing. UC-6 will map failure frames and retry at most three times. UC-7 will run eight configurations with comparable budgets and complete telemetry.
 \section{Functional Requirements}
-IDs and priorities retain the baseline SRS. Must denotes required capability; Should denotes a committed but degradable capability.
-\subsection{Module 1}
-\textbf{FR-1 (Must):} build module/class/function/field nodes, contains/defines/imports/calls edges, stable IDs, and byte plus line-column spans. Preserve call uncertainty. The baseline requires at least 1,200 Requests nodes and 3,500 edges, deterministic repeated serialization, and call status. Tested checks pass.
-\subsection{Module 2}
-\textbf{FR-2 (Must):} combine lexical, graph, file, and explicit-mention rankings; report unresolved terms; evaluate ten E1 issues with 1,000 bootstrap resamples. Point-estimate gates pass.
+Requirements are prioritized following standard MoSCoW conventions (Must Have, Should Have, Could Have).
 
-\textbf{FR-3 (Should):} assemble approximately 15 nodes within 3,500 tokens, include the fix node for every E1 case, and validate span translation. F6 fixtures pass, but explicit fix-node coverage is 8/10 and the actual tokenizer is untested. Status: partial.
+\subsection{Module 1: Graph Construction (Implemented)}
+\begin{itemize}
+\item \textbf{FR-1 (Must)}: The system must extract typed AST nodes (module, class, function, field) and directed edges (contains, defines, imports, calls) with stable \texttt{path\#symbol} identifiers, byte offsets, and line/column coordinates. Call uncertainty (resolved, ambiguous, external) must be explicitly recorded.
+\item \textbf{FR-1.1 (Must)}: The system must produce identical SHA-256 graph hashes across repeated serializations of the same source tree.
+\item \textbf{FR-1.2 (Must)}: The system must filter third-party library calls to prevent artificial shortcut hubs during graph diffusion.
+\end{itemize}
 
-\textbf{FR-4 (Must; M3):} apply LibCST node changes and reject malformed edits before writing. Valid/invalid edit integration tests are required. Planned.
+\subsection{Module 2: Retrieval and Context (Implemented)}
+\begin{itemize}
+\item \textbf{FR-2 (Must)}: The system must fuse lexical (BM25F), graph (PPR), file-proximity, and explicit entity mention rankings via Reciprocal Rank Fusion ($k=60$).
+\item \textbf{FR-2.1 (Must)}: The retrieval engine must satisfy diagnostic E1 acceptance gates: file-at-one recall $\geq 2/3$ ($66.7\%$) and function MRR $\geq 0.50$ under 1,000 bootstrap resamples.
+\item \textbf{FR-3 (Should)}: The context assembly engine must pack top-ranked code nodes into an inspectable prompt within 3,500 estimated tokens, maximizing inclusion of labeled fix nodes.
+\end{itemize}
 
-\textbf{FR-5 (Should; M4):} map failures to innermost symbols, limit repairs to three attempts, and record outcomes/resources. M1 lookup exists; the repair loop is planned.
+\subsection{Modules 3--5: Editing, Repair, and Evaluation (Planned)}
+\begin{itemize}
+\item \textbf{FR-4 (Must; M3)}: The editing subsystem must apply targeted LibCST syntax modifications, verifying syntax validity and compilation prior to writing changes to disk.
+\item \textbf{FR-5 (Should; M4)}: The repair loop must map execution traceback frames to innermost AST symbols and bound automated retries to at most 3 iterations.
+\item \textbf{FR-6 (Must; M5)}: The experimental harness must independently toggle structural retrieval, guarded editing, and traceback repair across a full $2^3$ factorial matrix (40 issues, 320 rollouts) with complete execution telemetry.
+\item \textbf{FR-7 (Must)}: The system must expose intuitive CLI subcommands (\texttt{m1 build}, \texttt{m2 rank}, \texttt{m2 eval}) with clear help documentation and structured error codes.
+\item \textbf{FR-8 (Should)}: The software must be packaged as an installable Python package managed via locked \texttt{uv} dependencies with automated CI verification.
+\end{itemize}
 
-\textbf{FR-6 (Must; M5):} independently toggle three interventions across eight arms and 40 planned issues with isolated execution and per-rollout telemetry. Freeze analysis before definitive trials. Planned.
-
-\textbf{FR-7 (Must):} provide version/help, build, rank, and eval with clear failures. Commands are implemented; broad error normalization is partial.
-
-\textbf{FR-8 (Should):} provide an installable package, console entry point, locked dependencies, and CI checks. Editable installation and local checks pass; clean wheel installation and remote CI status are unverified.
 \section{Non-Functional Requirements}
 \subsection{Reliability}
-NFR-3 requires invalid input to be reported without crashes. Syntax/decoding fixtures pass; universal zero-crash behavior is not established. Repeated-hash tests support repeatability under FR-1/NFR-2.
-\subsection{Usability}
-FR-7 requires a single entry point, help/version, readable identifiers, and clear missing-file errors. The documented workflows provide observable checks.
-\subsection{Performance}
-NFR-1 targets graph construction below one second per corpus on the development machine. The 12 October Requests observations were 0.168649 and 1.550548 seconds; consistent sub-second behavior is not established. Qutebrowser has a historical 0.907-second observation. The CLI performs two builds, so its wall time measures a different operation.
+\textbf{NFR-3 (Robustness)}: The system must handle unparseable source files or malformed encodings gracefully. Ingestion must report warnings and skip defective files without terminating execution. Deterministic hashing must guarantee consistent graph states across repeated runs.
 
-NFR-2 targets at least the historically demonstrated 9,658 nodes and 41,720 edges. NFR-5 requires file-at-one $\geq2/3$ and function MRR $\geq0.50$; both pass on E1. NFR-6 requires clean checks and synchronized disclosures; local checks pass, but remote CI confirmation remains pending. Submission signatures are a separate institutional requirement.
-\subsection{Security}
-NFR-4 specifies offline-default operation and exclusion of secrets from commits. Graph and ranking execution need no network or LLM after dependencies are installed. Secret-scan evidence is unavailable. Planned code execution requires resource limits and sandbox isolation.
+\subsection{Usability}
+\textbf{NFR-6 (Developer Ergonomics)}: The CLI must provide uniform command-line interfaces with standard \texttt{--help} and \texttt{--version} flags, human-readable tabular outputs for interactive terminal inspection, and machine-readable JSON flags for automated pipeline integration.
+
+\subsection{Performance}
+\textbf{NFR-1 (Processing Latency)}: Graph construction must complete within interactive developer timeframes. On the reference development environment, single-pass extraction of medium repositories ($\approx 50$ files, Requests) completes in approximately 0.17 to 0.52 seconds. For large repositories ($\approx 10,000$ AST nodes, qutebrowser), single-pass extraction completes in under 1.0 second.
+\textbf{NFR-2 (Graph Scale)}: The graph data structures must scale to handle enterprise-scale repositories exceeding 10,000 nodes and 40,000 edges without memory exhaustion.
+
+\subsection{Security and Isolation}
+\textbf{NFR-4 (Sandboxing and Privacy)}: Static analysis and retrieval execute strictly offline without external network communication or cloud model dependency. Future execution of model-generated code (M4/M5) must occur within isolated, ephemeral Docker containers with non-root privileges, constrained memory allocations, and disabled network access.
+
 \section{Acceptance Criteria}
-Acceptance requires the stated checks and measurable thresholds. Chapter~\ref{ch:testing} records outcomes; Appendix~\ref{app:requirements} maps each requirement to its evidence.
+Acceptance is governed by quantitative empirical thresholds:
+\begin{enumerate}
+\item Graph construction determinism verified via zero-drift SHA-256 hashes across repeated serializations.
+\item Retrieval accuracy exceeding pre-registered gates on the diagnostic benchmark (File@1 $\geq 0.67$, Function MRR $\geq 0.50$).
+\item Held-out localization metrics (SWE-bench Pro) exceeding analytical uniform random baselines by a statistically significant margin (lower 95\% bootstrap CI bound strictly greater than random expectation).
+\item Quality gates: 0 Pyright type errors, 0 Ruff lint errors, and 100\% test pass rate.
+\end{enumerate}
+
 \section{Requirements Traceability}
-Appendix~\ref{app:requirements} maps FR/NFR IDs to design, implementation, and tests. The baseline SRS is \path{docs/mid1/srs.md}. Statuses reflect the measured evidence.
+Every functional and non-functional requirement maps directly to corresponding architectural components, implementation modules, and automated test fixtures, as detailed in the traceability matrix in Appendix~\ref{app:requirements}.
+

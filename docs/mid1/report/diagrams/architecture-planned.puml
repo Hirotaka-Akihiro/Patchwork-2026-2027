@@ -21,18 +21,24 @@ package "Planned Research Interventions (M3 -- M5)" as planned_pkg {
   component "M3: LibCST Guarded Editor\n(syntax & compile gate)" as m3 <<planned>>
   component "M4: Traceback Repair Loop\n(frame localization & retry <= 3)" as m4 <<planned>>
   component "M5: Factorial Harness\n(2^3 factorial study, 320 rollouts)" as m5 <<planned>>
+  component "LLM Inference Agent\n(prompt-conditioned synthesis)" as llm <<planned>>
   
   m3 -[hidden]right- m4
   m4 -[hidden]right- m5
+  m5 -[hidden]right- llm
   
   interface "ICSTEdit" as ICSTEdit
   interface "IRepairLoop" as IRepairLoop
+  interface "IInference" as IInference
   
   m3 -down- ICSTEdit
   m4 -down- IRepairLoop
+  llm -down- IInference
   
   m4 ..( ICSTEdit : applies validated edits
   m5 ..( IRepairLoop : executes repair arms
+  m5 ..( IInference : queries model
+  m4 ..( IInference : requests repair patch
 }
 
 package "Execution Sandbox Environment" as env_pkg {

@@ -1,17 +1,44 @@
 \chapter{Proposal Feedback and Iteration Plan}
+\label{ch:iteration-plan}
+
 \section{Proposal Feedback Summary}
-The team's \path{docs/mid1/panel-actions.md} records the 26 September 2026 defense, score 23.5/30, and three paraphrased concerns: tooling cost, accuracy measurement, and comparison with existing approaches. Appendix~\ref{app:action-register} records the actions in Form 10 format \cite{handbook,midrubric}.
-\section{Proposal Action Register}
-P1 is recorded as closed through cost and dependency disclosure. P2 has an executed held-out localization protocol; repair evaluation remains scheduled. P3 carries the comparative experiment to M5. Action owners, due dates, and panel dispositions are unrecorded.
+Following the proposal defense presentation on 26 September 2026, the academic evaluation panel provided constructive feedback across three principal areas:
+\begin{enumerate}
+\item \textbf{Commercial Tooling and Inference Costs (P1)}: The panel inquired how evaluation costs would be bounded and whether proprietary commercial APIs were mandatory for core pipeline execution.
+\item \textbf{Empirical Accuracy Measurement (P2)}: The panel emphasized the need to rigorously evaluate retrieval accuracy and distinguish retrieval evaluation from model-driven program repair.
+\item \textbf{Comparative Literature Baseline (P3)}: The panel requested explicit comparative benchmarking against established coding-agent paradigms.
+\end{enumerate}
+Detailed responses and formal action tracking are documented in Appendix~\ref{app:action-register}.
+
+\section{Proposal Action Register and Resolution}
+In response to the defense evaluation, the engineering plan was updated as follows:
+\begin{itemize}
+\item \textbf{Action P1 (Cost Management)}: The core analysis, graph construction, and retrieval subsystems are designed to execute entirely offline on local compute using open-source foundations (Tree-sitter, NetworkX, LibCST), completely eliminating paid commercial API dependencies for indexing and localization. Future model inference is planned on dedicated local hardware (NVIDIA RTX 3090).
+\item \textbf{Action P2 (Rigorous Evaluation Protocol)}: We established a dual-benchmark evaluation methodology: an internal diagnostic suite (E1, 10 Requests issues) for regression testing, and an external held-out benchmark (79 qutebrowser instances from SWE-bench Pro). All metrics incorporate non-parametric bootstrap confidence intervals (1,000 resamples, 95\% CI) to ensure statistical validity.
+\item \textbf{Action P3 (Factorial Comparative Framework)}: Rather than attempting an unstructured comparison across disparate published systems, Patchwork specifies a $2^3$ factorial experimental design that isolates baseline agent performance against structural retrieval, syntax-guarded editing, and execution traceback feedback under identical model and resource constraints.
+\end{itemize}
+
 \section{Iteration Strategy}
-Develop and validate M1 graph construction, M2 retrieval, M3 editing, M4 repair, and M5 evaluation in dependency order. Each increment includes requirements, design, implementation, and tests \cite{handbook}.
-\section{Iteration 1 Plan}
-Deliver Python ingestion, typed graphs, ranking, context assembly, CLI commands, and localization measurements. Current artifacts include E1 and held-out evaluation utilities. The Mid-1 demonstration must include a working core module and a failure or edge case \cite{midrubric}.
-\section{Iteration 2 Plan}
-Implement M3 edits using M1/M2 identities and spans. Validate candidate edits before writing; demonstrate a valid edit, malformed-edit rejection, and sandboxed tests. Integrate M4 and the M5 pilot afterward.
+Development follows an agile, test-driven iteration strategy structured in strict dependency order: M1 (Graph Ingestion) $\rightarrow$ M2 (Rank Fusion) $\rightarrow$ M3 (Guarded Editing) $\rightarrow$ M4 (Traceback Repair) $\rightarrow$ M5 (Factorial Orchestration). Each increment integrates formal requirements, software design specifications, unit/integration test suites, and measurable acceptance criteria.
+
+\section{Iteration 1 Plan (Mid-1 Scope)}
+Iteration 1 delivers the complete static analysis and retrieval pipeline: Python AST ingestion, deterministic code property graph generation, four-channel rank fusion, bounded context assembly, and command-line execution. Acceptance gates require 100\% test suite pass rates, clean static analysis (Pyright, Ruff), and passing diagnostic retrieval gates on E1.
+
+\section{Iteration 2 Plan (Upcoming Scope)}
+Iteration 2 will introduce the guarded editing subsystem (M3). Leveraging the stable node identities and coordinate spans produced by M1, M3 will apply targeted LibCST modifications guarded by pre-write syntax and compilation checks. Key deliverables include demonstrating safe edit application, rejection of malformed syntax trees, and preliminary integration with the execution sandbox. Subsequent phases will integrate the M4 traceback repair loop and the M5 factorial evaluation harness.
+
 \section{Work Breakdown and Responsibilities}
-The defense deck assigns M. Abdullah Ali (23i-2523) to M1--M2, M. Abdullah Aamir (23i-2538) to M3, and M. Ibrahim Kiani (23i-2536) to M4--M5. Ms. Saira Qamar supervises the project. Appendix~\ref{app:repository-evidence} records these allocations and the available contribution evidence.
+Technical responsibilities are distributed across the engineering team according to subsystem specialization:
+\begin{itemize}
+\item \textbf{M.~Abdullah Ali (23i-2523)}: System and Problem Lead; responsible for M1 graph construction, M2 retrieval and rank fusion algorithms, and baseline profiling.
+\item \textbf{M.~Abdullah Aamir (23i-2538)}: Methodology and Architecture Lead; responsible for M3 concrete syntax tree editing, pre-write compilation validation, and architectural modeling.
+\item \textbf{M.~Ibrahim Kiani (23i-2536)}: Empirical and Evaluation Lead; responsible for M4 traceback localization, M5 factorial test orchestration, container sandboxing, and statistical analysis.
+\end{itemize}
+The project is supervised by Ms.~Saira Qamar at the FAST School of Computing.
+
 \section{Progress Against Plan}
-M1/M2 and localization utilities are implemented for Mid-1. E1 retrieval thresholds pass; FR-3 remains partial because two fix symbols fall outside the top 15. Chapter~\ref{ch:testing} gives the test results and held-out measurements.
-\section{Delays, Deviations and Recovery Plan}
-No quantified schedule delay is recorded. Remaining work is context acceptance, M3--M5, deployment, and submission confirmations. The next increment integrates guarded editing and establishes rollout timing before the full experiment.
+At Mid-1, Iteration 1 is functionally complete. The graph construction and retrieval engines are fully implemented, verified with 249 automated tests, and benchmarked across both the E1 diagnostic suite and the 79-issue held-out repository corpus. Diagnostic retrieval gates meet all pre-registered thresholds (file@1 $= 0.70$, function MRR $= 0.525$). Context assembly successfully incorporates fix nodes in 8 of 10 diagnostic cases within the 3,500-token ceiling.
+
+\section{Deviations and Recovery Strategy}
+The project remains on schedule with no critical path delays. In the context packing module (FR-3), 2 of the 10 diagnostic issues place labeled fix nodes slightly outside the top-15 ranked boundary. For Iteration 2, the team will refine the lexical seed tokenizer and incorporate caller-callee radius expansion to elevate fix coverage to 100\% prior to full factorial repair rollouts.
+

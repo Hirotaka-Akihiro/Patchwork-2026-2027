@@ -1,30 +1,32 @@
-\chapter{Detailed Requirements and Traceability}
+\chapter{Detailed Requirements}
 \label{app:requirements}
+Chapter~4 defines the testable behaviors in each requirement group. The table maps those groups to implementation and verification evidence.
 
-This matrix provides comprehensive bidirectional traceability mapping each functional and non-functional requirement to its architectural design components, implementation modules, and automated verification tests.
-
-\begin{longtable}{@{}p{0.14\textwidth}p{0.41\textwidth}p{0.35\textwidth}@{}}
-\caption{Requirement-to-artifact traceability matrix.}\label{tab:traceability}\\
-\toprule Requirement ID & Architectural Subsystem & Verification Evidence and Status\\\midrule\endfirsthead
-\caption[]{Requirement-to-artifact traceability matrix (continued).}\\
-\toprule Requirement ID & Architectural Subsystem & Verification Evidence and Status\\\midrule\endhead
-FR-1 & M1 Graph Construction & 28 unit tests; 100\% deterministic hash parity (Passed)\\
-FR-2 & M2 Multi-Channel Retrieval & E1 diagnostic suite; File@1 $\geq 0.67$, MRR $\geq 0.50$ (Passed)\\
-FR-3 & M2 Context Packing & 3,500-token budget ceiling verified; 8/10 fix coverage (Partial)\\
-FR-4 & Planned M3 Guarded Editor & Syntax compile gate; LibCST transformer suite (Planned)\\
-FR-5 & Planned M4 Traceback Loop & AST coordinate mapping tests; retry limit verification (Planned)\\
-FR-6 & Planned M5 Factorial Harness & 8-arm experimental harness and SQLite telemetry (Planned)\\
-FR-7 & CLI Console Application & Command smoke tests; argument parser exit codes (Passed)\\
-FR-8 & Packaging and Dependencies & Locked \texttt{uv.lock} dependencies; clean package installation (Passed)\\
-\midrule
-NFR-1 & Processing Latency & Single-pass build in 0.17--0.52 s (Requests), 0.91 s (qutebrowser) (Passed)\\
-NFR-2 & Graph Scalability & Handles $>10,000$ AST nodes and $>40,000$ edges (Passed)\\
-NFR-3 & Fault Tolerance & Graceful error logging on syntax/decoding errors without crash (Passed)\\
-NFR-4 & Security and Isolation & Complete offline execution without cloud API dependency (Passed)\\
-NFR-5 & Retrieval Accuracy & Diagnostic E1 gates passed; held-out bootstrap intervals verified (Passed)\\
-NFR-6 & Codebase Hygiene & 0 Pyright errors, 0 Ruff warnings, 100\% formatted (Passed)\\
-\bottomrule
+\begin{longtable}{@{}p{.19\linewidth}p{.75\linewidth}@{}}
+\caption{Requirements-to-implementation and verification mapping.}\label{tab:traceability}\\
+\toprule Requirement & Code, verification, and status\\\midrule\endfirsthead
+\toprule Requirement & Code, verification, and status\\\midrule\endhead
+FR-1.1 & \path{m1_graph/ingest.py}, \path{builder.py}; \path{tests/m1/test_builder.py}, \path{test_graph.py}: skip/report fixtures pass.\\
+FR-1.2--1.4 & \path{m1_graph/graph.py}, \path{builder.py}; graph, builder, and merge-collision tests: identities, spans, relationships, uncertainty pass on fixtures.\\
+FR-1.5 & Graph serialization; \path{tests/m1/test_golden.py}, \path{test_graph.py}: repeat hashes and JSON round trip pass.\\
+FR-2.1 & \path{m2_retrieval/eval.py}; \path{tests/m2/test_prepare_graph.py}: candidate-boundary tests pass.\\
+FR-2.2 & \path{m2_retrieval/seeds.py}; \path{tests/m2/test_seeds.py}: matching/unmatched-term tests pass.\\
+FR-2.3--2.4 & \path{m2_retrieval/rank.py}; rank and NetworkX parity tests: deterministic ranking and invalid-limit/seed errors pass. CLI exception handling remains partial.\\
+FR-2.5 & \path{m2_retrieval/eval.py}, \path{metrics.py}; \path{tests/m2/test_e1_acceptance.py}: ten-issue point gates pass.\\
+FR-3.1 & \path{m2_retrieval/context.py}; context tests: configured estimated-token/node limits pass.\\
+FR-3.2 & E1 context inspection: a labeled fix function included in 8/10; partial.\\
+FR-3.3 & \path{tests/m2/test_f6_contract.py}: ASCII coordinate fixtures pass; Unicode translation unverified.\\
+FR-4.1--4.3 & M3 transformation/compile/write tests not implemented.\\
+FR-5.1--5.3 & Graph line lookup exists; traceback parser, bounded loop, and attempt telemetry not implemented.\\
+FR-6.1--6.3 & Localization utilities exist in \path{evalcorpus/}; eight-arm repair execution and rollout database not implemented.\\
+FR-7 & \path{cli.py}; smoke/missing-path tests and visualization tests pass. General invalid-input handling partial.\\
+FR-8 & \path{pyproject.toml}, \path{uv.lock}, CI configuration; locked environment sync and quality checks run locally. Installation from a built wheel in a clean environment has not been tested.\\
+NFR-1 & Sub-second single-build target; mixed recorded timings, not consistently established.\\
+NFR-2 & Recorded capacity: 9,658 nodes, 41,720 edges, 419 files. Larger inputs remain untested.\\
+NFR-3 & Ingestion/builder bad-file fixtures pass; permission/I/O failures are not universally contained.\\
+NFR-4 & Local analysis/retrieval requires no inference API. Planned container security has not been validated.\\
+NFR-5 & E1 File@1/MRR intervals and point gates reproduced; held-out metrics are descriptive.\\
+NFR-6 & Current automated lint, format, type, and regression checks pass.\\\bottomrule
 \end{longtable}
-
-The seven primary use cases map to requirements as follows: UC-1 maps to FR-1 and FR-7; UC-2 maps to FR-2 and FR-7; UC-3 maps to FR-2 and NFR-5; UC-4 maps to FR-3; UC-5 maps to FR-4; UC-6 maps to FR-5; and UC-7 maps to FR-6. Non-functional reliability and performance constraints govern all operational workflows.
+Implementation paths without a repository prefix are relative to \path{src/patchwork/}; test paths are relative to the repository root. Build, retrieve, evaluate, and assemble map respectively to FR-1, FR-2, FR-2.5/NFR-5, and FR-3. Planned edit, repair, and experiment goals map to FR-4, FR-5, and FR-6.
 

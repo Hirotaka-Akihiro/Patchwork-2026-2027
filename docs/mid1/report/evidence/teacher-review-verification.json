@@ -1,0 +1,42 @@
+{
+  "checked_on": "2026-10-22",
+  "diagnostic_measurements_recorded_on": "2026-10-21",
+  "pages": 72,
+  "teacher_notes": {
+    "tabular_use_cases": 7,
+    "named_use_case_labels": true,
+    "granular_requirements": true,
+    "domain_records_dataflow_views": true
+  },
+  "current_e1_matches_prior_metrics": true,
+  "current_context_matches_prior": true,
+  "held_out_aggregates_recomputed": {
+    "file_at_1": {
+      "point": 0.4177215189873418,
+      "ci_low": 0.31645569620253167,
+      "ci_high": 0.5189873417721519
+    },
+    "file_at_10": {
+      "point": 0.7848101265822784,
+      "ci_low": 0.6962025316455697,
+      "ci_high": 0.8734177215189873
+    },
+    "func_mrr": {
+      "point": 0.39364765201136875,
+      "ci_low": 0.3030593319511097,
+      "ci_high": 0.4874285805650275
+    },
+    "func_map": {
+      "point": 0.20953535378658275,
+      "ci_low": 0.15863992171021188,
+      "ci_high": 0.26905917982656063
+    }
+  },
+  "held_out_execution_rerun": false,
+  "example_checked": true,
+  "tests": 257,
+  "limitations": [
+    "Automated checks do not certify all prose/UML semantics",
+    "Human review, contributions, signatures and minutes require confirmation"
+  ]
+}

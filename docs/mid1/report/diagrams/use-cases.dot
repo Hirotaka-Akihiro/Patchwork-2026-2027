@@ -1,0 +1,22 @@
+digraph UseCases {
+  graph [layout=neato, splines=line, overlap=true, bgcolor="white", pad="0.15", outputorder=edgesfirst];
+  node [fontname="Arial", fontsize=14, color="#333333", penwidth=1.2, pin=true];
+  edge [fontname="Arial", fontsize=12, color="#333333", penwidth=1.2, arrowhead=none];
+  operator [id="actor_operator", pos="30,240!", shape=none, image="actor.svg", imagescale=true, width=0.56, height=1.0, label="Research\noperator", labelloc=b];
+  client [id="actor_client", pos="470,95!", shape=none, image="actor.svg", imagescale=true, width=0.56, height=1.0, label="Python\nAPI client", labelloc=b];
+  subgraph cluster_patchwork {
+    label="Patchwork: implemented M1 / M2"; fontname="Arial"; fontsize=15;
+    color="#555555"; penwidth=1.2; margin=22;
+    node [shape=ellipse, style=filled, fillcolor="#F5F7FA", width=2.65, height=0.66];
+    build [id="goal_build", pos="250,355!", label="Build code graph"];
+    evaluate [id="goal_evaluate", pos="250,255!", label="Evaluate retrieval\n(E1 diagnostic)"];
+    retrieve [id="goal_retrieve", pos="250,155!", label="Retrieve ranked code"];
+    context [id="goal_context", pos="250,55!", label="Assemble bounded\ncontext"];
+  }
+  operator -> build [id="link_operator_build"];
+  operator -> evaluate [id="link_operator_evaluate"];
+  operator -> retrieve [id="link_operator_retrieve"];
+  client -> retrieve [id="link_client_retrieve"];
+  client -> context [id="link_client_context"];
+  evaluate -> retrieve [id="link_evaluate_retrieve", style=dashed, label="<<include>>"];
+}

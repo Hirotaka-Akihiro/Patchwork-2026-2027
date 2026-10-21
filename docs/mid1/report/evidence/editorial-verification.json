@@ -1,0 +1,28 @@
+{
+  "checked_on": "2026-10-22",
+  "editorial_patterns_checked": 12,
+  "algorithms": [
+    {
+      "algorithm": 1,
+      "pdf_page": 32
+    },
+    {
+      "algorithm": 2,
+      "pdf_page": 41
+    },
+    {
+      "algorithm": 3,
+      "pdf_page": 41
+    },
+    {
+      "algorithm": 4,
+      "pdf_page": 42
+    }
+  ],
+  "injected_residue_detected": [
+    "This report revision",
+    "A previous draft",
+    "not a fourth status",
+    "IGraphQuery"
+  ]
+}

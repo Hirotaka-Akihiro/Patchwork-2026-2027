@@ -1,5 +1,18 @@
 # Mid-1 Requirements and Submission Check
 
+## Current Revision, 21 October 2026
+
+Current machine checks: `document-audit.json`, `diagram-verification.json` and
+`teacher-review-verification.json`; current code checks: `quality-teacher-review.json`.
+The report retains ten chapters, six appendices and the template headings, with
+seven tabular use cases and independently testable module requirements. Its
+99-word/five-sentence abstract and one-page summary satisfy the handbook limits.
+Current E1/context measurements are reproduced; held-out aggregates are checked
+from stored rows without claiming a new held-out execution. The current suite
+passes 257 tests. Runtime source and dependency lockfiles are unchanged.
+Signature, contribution and meeting-record gaps remain explicit. Older dated
+preparation notes below describe their original verification, not this revision.
+
 Authority: BS-FYP-Handbook-2026_DRAFT.pdf; idea-selection guide; supplied Mid-1
 assessment rubric; F26_FYP1_Mid_Report_LaTeX_Complete.zip/PDF.
 Higher-priority handbook formatting overrides conflicting template comments.

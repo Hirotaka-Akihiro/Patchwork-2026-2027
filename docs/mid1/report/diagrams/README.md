@@ -1,34 +1,43 @@
-# Standards-Based Patchwork Software Engineering Diagrams
+# Patchwork Report Diagrams
 
-These models adhere to the formal **OMG Unified Modeling Language (UML) Version 2.5.1** specification (formal/2017-12-05), **IEEE 1016-2009 (Standard for Information Technology — Systems Design — Software Design Descriptions)**, and established software engineering literature (Fowler, *UML Distilled*; Larman, *Applying UML and Patterns*; Bass et al., *Software Architecture in Practice*).
+PlantUML/Graphviz produce editable project-specific diagrams; headless Chromium exports SVG/PDF/PNG. No AI image generator or external rendering service is used.
 
-Every connector, arrow, compartment, multiplicity, and stereotype follows standard UML semantics.
+| Source | Purpose |
+|---|---|
+| use-cases.puml / use-cases.dot | Implemented named goals; actors outside a vertical system boundary; evaluation includes retrieval |
+| planned-use-cases.puml | Planned goals without unconditional editing/repair includes |
+| architecture.puml | Sparse caller-to-used-component dependencies; no invented interface classes |
+| architecture-planned.puml | Planned agent execution and conditional interventions |
+| domain.puml / domain.dot | Conceptual domain relationships; fixed planar node placement, not a persistence schema |
+| records.puml | Actual graph records, endpoint roles, spans and call uncertainty |
+| data-flow.puml | Persisted graph JSON versus derived ranking/context records |
+| workflow.puml | Activity flow, empty-seed failure and optional context |
+| sequence*.puml | Separate build, query/context and E1 interactions |
+| worked-graph.puml | Executed pricing example, checked against worked-example.json |
 
-## Diagram Mapping & Formal Modeling Rationale
+Graph records may be shared between full/prepared graphs, so no exclusive composition diamonds are claimed.
+Context records are not graph Node objects; 15 is configurable, not a fixed multiplicity.
+Source/target IDs resolve within a containing graph. Call-resolution values are resolved, ambiguous and unresolved.
+In the implemented use-case view, solid open arrows show actor-to-goal navigability. Include/extend/dependency arrows are dashed with open heads; other flow arrows indicate direction.
+The exporter sends each current source to PlantUML through stdin, converts filled dependency heads to open polylines through structured SVG DOM APIs, then hashes source/style and output assets together. Existing SVGs are never reused as rendering inputs.
+For use cases and the domain model, Graphviz neato uses the corresponding DOT
+file's fixed positions. PlantUML files retain the semantic relationships.
+The SVG exporter adds the explicit use-case boundary and standard actor symbol,
+embeds actor.svg, and keeps edge-label backgrounds clear of connector strokes.
+DOT sources and the actor symbol are included in the render manifest and source ZIP.
+The report does not claim that automated checks certify every aspect of UML conformance or visual readability.
 
-| Report Figure | UML Diagram Type | Primary Literature Authority | Patchwork Mapping & Modeling Decisions |
-|---|---|---|---|
-| **Use Cases** (`use-cases.puml`) | UML 2.5.1 Use Case Diagram (§18.1) | Fowler Ch. 7; Cockburn (2000) | Single subject boundary classifier for the Patchwork system. Communication associations with the `Research Operator` are undirected solid lines (per UML 2.5.1 §18.1). Formal `<<include>>` dashed dependencies show execution decomposition (`UC-3` includes `UC-2`, `UC-2` includes `UC-1`, `UC-6` includes `UC-5`, `UC-7` includes `UC-6` and `UC-4`). |
-| **Component Architecture** (`architecture.puml`) | UML 2.5.1 Component Diagram (§11.6) | Bass et al. (2021); Clements et al. (2010) | Clean subsystem packaging (`M1: Graph Construction`, `M2: Retrieval & Context`, `Execution & Evaluation`). Formal Provided and Required Interfaces using standard ball-and-socket notation (`IGraphBuilder`, `IGraphQuery`, `IRetrieval`, `IContextPacker`). Explicit consumer-to-supplier dependencies. |
-| **Planned Architecture** (`architecture-planned.puml`) | UML 2.5.1 Component Diagram (§11.6) | IEEE 1016-2009 Design Specification | Shows how planned research interventions (M3 LibCST Editor, M4 Traceback Repair, M5 Factorial Harness) integrate with the M1/M2 baseline via published interfaces (`ICSTEdit`, `IRepairLoop`, `ISandbox`). |
-| **System Sequence** (`sequence.puml`) | UML 2.5.1 Interaction / Sequence Diagram (§17) | Larman Ch. 15; OMG UML 2.5.1 §17.2 | Detailed interaction lifelines (`CLI`, `Builder`, `Parser`, `Graph`, `Ranker`, `ContextPacker`). Execution specifications (activation bars), typed method call signatures (`build_graph(root_path)`, `rank(issue, top_k)`), loops across source files, and formal dashed return arrows. |
-| **Domain Record Model** (`records.puml`) | UML 2.5.1 Class Diagram (§9.2, §11.5) | Fowler Ch. 3 & 5; Gamma et al. (1994) | Rigorous typed class compartments with visibility indicators (`+`/`-`). Formal Composite Aggregation (filled black diamond `*--`) indicates strict lifecycle ownership (`Graph *-- Node`, `Graph *-- Edge`, `Node *-- Span`). Formal Shared Aggregation (hollow diamond `o--`) for context window packaging. Formal enumerations for `NodeKind`, `EdgeKind`, and `CallResolution`. |
+Notation reference: [OMG UML 2.5.1](https://www.omg.org/spec/UML/2.5.1).
+GitCortex reference pages 10--29 demonstrate descriptor tables; pages 39 and 44--49 illustrate domain/behavior/data views.
+Its database/application-specific design is not copied into Patchwork, which currently persists graph JSON.
 
-## Rebuild Instructions
+## Rebuild
 
-The diagram toolchain is fully automated via Python and PyMuPDF, using portable PlantUML and OpenJDK:
+Set PLANTUML_JAR, GRAPHVIZ_DOT, DIAGRAM_NODE_MODULES (directory containing playwright), and optionally DIAGRAM_CHROMIUM (installed browser executable).
+Run `node docs/mid1/report/diagrams/render.cjs`.
+The Java runtime must be available. Sources and style are local; dependencies must already be installed.
+Run `python docs/mid1/report/evidence/verify_diagrams.py --self-test` with a standard Python interpreter.
+render-manifest.json detects stale source/style/output combinations. The current canonical exporter is render.cjs, not the older alternative render.py.
 
-```bash
-# In repository root:
-python docs/mid1/report/diagrams/render.py
-```
-
-Outputs are automatically emitted as:
-- `.svg`: W3C scalable vector graphics.
-- `.pdf`: Crisp, publication-grade vector PDF (embedded directly into LaTeX `Patchwork_Mid1_Report.pdf`).
-- `.png`: High-resolution 150 DPI inspection preview.
-
-Verification:
-```bash
-python docs/mid1/report/evidence/verify_diagrams.py --self-test
-```
+Use `uv run --frozen --offline python docs/mid1/report/evidence/capture_teacher_review.py` to reproduce the example and current E1 validation.
+The diagram check compares the example's node IDs, locations and relationships with executed results; labels are shortened only for readability.

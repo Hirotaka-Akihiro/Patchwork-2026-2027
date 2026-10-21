@@ -1,0 +1,149 @@
+[
+  {
+    "diagram": "architecture-planned",
+    "width": 476,
+    "height": 549,
+    "hashes": {
+      "architecture-planned.puml": "dd9f6d3aef3d23cddf611b355c5d5afff8bae4e85dfb17aa105794d71e129ae8",
+      "style.puml": "21c5cbe03fee53514e1c8be682cd73a5de2e5a8a44d041e7d0b2236091d9712d",
+      "architecture-planned.svg": "789490aa5f52c112de8efaf5863c0f2539449015675a1bb5a8c3b25ce9794feb",
+      "architecture-planned.pdf": "00a7fd7a110f625d79a274b02117d044b94fe09c0b8ec485c56cc63333b800c5",
+      "architecture-planned.png": "920b21cfa88fc990a1fa9ed91ff03714b494aa7363afa6122b971c930ed3af12"
+    }
+  },
+  {
+    "diagram": "architecture",
+    "width": 481,
+    "height": 381,
+    "hashes": {
+      "architecture.puml": "fddebd4283c0b0c25133bf984bf80f59c5cfefc6297cef3016d2970ffad133b2",
+      "style.puml": "21c5cbe03fee53514e1c8be682cd73a5de2e5a8a44d041e7d0b2236091d9712d",
+      "architecture.svg": "3acbfc8eeb71e527c6b26483d3b6e1510acfe45c90e5f6b588347d6f15d201ce",
+      "architecture.pdf": "ddbd534c16b6ad51afd123f1f883f7a5e02cf6083b4ca769f16997e675adf3bf",
+      "architecture.png": "12651da08386693ed863b0526364232267923bd9d680f4653284ceca65243d19"
+    }
+  },
+  {
+    "diagram": "data-flow",
+    "width": 469,
+    "height": 280,
+    "hashes": {
+      "data-flow.puml": "ef652ead2d5c9d33ee3545bd0097765fb34457d92bec888dfc588575cf9602b9",
+      "style.puml": "21c5cbe03fee53514e1c8be682cd73a5de2e5a8a44d041e7d0b2236091d9712d",
+      "data-flow.svg": "136dd190a692fc332a607e2ba9977b9ef62c5221a659abbd1fe44ff9160fe129",
+      "data-flow.pdf": "4ae1ab54d85cd856f071b518124b01cf003d6bfc57d06616e55d75aac8984718",
+      "data-flow.png": "68f3734b615d3181d469abbb2003dd6ffb4ccb6d29cdffa073b7907282eb6e09"
+    }
+  },
+  {
+    "diagram": "domain",
+    "width": 779,
+    "height": 475,
+    "hashes": {
+      "domain.puml": "6dd9a153e8d52f30a8405d1cca523a17b7220b572f3cf3799bf2eb279c1b7511",
+      "style.puml": "21c5cbe03fee53514e1c8be682cd73a5de2e5a8a44d041e7d0b2236091d9712d",
+      "domain.dot": "b519c3e2b30fc3530af45703ef0be120270c089c36dbc9cc8b87fe41b24619f4",
+      "domain.svg": "05197cc30f153acce121d6ccf57f37b4eab6cc2275b4fc99786097a84d8610d2",
+      "domain.pdf": "52144d72b4e5cd351fa273ef49ebaf4f2150e81b8b9872b213a694bd670fda46",
+      "domain.png": "3bef47ddd2cbd7bf6de930d9bda09e5c9b87792dd6ab2f24e86abe23efed5e5b"
+    }
+  },
+  {
+    "diagram": "planned-use-cases",
+    "width": 519,
+    "height": 214,
+    "hashes": {
+      "planned-use-cases.puml": "c78f0caabb55c7b351425efad15ac04de068b9d809b3587384b220d8d6f5338f",
+      "style.puml": "21c5cbe03fee53514e1c8be682cd73a5de2e5a8a44d041e7d0b2236091d9712d",
+      "planned-use-cases.svg": "af5223744fd6da634ba7ce872637e036ad76b18d5b04f646379b75e7bce397a3",
+      "planned-use-cases.pdf": "c1a3019a11d237f4c39ccba89e4bec85814aadb28bc245a8adb8910232fc28d4",
+      "planned-use-cases.png": "fd9b3a23617ea207557bf1ea90d827aaeff7991c1f8e26893a9ac7ceabb812c7"
+    }
+  },
+  {
+    "diagram": "records",
+    "width": 524,
+    "height": 548,
+    "hashes": {
+      "records.puml": "2380092c6694d2295e20b9c3d4af284bbab645b302c73751b0ff32e5eb10f173",
+      "style.puml": "21c5cbe03fee53514e1c8be682cd73a5de2e5a8a44d041e7d0b2236091d9712d",
+      "records.svg": "79a228346ba9ee692b459b763311b7af59d52d59b8bdb4cd089b38d181611571",
+      "records.pdf": "6636b89d9a442bb2a30137e9a61817949616b66546352825dd921a94c6f5ab0e",
+      "records.png": "67d31274059fbb1831cd20c33feb826703143e09e3a3d5669114e9ddf2790775"
+    }
+  },
+  {
+    "diagram": "sequence-evaluation",
+    "width": 395,
+    "height": 413,
+    "hashes": {
+      "sequence-evaluation.puml": "4ba56f3b8a07cd880c537bb1b06b01949da9b510a25b3e04f7bf0b097c25dd60",
+      "style.puml": "21c5cbe03fee53514e1c8be682cd73a5de2e5a8a44d041e7d0b2236091d9712d",
+      "sequence-evaluation.svg": "34771b3f3544d0f85a1bf9bdd3a8ee96b416fc265f5054f40dd9ff6fcea04c60",
+      "sequence-evaluation.pdf": "e19b4f9d7895fe635df33260de74ca0df97ab19ef56e614205ea90600d3e5d10",
+      "sequence-evaluation.png": "438073983527f711c449523ecc273b4745dbc940cce0b0857a83c780a2d2d67b"
+    }
+  },
+  {
+    "diagram": "sequence-retrieval",
+    "width": 469,
+    "height": 509,
+    "hashes": {
+      "sequence-retrieval.puml": "a933d1d56b91c229d17bf9e49118c7502ff9fc6bf4f067789a08f0aeb26d583b",
+      "style.puml": "21c5cbe03fee53514e1c8be682cd73a5de2e5a8a44d041e7d0b2236091d9712d",
+      "sequence-retrieval.svg": "7a84d0fe818e20bcbdeb3cc1eef51203de8290df35122f40a065c1e4b55b6d2b",
+      "sequence-retrieval.pdf": "10f928cc763aefb401671895c256525d75e304eab57349a77f9acad999d934f8",
+      "sequence-retrieval.png": "0cbe6b7d4f2161db01330f686edc31fc6eab0f2c80b655011d1faca6aabca1d0"
+    }
+  },
+  {
+    "diagram": "sequence",
+    "width": 410,
+    "height": 429,
+    "hashes": {
+      "sequence.puml": "d47ee869fc6eca83bd28d35eb048e261bd777df4af5fc5b0fbd7c8232bd05c30",
+      "style.puml": "21c5cbe03fee53514e1c8be682cd73a5de2e5a8a44d041e7d0b2236091d9712d",
+      "sequence.svg": "b068bae0e73e8604574e63835622b477b766dbea92fcac2b3f6de1ab15a1e108",
+      "sequence.pdf": "3fe9dbaadf04fc263e0b1160f34a9e6a4375791e88de536a5d767d4f7fd1f226",
+      "sequence.png": "7a454f04a7a53ea6be83f426d2dc0d235d3f857ed0c70a896b1825de316e1f67"
+    }
+  },
+  {
+    "diagram": "use-cases",
+    "width": 559,
+    "height": 436,
+    "hashes": {
+      "use-cases.puml": "2f5297483b3e916aaaa52a593120ec3bad5eadedae6477635a55aebddf6cced3",
+      "style.puml": "21c5cbe03fee53514e1c8be682cd73a5de2e5a8a44d041e7d0b2236091d9712d",
+      "use-cases.dot": "d2e16a3e3baa5635425875cbd1c178f23708b12c6a4afb997aefb6ebfde5f49a",
+      "actor.svg": "3027da147dd0c79b81fa4729285bae97b0cbddb6c4fc25c1d3889b5b1a8dc57c",
+      "use-cases.svg": "5b9e02425d5539de410facec2f6d03684fb8a9c194a58e695e089bade12b71a0",
+      "use-cases.pdf": "1944da74fbede2035a84aea91c3975eb80ea830c616abb308382fd64c9045bf9",
+      "use-cases.png": "ebd5e1b23172676dfe38af7a740dd18bbc87ec1aa541627e3239fb3e95acf72d"
+    }
+  },
+  {
+    "diagram": "worked-graph",
+    "width": 385,
+    "height": 163,
+    "hashes": {
+      "worked-graph.puml": "4aac5b66074fbca1f65e110b8c46812a6376603d8d062e7160bf00a27319f671",
+      "style.puml": "21c5cbe03fee53514e1c8be682cd73a5de2e5a8a44d041e7d0b2236091d9712d",
+      "worked-graph.svg": "420eab6e673ea37683ba1baf2aaa207d6b81c30aba45dbc7b10d8454a5f3a219",
+      "worked-graph.pdf": "ef3c73cba29385f4ebafd138bb6dcbe2095fd1830d6fe78a1578467c991f3f5f",
+      "worked-graph.png": "c09be3c803d3f996cb55eff5f3bb0d1fd6f011a41f5c81ed0718f2478c02fe62"
+    }
+  },
+  {
+    "diagram": "workflow",
+    "width": 399,
+    "height": 600,
+    "hashes": {
+      "workflow.puml": "94ec19c0cc0156fe9880f14b94c13ebf43c8b867a02e4fbcb96abcdf398b06b1",
+      "style.puml": "21c5cbe03fee53514e1c8be682cd73a5de2e5a8a44d041e7d0b2236091d9712d",
+      "workflow.svg": "f9b37ca95f727b76df044a227cf5de9f2748852285ed3a35a6ffa5dfa3ea21da",
+      "workflow.pdf": "0e6e29d34b8906cfa65136bdcd65ef46b1c8104aa233e3e62ef68b915a440068",
+      "workflow.png": "0af28e36e319a9cd54fc581e7088649dd5b2da0b3e4f653500ec0cdb3724a758"
+    }
+  }
+]

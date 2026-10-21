@@ -1,0 +1,48 @@
+{
+  "explicit_mentions": [
+    "calculate_total",
+    "pricing.py"
+  ],
+  "worked_channels": [
+    {
+      "node_id": "pricing.py#calculate_total",
+      "positions": {
+        "r_lex": 1,
+        "r_struct": 1,
+        "r_file": 1,
+        "r_mention": 1
+      },
+      "score": 0.06557377049180328
+    },
+    {
+      "node_id": "pricing.py#checkout",
+      "positions": {
+        "r_lex": 2,
+        "r_struct": 2,
+        "r_file": 1,
+        "r_mention": null
+      },
+      "score": 0.048651507139079855
+    }
+  ],
+  "calls_by_resolution_and_target": [
+    {
+      "resolution": "ambiguous",
+      "target": "source_node",
+      "count": 3
+    },
+    {
+      "resolution": "resolved",
+      "target": "source_node",
+      "count": 626
+    },
+    {
+      "resolution": "unresolved",
+      "target": "external_placeholder",
+      "count": 1937
+    }
+  ],
+  "retained_calls": {
+    "resolved": 256
+  }
+}

@@ -2,103 +2,82 @@
 \label{ch:testing}
 
 \section{Testing Strategy}
-The testing strategy enforces multi-tier quality gates combining formal property invariants, reference parser fixtures, numerical parity comparisons, and empirical retrieval benchmarks. All automated tests were executed in an isolated Python 3.12 environment under deterministic dependency locking.
+Tests check graph invariants, extraction/resolution fixtures, numerical ranking parity, context limits, and evaluation-label handling. Benchmark results measure localization, not patch generation. Diagnostic E1 and held-out evaluation are reported separately.
 
 \section{Test Levels and Techniques}
-Testing spans four complementary levels:
-\begin{itemize}
-\item \textbf{Unit Testing}: Validates graph data structures, AST parsing invariants, seed tokenization, PageRank power iteration, and token budget clamping.
-\item \textbf{Integration Testing}: Exercises the complete pipeline from filesystem traversal to ranked candidate generation and prompt formatting.
-\item \textbf{Regression and Differential Testing}: Verifies Personalized PageRank numerical convergence against NetworkX/SciPy reference implementations and checks AST span coordinates against LibCST.
-\item \textbf{Empirical Benchmark Validation}: Evaluates localization accuracy and statistical significance across diagnostic (Requests E1) and held-out (SWE-bench Pro) issue corpora.
-\end{itemize}
+Unit tests cover records, parsing, query terms, ranking, and packing. Integration tests exercise build-to-context workflows and CLI paths. Differential tests compare PageRank with NetworkX/SciPy and selected source spans with LibCST. Boundary tests include empty seeds, invalid limits, malformed graph records, and tiny context budgets.
 
-\section{Test Case Overview}
-Representative behavioral test fixtures and assertions are detailed in Table~\ref{tab:test-cases} and Appendix~\ref{app:tests}.
+Mutation testing checks whether the suite detects deliberately introduced faults, rather than only passing the unchanged implementation. A systematic mutation score has not been measured; selected fault checks do not establish overall test-suite adequacy.
 
-\begin{longtable}{@{}p{0.22\textwidth}p{0.68\textwidth}@{}}
-\caption{Key test cases, behavioral assertions, and verification scopes.}\label{tab:test-cases}\\
-\toprule Subsystem & Verified Behavioral Assertions\\\midrule
-\endfirsthead
-\caption[]{Key test cases, behavioral assertions, and verification scopes (continued)}\\
-\toprule Subsystem & Verified Behavioral Assertions\\\midrule
-\endhead
-M1 Graph Engine & Rejects dangling edges and duplicate node IDs; preserves explicit call uncertainty; merges repeated definitions deterministically; resolves relative and nested imports.\\
-M2 Retrieval & Validates positive rank parameters, handles empty query strings gracefully, verifies tie-breaking determinism, and checks numerical parity with NetworkX.\\
-Context Packer & Enforces token budget ceilings across dense inputs, tiny positive budgets, and oversized initial nodes; validates dropped-node telemetry.\\
-Evaluation Suite & Verifies structural ground-truth extraction from git diffs, isolates per-instance evaluation errors, and computes bootstrap intervals.\\
-CLI Controller & Verifies exit codes (0 for success, 2 for missing paths), validates argument parser smoke tests, and checks formatted output tables.\\
-\bottomrule
+\section{Test Cases}
+Appendix~\ref{app:tests} lists representative inputs and expected behavior.
+\begin{longtable}{@{}p{.25\linewidth}p{.69\linewidth}@{}}
+\toprule Area & Verification scope\\\midrule\endhead
+M1 & Node uniqueness, endpoint validity, call uncertainty, nested/relative imports, deterministic builds, repeated definitions.\\
+M2 & Query matching, filtered candidates, deterministic ranking, invalid limits, and NetworkX parity.\\
+Context & Estimated-token/node limits, first-block truncation, dropped counts, and small-budget fallback.\\
+Evaluation & Patch-derived labels, candidate eligibility, metrics, bootstrap intervals, and per-instance error isolation.\\
+CLI / visualization & Help/version, selected missing-path errors, HTML export and computed scenario payloads.\\\bottomrule
 \end{longtable}
 
-\section{Empirical Quality Checks and Test Results}
-All automated quality checks execute cleanly, as summarized in Table~\ref{tab:quality-checks}.
+\section{Test Results}
+The recorded 21 October quality run passed 257 tests in 58.41 s. Ruff reported no lint errors and 57 files already formatted; Pyright reported zero errors and warnings. These checks cover the configured code/test paths, not all report evidence scripts.
 
-\begin{longtable}{@{}p{0.57\textwidth}p{0.33\textwidth}@{}}
-\caption{Mid-1 automated verification gates and test suite execution.}\label{tab:quality-checks}\\
-\toprule Automated Verification Gate & Result / Status\\\midrule\endhead
-\texttt{uv sync --frozen --all-extras} & Succeeded (clean lockfile)\\
-\texttt{uv run --frozen --offline pytest -q} & 257 passed in 19.2 s\\
-Ruff Linter (\texttt{ruff check .}) & 0 errors (clean pass)\\
-Ruff Formatter (\texttt{ruff format --check .}) & 54 files clean (100\% formatted)\\
-Pyright Type Checker (\texttt{pyright}) & 0 errors, 0 warnings\\\bottomrule
+\begin{longtable}{@{}p{.54\linewidth}p{.40\linewidth}@{}}
+\caption{Current implementation and recorded localization results.}\label{tab:quality-checks}\\
+\toprule Check & Result\\\midrule\endfirsthead
+\toprule Check & Result\\\midrule\endhead
+Regression suite & 257 passed; no failures\\
+Requests graph & 37 valid files; 1,273 nodes; 3,921 edges\\
+Call resolution & 626 resolved, 3 ambiguous, 1,937 unresolved\\
+Current single graph build & 1.128 s on this environment\\
+Repeated graph build & Equal content hashes\\
+E1 diagnostic & Ten issues; two point-estimate gates pass\\
+Stored held-out run & 79 issues; zero recorded errors; 614.1 s\\\bottomrule
 \end{longtable}
+All 1,937 unresolved call records target synthetic external placeholders. Such a target records an unknown destination; it does not establish that the call is truly external. Preparation excludes placeholders and non-eligible source nodes. The prepared Requests graph retains 256 resolved call records and no ambiguous/unresolved calls. Candidate lists are not expanded into additional diffusion edges.
 
-On the reference Requests repository (37 source files, 1,273 AST nodes, 3,921 edges), repeated graph generation produces identical SHA-256 digests with zero drift.
+\textbf{Metric definitions.}
+A file hit means at least one labeled fix file appears among the retrieved candidates. A function hit uses an exact labeled function ID. Reciprocal rank is $1/r$ for the first matching function at position $r$, or zero when no match is retrieved; MRR averages this across issues. MAP averages precision at relevant-function positions, normalized by the number of eligible labeled functions.
 
-\subsection{Diagnostic Retrieval Results (Requests E1)}
-Table~\ref{tab:e1-results} reports retrieval performance on the 10-issue diagnostic benchmark (E1).
+In E1, the first 10 \emph{nodes} determine File@10 and Function@10; several nodes may belong to one file. Function MRR is limited by the returned top-15 list. The held-out evaluator instead ranks distinct files and uses the full eligible function ranking. Its similarly named metrics therefore have different candidate units and cutoffs.
 
-\begin{longtable}{@{}p{0.28\textwidth}p{0.22\textwidth}p{0.40\textwidth}@{}}
-\caption{Retrieval performance on the 10-issue Requests E1 diagnostic suite.}\label{tab:e1-results}\\
-\toprule Metric & Estimate & 95\% Bootstrap Confidence Interval\\\midrule\endhead
-File@1 Recall & 0.70 & [0.40, 0.90]\\
-File@10 Recall & 0.90 & Established on top-10 candidate pool\\
-Function@10 Recall & 0.80 & Established on top-10 candidate pool\\
-Function MRR & 0.525 & [0.258, 0.792]\\\bottomrule
+\textbf{Diagnostic evaluation (E1).}
+E1 is a fixed development set of ten real Requests issues with upstream-verified fix locations present in Requests 2.34.2. It is not a random sample; development decisions use this set. All ten issue descriptions and labels are evaluated on one shared, post-fix source graph. This checks localization and regression behavior but does not simulate pre-fix retrieval or patch success.
+\begin{longtable}{@{}p{.29\linewidth}p{.17\linewidth}p{.48\linewidth}@{}}
+\caption{Requests E1 results, reproduced on the current implementation.}\label{tab:e1-results}\\
+\toprule Metric & Estimate & 95\% bootstrap interval\\\midrule\endfirsthead
+\toprule Metric & Estimate & 95\% bootstrap interval\\\midrule\endhead
+File@1 & 0.70 & [0.40, 0.90]\\
+File hit in top 10 nodes & 0.90 & Not computed by E1 evaluator\\
+Function@10 & 0.80 & Not computed by E1 evaluator\\
+Function MRR@15 & 0.525 & [0.258, 0.792]\\\bottomrule
 \end{longtable}
+Intervals use 1,000 resamples with fixed random seed 42. File@1 of 0.70 means the first-ranked node belongs to a labeled fix file in seven of ten issues. The File@1 and MRR point estimates pass gates of $2/3$ and 0.50; the intervals remain wide. Default packing includes a labeled fix function in 8/10 contexts; all ten stay within 3,500 estimated tokens.
 
-Both pre-registered retrieval acceptance gates pass decisively: File@1 recall achieves $0.70$ (exceeding the $2/3 \approx 0.67$ threshold), and Function MRR achieves $0.525$ (exceeding the $0.50$ threshold).
-
-\subsection{Retrieval Channel Ablation Sweep}
-To isolate the marginal contribution of individual evidence channels, Table~\ref{tab:e1-ablation} reports a seven-configuration ablation sweep over the E1 benchmark.
-
-\begin{longtable}{@{}p{0.42\textwidth}cccc@{}}
-\caption{Retrieval channel ablation across ten Requests E1 issues.}\label{tab:e1-ablation}\\
-\toprule Configuration & File@1 & Func@5 & Func@10 & Func MRR\\\midrule\endhead
-1. Lexical only (BM25 seeds) & 0.70 & 0.60 & 0.70 & 0.425\\
-2. Structural only (PPR graph) & 0.60 & 0.40 & 0.60 & 0.199\\
-3. File context only & 0.70 & 0.00 & 0.00 & 0.029\\
-4. BM25 + Graph (PPR) & 0.70 & 0.80 & 0.80 & 0.453\\
-5. BM25 + File context & 0.70 & 0.70 & 0.70 & 0.421\\
-6. BM25 + Graph + File & 0.70 & 0.80 & 0.80 & 0.465\\
-7. Full 4-Channel RRF (Patchwork) & \textbf{0.70} & \textbf{0.80} & \textbf{0.80} & \textbf{0.525}\\\bottomrule
+\textbf{Held-out localization (SWE-bench Pro).}
+The frozen SWE-bench Pro v1 selection contains 266 instances labeled Python by the dataset. All 79 qutebrowser instances form the held-out partition; the other 187 form the unused reserve. The stored run builds each graph from the issue's pre-fix source. Labels identify eligible changed Python files/functions from the reference patch; added-only functions absent from pre-fix source are not retrievable candidates. Eligible Python targets are retained in the 31 patches that also change non-Python files. No LLM, patch generation, or repair loop is evaluated.
+\begin{longtable}{@{}p{.23\linewidth}p{.15\linewidth}p{.31\linewidth}p{.23\linewidth}@{}}
+\caption{Held-out localization results from the stored 79-instance qutebrowser evaluation.}\label{tab:held-out}\\
+\toprule Metric & Estimate & 95\% interval & Random expectation\\\midrule\endfirsthead
+\toprule Metric & Estimate & 95\% interval & Random expectation\\\midrule\endhead
+File@1 & 0.418 & [0.316, 0.519] & Not reported\\
+File@10 (distinct files) & 0.785 & [0.696, 0.873] & 0.020\\
+Function MRR (full) & 0.394 & [0.303, 0.487] & 0.011\\
+Function MAP & 0.210 & [0.159, 0.269] & 0.004\\\bottomrule
 \end{longtable}
+The last three lower interval bounds exceed their analytical uniform-random expectations. These are descriptive comparisons, not computed p-values, a strong-baseline comparison, or evidence of generalization across many repositories. This evaluation is not an accept/reject gate.
 
-Lexical matching alone fails the pre-registered MRR acceptance gate ($\text{MRR}=0.425 < 0.50$). Incorporating structural graph diffusion lifts top-5 function recall from $0.60$ to $0.80$, while fusing all four channels achieves the peak MRR of $0.525$. Furthermore, evaluating an unpruned graph that retains third-party calls degrades MRR on issues 3772 and 7003 due to super-node shortcut noise, empirically corroborating our intra-project boundary filtering decision.
+\section{Acceptance Testing / Validation}
+FR-1 graph invariants and repeatability pass on tested inputs. FR-2 diagnostic point-estimate gates pass. FR-3 remains partial: size enforcement passes, fix coverage is 8/10, and Unicode span translation is unverified. NFR-2 is supported at the recorded 9,658-node/41,720-edge qutebrowser scale. NFR-1 is not consistently established: recorded Requests single-build times include 1.55 s as well as sub-second runs.
 
-\subsection{Held-Out Repository Evaluation (SWE-bench Pro)}
-To evaluate generalization beyond the diagnostic suite, we conducted a held-out evaluation across 79 instances of the \texttt{qutebrowser} repository from SWE-bench Pro. The evaluation completed with zero errors in approximately 10.2 minutes (614.1 s).
+\section{Edge and Failure Cases}
+Syntax/decoding failures are reported and skipped. Empty seeds and nonpositive ranking limits raise errors. Some missing CLI paths return exit 2, but malformed JSON and retrieval exceptions are not uniformly handled. First-block truncation may yield incomplete Python; the text-size guarantee is not a syntax guarantee.
 
-\begin{longtable}{@{}p{0.24\textwidth}p{0.18\textwidth}p{0.28\textwidth}p{0.20\textwidth}@{}}
-\caption{Held-out localization results on 79 SWE-bench Pro qutebrowser instances.}\label{tab:held-out}\\
-\toprule Metric & Estimate & 95\% Bootstrap Interval & Uniform Random Baseline\\\midrule\endhead
-File@1 Recall & 0.418 & [0.316, 0.519] & Not specified\\
-File@10 Recall & 0.785 & [0.696, 0.873] & 0.020 (2.0\%)\\
-Function MRR & 0.394 & [0.303, 0.487] & 0.011 (1.1\%)\\
-Function MAP & 0.210 & [0.159, 0.269] & 0.004 (0.4\%)\\\bottomrule
-\end{longtable}
+\section{Defects and Corrective Actions}
+Requests issues 3659 and 6586 miss the top-15 context cutoff. Their labeled targets are \texttt{HTTPAdapter.proxy\_headers} and \texttt{super\_len}; the issues concern proxy authentication and Unicode Content-Length. A specific cause of these ranking misses has not been established. Retrieval changes will be assessed on diagnostic and held-out instances before their effect on coverage is determined.
 
-The analytical uniform random baselines represent theoretical random selection across candidate files and functions. For all evaluated metrics, the lower bound of the 95\% bootstrap confidence interval substantially exceeds the random baseline, demonstrating statistically significant localization capability. In accordance with our pre-registered methodology, this held-out evaluation is descriptive and informative for downstream repair design; it is not an accept/reject gate.
-
-\section{Acceptance Status and Empirical Assessment}
-\begin{itemize}
-\item \textbf{FR-1 / NFR-2 (Graph Construction)}: Passed. Graph extraction is fully deterministic, verified via identical repeated SHA-256 hashes.
-\item \textbf{FR-2 / NFR-5 (Retrieval Gates)}: Passed. E1 diagnostic retrieval surpasses both File@1 ($\geq 0.67$) and Function MRR ($\geq 0.50$) thresholds.
-\item \textbf{FR-3 (Context Packing)}: Partial. All generated prompts strictly obey the 3,500-token ceiling. Labeled fix nodes are captured in 8 out of 10 diagnostic cases; issues 3659 and 6586 place fix nodes outside the top-15 cutoff.
-\item \textbf{NFR-1 (Latency)}: Passed. Single-pass graph extraction executes in 0.17 to 0.52 seconds on Requests and 0.91 seconds on qutebrowser, comfortably satisfying the sub-second interactive requirement.
-\end{itemize}
-
-\section{Edge Cases, Failure Modes, and Corrective Actions}
-Boundary testing confirmed robust handling of empty graphs, zero-token budgets, and recursive imports. Analysis of the two missed fix nodes in FR-3 revealed that their issue descriptions lacked distinctive lexical identifiers, relying heavily on runtime GUI behavior. Planned corrective actions for Iteration 2 include refining the lexical seed tokenizer, expanding local 1-hop caller-callee neighborhoods around top seeds, and integrating the M3 guarded editing subsystem to begin automated patch synthesis.
+\section{Current Validation Status}
+E1 metrics, context outcomes, and repeat hashes are reproducible. Held-out aggregates agree with the stored per-instance rows. Repair success, factorial interactions, mutation adequacy, and model-tokenizer budgets remain unevaluated. A reproducible channel-ablation evaluation is not yet available.
+The planned comparison will hold issue inputs, source graphs, eligibility, and cutoffs fixed, then compare lexical-only, full fusion, and fusion without the graph channel. This separates overall fusion effects from the graph channel's incremental contribution; paired per-issue outcomes and aggregate uncertainty must be reported before claiming a graph benefit.
 

@@ -1,52 +1,18 @@
 @startuml
 !include style.puml
-skinparam nodesep 24
-skinparam ranksep 32
-
-package "Execution & Evaluation Subsystem" as exec {
-  component "CLI Controller\n(m1 build, m2 rank, m2 eval)" as cli
-  component "Benchmark Evaluator\n(E1 Acceptance & SWE-bench Pro)" as eval
-  cli -[hidden]right- eval
+top to bottom direction
+skinparam nodesep 35
+skinparam ranksep 40
+component "CLI / Python clients\nBuild, query, evaluate, inspect" as client
+package "M1: code graph" {
+ component "Graph builder\nParse and resolve source" as builder
+ component "Graph model\nValidate and export records" as graph
+ builder ..> graph : creates records
 }
-
-package "M1: Graph Construction Subsystem" as m1 {
-  component "AST Parser & Ingestion\n(tree-sitter wrapper)" as parser
-  component "Graph Model & SerDe\n(nodes, edges, spans)" as graph_model
-  parser -right-> graph_model : constructs >
+package "M2: retrieval and context" {
+ component "Retrieval workflow\nMatch issue terms\nFuse four channel ranks\nPack source when requested" as retrieval
 }
-
-package "M2: Retrieval & Context Subsystem" as m2 {
-  component "Context Packer\n(Token budget clamping)" as packer
-  component "Structural Rank Engine\n(Topic-Sensitive PPR & RRF)" as ranker
-  component "Seed Token Mapper\n(BM25 weights & mentions)" as mapper
-  mapper -left-> ranker : < weighted seeds
-  ranker -left-> packer : < ranked nodes
-}
-
-m1 -[hidden]right- m2
-
-' Interfaces
-interface "IGraphBuilder" as IGraphBuilder
-interface "IGraphQuery" as IGraphQuery
-interface "IRetrieval" as IRetrieval
-interface "IContextPacker" as IContextPacker
-
-' M1 provides interfaces
-parser -up- IGraphBuilder
-graph_model -right- IGraphQuery
-
-' M2 provides interfaces
-ranker -up- IRetrieval
-packer -up- IContextPacker
-
-' Execution connections
-cli ..( IGraphBuilder : invokes build >
-cli ..( IRetrieval : executes ranking >
-eval ..( IRetrieval : evaluates metrics >
-eval ..( IContextPacker : tests packing >
-
-' Inter-subsystem query dependencies
-ranker ..( IGraphQuery : inspects topology >
-packer ..( IGraphQuery : extracts spans >
-
+client ..> builder : build
+client ..> retrieval : query / evaluate / inspect
+retrieval ..> graph : reads records
 @enduml

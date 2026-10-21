@@ -1,0 +1,24 @@
+@startuml
+!include style.puml
+hide footbox
+actor "CLI / Python\nclient" as client
+participant "Graph filter" as prepare
+participant "Seed mapper" as mapper
+participant Ranker as ranker
+participant Packer as packer
+client -> prepare : graph
+prepare --> client : eligible graph
+client -> mapper : eligible graph,\nissue text
+mapper --> client : weighted seeds,\nunmatched terms
+client -> ranker : eligible graph,\nseeds, result limit
+activate ranker
+ranker -> ranker : graph ranking\nand fusion
+ranker --> client : ranked IDs\nand fused scores
+deactivate ranker
+opt Separate context request (not m2 rank)
+ client -> packer : original graph,\nranking, limits
+ activate packer
+ packer --> client : selected records,\ntext and estimate
+ deactivate packer
+end
+@enduml

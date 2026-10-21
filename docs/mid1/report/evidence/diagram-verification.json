@@ -1,19 +1,43 @@
 {
-  "status": "All formal UML 2.5.1 models and vector assets verified",
+  "status": "Project semantics and fresh vector assets checked",
   "diagrams": [
-    "use-cases",
-    "architecture",
     "architecture-planned",
+    "architecture",
+    "data-flow",
+    "domain",
+    "planned-use-cases",
+    "records",
+    "sequence-evaluation",
+    "sequence-retrieval",
     "sequence",
-    "records"
+    "use-cases",
+    "worked-graph",
+    "workflow"
   ],
-  "standards": [
-    "OMG UML 2.5.1",
-    "IEEE 1016 SDD",
-    "ISO/IEC/IEEE 42010 Architecture Description"
-  ],
-  "discriminator": {
-    "injected_fault": "broken composite aggregation relationship",
-    "detected": "Missing Graph *-- Node composition"
-  }
+  "discriminators": [
+    {
+      "fault": "UC-1: Build code graph",
+      "detected": "Opaque UC-number label"
+    },
+    {
+      "fault": "<<extend>>",
+      "detected": ""
+    },
+    {
+      "fault": "RESOLVED / AMBIGUOUS / EXTERNAL",
+      "detected": "External is not a call-resolution enum"
+    },
+    {
+      "fault": "unique node collection 0..15",
+      "detected": "Configurable default is not a structural multiplicity"
+    },
+    {
+      "fault": "experiment ..> repair : <<include>>",
+      "detected": "Planned toggles must not be unconditional includes"
+    },
+    {
+      "parent_model": "21319eb",
+      "detected": "Opaque UC-number label"
+    }
+  ]
 }

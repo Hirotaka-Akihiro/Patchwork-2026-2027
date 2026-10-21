@@ -1,0 +1,22 @@
+digraph Domain {
+  graph [layout=neato, splines=line, overlap=true, bgcolor="white", pad="0.15", outputorder=edgesfirst];
+  node [shape=box, style=filled, fillcolor="#F5F7FA", fontname="Arial", fontsize=14, color="#333333", penwidth=1.2, pin=true, width=1.35, height=0.62];
+  edge [fontname="Arial", fontsize=11, color="#444444", penwidth=1.1, arrowsize=0.65];
+  Repository [pos="195,345!", label="Python\nrepository"];
+  Code [pos="195,210!", label="Code element"];
+  Location [pos="45,295!", label="Source\nlocation"];
+  Relation [pos="45,120!", label="Code\nrelationship"];
+  Issue [pos="410,345!", label="Issue"];
+  Run [pos="410,210!", label="Retrieval run"];
+  Candidate [pos="295,55!", label="Ranked\ncandidate"];
+  Context [pos="510,55!", label="Bounded\ncontext"];
+  Repository -> Code [dir=none, label="supplies"];
+  Code -> Location [dir=none, label="occurs at"];
+  Relation -> Code [label="relates"];
+  Issue -> Run [label="query"];
+  Code -> Run [label="searched by"];
+  Run -> Candidate [dir=none, label="ranks"];
+  Candidate -> Code [label="identifies"];
+  Run -> Context [label="assembles"];
+  Context -> Candidate [label="selects source from"];
+}

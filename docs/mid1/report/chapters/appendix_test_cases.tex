@@ -1,6 +1,6 @@
 \chapter{Detailed Test Cases}
 \label{app:tests}
-Mid-1 test results recorded on 12 October 2026: 249 tests passed in 73.60 s. The table groups existing cases by input and oracle.
+The recorded quality run on 21 October 2026 passed 257 tests in 58.41 s. The table groups representative cases by input and oracle.
 \begin{longtable}{@{}p{0.10\textwidth}p{0.34\textwidth}p{0.46\textwidth}@{}}
 \toprule Case & Input & Expected result / test source\\\midrule\endhead
 TC-01 & Duplicate node; invalid edge; missing call status & \texttt{GraphError}; \path{tests/m1/test_graph.py}.\\
@@ -37,5 +37,5 @@ Default E1 context inspection uses the prepared Requests graph, top-15 ranking, 
 6711 & 3 & 3,423 & 12 & Yes\\
 7003 & 4 & 2,377 & 15 & Yes\\\bottomrule
 \end{longtable}
-Missing symbols are \texttt{HTTPAdapter.proxy\_headers} (Issue 3659) and \texttt{super\_len} (Issue 6586). Analysis reveals these functions were ranked outside the top-15 boundary due to non-distinctive lexical terms in the issue text. Iteration 2 will introduce 1-hop caller-callee neighborhood expansion around seeds to ensure complete fix coverage.
+Missing symbols are \texttt{HTTPAdapter.proxy\_headers} (Issue 3659) and \texttt{super\_len} (Issue 6586), both outside the top-15 ranking. Their causes remain undetermined; retrieval changes require independent evaluation.
 

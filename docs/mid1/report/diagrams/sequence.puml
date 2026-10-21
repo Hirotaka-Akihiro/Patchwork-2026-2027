@@ -1,76 +1,24 @@
 @startuml
 !include style.puml
 hide footbox
-skinparam sequenceMessageAlign center
-skinparam ParticipantPadding 15
-skinparam BoxPadding 10
-
-actor "Research Operator" as operator
-participant "CLI Controller\n:ConsoleApp" as cli
-participant "Graph Builder\n:GraphBuilder" as builder
-participant "AST Parser\n:TreeSitter" as parser
-participant "Graph Model\n:Graph" as graph
-participant "Rank Engine\n:Ranker" as ranker
-participant "Context Packer\n:Context" as packer
-
-== UC-1: Code Graph Construction Flow ==
-
-operator -> cli : m1 build(root_path, --out=graph.json)
+actor Operator
+participant "Build CLI" as cli
+participant Builder as builder
+participant "JSON files" as files
+Operator -> cli : directory and\noptional export paths
 activate cli
-
-cli -> builder : build_graph(root_path)
+cli -> builder : build_graph(root)
 activate builder
-
-loop for each Python source file
-  builder -> parser : parse(source_bytes)
-  activate parser
-  parser --> builder : AST syntax tree
-  deactivate parser
-  
-  builder -> graph : add_node(Node), add_edge(Edge)
-  activate graph
-  graph --> builder : node_id
-  deactivate graph
-end loop
-
-builder -> graph : serialize(out_path)
-activate graph
-graph --> builder : sha256_hash
-deactivate graph
-
-builder --> cli : GraphSummary(node_count, edge_count)
+builder --> cli : graph
 deactivate builder
-
-cli --> operator : 0 OK (summary table)
+cli -> builder : build_report(root)
+builder --> cli : build diagnostics
+opt Graph export requested
+ cli -> files : write graph.to_dict()\nas JSON
+end
+opt Report export requested
+ cli -> files : write report JSON
+end
+cli --> Operator : counts, skips,\nresolution and time
 deactivate cli
-
-== UC-2: Issue Retrieval & Ranking Flow ==
-
-operator -> cli : m2 rank(issue.txt, --graph=graph.json, --top-k=15)
-activate cli
-
-cli -> ranker : rank(issue_text, graph, top_k=15)
-activate ranker
-
-ranker -> ranker : map_seeds(issue_text)
-ranker -> ranker : power_iteration(alpha, tol)
-ranker -> ranker : rrf_fusion(channels, k)
-
-ranker --> cli : List[RankedNode]
-deactivate ranker
-
-cli --> operator : Top-15 ranked node IDs & scores
-deactivate cli
-
-== UC-4: Bounded Context Assembly (Python API) ==
-
-opt Programmatic Context Generation
-  operator -> packer : assemble_context(graph, ranked_nodes, budget=3500)
-  activate packer
-  
-  packer -> packer : pack_nodes_within_budget()
-  packer --> operator : AssembledContext(nodes, rendered_text, est_tokens)
-  deactivate packer
-end opt
-
 @enduml

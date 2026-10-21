@@ -1,14 +1,29 @@
 \chapter{Additional Design Diagrams}
 \label{app:diagrams}
-\begin{figure}[H]\centering
-\includegraphics[width=.92\textwidth,height=.66\textheight,keepaspectratio]{diagrams/sequence.pdf}
-\caption{UML system sequence: UC-1 and UC-2 success paths.}\label{fig:ssd}
-\end{figure}
-Context assembly is a separate Python API call. It consumes the graph and ranked records; it is not automatically invoked by the CLI ranking command.
-The sequence summarizes observable requests and responses; exact commands, optional exports and diagnostic fields are documented in Chapter~6.
+In the sequence diagrams, solid arrows are requests and dashed arrows are responses.
 
 \begin{figure}[H]\centering
-\includegraphics[width=.74\textwidth]{diagrams/records.pdf}
-\caption{Conceptual UML model of code elements, relationships, and source locations.}
+\includegraphics[width=\linewidth,height=.63\textheight,keepaspectratio]{diagrams/sequence.pdf}
+\caption{Build interaction: graph construction, separate diagnostics, and optional JSON exports.}
 \end{figure}
-A graph contains nodes and an ordered, nonunique edge collection. Contains/defines edges are deduplicated; call/import entries retain repeated sites. Edge endpoints are string IDs: each resolves to one node within each containing graph, not to a globally fixed object. Calls require resolution metadata; ambiguous calls require nonempty candidates. Node names are derived from IDs. Lines are one-based and columns zero-based; Unicode byte/character translation remains unverified.
+The CLI calls the builder twice: once for the graph and once through the report function. Printed wall time therefore differs from a single-build benchmark.
+
+\clearpage
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth,height=.67\textheight,keepaspectratio]{diagrams/sequence-retrieval.pdf}
+\caption{Client-coordinated preparation, matching, ranking, and optional context packing.}
+\end{figure}
+The ranking CLI returns before optional context assembly. The visualization exporter is one implemented client that requests both.
+
+\clearpage
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth,height=.60\textheight,keepaspectratio]{diagrams/sequence-evaluation.pdf}
+\caption{Diagnostic evaluation: one supplied graph, ten labeled E1 issues, and selected bootstrap intervals.}
+\end{figure}
+The separate held-out evaluator builds each issue's graph from its pre-fix source and evaluates full eligible rankings; it is not this E1 CLI flow.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth,height=.40\textheight,keepaspectratio]{diagrams/planned-use-cases.pdf}
+\caption{Planned user goals with independently configurable editing and repair.}
+\end{figure}
+The research operator configures experiments; an agent client requests edits or repair. These are future integration roles, not current LLM endpoints.

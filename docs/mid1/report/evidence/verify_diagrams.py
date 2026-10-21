@@ -1,114 +1,180 @@
-"""Validate formal UML 2.5.1 diagram models and rendered assets against the implementation."""
+"""Check project diagram semantics, source mapping, and rendered-asset freshness."""
+
 import argparse
 import ast
+import hashlib
 import json
 import re
 import shutil
+import subprocess
 import tempfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
-from verify_accuracy import HERE, fields, git_source
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[3]
+DIAGRAMS = HERE.parent / "diagrams"
+PARENT_REVISION = "21319eb"
 
 
-def verify(diagrams: Path) -> dict:
-    # 1. Records Class Diagram Verification
-    records = (diagrams / "records.puml").read_text(encoding="utf-8")
-    source = git_source("src/patchwork/m1_graph/graph.py")
-
-    # Verify structural composition relationships (UML 2.5.1 composite aggregation)
-    assert 'Graph "1" *-- "0..*" Node : contains >' in records, "Missing Graph *-- Node composition"
-    assert 'Graph "1" *-- "0..*" Edge : contains >' in records, "Missing Graph *-- Edge composition"
-    assert 'Node "1" *-- "1" Span : defines >' in records, "Missing Node *-- Span composition"
-    assert 'AssembledContext "1" o-- "0..15" Node : aggregates >' in records, "Missing AssembledContext aggregation"
-
-    # Verify that all typed fields in Node, Span, Edge match AST definitions
-    for model_name in ("Node", "Span", "Edge"):
-        actual_fields = fields(source, model_name)
-        class_block = re.search(r"class " + model_name + r"[^{]*\{([^}]+)\}", records)
-        assert class_block, f"Missing class definition for {model_name}"
-        drawn_attributes = [
-            m.group(1) for m in re.finditer(r"\+\s*(\w+)\s*:", class_block.group(1))
-        ]
-        assert set(actual_fields) <= set(drawn_attributes), (
-            f"{model_name}: missing attributes in diagram. Expected {actual_fields}, found {drawn_attributes}"
-        )
-
-    # 2. Use Case Diagram Verification (UML 2.5.1 standard actor association & include dependencies)
+def check_models(diagrams):
     usecases = (diagrams / "use-cases.puml").read_text(encoding="utf-8")
-    connected_ucs = {int(n) for n in re.findall(r"^operator -- UC([1-7])$", usecases, re.M)}
-    assert connected_ucs == {1, 2, 3, 4, 6, 7}, f"User-facing use cases must associate with operator. Found: {connected_ucs}"
-    assert "Implemented" in usecases and "Planned" in usecases, "Use cases must partition implemented and planned scope"
-    assert "UC3 ..> UC2 : <<include>>" in usecases, "Missing UC3 -> UC2 <<include>> dependency"
-    assert "UC4 ..> UC2 : <<include>>" in usecases, "Missing UC4 -> UC2 <<include>> dependency"
-    assert "UC6 ..> UC5 : <<include>>" in usecases, "Missing UC6 -> UC5 <<include>> dependency"
-    assert "UC7 ..> UC6 : <<include>>" in usecases, "Missing UC7 -> UC6 <<include>> dependency"
-    assert "UC6 ..> UC2 : <<include>>" in usecases, "Missing UC6 -> UC2 <<include>> cross-subsystem dependency"
-
-    # 3. Component Architecture Diagrams Verification
-    architecture = (diagrams / "architecture.puml").read_text(encoding="utf-8")
-    for iface in ("IGraphBuilder", "IGraphQuery", "IRetrieval", "IContextPacker"):
-        assert f"interface \"{iface}\"" in architecture, f"Missing provided/required interface {iface}"
-    assert "cli ..( IGraphBuilder" in architecture
-    assert "cli ..( IRetrieval" in architecture
-
-    planned = (diagrams / "architecture-planned.puml").read_text(encoding="utf-8")
-    for iface in ("ICSTEdit", "IRepairLoop"):
-        assert f"interface \"{iface}\"" in planned, f"Missing planned interface {iface}"
-    assert "m4 ..( ICSTEdit" in planned
-    assert "m5 ..( IRepairLoop" in planned
-
-    # 4. Sequence Diagram Verification (Interaction lifelines and operation signatures)
+    assert not re.search(r"\bUC[- ]?\d", usecases), "Opaque UC-number label"
+    assert re.search(r"evaluate \.\w*\.> retrieve : <<include>>", usecases)
+    assert "<<extend>>" not in usecases, "Standalone context must not require a composed extension"
+    assert "retrieve <-- client" in usecases and "context <-- client" in usecases
+    assert "retrieve ..> build" not in usecases, (
+        "Graph build is a precondition, not repeated retrieval"
+    )
+    fixed = (diagrams / "use-cases.dot").read_text(encoding="utf-8")
+    for relationship in (
+        "operator -> build",
+        "operator -> evaluate",
+        "operator -> retrieve",
+        "client -> retrieve",
+        "client -> context",
+        "evaluate -> retrieve",
+    ):
+        assert relationship in fixed, relationship
+    assert 'id="link_evaluate_retrieve", style=dashed, label="<<include>>"' in fixed
+    assert "context -> retrieve" not in fixed
+    domain = (diagrams / "domain.dot").read_text(encoding="utf-8")
+    domain_model = (diagrams / "domain.puml").read_text(encoding="utf-8")
+    for left, right in re.findall(r"^(\w+) -+>? (\w+) :", domain_model, re.M):
+        assert f"{left} -> {right}" in domain, (left, right)
+    planned = (diagrams / "planned-use-cases.puml").read_text(encoding="utf-8")
+    assert "<<include>>" not in planned, "Planned toggles must not be unconditional includes"
+    records = (diagrams / "records.puml").read_text(encoding="utf-8")
+    assert "EXTERNAL" not in records, "External is not a call-resolution enum"
+    assert "0..15" not in records, "Configurable default is not a structural multiplicity"
+    assert "*--" not in records, "Shared graph records do not imply exclusive ownership"
+    for role in ("source", "target"):
+        assert f'Edge "0..*" --> "1" Node : {role}' in records
+    design = (HERE.parent / "chapters/chapter5_design.tex").read_text(encoding="utf-8")
+    design = design.replace(r"\_", "_")
+    assert "map_seeds(eligible, issue_text)" in design
+    assert "rank(eligible, seeds, top_k=15)" in design
+    assert "max_tokens=3500, max_nodes=15" in design
+    assert "budget=" not in design, "Context API keyword is max_tokens"
     sequence = (diagrams / "sequence.puml").read_text(encoding="utf-8")
-    for participant in ("CLI Controller", "Graph Builder", "AST Parser", "Graph Model", "Rank Engine", "Context Packer"):
-        assert participant in sequence, f"Missing sequence lifeline: {participant}"
-    assert "build_graph(" in sequence and "rank(" in sequence and "assemble_context(" in sequence
-    assert "activate" in sequence and "deactivate" in sequence
-
-    # 5. Asset Completeness & Clean Vector Format
-    diagram_names = ("use-cases", "architecture", "architecture-planned", "sequence", "records")
-    for name in diagram_names:
-        svg_file = diagrams / f"{name}.svg"
-        pdf_file = diagrams / f"{name}.pdf"
-        png_file = diagrams / f"{name}.png"
-        assert svg_file.is_file(), f"Missing SVG: {svg_file}"
-        assert pdf_file.is_file(), f"Missing PDF: {pdf_file}"
-        assert png_file.is_file(), f"Missing PNG: {png_file}"
-
-        # Ensure SVG is valid XML and free of visible raw commit IDs
-        tree = ET.parse(svg_file)
-        text_content = "".join(tree.getroot().itertext())
-        assert "cd3ca9c" not in text_content, f"Raw commit hash leaked into {name}.svg"
-
-    return {
-        "status": "All formal UML 2.5.1 models and vector assets verified",
-        "diagrams": list(diagram_names),
-        "standards": ["OMG UML 2.5.1", "IEEE 1016 SDD", "ISO/IEC/IEEE 42010 Architecture Description"],
+    assert "build_graph(root)" in sequence and "build_report(root)" in sequence
+    assert "serialize(" not in sequence and "GraphSummary" not in sequence
+    retrieval = (diagrams / "sequence-retrieval.puml").read_text(encoding="utf-8")
+    assert "client -> mapper" in retrieval and "client -> ranker" in retrieval
+    assert "not m2 rank" in retrieval
+    for name in (
+        "use-cases",
+        "architecture",
+        "architecture-planned",
+        "records",
+        "domain",
+        "data-flow",
+        "workflow",
+        "sequence",
+        "sequence-retrieval",
+        "sequence-evaluation",
+        "planned-use-cases",
+        "worked-graph",
+    ):
+        assert (diagrams / f"{name}.puml").is_file(), name
+    graph_source = ast.parse((REPO / "src/patchwork/m1_graph/graph.py").read_text(encoding="utf-8"))
+    enum = next(
+        n for n in graph_source.body if isinstance(n, ast.ClassDef) and n.name == "CallResolution"
+    )
+    assert {n.targets[0].id for n in enum.body if isinstance(n, ast.Assign)} == {
+        "RESOLVED",
+        "AMBIGUOUS",
+        "UNRESOLVED",
     }
+    mapping = json.loads((diagrams / "concept-map.json").read_text(encoding="utf-8"))
+    for name in ("Node", "Span", "Edge"):
+        cls = next(n for n in graph_source.body if isinstance(n, ast.ClassDef) and n.name == name)
+        fields = {n.target.id for n in cls.body if isinstance(n, ast.AnnAssign)}
+        mapped = {f for values in mapping[name]["attributes"].values() for f in values}
+        assert mapped == fields, f"Incomplete or invented {name} concept mapping"
+
+
+def verify(diagrams):
+    check_models(diagrams)
+    manifest = json.loads((diagrams / "render-manifest.json").read_text(encoding="utf-8"))
+    assert {row["diagram"] for row in manifest} == {
+        p.stem for p in diagrams.glob("*.puml") if p.stem != "style"
+    }
+    for row in manifest:
+        for name, digest in row["hashes"].items():
+            assert hashlib.sha256((diagrams / name).read_bytes()).hexdigest() == digest, (
+                f"Stale asset: {name}"
+            )
+        tree = ET.parse(diagrams / (row["diagram"] + ".svg"))
+        text = " ".join(tree.getroot().itertext())
+        assert not re.search(r"\bUC[- ]?\d|cd3ca9c", text), row["diagram"]
+    svg = ET.parse(diagrams / "use-cases.svg")
+    ns = {"s": "http://www.w3.org/2000/svg"}
+    assert svg.find(".//s:rect[@id='system_boundary']", ns) is not None
+    for actor in ("operator", "client"):
+        group = svg.find(f".//s:g[@id='actor_{actor}']", ns)
+        assert group is not None and group.find(".//s:circle", ns) is not None
+    for origin in ("evaluate",):
+        dependency = svg.find(f".//s:g[@id='link_{origin}_retrieve']", ns)
+        assert dependency is not None
+        assert dependency.find("s:polygon", ns) is None, "Dependency arrowhead must be open"
+        assert dependency.find("s:polyline", ns) is not None
+        path = dependency.find("s:path", ns)
+        assert (
+            "stroke-dasharray" in path.attrib.get("style", "") or "stroke-dasharray" in path.attrib
+        )
+    return {
+        "status": "Project semantics and fresh vector assets checked",
+        "diagrams": [row["diagram"] for row in manifest],
+    }
+
+
+def self_test():
+    faults = [
+        ("use-cases.puml", "Build code graph", "UC-1: Build code graph"),
+        ("use-cases.puml", "<<include>>", "<<extend>>"),
+        ("records.puml", "resolved / ambiguous / unresolved", "RESOLVED / AMBIGUOUS / EXTERNAL"),
+        ("records.puml", "unique node collection", "unique node collection 0..15"),
+        ("planned-use-cases.puml", "operator -- experiment", "experiment ..> repair : <<include>>"),
+    ]
+    detected = []
+    with tempfile.TemporaryDirectory() as temporary:
+        target = Path(temporary) / "diagrams"
+        for name, before, after in faults:
+            shutil.copytree(DIAGRAMS, target, dirs_exist_ok=True)
+            path = target / name
+            original = path.read_text(encoding="utf-8")
+            assert before in original
+            path.write_text(original.replace(before, after), encoding="utf-8")
+            try:
+                check_models(target)
+            except AssertionError as error:
+                detected.append({"fault": after, "detected": str(error)})
+            else:
+                raise AssertionError(f"Missed fault: {after}")
+        # The new notation discriminator must fail on the unchanged parent model.
+        shutil.copytree(DIAGRAMS, target, dirs_exist_ok=True)
+        parent = subprocess.check_output(
+            ["git", "show", f"{PARENT_REVISION}:docs/mid1/report/diagrams/use-cases.puml"], cwd=REPO
+        ).decode("utf-8")
+        (target / "use-cases.puml").write_text(parent, encoding="utf-8")
+        try:
+            check_models(target)
+        except AssertionError as error:
+            detected.append({"parent_model": PARENT_REVISION, "detected": str(error)})
+        else:
+            raise AssertionError("Old model passed the teacher-note discriminator")
+    return detected
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
-    diagrams_dir = HERE.parent / "diagrams"
-    result = verify(diagrams_dir)
-
+    result = verify(DIAGRAMS)
     if args.self_test:
-        with tempfile.TemporaryDirectory() as temporary:
-            mutated = Path(temporary) / "diagrams"
-            shutil.copytree(diagrams_dir, mutated)
-            target = mutated / "records.puml"
-            # Injected fault: remove the composition relationship
-            target.write_text(target.read_text(encoding="utf-8").replace("contains >", "broken >"), encoding="utf-8")
-            try:
-                verify(mutated)
-            except AssertionError as error:
-                result["discriminator"] = {
-                    "injected_fault": "broken composite aggregation relationship",
-                    "detected": str(error),
-                }
-            else:
-                raise AssertionError("Verifier missed a broken composite aggregation")
-
-    (HERE / "diagram-verification.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+        result["discriminators"] = self_test()
+    (HERE / "diagram-verification.json").write_text(
+        json.dumps(result, indent=2) + "\n", encoding="utf-8"
+    )
     print(json.dumps(result, indent=2))

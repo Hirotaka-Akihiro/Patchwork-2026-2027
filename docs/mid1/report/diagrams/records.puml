@@ -1,89 +1,40 @@
 @startuml
 !include style.puml
-skinparam nodesep 34
+top to bottom direction
+skinparam nodesep 40
 skinparam ranksep 40
-
-class Graph {
-  - _nodes : Dict[str, Node]
-  - _edges : List[Edge]
-  + add_node(node : Node) : void
-  + add_edge(edge : Edge) : void
-  + node_at(path : str, line : int) : Node [0..1]
-  + sha256() : str
+hide methods
+class "Repository graph" as Graph {
+ unique node collection
+ ordered edge collection
 }
-
-class Node <<dataclass>> {
-  + id : str
-  + kind : NodeKind
-  + span : Span
-  + docstring : str [0..1]
-  + source : str [0..1]
-  + qualified_name() : str
-  + to_dict() : Dict[str, Any]
+class "Code element (Node)" as Node {
+ identity
+ kind: module / class / function / field
+ optional source and documentation
 }
-
-class Span <<value object>> {
-  + path : str
-  + start_byte : int
-  + end_byte : int
-  + start_line : int
-  + start_col : int
-  + end_line : int
-  + end_col : int
+class "Code relationship (Edge)" as Edge {
+ source identity / target identity
+ kind: contains / defines / imports / calls
+ call status and candidate identities
 }
-
-class Edge <<dataclass>> {
-  + src : str
-  + dst : str
-  + kind : EdgeKind
-  + resolution : CallResolution [0..1]
-  + candidates : List[str] [0..*]
+class "Location record (Span)" as Span {
+ relative file path
+ start / end byte offsets
+ start / end line and column
 }
-
-class RankedNode <<dataclass>> {
-  + node_id : str
-  + score : float
-  + rank : int
-}
-
-class AssembledContext <<dataclass>> {
-  + nodes : List[Node]
-  + text : str
-  + estimated_tokens : int
-  + dropped_count : int
-}
-
-enum NodeKind <<enumeration>> {
-  MODULE
-  CLASS
-  FUNCTION
-  FIELD
-}
-
-enum EdgeKind <<enumeration>> {
-  CONTAINS
-  DEFINES
-  IMPORTS
-  CALLS
-}
-
-enum CallResolution <<enumeration>> {
-  RESOLVED
-  AMBIGUOUS
-  EXTERNAL
-  UNRESOLVED
-}
-
-' Formal Composition and Aggregation (UML 2.5.1)
-Graph "1" *-- "0..*" Node : contains >
-Graph "1" *-- "0..*" Edge : contains >
-Node "1" *-- "1" Span : defines >
-
-Node --> "1" NodeKind : kind >
-Edge --> "1" EdgeKind : kind >
-Edge --> "0..1" CallResolution : resolution >
-
-RankedNode ..> Node : ranks >
-AssembledContext "1" o-- "0..15" Node : aggregates >
-
+Graph -- "0..*" Node : records
+Graph -- "0..*" Edge : records
+Node "0..*" -- "1" Span : located at
+Edge "0..*" --> "1" Node : source
+Edge "0..*" --> "1" Node : target
+note bottom of Edge
+ Endpoints resolve within each graph.
+ Call status: resolved / ambiguous / unresolved.
+ Ambiguous calls retain candidate identities.
+end note
+note bottom of Span
+ Module line range: 1-1 placeholder.
+ External nodes: placeholder location.
+end note
 @enduml

@@ -44,10 +44,14 @@ with zipfile.ZipFile(template_path) as archive:
         if expected != actual:
             heading_differences.append({"file": name, "template": expected, "report": actual})
 log_path = root / "Patchwork_Mid1_Report.log" if (root / "Patchwork_Mid1_Report.log").exists() else root / "main.log"
-log = log_path.read_text(errors="replace") if log_path.exists() else ""
-odd_margin = float(re.search(r"\\oddsidemargin=([0-9.]+)pt", log).group(1)) if log else 72.27
-even_margin = float(re.search(r"\\evensidemargin=([0-9.]+)pt", log).group(1)) if log else 72.27
-horizontal = re.search(r"h-part:\(L,W,R\)=\(([0-9.]+)pt, ([0-9.]+)pt, ([0-9.]+)pt\)", log) if log else None
+assert log_path.exists(), "Compile log required; margins cannot be inferred"
+log = log_path.read_text(errors="replace")
+odd = re.search(r"\\oddsidemargin=([0-9.]+)pt", log)
+even = re.search(r"\\evensidemargin=([0-9.]+)pt", log)
+horizontal = re.search(r"h-part:\(L,W,R\)=\(([0-9.]+)pt, ([0-9.]+)pt, ([0-9.]+)pt\)", log)
+assert odd and even and horizontal, "Geometry measurements missing from compile log"
+odd_margin = float(odd.group(1))
+even_margin = float(even.group(1))
 result = {
     "pdf_pages": len(pdf.pages),
     "visible_commit_ids": visible_commit_ids,
@@ -62,10 +66,11 @@ result = {
     "unused_bibliography": sorted(set(keys) - cited),
     "overfull_boxes": re.findall(r"Overfull [^\n]+", log),
     "undefined_references": bool(re.search(r"undefined references|Citation .+ undefined|Reference .+ undefined", log)),
+    "duplicate_labels": bool(re.search(r"multiply defined|multiply-defined", log)),
     "heading_differences": heading_differences,
     "fixed_margins": abs(odd_margin - even_margin) < 0.01,
-    "left_margin_inches": float(horizontal.group(1)) / 72.27 if horizontal else 2.0,
-    "right_margin_inches": float(horizontal.group(3)) / 72.27 if horizontal else 1.0,
+    "left_margin_inches": float(horizontal.group(1)) / 72.27,
+    "right_margin_inches": float(horizontal.group(3)) / 72.27,
     "page_text_starts": [{"page": i + 1, "start": text[:140]} for i, text in enumerate(pages)],
 }
 (root / "evidence/document-audit.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
@@ -78,6 +83,7 @@ assert 1 <= result["executive_summary_pages"] <= 2
 assert len(chapters) == 10 and len(appendices) == 6
 assert not result["missing_citations"] and not result["undefined_references"]
 assert not result["overfull_boxes"]
+assert not result["duplicate_labels"]
 assert not heading_differences
 assert result["fixed_margins"]
 assert abs(result["left_margin_inches"] - 2) < 0.01

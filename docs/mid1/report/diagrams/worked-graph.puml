@@ -1,0 +1,10 @@
+@startuml
+!include style.puml
+top to bottom direction
+rectangle "pricing.py\nmodule" as module
+rectangle "calculate_total\nfunction, lines 1-2" as total
+rectangle "checkout\nfunction, lines 5-6" as checkout
+module --> total : contains
+module --> checkout : contains
+checkout -left-> total : calls (resolved)
+@enduml

@@ -1,0 +1,119 @@
+<svg width="584pt" height="356pt" viewBox="0.00 0.00 583.80 356.24" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(10.8 345.44)">
+<title>Domain</title>
+<polygon fill="white" stroke="none" points="-10.8,10.8 -10.8,-345.44 573,-345.44 573,10.8 -10.8,10.8"></polygon>
+<!-- Repository&#45;&gt;Code -->
+<g id="edge1" class="edge">
+<title>Repository-&gt;Code</title>
+<path fill="none" stroke="#444444" stroke-width="1.1" d="M198.6,-289.72C198.6,-264.8 198.6,-224.94 198.6,-199.99"></path>
+<rect x="156.92385864257812" y="-258.66680908203125" width="44.8471794128418" height="14.008353233337402" fill="white"></rect><text text-anchor="middle" x="179.1" y="-247.91" font-family="Arial" font-size="11.00">supplies</text>
+</g>
+<!-- Code&#45;&gt;Location -->
+<g id="edge2" class="edge">
+<title>Code-&gt;Location</title>
+<path fill="none" stroke="#444444" stroke-width="1.1" d="M158.4,-200.1C136.79,-212.34 110.23,-227.39 88.65,-239.63"></path>
+<rect x="77.47541809082031" y="-233.6667938232422" width="49.3065185546875" height="14.008353233337402" fill="white"></rect><text text-anchor="middle" x="101.78" y="-222.91" font-family="Arial" font-size="11.00">occurs at</text>
+</g>
+<!-- Code&#45;&gt;Run -->
+<g id="edge5" class="edge">
+<title>Code-&gt;Run</title>
+<path fill="none" stroke="#444444" stroke-width="1.1" d="M249.28,-177.32C281.58,-177.32 323.47,-177.32 356.88,-177.32"></path>
+<polygon fill="#444444" stroke="#444444" stroke-width="1.1" points="356.58,-179.6 363.08,-177.32 356.58,-175.05 356.58,-179.6"></polygon>
+<rect x="300.37945556640625" y="-191.1267852783203" width="64.40543746948242" height="14.008353233337402" fill="white"></rect><text text-anchor="middle" x="332.33" y="-180.37" font-family="Arial" font-size="11.00">searched by</text>
+</g>
+<!-- Relation&#45;&gt;Code -->
+<g id="edge3" class="edge">
+<title>Relation-&gt;Code</title>
+<path fill="none" stroke="#444444" stroke-width="1.1" d="M86.45,-110.03C106.97,-122.34 132.45,-137.63 153.94,-150.52"></path>
+<polygon fill="#444444" stroke="#444444" stroke-width="1.1" points="152.59,-152.37 159.33,-153.76 154.93,-148.46 152.59,-152.37"></polygon>
+<rect x="85.56436920166016" y="-144.0867919921875" width="37.50813674926758" height="14.008353233337402" fill="white"></rect><text text-anchor="middle" x="104.07" y="-133.33" font-family="Arial" font-size="11.00">relates</text>
+</g>
+<!-- Issue&#45;&gt;Run -->
+<g id="edge4" class="edge">
+<title>Issue-&gt;Run</title>
+<path fill="none" stroke="#444444" stroke-width="1.1" d="M413.6,-289.72C413.6,-267.33 413.6,-232.88 413.6,-208.02"></path>
+<polygon fill="#444444" stroke="#444444" stroke-width="1.1" points="415.88,-208.15 413.6,-201.65 411.33,-208.15 415.88,-208.15"></polygon>
+<rect x="384.3443298339844" y="-262.6767883300781" width="32.01054382324219" height="14.008353233337402" fill="white"></rect><text text-anchor="middle" x="400.1" y="-251.92" font-family="Arial" font-size="11.00">query</text>
+</g>
+<!-- Run&#45;&gt;Candidate -->
+<g id="edge6" class="edge">
+<title>Run-&gt;Candidate</title>
+<path fill="none" stroke="#444444" stroke-width="1.1" d="M396.88,-154.78C375.14,-125.48 337.37,-74.58 315.53,-45.14"></path>
+<rect x="327.63507080078125" y="-113.76679229736328" width="31.39316177368164" height="14.008353233337402" fill="white"></rect><text text-anchor="middle" x="343.08" y="-103.01" font-family="Arial" font-size="11.00">ranks</text>
+</g>
+<!-- Run&#45;&gt;Context -->
+<g id="edge8" class="edge">
+<title>Run-&gt;Context</title>
+<path fill="none" stroke="#444444" stroke-width="1.1" d="M428.14,-154.78C445.72,-127.54 475.34,-81.63 494.68,-51.65"></path>
+<polygon fill="#444444" stroke="#444444" stroke-width="1.1" points="496.36,-53.23 497.98,-46.54 492.54,-50.77 496.36,-53.23"></polygon>
+<rect x="407.6300048828125" y="-117.02677917480469" width="57.061004638671875" height="14.008353233337402" fill="white"></rect><text text-anchor="middle" x="435.91" y="-106.27" font-family="Arial" font-size="11.00">assembles</text>
+</g>
+<!-- Candidate&#45;&gt;Code -->
+<g id="edge7" class="edge">
+<title>Candidate-&gt;Code</title>
+<path fill="none" stroke="#444444" stroke-width="1.1" d="M284.06,-44.86C266.48,-72.1 236.86,-118.01 217.52,-147.99"></path>
+<polygon fill="#444444" stroke="#444444" stroke-width="1.1" points="215.84,-146.41 214.22,-153.1 219.66,-148.87 215.84,-146.41"></polygon>
+<rect x="206.08934020996094" y="-110.2267837524414" width="47.90199279785156" height="14.008353233337402" fill="white"></rect><text text-anchor="middle" x="229.79" y="-99.47" font-family="Arial" font-size="11.00">identifies</text>
+</g>
+<!-- Context&#45;&gt;Candidate -->
+<g id="edge9" class="edge">
+<title>Context-&gt;Candidate</title>
+<path fill="none" stroke="#444444" stroke-width="1.1" d="M464.54,-22.32C432.07,-22.32 389.38,-22.32 355.43,-22.32"></path>
+<polygon fill="#444444" stroke="#444444" stroke-width="1.1" points="355.61,-20.05 349.11,-22.32 355.61,-24.6 355.61,-20.05"></polygon>
+<rect x="360.32598876953125" y="-22.626787185668945" width="99.32803344726562" height="14.008353233337402" fill="white"></rect><text text-anchor="middle" x="409.99" y="-11.87" font-family="Arial" font-size="11.00">selects source from</text>
+</g>
+<!-- Repository -->
+<g id="node1" class="node">
+<title>Repository</title>
+<polygon fill="#f5f7fa" stroke="#333333" stroke-width="1.2" points="247.2,-334.64 150,-334.64 150,-290 247.2,-290 247.2,-334.64"></polygon>
+<text text-anchor="middle" x="198.6" y="-314.77" font-family="Arial" font-size="14.00">Python</text>
+<text text-anchor="middle" x="198.6" y="-299.02" font-family="Arial" font-size="14.00">repository</text>
+</g>
+<!-- Code -->
+<g id="node2" class="node">
+<title>Code</title>
+<polygon fill="#f5f7fa" stroke="#333333" stroke-width="1.2" points="248.97,-199.64 148.22,-199.64 148.22,-155 248.97,-155 248.97,-199.64"></polygon>
+<text text-anchor="middle" x="198.6" y="-171.89" font-family="Arial" font-size="14.00">Code element</text>
+</g>
+<!-- Location -->
+<g id="node3" class="node">
+<title>Location</title>
+<polygon fill="#f5f7fa" stroke="#333333" stroke-width="1.2" points="97.2,-284.64 0,-284.64 0,-240 97.2,-240 97.2,-284.64"></polygon>
+<text text-anchor="middle" x="48.6" y="-264.77" font-family="Arial" font-size="14.00">Source</text>
+<text text-anchor="middle" x="48.6" y="-249.02" font-family="Arial" font-size="14.00">location</text>
+</g>
+<!-- Relation -->
+<g id="node4" class="node">
+<title>Relation</title>
+<polygon fill="#f5f7fa" stroke="#333333" stroke-width="1.2" points="97.2,-109.64 0,-109.64 0,-65 97.2,-65 97.2,-109.64"></polygon>
+<text text-anchor="middle" x="48.6" y="-89.77" font-family="Arial" font-size="14.00">Code</text>
+<text text-anchor="middle" x="48.6" y="-74.02" font-family="Arial" font-size="14.00">relationship</text>
+</g>
+<!-- Issue -->
+<g id="node5" class="node">
+<title>Issue</title>
+<polygon fill="#f5f7fa" stroke="#333333" stroke-width="1.2" points="462.2,-334.64 365,-334.64 365,-290 462.2,-290 462.2,-334.64"></polygon>
+<text text-anchor="middle" x="413.6" y="-306.9" font-family="Arial" font-size="14.00">Issue</text>
+</g>
+<!-- Run -->
+<g id="node6" class="node">
+<title>Run</title>
+<polygon fill="#f5f7fa" stroke="#333333" stroke-width="1.2" points="462.2,-199.64 365,-199.64 365,-155 462.2,-155 462.2,-199.64"></polygon>
+<text text-anchor="middle" x="413.6" y="-171.89" font-family="Arial" font-size="14.00">Retrieval run</text>
+</g>
+<!-- Candidate -->
+<g id="node7" class="node">
+<title>Candidate</title>
+<polygon fill="#f5f7fa" stroke="#333333" stroke-width="1.2" points="347.2,-44.64 250,-44.64 250,0 347.2,0 347.2,-44.64"></polygon>
+<text text-anchor="middle" x="298.6" y="-24.77" font-family="Arial" font-size="14.00">Ranked</text>
+<text text-anchor="middle" x="298.6" y="-9.02" font-family="Arial" font-size="14.00">candidate</text>
+</g>
+<!-- Context -->
+<g id="node8" class="node">
+<title>Context</title>
+<polygon fill="#f5f7fa" stroke="#333333" stroke-width="1.2" points="562.2,-44.64 465,-44.64 465,0 562.2,0 562.2,-44.64"></polygon>
+<text text-anchor="middle" x="513.6" y="-24.77" font-family="Arial" font-size="14.00">Bounded</text>
+<text text-anchor="middle" x="513.6" y="-9.02" font-family="Arial" font-size="14.00">context</text>
+</g>
+</g>
+</svg>

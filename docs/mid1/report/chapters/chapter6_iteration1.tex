@@ -2,75 +2,147 @@
 \label{ch:iteration1}
 
 \section{Iteration Objectives}
-Iteration 1 delivers the operational foundation of Patchwork: automated Python repository ingestion, deterministic Code Property Graph construction (FR-1), multi-channel rank fusion retrieval (FR-2), bounded context assembly (FR-3), and unified CLI packaging (FR-7/FR-8). The primary goal is connecting raw version-controlled codebases to structured, inspectable context prompts.
+Deliver Python graph construction (M1), issue retrieval and bounded context (M2), and measurable localization results. Editing and repair are not part of the completed iteration.
 
-\section{Selected Use Cases and Implemented Features}
-The implemented scope delivers end-to-end functionality across four primary use cases:
-\begin{enumerate}
-\item Building deterministic code graphs from Python source trees and exporting canonical JSON representations (UC-1).
-\item Performing multi-channel ranked retrieval for natural language problem statements (UC-2).
-\item Executing automated diagnostic benchmark evaluations across repository instances (UC-3).
-\item Assembling token-clamped contextual prompts for downstream LLM consumption via the Python API (UC-4).
-\end{enumerate}
+\section{Selected Use Cases / Features}
+The implemented workflows build a graph, retrieve ranked code, evaluate E1, and assemble context through a Python API. An HTML export supports inspection. Context fix coverage remains partial despite passing diagnostic ranking gates.
 
-\section{Detailed Architecture Design}
-The implementation is partitioned into decoupled functional modules:
-\begin{itemize}
-\item \textbf{Ingestion Pipeline}: Traverses repository directory trees, filtering out hidden directories, virtual environments, and build artifacts. Source files are decoded using UTF-8 with fallback handling.
-\item \textbf{Syntactic Graph Extraction}: Tree-sitter parses concrete syntax trees, creating typed nodes for modules, classes, functions, and fields. Scopes are tracked hierarchically, generating canonical \texttt{path\#symbol} identities.
-\item \textbf{Call and Import Resolution}: Resolves local function calls, intra-module imports, and class attribute dispatches ($\mathtt{self.method()}$). Unresolved external calls are tagged with appropriate resolution metadata.
-\item \textbf{Multi-Channel Retrieval}: Maps query tokens to weighted AST fields, computes structural graph diffusion, and applies Reciprocal Rank Fusion.
-\end{itemize}
+\section{Design}
+Tree-sitter parses syntax; Patchwork extracts nodes/relationships and resolves calls. The graph model validates and stores these records. Separate query functions prepare eligible nodes, find issue matches, rank candidates, and pack source blocks. This separation allows a graph to be reused across issues.
 
-\section{Command-Line Interface Implementation}
-The console application is implemented in \texttt{src/patchwork/cli.py} via \texttt{argparse}, exposing the installed command \texttt{patchwork} (version \texttt{0.1.0}). Table~\ref{tab:cli-commands} summarizes the operational commands.
+\section{Implementation}
+The installed \texttt{patchwork} entry point is defined in \path{src/patchwork/cli.py}. Commands below run from the repository root:
+\begin{reportcode}{Build, query, evaluate, and export (CLI)}{Installed dependencies; PowerShell at the repository root. Backticks continue a command onto the next line.}
+\begin{lstlisting}
+$repo = 'benchmarks/corpora/requests'
+$e1 = 'benchmarks/e1'
+$issue = "$e1/issue-6628.txt"
+uv run patchwork m1 build $repo `
+  --out graph.json --report build-report.json
+uv run patchwork m2 rank $issue `
+  --graph graph.json --top-k 15
+uv run patchwork m2 eval --graph graph.json `
+  --e1 $e1 --out e1-results.json
+uv run patchwork visualize graph.json `
+  --issue $issue --out graph.html --no-open
+\end{lstlisting}
+\end{reportcode}
+Graph/output paths are chosen by the operator. The standalone HTML displays the exported graph and precomputed Python retrieval/context scenarios without a backend or model inference.
 
-\begingroup
-\setlength{\tabcolsep}{6pt}
-\begin{longtable}{@{}p{0.25\textwidth}p{0.68\textwidth}@{}}
-\caption{Operational command-line interfaces implemented in Iteration 1.}\label{tab:cli-commands}\\
-\toprule Command & Inputs, Parameters, and Implemented Output\\\midrule\endhead
-\texttt{patchwork m1 build} & Accepts source directory root; optional \texttt{--out} for graph JSON and \texttt{--report} for diagnostic telemetry. Outputs file, node, edge, and call-resolution summaries. \\
-\texttt{patchwork m2 rank} & Accepts issue description text, required \texttt{--graph} JSON, and optional \texttt{--top-k} (default 15). Outputs ranked node identifiers, composite scores, seed counts, and unresolved terms. \\
-\texttt{patchwork m2 eval} & Accepts pre-built \texttt{--graph} and \texttt{--e1} benchmark directory; optional \texttt{--out} export path. Outputs complete metric results, bootstrap intervals, and acceptance gates. \\
-\bottomrule
-\end{longtable}
-\endgroup
-
-\section{Completed Module Capabilities}
-Iteration 1 completes the full static analysis and retrieval pipeline:
-\begin{itemize}
-\item \textbf{Deterministic Serialization}: Graph JSON serialization produces identical SHA-256 digests across repeated builds of the same repository, sorting keys and entities deterministically.
-\item \textbf{Coordinate Accuracy}: Spans record physical byte offsets along with 1-based line and 0-based column numbers, verified via AST round-trip testing.
-\item \textbf{Empirical Diagnostic Evaluation}: The retrieval engine is evaluated on the 10-issue Requests E1 diagnostic suite, satisfying all pre-registered retrieval gates. Assembled context prompts successfully capture the required fix nodes in 8 out of 10 diagnostic cases within the 3,500-token limit.
-\end{itemize}
+\section{Completed Features / Module}
+M1 builds and reloads typed graphs with deterministic hashes and explicit call uncertainty. M2 returns fused rankings, selected bootstrap intervals, and bounded context. E1 point estimates meet the two ranking gates; context contains a labeled fix function in 8/10 cases. The held-out harness measures localization only.
 
 \section{Technical Implementation Details}
-Graph construction enforces structural integrity invariants: every edge references existing source and target node identifiers, duplicate structural edges (contains, defines) are pruned, and ambiguous call sites maintain non-empty candidate target lists. The spatial query function \texttt{node\_at(path, line)} orders overlapping spans by byte length, ensuring queries resolve to the most specific innermost AST entity.
+A node identity combines its file and qualified symbol; source spans locate its code. A graph rejects unknown edge endpoints and malformed call records. Repeated definitions update existing node metadata, while structural edges are deduplicated. \texttt{node\_at(path, line)} returns a collection of matching nodes ordered by increasing span size.
 
-\section{Algorithms and Heuristics}
-\subsection{Lexical Seed Mapping}
-Problem statements undergo text normalization: splitting identifier compound names (snake\_case, CamelCase), stripping common programming stopwords, and normalizing word suffixes. Query terms are matched against code nodes across four distinct fields: identifier name (weight 3.0), qualified name (2.0), docstring (1.0), and source text (1.0), applying BM25F length normalization.
+\section{Algorithms and Technical Decisions}
+The client first prepares eligible source functions/classes. Algorithms~\ref{alg:seeds}--\ref{alg:packing} describe seed mapping, ranking, and optional packing. Chapter~5 defines the PageRank and RRF equations.
 
-\subsection{Personalized PageRank Diffusion}
-Seed nodes initialize the personalization restart vector $p$. Adjacency matrices are symmetrized across intra-project call and containment edges to facilitate bidirectional relevance diffusion. Power iteration continues until convergence ($\|x_{t+1} - x_t\|_1 < 10^{-6}$) or reaching the 100-iteration ceiling.
+\begin{reportalgorithm}{Map an issue to weighted code seeds}
+\label{alg:seeds}
+\REQUIRE Eligible graph $G$; issue text $q$.
+\ENSURE Positive weighted seeds, unmatched terms, explicit mentions.
+\STATE Remove diagnostic boilerplate from $q$.
+\STATE Split identifiers; deduplicate terms; remove stopwords.
+\STATE Extract first-line title terms and explicit code mentions.
+\STATE Index name, qualified-name, documentation, and source tokens.
+\STATE Compute document frequencies and mean field lengths from original token sets.
+\FOR{each node $v$ in $G$}
+  \STATE Initialize the score of $v$ to zero.
+  \FOR{each query term $t$}
+    \STATE Compare suffix-normalized query/field tokens; keep the first field match.
+    \IF{a field matches}
+      \STATE Add its weighted IDF contribution; apply title and prose-length factors.
+      \STATE Mark $t$ as matched.
+    \ENDIF
+  \ENDFOR
+  \STATE Add lexical contributions for matching explicit mentions.
+\ENDFOR
+\RETURN Positive seeds by descending score then ID, unmatched terms, and mentions.
+\end{reportalgorithm}
+Field weights are 3/2/1/1; title terms receive a 1.5 multiplier. Only the first matching field contributes per term. Documentation/source weights use BM25F-inspired length normalization with $b=0.75$. This is a field-weighted TF-IDF scorer, not complete standard BM25.
 
-\subsection{Bounded Context Assembly}
-Context packing selects candidates greedily in rank order until reaching the 3,500-token ceiling. To avoid exceeding context limits on the initial candidate, an adaptive binary search identifies fitting syntactic prefixes.
+\begin{reportalgorithm}{Fuse four retrieval channels}
+\label{alg:ranking}
+\REQUIRE Eligible graph $G$; seed result $S$ with weights and optional explicit mentions; limit $k>0$ (default 15).
+\ENSURE Up to $k$ node IDs, fused scores, and one-based ranks.
+\STATE Reject empty positive-weight seeds, an empty graph, or unknown seed IDs.
+\STATE Build sorted, deduplicated, bidirectional adjacency from retained edges.
+\STATE Rank seeds by lexical weight; normalize weights for personalization.
+\STATE Compute personalized PageRank, returning dangling mass through personalization.
+\IF{PageRank fails to converge within 100 iterations}
+  \STATE Raise a retrieval error.
+\ENDIF
+\STATE Rank all nodes by PageRank mass.
+\STATE Sum seed weights per file; rank files; give member nodes their file's rank.
+\STATE Assign each explicit mention to its most-specific match; rank assigned nodes by count.
+\FOR{each node $v$ in $G$}
+  \STATE $s(v)\gets\sum_{c:\,v\in R_c}1/(60+r_c(v))$.
+\ENDFOR
+\RETURN First $k$ nodes by descending $s(v)$, breaking ties by node ID.
+\end{reportalgorithm}
+Missing channel entries contribute zero. Lexical, graph, and mention ties use node IDs; file ties use paths. Nodes in the same file share a file rank. PageRank uses damping 0.85 and stops at total absolute change below $|G|\cdot10^{-6}$.
 
-\section{Tools and Technology Stack}
-The implementation leverages standard open-source foundations:
-\begin{itemize}
-\item \textbf{Core Language}: Python 3.12+ runtime with modern typing syntax and dataclasses.
-\item \textbf{Parsing Engine}: \texttt{tree-sitter} and \texttt{tree-sitter-python} for high-performance AST extraction.
-\item \textbf{Numerical and Graph Routines}: \texttt{networkx} and \texttt{scipy} for graph validation and reference comparisons.
-\item \textbf{Syntax Transformation}: \texttt{libcst} for concrete syntax tree modeling.
-\item \textbf{Packaging and Hygiene}: \texttt{uv} for dependency locking, \texttt{ruff} for linting and formatting, and \texttt{pyright} for static type checking.
-\end{itemize}
+\begin{reportalgorithm}{Pack ranked code within an estimated-token budget}
+\label{alg:packing}
+\REQUIRE Graph $G$; ranked list $R$; nonnegative integer limits $B$ tokens and $m$ nodes (defaults 3,500 and 15).
+\ENSURE Selected nodes, rendered text, token estimate, and dropped count.
+\STATE Initialize selected nodes $C\gets\emptyset$, text $T\gets$ context header, dropped count $d\gets0$.
+\FOR{each ranked record $v$ in supplied order}
+  \IF{$|C|\geq m$}
+    \STATE Increment $d$; continue to the next record.
+  \ENDIF
+  \IF{$v$ is absent from $G$}
+    \STATE Continue to the next record.
+  \ENDIF
+  \STATE Read source or substitute its ID/documentation fallback; format block $b$.
+  \IF{the estimate of $T+b$ is at most $B$}
+    \STATE Append $b$ to $T$ and its node record to $C$.
+  \ELSE
+    \IF{$C$ is empty and marked empty-body framing fits}
+      \STATE Binary-search a fitting source prefix; append the marked block and record.
+    \ELSE
+      \STATE Increment $d$.
+    \ENDIF
+  \ENDIF
+\ENDFOR
+\IF{$C$ is empty}
+  \STATE $T\gets$ no-context fallback text.
+\ENDIF
+\STATE Clamp $T$ to a prefix with estimate at most $B$.
+\RETURN $C$, $T$, the final estimate, and $d$.
+\end{reportalgorithm}
+The estimator counts word-like units and individual non-whitespace symbols, including framing; it is not a model tokenizer. Truncation applies only while no node has been selected. Later oversized blocks are skipped, and truncated source may not be valid Python.
 
-\section{Demonstration and Verification Evidence}
-The implemented pipeline has been verified through automated regression suites and interactive CLI demonstrations. The test suite comprises 249 automated tests passing with zero failures.
+\section{Tools, Frameworks and Technologies}
+Python 3.12+, Tree-sitter/Python grammar, and PyVis support the package and visualization. NetworkX/SciPy provide numerical test references; LibCST provides coordinate-contract checks and the planned editor foundation. \texttt{uv.lock} records dependencies; pytest, Ruff, and Pyright provide verification. The custom extraction, matching, fusion, and packing rules remain Patchwork code.
+
+\section{Demonstration Evidence}
+The following small input illustrates the executed pipeline; it is not a benchmark result or a repaired defect.
+\begin{reportcode}{Illustrative pricing source (Python)}{Numeric price and quantity; checkout fixes the quantity at two.}
+\input{evidence/worked-source}
+\end{reportcode}
+The graph contains the module \texttt{pricing.py} and two function nodes. Two CONTAINS edges connect the module to its functions; a resolved CALLS edge connects \texttt{checkout} to \texttt{calculate\_total}.
+\begin{figure}[H]\centering
+\includegraphics[width=.87\linewidth]{diagrams/worked-graph.pdf}
+\caption{Graph extracted from the illustrative source. Arrows show source-to-target relationships, not execution order.}\label{fig:worked-graph}
+\end{figure}
+Issue input: \emph{checkout returns the wrong amount. Inspect \texttt{calculate\_total} in pricing.py.}
+After preparation, the module is excluded but the function-to-function call remains. Channel positions and their RRF totals are:
+\begin{table}[H]\centering
+\caption{Worked example: channel positions and fused scores.}\label{tab:worked-channels}
+\input{evidence/worked-channels}
+\end{table}
+Both nodes share file rank 1; a dash denotes no channel entry. Explicit mentions are dotted identifier forms, such as \texttt{pricing.py}, or letter-starting identifiers containing an underscore followed by a letter or underscore, such as \texttt{calculate\_total}. Matches must be bounded by non-word characters or text boundaries; backticks are not required. Plain \texttt{checkout} remains a lexical term but is not an explicit mention. Both extracted mentions select \texttt{calculate\_total}; the file match uses the node-ID tie-break. Its four rank-1 entries give $4/61$; \texttt{checkout} receives $2/62+1/61$ from three channels.
+The separately requested context contains two blocks and 85 estimated tokens, without truncation.
+\begin{reportcode}{Assembled context (generated Markdown)}{The illustrative graph and ranking; default 3,500-token and 15-node limits.}
+\input{evidence/worked-context}
+\end{reportcode}
+A real diagnostic example, Requests issue 6628, ranks \texttt{JSONDecodeError.\_\_reduce\_\_} third; its default assembled context includes the labeled fix. Appendix~\ref{app:tests} lists all ten context outcomes.
+
+\textbf{Reaching an unnamed helper.}
+In a separate executed illustration, \texttt{store.py} defines \texttt{checkout(price)}, which calls the imported \texttt{amount(price)} from \texttt{arithmetic.py}. That helper returns twice its input. For the query \emph{checkout}, only the caller is a lexical seed. The helper has no lexical, file, or explicit-mention channel entry, but the resolved call gives it positive PageRank mass (0.459459). It appears second with fused score $1/62\approx0.016129$, contributed only by the graph channel. This demonstrates propagation beyond a named function, not improved benchmark accuracy; a comparative ablation is still needed. The source and captured channel values are preserved in \texttt{graph-only-example.json} (Appendix~\ref{app:repository-evidence}).
 
 \section{Iteration Outcome}
-Iteration 1 successfully establishes the CPG extraction and structural retrieval pipeline. The software architecture satisfies all prerequisite functional contracts required for downstream integration with M3 guarded editing and M4 failure-guided repair in Iteration 2.
+The build--retrieve--inspect pipeline runs without an LLM. Ranking gates pass on E1; fix coverage, Unicode span translation, comprehensive CLI errors, and consistent sub-second latency remain limitations. The factorial repair study has not run.
 

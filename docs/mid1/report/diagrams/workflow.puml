@@ -1,0 +1,18 @@
+@startuml
+!include style.puml
+start
+:Load graph and issue;\nkeep eligible source nodes;
+:Map issue terms to seeds;
+if (Seeds found?) then (yes)
+ :Compute and fuse four rankings;
+ :Return ranked code;
+ if (Context requested?) then (yes)
+  :Pack source under size limits;\nmark first-block truncation if needed;
+  :Return context and size estimate;
+ else (no)
+ endif
+else (no)
+ :Raise retrieval error;
+endif
+stop
+@enduml

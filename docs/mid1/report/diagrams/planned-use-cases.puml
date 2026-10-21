@@ -1,0 +1,16 @@
+@startuml
+!include style.puml
+left to right direction
+actor "Research\noperator" as operator
+actor "Agent client" as agent
+rectangle "Patchwork: planned" {
+ usecase "Run factorial\nexperiment" as experiment <<planned>>
+ usecase "Apply guarded\nedit" as edit <<planned>>
+ usecase "Repair test\nfailure" as repair <<planned>>
+ experiment -[hidden]down- edit
+ edit -[hidden]down- repair
+}
+operator -- experiment
+agent -- edit
+agent -- repair
+@enduml

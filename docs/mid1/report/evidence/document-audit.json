@@ -1,9 +1,9 @@
 {
-  "pdf_pages": 56,
+  "pdf_pages": 72,
   "visible_commit_ids": [],
   "snapshot_or_opaque_version_references": [],
   "all_pages_a4": true,
-  "abstract_words": 97,
+  "abstract_words": 99,
   "abstract_sentences": 5,
   "executive_summary_pages": 1,
   "main_chapters": 10,
@@ -12,10 +12,11 @@
   "unused_bibliography": [],
   "overfull_boxes": [],
   "undefined_references": false,
+  "duplicate_labels": false,
   "heading_differences": [],
   "fixed_margins": true,
   "left_margin_inches": 2.0,
-  "right_margin_inches": 1.0,
+  "right_margin_inches": 0.9999998616299988,
   "page_text_starts": [
     {
       "page": 1,
@@ -35,7 +36,7 @@
     },
     {
       "page": 5,
-      "start": "Abstract\nPatchwork investigates how structural retrieval, editing, and traceback-guided repair\ninteract in repository-level coding agents un"
+      "start": "Abstract\nPatchwork studies how structural retrieval, guarded editing, and traceback feedback\naffect coding-agent repair under matched budget"
     },
     {
       "page": 6,
@@ -43,7 +44,7 @@
     },
     {
       "page": 7,
-      "start": "Executive Summary\nPatchwork is a Stream A BS Data Science project at FAST NUCES Islamabad. It in-\nvestigates interactions between structural"
+      "start": "Executive Summary\nPurpose. Patchwork investigates three coding-agent capabilities: retrieving relevant\ncode, applying syntax-guarded edits, "
     },
     {
       "page": 8,
@@ -51,23 +52,23 @@
     },
     {
       "page": 9,
-      "start": "Contents viii\n2.8 Research Findings and Design Decisions . . . . . . . . . . . . . . . . . 6\n3 Proposal Feedback and Iteration Plan 7\n3.1 Pr"
+      "start": "Contents viii\n2.8 Research Findings and Design Decisions . . . . . . . . . . . . . . . . . 5\n3 Proposal Feedback and Iteration Plan 6\n3.1 Pr"
     },
     {
       "page": 10,
-      "start": "Patchwork: FYP-1 Mid Report ix\n6.4 Implementation . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 17\n6.5 Completed Features / Mo"
+      "start": "Patchwork: FYP-1 Mid Report ix\n6.4 Implementation . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 25\n6.5 Completed Features / Mo"
     },
     {
       "page": 11,
-      "start": "Contents x\n10 Conclusion 29\nA Proposal Action Register 30\nB Detailed Requirements 32\nC Detailed Test Cases 34\nD Repository and Contribution "
+      "start": "Contents x\n10 Conclusion 44\nA Proposal Action Register 45\nB Detailed Requirements 47\nC Detailed Test Cases 49\nD Repository and Contribution "
     },
     {
       "page": 12,
-      "start": "List of Figures\n4.1 UML use cases. Groups distinguish implemented and planned scope. . 9\n5.1 UML component architecture: implemented subsyst"
+      "start": "List of Figures\n4.1 Implemented user goals. Solid open arrows connect actors to their\ngoals\u037e the dashed include arrow links evaluation to re"
     },
     {
       "page": 13,
-      "start": "List of Tables\n1.1 Module responsibilities and current evidence. . . . . . . . . . . . . . . 2\n2.1 Project-relevant comparison of verified s"
+      "start": "List of Tables\n1.1 Module responsibilities and current status. . . . . . . . . . . . . . . . . 2\n2.1 Related mechanisms and their role in Pa"
     },
     {
       "page": 14,
@@ -75,171 +76,235 @@
     },
     {
       "page": 15,
-      "start": "Chapter 1\nIntroduction and Project Vision\n1.1 Project Overview\nPatchwork retrieves Python repository context for LLM coding agents. Structur"
+      "start": "Chapter 1\nIntroduction and Project Vision\n1.1 Project Overview\nPatchwork studies how structural code retrieval, guarded editing, and traceba"
     },
     {
       "page": 16,
-      "start": "repair attempts.\n5. Evaluate all eight configurations on a planned 40-issue sample, recording outcomes,\nvalidity, tool turns, tokens, and fa"
+      "start": "3. Assemble context within 3,500 estimated tokens and evaluate labeled fix inclusion\nseparately.\n4. Implement syntax-guarded edits and failu"
     },
     {
       "page": 17,
-      "start": "1.10 Constraints and Assumptions\nThe environment requires Python 3.12 or later and locked uv dependencies. Planned\ninference uses one RTX 30"
+      "start": "1.9 Success Criteria\nMid-1 evidence comprises deterministic builds, passing automated checks, diagnostic\nranking gates, and explicit reporti"
     },
     {
       "page": 18,
-      "start": "Chapter 2\nResearch and Existing Solutions\n2.1 Research Method / Approach\nThe literature ledger supplied candidate sources. Selected identifi"
+      "start": "Chapter 2\nResearch and Existing Solutions\n2.1 Research Method / Approach\nA focused literature review covers repository graphs, code localiza"
     },
     {
       "page": 19,
-      "start": "Table 2.1: Project-relevant comparison of verified sources.\nSource Primary mechanism Implication for Patchwork\nLibCST Formatting-aware synta"
+      "start": "2.4 Limitations and Gaps\nThe research question concerns joint effects of retrieval, editing guards, and failure feed-\nback under matched bud"
     },
     {
       "page": 20,
-      "start": "2. Research and Existing Solutions 6\n2.8 Research Findings and Design Decisions\nRRF combines ranks using1/(k+r)\u037e Patchwork adopts k = 60 fro"
+      "start": "Chapter 3\nProposal Feedback and Iteration Plan\n3.1 Proposal Feedback Summary\nThe recorded proposal-defense feedback concerns tooling costs ("
     },
     {
       "page": 21,
-      "start": "Chapter 3\nProposal Feedback and Iteration Plan\n3.1 Proposal Feedback Summary\nThe team\u2019s docs/mid1/panel\u2010actions.md records the 26 September "
+      "start": "3.6 Work Breakdown and Responsibilities\nAssigned responsibilities are M. Abdullah Ali (23i-2523), system/M1\u2013M2\u037e M. Ab-\ndullah Aamir (23i-253"
     },
     {
       "page": 22,
-      "start": "3.6 Work Breakdown and Responsibilities\nThe defense deck assigns M. Abdullah Ali (23i-2523) to M1\u2013M2, M. Abdullah Aamir\n(23i-2538) to M3, an"
+      "start": "Chapter 4\nSoftware Requirements\n4.1 User Interactions / Use Cases\nA research operator builds a graph from Python files, submits an issue des"
     },
     {
       "page": 23,
-      "start": "Chapter 4\nSoftware Requirements\n4.1 User Interactions / Use Cases\nThe research operator builds graphs (UC-1), ranks issues (UC-2), evaluates"
+      "start": "<<include>>\nResearch\noperator\nPython\nAPI client\nBuild code graph\nEvaluate retrieval\n(E1 diagnostic)\nRetrieve ranked code\nAssemble bounded\nco"
     },
     {
       "page": 24,
-      "start": "UC-3 loads labeled issues, ranks each one, computes metrics and bootstrap intervals,\nand optionally writes JSON. The held-out Python API loa"
+      "start": "4. Software Requirements 10\nTable 4.1: Build a code graph.\nField Description\nScope / status Patchwork M1\u037e implemented.\nActor / goal Research"
     },
     {
       "page": 25,
-      "start": "FR-7 (Must): provide version/help, build, rank, and eval with clear failures. Com-\nmands are implemented\u037e broad error normalization is parti"
+      "start": "Patchwork: FYP-1 Mid Report 11\nTable 4.3: Evaluate retrieval.\nField Description\nScope / status Diagnostic evaluation\u037e implemented.\nActor / g"
     },
     {
       "page": 26,
-      "start": "4.6 Acceptance Criteria\nAcceptance requires the stated checks and measurable thresholds. Chapter 7 records\noutcomes\u037e Appendix B maps each re"
+      "start": "4. Software Requirements 12\nTable 4.5: Apply a guarded edit (planned).\nField Description\nScope / status M3\u037e not implemented.\nActor / goal Ag"
     },
     {
       "page": 27,
-      "start": "Chapter 5\nSystem Design\n5.1 System Architecture\nThe implemented path is repository ingestion, graph construction, graph preparation,\nissue s"
+      "start": "Patchwork: FYP-1 Mid Report 13\nTable 4.7: Run the factorial experiment (planned).\nField Description\nScope / status M5\u037e factorial execution n"
     },
     {
       "page": 28,
-      "start": "Implemented Baseline (M1 & M2)\nPlanned Research Interventions (M3 -- M5)\nExecution Sandbox Environment\nM1: Code Graph Engine\n(AST parser & g"
+      "start": "4.4 Functional Requirements\nMust requirements are mandatory\u037e Should requirements are committed targets.\n4.4.1 Module 1\nID Required behavior "
     },
     {
       "page": 29,
-      "start": "0.85, tolerance 10\u22126, and a 100-iteration limit. NetworkX fixture parity checks numer-\nical agreement [9].\nFor candidate d, the fusion is\ns("
+      "start": "ID Required behavior and status\nFR-3.3 Should: verify span compatibility with LibCST. ASCII fixtures pass\u037e\nUnicode translation unverified.\nP"
     },
     {
       "page": 30,
-      "start": "5.7 Data Design\nTable 5.1: Principal data records and constraints.\nRecord Fields and invariant\nNode Unique ID, kind, span, optional docstrin"
+      "start": "4.5.2 Usability\nNFR-6: Maintain clean lint, formatting, type checks, and tests. Help and HTML inspec-\ntion support demonstration\u037e broad inva"
     },
     {
       "page": 31,
-      "start": "Chapter 6\nIteration 1: Design and Implementation\n6.1 Iteration Objectives\nImplement Python graph construction (FR-1), four-channel retrieval"
+      "start": "Chapter 5\nSystem Design\n5.1 System Architecture\nPatchwork currently turns a Python repository and an issue description into ranked code\nand "
     },
     {
       "page": 32,
-      "start": "Command Inputs and implemented output\nm1 build Source-tree argument\u037e optional \u2010\u2010out graph\nJSON and \u2010\u2010report report JSON. Prints file,\nnode, "
+      "start": "Component Responsibility\nGraph builder (M1) Discover and parse files\u037e extract definitions, imports, and\ncalls. Tree-sitter supplies syntax t"
     },
     {
       "page": 33,
-      "start": "placeholder source for classes and may contain overlapping function spans.\n6.7 Algorithms and Technical Decisions\nSeed mapping splits identi"
+      "start": "Retrieval boundary. Keep source functions/classes and edges whose endpoints re-\nmain. Exclude test-tree, module, field, and synthetic extern"
     },
     {
       "page": 34,
-      "start": "Chapter 7\nTesting and Early Validation\n7.1 Testing Strategy\nTests use graph invariants, specified fixtures, LibCST positions, NetworkX outpu"
+      "start": "5.6 Domain Model\nThe domain contains source code elements, their locations and relationships, an issue,\nranked candidates, and assembled con"
     },
     {
       "page": 35,
-      "start": "Area Observable assertions\nReporting Reference parser, resolver handling and verification-result\nbehavior\u037e passing parser tests alone does n"
+      "start": "Patchwork: FYP-1 Mid Report 21\nRepository graph\nunique node collection\nordered edge collection\nCode element (Node)\nidentity\nkind: module / c"
     },
     {
       "page": 36,
-      "start": "E1 uses 1,000 bootstrap resamples, seed 42, and Requests source after the reference\nfixes. MRR uses the returned top-15 list\u037e file@10 uses t"
+      "start": "Record Stored content and constraints\nContextNode Selected ID, kind, path, lines, included source, and block es-\ntimate\u037e distinct from a ful"
     },
     {
       "page": 37,
-      "start": "NFR-1 has mixed evidence: Requests single-build observations were 0.168649 s and\n1.550548 s. A 13 October verification rerun took 0.520826 s"
+      "start": "Patchwork: FYP-1 Mid Report 23\n5.8 Process / Behavior Design\nLoad graph and issue;\nkeep eligible source nodes\nMap issue terms to seeds\nSeeds"
     },
     {
       "page": 38,
-      "start": "Chapter 8\nProject Management and Development Evidence\n8.1 Work Completed\nImplemented: M1 graphs, M2 retrieval/context, localization evaluati"
+      "start": "5. System Design 24\n\u00abplanned\u00bb\nM5: experiment controller\nSelect eight toggle settings\n\u00abplanned\u00bb\nCoding agent\nModel proposes patch\nM1 / M2\nRet"
     },
     {
       "page": 39,
-      "start": "8.6 Milestones and Commit Evidence\nThe M1 milestone was recorded on 26 September 2026 and M2 on 29 September 2026.\nContext assembly, E1/span"
+      "start": "Chapter 6\nIteration 1: Design and Implementation\n6.1 Iteration Objectives\nDeliver Python graph construction (M1), issue retrieval and bounde"
     },
     {
       "page": 40,
-      "start": "8. Project Management and Development Evidence 26\n8.11 Current Limitations\nFR-3 is partial\u037e repair and factorial results are pending. The he"
+      "start": "Listing 1 Build, query, evaluate, and export (CLI)\nRequire: Installed dependencies\u037e PowerShell at the repository root. Backticks continue\na "
     },
     {
       "page": 41,
-      "start": "Chapter 9\nRemaining FYP Plan\n9.1 Remaining Scope\nComplete context acceptance, guarded editing, bounded repair, the factorial experiment,\nand"
+      "start": "Patchwork: FYP-1 Mid Report 27\nAlgorithm 2 Map an issue to weighted code seeds\nRequire: Eligible graph G\u037e issue text q.\nEnsure: Positive wei"
     },
     {
       "page": 42,
-      "start": "9.6 Deployment Plan\nFinal-1 requires clean package installation and a Docker run on a held-out instance with\ntime, memory, and network limit"
+      "start": "Missing channel entries contribute zero. Lexical, graph, and mention ties use node IDs\u037e\nfile ties use paths. Nodes in the same file share a "
     },
     {
       "page": 43,
-      "start": "Chapter 10\nConclusion\nMid-1 delivers typed Python graphs, deterministic retrieval, context assembly, and lo-\ncalization evaluation. V alidat"
+      "start": "Patchwork: FYP-1 Mid Report 29\n6.9 Demonstration Evidence\nThe following small input illustrates the executed pipeline\u037e it is not a benchmark"
     },
     {
       "page": 44,
-      "start": "Appendix A\nProposal Action Register\nSource: team-maintained docs/mid1/panel\u2010actions.md , version 1.0, 11 October\n2026. It paraphrases the 26"
+      "start": "Both nodes share file rank 1\u037e a dash denotes no channel entry. Explicit mentions are dot-\nted identifier forms, such as pricing.py, or lette"
     },
     {
       "page": 45,
-      "start": "Patchwork: FYP-1 Mid Report 31\nField Record\nPanel dis-\nposition\nNot recorded.\nID / stage P3 / Proposal defense, 26 September 2026\nRequired\na"
+      "start": "Chapter 7\nTesting and Early Validation\n7.1 Testing Strategy\nTests check graph invariants, extraction/resolution fixtures, numerical ranking "
     },
     {
       "page": 46,
-      "start": "Appendix B\nDetailed Requirements\nThis matrix preserves the SRS identifiers while distinguishing implemented evidence\nfrom planned acceptance"
+      "start": "7. Testing and Early V alidation 32\n7.4 Test Results\nThe recorded 21 October quality run passed 257 tests in 58.41 s. Ruff reported no lint\n"
     },
     {
       "page": 47,
-      "start": "Patchwork: FYP-1 Mid Report 33\nTable B.1: Requirement-to-artifact traceability.\nID Design / implementation Test evidence and status\nNFR-5 E1"
+      "start": "Patchwork: FYP-1 Mid Report 33\nevaluated on one shared, post-fix source graph. This checks localization and regression\nbehavior but does not"
     },
     {
       "page": 48,
-      "start": "Appendix C\nDetailed Test Cases\nMid-1 test results recorded on 12 October 2026: 249 tests passed in 73.60 s. The table\ngroups existing cases "
+      "start": "comparison, or evidence of generalization across many repositories. This evaluation is\nnot an accept/reject gate.\n7.5 Acceptance Testing / V"
     },
     {
       "page": 49,
-      "start": "Patchwork: FYP-1 Mid Report 35\nCase Input Expected result / test source\nTC-15 Same-name/property defini-\ntions\nDeterministic metadata replac"
+      "start": "Chapter 8\nProject Management and Development Evidence\n8.1 Work Completed\nM1 reads a Python source tree, extracts typed nodes and relationshi"
     },
     {
       "page": 50,
-      "start": "Appendix D\nRepository and Contribution Evidence\nThe development record comprises milestones, test results, evaluation measurements,\nand assi"
+      "start": "8.3 Individual Responsibilities\nThe recorded allocation assigns system integration and M1\u2013M2 to M. Abdullah Ali\n(23i-2523), methodology and "
     },
     {
       "page": 51,
-      "start": "Patchwork: FYP-1 Mid Report 37\nHistory anchor Evidence and interpretation\nContext assembly\n29 September 2026\nIntroduced context assembly wit"
+      "start": "requests and runs dependency installation, Ruff linting/formatting, Pyright, and pytest.\nCurrent remote execution and branch-protection enfo"
     },
     {
       "page": 52,
-      "start": "Appendix E\nAdditional Design Diagrams\nResearch Operator\nCLI Controller\n:ConsoleApp\nGraph Builder\n:_Builder\nAST Parser\n:TreeSitter\nGraph Mode"
+      "start": "and stored outputs supply checks on tool-generated suggestions: graph fixtures test ex-\ntraction and uncertainty, numerical comparisons test"
     },
     {
       "page": 53,
-      "start": "Patchwork: FYP-1 Mid Report 39\nGraph\n-_nodes : Dict[str, Node]\n-_edges : List[Edge]\n+add_node(node : Node) : void\n+add_edge(edge : Edge) : v"
+      "start": "8.10 Security and Privacy Considerations\nM1/M2 analyze local files without sending source to an inference API. Graph JSON\nmay contain source"
     },
     {
       "page": 54,
-      "start": "Appendix F\nMeeting and Progress Evidence\nThe handbook requires weekly supervisor meetings and maintained task/attendance\nrecords [4, 5]. Ava"
+      "start": "Chapter 9\nRemaining FYP Plan\n9.1 Remaining Scope\nThe remaining work extends the existing localization pipeline into source editing,\nexecutio"
     },
     {
       "page": 55,
-      "start": "References\n[1] Chen, Zhaoling\u037e Tang, Xiangru\u037e Deng, Gangda\u037e Wu, Fang\u037e Wu, Jialong\u037e Jiang,\nZhiwei\u037e Prasanna, Viktor\u037e Cohan, Arman\u037e and Wang, "
+      "start": "Its acceptance evidence must show that intervention flags change the executed paths\nand that every scheduled rollout has a recorded disposit"
     },
     {
       "page": 56,
-      "start": "References 42\n[9] NetworkX developers (accessed 12 October 2026). NetworkX 3.7 Documentation:\npagerank. Official NetworkX PageRank reference"
+      "start": "model, budgets, outcomes, and analysis before the full study. Binomial mixed-effects\nmodeling is planned for resolution\u037e the random-intercep"
+    },
+    {
+      "page": 57,
+      "start": "Patchwork: FYP-1 Mid Report 43\n9.8 Expected Final Deliverables\nAn installable retrieval/repair toolchain, isolated experimentation harness, "
+    },
+    {
+      "page": 58,
+      "start": "Chapter 10\nConclusion\nPatchwork implements Python graph construction, issue-relevant code ranking,\nbounded context assembly, and local inspe"
+    },
+    {
+      "page": 59,
+      "start": "Appendix A\nProposal Action Register\nThis register records the formal actions taken in response to the evaluators\u2019 recommen-\ndations during t"
+    },
+    {
+      "page": 60,
+      "start": "A. Proposal Action Register 46\nField Record / Resolution Detail\nOwner M. Abdullah Aamir (23i-2538)\nStatus Scheduled for FYP-2 (M5 Execution)"
+    },
+    {
+      "page": 61,
+      "start": "Appendix B\nDetailed Requirements\nChapter 4 defines the testable behaviors in each requirement group. The table maps\nthose groups to implemen"
+    },
+    {
+      "page": 62,
+      "start": "B. Detailed Requirements 48\nRequirement Code, verification, and status\nFR-7 cli.py \u037e smoke/missing-path tests and visualization tests pass.\n"
+    },
+    {
+      "page": 63,
+      "start": "Appendix C\nDetailed Test Cases\nThe recorded quality run on 21 October 2026 passed 257 tests in 58.41 s. The table\ngroups representative case"
+    },
+    {
+      "page": 64,
+      "start": "C. Detailed Test Cases 50\nCase Input Expected result / test source\nTC-15 Same-name/property defini-\ntions\nDeterministic metadata replacement"
+    },
+    {
+      "page": 65,
+      "start": "Appendix D\nRepository and Contribution Evidence\nTable D.1 identifies implementation, verification, and evaluation artifacts. Report evi-\nden"
+    },
+    {
+      "page": 66,
+      "start": "Appendix E\nAdditional Design Diagrams\nIn the sequence diagrams, solid arrows are requests and dashed arrows are responses.\nOperator Build CL"
+    },
+    {
+      "page": 67,
+      "start": "Patchwork: FYP-1 Mid Report 53\nCLI / Python\nclient Graph filter Seed mapper Ranker Packer\ngraph\neligible graph\neligible graph,\nissue text\nwe"
+    },
+    {
+      "page": 68,
+      "start": "E. Additional Design Diagrams 54\nOperator E1 runner Retriever Metrics\ngraph and E1 labels\nloop [Ten issues, same graph]\ngraph and issue\ntop-"
+    },
+    {
+      "page": 69,
+      "start": "Patchwork: FYP-1 Mid Report 55\nPatchwork: planned\n\u00abplanned\u00bb\nRun factorial\nexperiment\n\u00abplanned\u00bb\nApply guarded\nedit\n\u00abplanned\u00bb\nRepair test\nfail"
+    },
+    {
+      "page": 70,
+      "start": "Appendix F\nMeeting and Progress Evidence\nThe Form 10 action register records proposal-defense feedback from 26 September\n2026. Dated supervi"
+    },
+    {
+      "page": 71,
+      "start": "References\n[1] Chen, Zhaoling\u037e Tang, Xiangru\u037e Deng, Gangda\u037e Wu, Fang\u037e Wu, Jialong\u037e Jiang,\nZhiwei\u037e Prasanna, Viktor\u037e Cohan, Arman\u037e and Wang, "
+    },
+    {
+      "page": 72,
+      "start": "References 58\n[9] Robertson, Stephen\u037e Zaragoza, Hugo\u037e and Taylor, Michael (2004). \u201cSimple BM25\nextension to multiple weighted fields.\u201d Proce"
     }
   ]
 }

@@ -1,60 +1,20 @@
 @startuml
 !include style.puml
 top to bottom direction
-skinparam nodesep 30
-skinparam ranksep 35
-
-package "Implemented Baseline (M1 & M2)" as baseline_pkg {
-  component "M1: Code Graph Engine\n(AST parser & graph model)" as m1_comp
-  component "M2: Retrieval Engine\n(PPR, RRF & context packer)" as m2_comp
-  m1_comp -[hidden]right- m2_comp
-}
-
-interface "IGraphQuery" as IGraphQuery
-interface "IContextPacker" as IContextPacker
-
-m1_comp -down- IGraphQuery
-m2_comp -down- IContextPacker
-IGraphQuery -[hidden]right- IContextPacker
-
-package "Planned Research Interventions (M3 -- M5)" as planned_pkg {
-  component "M3: LibCST Guarded Editor\n(syntax & compile gate)" as m3 <<planned>>
-  component "M4: Traceback Repair Loop\n(frame localization & retry <= 3)" as m4 <<planned>>
-  component "M5: Factorial Harness\n(2^3 factorial study, 320 rollouts)" as m5 <<planned>>
-  component "LLM Inference Agent\n(prompt-conditioned synthesis)" as llm <<planned>>
-  
-  m3 -[hidden]right- m4
-  m4 -[hidden]right- m5
-  m5 -[hidden]right- llm
-  
-  interface "ICSTEdit" as ICSTEdit
-  interface "IRepairLoop" as IRepairLoop
-  interface "IInference" as IInference
-  
-  m3 -down- ICSTEdit
-  m4 -down- IRepairLoop
-  llm -down- IInference
-  
-  m4 ..( ICSTEdit : applies validated edits
-  m5 ..( IRepairLoop : executes repair arms
-  m5 ..( IInference : queries model
-  m4 ..( IInference : requests repair patch
-}
-
-package "Execution Sandbox Environment" as env_pkg {
-  interface "ISandbox" as ISandbox
-  component "Docker Container Isolation\n(ephemeral environment)" as sandbox <<infrastructure>>
-  ISandbox -down- sandbox
-}
-
-' Stacking hints
-IGraphQuery -[hidden]down- m4
-IContextPacker -[hidden]down- m5
-IRepairLoop -[hidden]down- ISandbox
-
-' Cross-package interface bindings
-m4 ..( IGraphQuery : maps traceback frames
-m5 ..( IContextPacker : retrieves context
-m5 ..( ISandbox : executes patches
-
+skinparam nodesep 25
+skinparam ranksep 30
+component "M5: experiment controller\nSelect eight toggle settings" as harness <<planned>>
+component "Coding agent\nModel proposes patch" as agent <<planned>>
+component "M1 / M2\nRetrieved context" as retrieval
+component "M3: guarded editor\nValidate before writing" as editor <<planned>>
+component "Isolated tests\nExecute patch in Docker" as tests <<planned>>
+component "M4: repair feedback\nLocate failure; up to 3 attempts" as repair <<planned>>
+harness --> agent : configure
+retrieval --> agent : retrieval on
+agent --> editor : guard on
+agent --> tests : guard off
+editor --> tests : accepted patch
+tests --> repair : repair on
+repair --> agent : feedback
+tests --> harness : results
 @enduml

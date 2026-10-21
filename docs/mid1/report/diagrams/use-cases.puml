@@ -1,41 +1,23 @@
 @startuml
 !include style.puml
 left to right direction
-skinparam nodesep 28
-skinparam ranksep 45
-
-actor "Research Operator\n(Developer / Evaluator)" as operator
-
-rectangle "Patchwork System Boundary" {
-  
-  package "Planned Subsystems (M3 -- M5)" as plan {
-    usecase "UC-7: Execute Factorial Experiment\n<<planned>>" as UC7
-    usecase "UC-6: Repair Test Failure\n<<planned>>" as UC6
-    usecase "UC-5: Apply Guarded Code Edit\n<<planned>>" as UC5
-    
-    UC7 ..> UC6 : <<include>>
-    UC6 ..> UC5 : <<include>>
-  }
-
-  package "Implemented Subsystems (M1 & M2)" as impl {
-    usecase "UC-1: Ingest & Build Code Graph" as UC1
-    usecase "UC-3: Evaluate Benchmark Retrieval" as UC3
-    usecase "UC-4: Assemble Bounded Context" as UC4
-    usecase "UC-2: Retrieve Ranked Context" as UC2
-    
-    UC3 ..> UC2 : <<include>>
-    UC4 ..> UC2 : <<include>>
-  }
-  
-  UC6 ..> UC2 : <<include>>
+skinparam nodesep 24
+skinparam ranksep 15
+skinparam linetype polyline
+skinparam noteBackgroundColor white
+skinparam noteBorderColor #777777
+actor "Research\noperator" as operator
+actor "Python client\n(API workflow)" as client
+rectangle "Patchwork: implemented M1 / M2" {
+ usecase "Build code graph" as build
+ usecase "Retrieve ranked\ncode" as retrieve
+ usecase "Evaluate retrieval\n(E1 diagnostic)" as evaluate
+ usecase "Assemble bounded\ncontext" as context
+ evaluate ..> retrieve : <<include>>
 }
-
-' Operator triggers all 6 user-facing use cases
-operator -- UC1
-operator -- UC2
-operator -- UC3
-operator -- UC4
-operator -- UC6
-operator -- UC7
-
+operator --> build
+operator --> retrieve
+operator --> evaluate
+retrieve <-- client
+context <-- client
 @enduml

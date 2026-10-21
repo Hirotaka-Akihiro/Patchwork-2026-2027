@@ -1,6 +1,73 @@
 {
-  "Graph": {"title": "Repository graph", "attributes": {"Code elements": ["_nodes"], "Relationships": ["_edges"]}},
-  "Node": {"title": "Code element", "attributes": {"Symbol identity": ["id"], "Element type": ["kind"], "Source text": ["source"], "Documentation": ["docstring"]}},
-  "Span": {"title": "Source location", "attributes": {"Source file": ["path"], "Line range": ["start_line", "end_line"], "Column range": ["start_col", "end_col"]}},
-  "Edge": {"title": "Code relationship", "attributes": {"Relationship type": ["kind"], "Source identity": ["src"], "Target identity": ["dst"], "Call status": ["resolution"], "Possible targets": ["candidates"]}}
+  "Graph": {
+    "title": "Repository graph",
+    "attributes": {
+      "Code elements": [
+        "_nodes"
+      ],
+      "Relationships": [
+        "_edges"
+      ]
+    }
+  },
+  "Node": {
+    "title": "Code element",
+    "attributes": {
+      "Symbol identity": [
+        "id"
+      ],
+      "Element type": [
+        "kind"
+      ],
+      "Source location": [
+        "span"
+      ],
+      "Source text": [
+        "source"
+      ],
+      "Documentation": [
+        "docstring"
+      ]
+    }
+  },
+  "Span": {
+    "title": "Source location",
+    "attributes": {
+      "Source file": [
+        "path"
+      ],
+      "Byte range": [
+        "start_byte",
+        "end_byte"
+      ],
+      "Line range": [
+        "start_line",
+        "end_line"
+      ],
+      "Column range": [
+        "start_col",
+        "end_col"
+      ]
+    }
+  },
+  "Edge": {
+    "title": "Code relationship",
+    "attributes": {
+      "Relationship type": [
+        "kind"
+      ],
+      "Source identity": [
+        "src"
+      ],
+      "Target identity": [
+        "dst"
+      ],
+      "Call status": [
+        "resolution"
+      ],
+      "Possible targets": [
+        "candidates"
+      ]
+    }
+  }
 }

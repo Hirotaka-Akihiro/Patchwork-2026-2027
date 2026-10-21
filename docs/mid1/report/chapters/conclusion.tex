@@ -1,9 +1,6 @@
 \chapter{Conclusion}
 \label{ch:conclusion}
+Patchwork implements Python graph construction, issue-relevant code ranking, bounded context assembly, and local inspection. Repeated Requests builds are deterministic. On ten diagnostic issues, File@1 is 0.70 and function MRR is 0.525, meeting the point-estimate gates; context includes a labeled fix function in 8/10 cases within 3,500 estimated tokens.
 
-The Mid-1 milestone of Patchwork establishes a deterministic, inspectable static analysis and structural retrieval foundation for LLM coding agents. By extracting concrete syntax trees into a typed Code Property Graph, preserving physical coordinate spans, and explicitly modeling dynamic call uncertainty, the system provides high-fidelity repository representations without reliance on proprietary external indexing APIs.
-
-Empirical evaluation confirms that our four-channel Reciprocal Rank Fusion—combining BM25F lexical matching, Personalized PageRank graph diffusion, file proximity, and explicit entity mentions—surpasses pre-registered acceptance thresholds on diagnostic suites and statistically exceeds uniform random baselines on held-out benchmarks. Diagnostic testing on Requests achieves a top-1 file recall of 0.70 and a function MRR of 0.525, while held-out evaluation on 79 instances from SWE-bench Pro demonstrates a top-10 file recall of 0.785 and an MRR of 0.394.
-
-These achievements validate the core retrieval substrate. The upcoming iterations will extend Patchwork into active program synthesis, incorporating LibCST guarded syntax modifications (M3), execution traceback repair loops (M4), and containerized factorial experimentation (M5) to provide a comprehensive, causal evaluation of coding-agent interventions.
+The stored 79-instance qutebrowser evaluation reports File@10 of 0.785 and function MRR of 0.394. These are localization measurements, not repair success or factorial findings. Remaining work includes guarded editing, bounded failure-guided repair, isolated execution, and the planned eight-configuration experiment. Current limits include incomplete dynamic resolution, unverified Unicode translation, context misses, and estimator-based size limits.
 

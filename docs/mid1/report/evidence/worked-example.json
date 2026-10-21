@@ -1,0 +1,132 @@
+{
+  "purpose": "Illustrative input, not a benchmark or repaired defect",
+  "source": "def calculate_total(price, quantity):\n    return price * quantity\n\n\ndef checkout(price):\n    return calculate_total(price, 2)\n",
+  "issue": "checkout returns the wrong amount. Inspect `calculate_total` in pricing.py.",
+  "graph": {
+    "nodes": [
+      {
+        "id": "pricing.py",
+        "kind": "module",
+        "span": {
+          "path": "pricing.py",
+          "start_byte": 0,
+          "end_byte": 132,
+          "start_line": 1,
+          "start_col": 0,
+          "end_line": 1,
+          "end_col": 0
+        },
+        "docstring": null,
+        "source": null
+      },
+      {
+        "id": "pricing.py#calculate_total",
+        "kind": "function",
+        "span": {
+          "path": "pricing.py",
+          "start_byte": 0,
+          "end_byte": 66,
+          "start_line": 1,
+          "start_col": 0,
+          "end_line": 2,
+          "end_col": 27
+        },
+        "docstring": null,
+        "source": "def calculate_total(price, quantity):\r\n    return price * quantity"
+      },
+      {
+        "id": "pricing.py#checkout",
+        "kind": "function",
+        "span": {
+          "path": "pricing.py",
+          "start_byte": 72,
+          "end_byte": 130,
+          "start_line": 5,
+          "start_col": 0,
+          "end_line": 6,
+          "end_col": 36
+        },
+        "docstring": null,
+        "source": "def checkout(price):\r\n    return calculate_total(price, 2)"
+      }
+    ],
+    "edges": [
+      {
+        "src": "pricing.py",
+        "dst": "pricing.py#calculate_total",
+        "kind": "contains"
+      },
+      {
+        "src": "pricing.py",
+        "dst": "pricing.py#checkout",
+        "kind": "contains"
+      },
+      {
+        "src": "pricing.py#checkout",
+        "dst": "pricing.py#calculate_total",
+        "kind": "calls",
+        "resolution": "resolved"
+      }
+    ]
+  },
+  "seeds": {
+    "seeds": [
+      {
+        "node_id": "pricing.py#calculate_total",
+        "score": 12.937915744190587
+      },
+      {
+        "node_id": "pricing.py#checkout",
+        "score": 9.421918375316938
+      }
+    ],
+    "unresolved": [
+      "wrong",
+      "amount",
+      "inspect",
+      "pricing",
+      "py"
+    ],
+    "explicit_mentions": [
+      "calculate_total",
+      "pricing.py"
+    ]
+  },
+  "ranked": [
+    {
+      "node_id": "pricing.py#calculate_total",
+      "score": 0.06557377049180328,
+      "rank": 1
+    },
+    {
+      "node_id": "pricing.py#checkout",
+      "score": 0.048651507139079855,
+      "rank": 2
+    }
+  ],
+  "context": {
+    "nodes": [
+      {
+        "node_id": "pricing.py#calculate_total",
+        "kind": "function",
+        "file_path": "pricing.py",
+        "start_line": 1,
+        "end_line": 2,
+        "source": "def calculate_total(price, quantity):\r\n    return price * quantity",
+        "estimated_tokens": 40
+      },
+      {
+        "node_id": "pricing.py#checkout",
+        "kind": "function",
+        "file_path": "pricing.py",
+        "start_line": 5,
+        "end_line": 6,
+        "source": "def checkout(price):\r\n    return calculate_total(price, 2)",
+        "estimated_tokens": 41
+      }
+    ],
+    "total_tokens_est": 85,
+    "rendered_text": "# Retrieved Code Context\n\n## [1] pricing.py#calculate_total (function at pricing.py:1-2)\n```python\ndef calculate_total(price, quantity):\r\n    return price * quantity\n```\n\n## [2] pricing.py#checkout (function at pricing.py:5-6)\n```python\ndef checkout(price):\r\n    return calculate_total(price, 2)\n```\n\n",
+    "dropped_count": 0
+  }
+}

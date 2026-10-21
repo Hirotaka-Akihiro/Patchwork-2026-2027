@@ -1,0 +1,82 @@
+{
+  "sources": {
+    "store.py": "from arithmetic import amount\n\ndef checkout(price):\n    return amount(price)\n",
+    "arithmetic.py": "def amount(value):\n    return value * 2\n"
+  },
+  "issue": "checkout",
+  "graph": {
+    "nodes": [
+      {
+        "id": "arithmetic.py#amount",
+        "kind": "function",
+        "span": {
+          "path": "arithmetic.py",
+          "start_byte": 0,
+          "end_byte": 40,
+          "start_line": 1,
+          "start_col": 0,
+          "end_line": 2,
+          "end_col": 20
+        },
+        "docstring": null,
+        "source": "def amount(value):\r\n    return value * 2"
+      },
+      {
+        "id": "store.py#checkout",
+        "kind": "function",
+        "span": {
+          "path": "store.py",
+          "start_byte": 33,
+          "end_byte": 79,
+          "start_line": 3,
+          "start_col": 0,
+          "end_line": 4,
+          "end_col": 24
+        },
+        "docstring": null,
+        "source": "def checkout(price):\r\n    return amount(price)"
+      }
+    ],
+    "edges": [
+      {
+        "src": "store.py#checkout",
+        "dst": "arithmetic.py#amount",
+        "kind": "calls",
+        "resolution": "resolved"
+      }
+    ]
+  },
+  "seed_ids": [
+    "store.py#checkout"
+  ],
+  "channels": {
+    "r_lex": {
+      "store.py#checkout": 1
+    },
+    "r_struct": {
+      "store.py#checkout": 1,
+      "arithmetic.py#amount": 2
+    },
+    "r_file": {
+      "store.py#checkout": 1
+    },
+    "r_mention": {},
+    "ppr_scores": {
+      "arithmetic.py#amount": 0.4594590644265652,
+      "store.py#checkout": 0.5405409355734347
+    }
+  },
+  "ranked": [
+    {
+      "node_id": "store.py#checkout",
+      "score": 0.04918032786885246,
+      "rank": 1
+    },
+    {
+      "node_id": "arithmetic.py#amount",
+      "score": 0.016129032258064516,
+      "rank": 2
+    }
+  ],
+  "scope": "Illustration of structural propagation, not comparative evaluation."
+}

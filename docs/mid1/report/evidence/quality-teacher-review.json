@@ -1,0 +1,57 @@
+{
+  "generated_utc": "2026-10-21T17:37:07.886824+00:00",
+  "checks": [
+    {
+      "command": [
+        "uv",
+        "run",
+        "--frozen",
+        "--offline",
+        "ruff",
+        "check"
+      ],
+      "exit_code": 0,
+      "stdout": "All checks passed!\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "uv",
+        "run",
+        "--frozen",
+        "--offline",
+        "ruff",
+        "format",
+        "--check"
+      ],
+      "exit_code": 0,
+      "stdout": "57 files already formatted\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "uv",
+        "run",
+        "--frozen",
+        "--offline",
+        "pyright"
+      ],
+      "exit_code": 0,
+      "stdout": "0 errors, 0 warnings, 0 informations\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "uv",
+        "run",
+        "--frozen",
+        "--offline",
+        "pytest",
+        "-q"
+      ],
+      "exit_code": 0,
+      "stdout": "........................................................................ [ 28%]\n........................................................................ [ 56%]\n........................................................................ [ 84%]\n.........................................                                [100%]\n257 passed in 58.41s\n",
+      "stderr": ""
+    }
+  ]
+}

@@ -1,1 +1,85 @@
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" contentStyleType="text/css" data-diagram-type="DESCRIPTION" height="495px" preserveAspectRatio="none" style="width:1174px;height:495px;background:#FFFFFF;" version="1.1" viewBox="0 0 1174 495" width="1174px" zoomAndPan="magnify"><defs/><g><!--cluster Patchwork System Boundary--><g id="cluster_Patchwork System Boundary"><rect fill="#FAFAFA" height="443" rx="1.5" ry="1.5" style="stroke:#64748B;stroke-width:1.2;" width="999" x="169" y="7"/><text fill="#000000" font-family="Arial" font-size="13" font-weight="bold" lengthAdjust="spacing" textLength="179.8862" x="578.5569" y="21.1938">Patchwork System Boundary</text></g><!--cluster plan--><g id="cluster_plan"><path d="M194.5,48 L392.5381,48 A2.25,2.25 0 0 1 394.0381,49.5 L401.0381,68.9487 L1142.5,68.9487 A1.5,1.5 0 0 1 1144,70.4487 L1144,151.5 A1.5,1.5 0 0 1 1142.5,153 L194.5,153 A1.5,1.5 0 0 1 193,151.5 L193,49.5 A1.5,1.5 0 0 1 194.5,48 " fill="#FAFAFA" style="stroke:#64748B;stroke-width:1.2;"/><line style="stroke:#64748B;stroke-width:1.2;" x1="193" x2="401.0381" y1="68.9487" y2="68.9487"/><text fill="#000000" font-family="Arial" font-size="13" font-weight="bold" lengthAdjust="spacing" textLength="195.0381" x="197" y="62.1938">Planned Subsystems (M3 -- M5)</text></g><!--cluster impl--><g id="cluster_impl"><path d="M554.5,177 L782.8862,177 A2.25,2.25 0 0 1 784.3862,178.5 L791.3862,197.9487 L1124.5,197.9487 A1.5,1.5 0 0 1 1126,199.4487 L1126,424.5 A1.5,1.5 0 0 1 1124.5,426 L554.5,426 A1.5,1.5 0 0 1 553,424.5 L553,178.5 A1.5,1.5 0 0 1 554.5,177 " fill="#FAFAFA" style="stroke:#64748B;stroke-width:1.2;"/><line style="stroke:#64748B;stroke-width:1.2;" x1="553" x2="791.3862" y1="197.9487" y2="197.9487"/><text fill="#000000" font-family="Arial" font-size="13" font-weight="bold" lengthAdjust="spacing" textLength="225.3862" x="557" y="191.1938">Implemented Subsystems (M1 &amp; M2)</text></g><g id="elem_UC7"><ellipse cx="334.8956" cy="109.0791" fill="#FFFFFF" rx="125.8956" ry="27.5791" style="stroke:#2B2D42;stroke-width:1.2;"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="191.4023" x="239.1944" y="104.5361">UC-7: Execute Factorial Experiment</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="56.0566" x="306.8672" y="118.335">&#171;planned&#187;</text></g><g id="elem_UC6"><ellipse cx="681.4322" cy="110.7864" fill="#FFFFFF" rx="104.4322" ry="23.2864" style="stroke:#2B2D42;stroke-width:1.2;"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="136.7051" x="613.0797" y="106.2435">UC-6: Repair Test Failure</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="56.0566" x="653.4039" y="120.0423">&#171;planned&#187;</text></g><g id="elem_UC5"><ellipse cx="1010.4986" cy="108.8997" fill="#FFFFFF" rx="117.4986" ry="25.8997" style="stroke:#2B2D42;stroke-width:1.2;"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="170.7539" x="925.1217" y="104.3568">UC-5: Apply Guarded Code Edit</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="56.0566" x="982.4703" y="118.1556">&#171;planned&#187;</text></g><g id="elem_UC1"><ellipse cx="681.2979" cy="233.1596" fill="#FFFFFF" rx="103.7979" ry="23.1596" style="stroke:#2B2D42;stroke-width:1.2;"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="177.4219" x="592.5869" y="235.516">UC-1: Ingest &amp; Build Code Graph</text></g><g id="elem_UC3"><ellipse cx="681.6092" cy="308.9218" fill="#FFFFFF" rx="112.6092" ry="24.9218" style="stroke:#2B2D42;stroke-width:1.2;"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="196.0781" x="583.5701" y="311.2783">UC-3: Evaluate Benchmark Retrieval</text></g><g id="elem_UC4"><ellipse cx="681.6246" cy="386.2249" fill="#FFFFFF" rx="106.6246" ry="23.7249" style="stroke:#2B2D42;stroke-width:1.2;"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="183.4277" x="589.9107" y="388.5814">UC-4: Assemble Bounded Context</text></g><g id="elem_UC2"><ellipse cx="1010.7297" cy="342.8459" fill="#FFFFFF" rx="99.7297" ry="22.3459" style="stroke:#2B2D42;stroke-width:1.2;"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="168.7383" x="926.3605" y="345.2024">UC-2: Retrieve Ranked Context</text></g><!--entity operator--><g id="elem_operator"><ellipse cx="67.6934" cy="242.5" fill="#FFFFFF" rx="8" ry="8" style="stroke:#2B2D42;stroke-width:0.5;"/><path d="M67.6934,250.5 L67.6934,277.5 M54.6934,258.5 L80.6934,258.5 M67.6934,277.5 L54.6934,292.5 M67.6934,277.5 L80.6934,292.5 " fill="none" style="stroke:#2B2D42;stroke-width:0.5;"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="102.0469" x="16.6699" y="305.2559">Research Operator</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="123.3867" x="6" y="319.0547">(Developer / Evaluator)</text></g><!--link UC7 to UC6--><g id="link_UC7_UC6"><path d="M461.35,109.73 C499.34,109.95 534.6301,110.1554 571.0301,110.3654 " fill="none" id="UC7-to-UC6" style="stroke:#2B2D42;stroke-width:1.2;stroke-dasharray:7.0,7.0;"/><polygon fill="#2B2D42" points="577.03,110.4,568.0532,106.3481,572.0301,110.3712,568.0071,114.348,577.03,110.4" style="stroke:#2B2D42;stroke-width:1.2;"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="51.375" x="485" y="107.2559">&#171;include&#187;</text></g><!--link UC6 to UC5--><g id="link_UC6_UC5"><path d="M785.96,110.37 C819.93,110.16 851.9001,109.9679 886.7701,109.7479 " fill="none" id="UC6-to-UC5" style="stroke:#2B2D42;stroke-width:1.2;stroke-dasharray:7.0,7.0;"/><polygon fill="#2B2D42" points="892.77,109.71,883.7449,105.7669,887.7701,109.7415,883.7954,113.7667,892.77,109.71" style="stroke:#2B2D42;stroke-width:1.2;"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="51.375" x="818" y="107.2559">&#171;include&#187;</text></g><!--link UC3 to UC2--><g id="link_UC3_UC2"><path d="M783.73,319.52 C827.24,324.05 871.7123,328.6685 913.8623,333.0585 " fill="none" id="UC3-to-UC2" style="stroke:#2B2D42;stroke-width:1.2;stroke-dasharray:7.0,7.0;"/><polygon fill="#2B2D42" points="919.83,333.68,911.2928,328.7692,914.8569,333.162,910.4641,336.7262,919.83,333.68" style="stroke:#2B2D42;stroke-width:1.2;"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="51.375" x="818" y="321.2559">&#171;include&#187;</text></g><!--link UC4 to UC2--><g id="link_UC4_UC2"><path d="M773.59,374.02 C820.74,367.82 872.0113,361.083 918.2813,354.993 " fill="none" id="UC4-to-UC2" style="stroke:#2B2D42;stroke-width:1.2;stroke-dasharray:7.0,7.0;"/><polygon fill="#2B2D42" points="924.23,354.21,914.785,351.4186,919.2728,354.8625,915.8289,359.3502,924.23,354.21" style="stroke:#2B2D42;stroke-width:1.2;"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="51.375" x="818" y="359.2559">&#171;include&#187;</text></g><!--link UC6 to UC2--><g id="link_UC6_UC2"><path d="M714.15,133.46 C777.14,178.15 912.5465,274.2182 974.3665,318.0782 " fill="none" id="UC6-to-UC2" style="stroke:#2B2D42;stroke-width:1.2;stroke-dasharray:7.0,7.0;"/><polygon fill="#2B2D42" points="979.26,321.55,974.2343,313.0799,975.1821,318.6568,969.6052,319.6046,979.26,321.55" style="stroke:#2B2D42;stroke-width:1.2;"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="51.375" x="818" y="211.2559">&#171;include&#187;</text></g><!--link operator to UC1--><g id="link_operator_UC1"><path d="M129,265.42 C136.72,264.1 144.53,262.92 152,262 C299.07,243.96 470.55,237.14 577.34,234.56 " fill="none" id="operator-UC1" style="stroke:#2B2D42;stroke-width:1.2;"/></g><!--link operator to UC2--><g id="link_operator_UC2"><path d="M104.92,322.06 C120.53,338.08 139.99,354.76 161,365 C414.98,488.82 516,474.52 794,424 C857.31,412.49 926.23,383.42 968.65,363.43 " fill="none" id="operator-UC2" style="stroke:#2B2D42;stroke-width:1.2;"/></g><!--link operator to UC3--><g id="link_operator_UC3"><path d="M129.14,281.07 C232.1,286.29 442.49,296.94 571.53,303.48 " fill="none" id="operator-UC3" style="stroke:#2B2D42;stroke-width:1.2;"/></g><!--link operator to UC4--><g id="link_operator_UC4"><path d="M129.41,296.99 C139.89,299.91 150.71,302.71 161,305 C308.45,337.87 482.37,362.09 586.91,375.11 " fill="none" id="operator-UC4" style="stroke:#2B2D42;stroke-width:1.2;"/></g><!--link operator to UC6--><g id="link_operator_UC6"><path d="M129.09,242.22 C139.51,236.95 150.4,231.97 161,228 C241.08,197.99 476.72,150.25 601.26,126.08 " fill="none" id="operator-UC6" style="stroke:#2B2D42;stroke-width:1.2;"/></g><!--link operator to UC7--><g id="link_operator_UC7"><path d="M90.06,233.76 C104.38,208.7 125.44,178.73 152,160 C175.33,143.55 203.83,132.39 231.28,124.83 " fill="none" id="operator-UC7" style="stroke:#2B2D42;stroke-width:1.2;"/></g><!--SRC=[TLFBRjim4BphAwO-fEd1BYo_2i4mKBjka8FHmabkkMoaZKoOeWYIIcCK-VUIijmwaWi8X7PtPZaSBZy8bSegOrXta3pGLI4ZoSyEheGH-SuX4uPJ9qeLsRrGcWmLK6N6bZNYBsT9GseVakD9557gIeFUrgF8f3lyq6p8fnxLzJT-OLdw69-nVY5PXVod7iYYR51H5BOabKj6xoUvTFUhD7lS7QpZ0ikoKXcPGm-_8y1_cj8zvG4gIIdES5SzsHfhSRqPeT_7PdBSGNj4JGCgoobPptfOzMS9rg-SLexnlPOkIFgCboCALkvHpUVws7kngFiyh6QT9jC4MzOa3ExPEjz8oChm9Uwqmvqa-AgrFE2c8fFv8woymrXdukBUavfVBru81eD5Q8e4ytbpdOj5KvqsrKcd-XQTMtTRQCdXh6txXhZ29Zww9ppeWdl31BSg3sU-mh8Iib5_OqZl6iN33ccKd6wViMILxWhoLxnbPmJxVCCRTNXZxvIrN3pvsQWdeJRBwtvr3MVSuSJ9gJ5ZwwUqGudF3HqrbiKN3Ht_j_fsdCP_dhSXtl6FVry2l9uyPsD1Kc8Qz9h-CwL2vU4VGRoDJYyYp71myNqSj-9HAnwtucahdaL_0000]--></g></svg>
+<svg width="558.969970703125px" height="435.69000244140625px" viewBox="0 0 558.969970703125 435.69000244140625" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="graph0" class="graph" transform="translate(22.800000190734863 407.69000244140625)">
+<title>UseCases</title>
+<polygon fill="white" stroke="none" points="-10.8,10.8 -10.8,-362.49 524.17,-362.49 524.17,10.8 -10.8,10.8"></polygon>
+<!-- operator&#45;&gt;build -->
+<g id="link_operator_build" class="edge">
+<title>operator-&gt;build</title>
+<path fill="none" stroke="#333333" stroke-width="1.2" d="M73.7,-232.18C112.84,-252.64 174.61,-284.93 215.43,-306.27"></path>
+<polyline points="206.48717560654578,-306.10867296924084 215.42999267578125,-306.2699890136719 210.1933552697848,-299.01894573162485" fill="none" stroke="#333333" stroke-width="1.2"></polyline></g>
+<!-- operator&#45;&gt;evaluate -->
+<g id="link_operator_evaluate" class="edge">
+<title>operator-&gt;evaluate</title>
+<path fill="none" stroke="#333333" stroke-width="1.2" d="M73.7,-215.44C98.28,-217.12 131.8,-219.4 163.44,-221.56"></path>
+<polyline points="155.1863853272444,-225.00641664698313 163.44000244140625,-221.55999755859375 155.73069690219762,-217.0249553202979" fill="none" stroke="#333333" stroke-width="1.2"></polyline></g>
+<!-- operator&#45;&gt;retrieve -->
+<g id="link_operator_retrieve" class="edge">
+<title>operator-&gt;retrieve</title>
+<path fill="none" stroke="#333333" stroke-width="1.2" d="M73.7,-198.7C109.54,-184.86 164.35,-163.68 204.68,-148.1"></path>
+<polyline points="198.65894849754991,-154.71415963996958 204.67999267578125,-148.10000610351562 195.77604333967926,-147.25166288280292" fill="none" stroke="#333333" stroke-width="1.2"></polyline></g>
+<!-- client&#45;&gt;retrieve -->
+<g id="link_client_retrieve" class="edge">
+<title>client-&gt;retrieve</title>
+<path fill="none" stroke="#333333" stroke-width="1.2" d="M440.55,-77.84C408.33,-86.63 360.5,-99.67 321.73,-110.24"></path>
+<polyline points="328.3961073597,-104.27651237783782 321.7300109863281,-110.23999786376953 330.5004571990966,-111.994783670908" fill="none" stroke="#333333" stroke-width="1.2"></polyline></g>
+<!-- client&#45;&gt;context -->
+<g id="link_client_context" class="edge">
+<title>client-&gt;context</title>
+<path fill="none" stroke="#333333" stroke-width="1.2" d="M440.55,-61.33C412.84,-56.29 373.6,-49.15 338.5,-42.77"></path>
+<polyline points="347.0866312253202,-40.26605073775026 338.5,-42.77000045776367 345.6551385112029,-48.13693560601183" fill="none" stroke="#333333" stroke-width="1.2"></polyline></g>
+<!-- evaluate&#45;&gt;retrieve -->
+<g id="link_evaluate_retrieve" class="edge">
+<title>evaluate-&gt;retrieve</title>
+<path fill="none" stroke="#333333" stroke-width="1.2" stroke-dasharray="5,2" d="M256.88,-199.54C256.88,-184.53 256.88,-166.3 256.88,-151.99"></path>
+<rect x="266.8800048828125" y="-183.76507568359375" width="70.01600646972656" height="16.000080108642578" fill="white"></rect><text text-anchor="start" x="268.8800048828125" y="-171.76499938964844" font-family="Arial" font-size="12.00">&lt;&lt;include&gt;&gt;</text>
+<polyline points="260.8800048828125,-159.99000549316406 256.8800048828125,-151.99000549316406 252.8800048828125,-159.99000549316406" fill="none" stroke="#333333" stroke-width="1.2"></polyline></g>
+<!-- operator -->
+<g id="actor_operator" class="node"><svg xmlns="http://www.w3.org/2000/svg" width="48" height="72" viewBox="0 0 48 72" x="12.8800048828125" y="-283.8900451660156">
+  <g fill="none" stroke="#333333" stroke-width="1.5" stroke-linecap="round">
+    <circle cx="24" cy="10" r="8"></circle>
+    <path d="M24 18V45 M7 30H41 M24 45L9 67 M24 45L39 67"></path>
+  </g>
+</svg>
+<title>operator</title>
+<text text-anchor="middle" x="36.88" y="-195.13" font-family="Arial" font-size="14.00">Research</text>
+<text text-anchor="middle" x="36.88" y="-179.38" font-family="Arial" font-size="14.00">operator</text>
+</g>
+<!-- client -->
+<g id="actor_client" class="node"><svg xmlns="http://www.w3.org/2000/svg" width="48" height="72" viewBox="0 0 48 72" x="452.80133056640625" y="-138.8900489807129">
+  <g fill="none" stroke="#333333" stroke-width="1.5" stroke-linecap="round">
+    <circle cx="24" cy="10" r="8"></circle>
+    <path d="M24 18V45 M7 30H41 M24 45L9 67 M24 45L39 67"></path>
+  </g>
+</svg>
+<title>client</title>
+<text text-anchor="middle" x="476.87" y="-50.13" font-family="Arial" font-size="14.00">Python</text>
+<text text-anchor="middle" x="476.87" y="-34.38" font-family="Arial" font-size="14.00">API client</text>
+</g>
+<!-- build -->
+<g id="goal_build" class="node">
+<title>build</title>
+<ellipse fill="#f5f7fa" stroke="#333333" stroke-width="1.2" cx="256.88" cy="-327.93" rx="95.4" ry="23.76"></ellipse>
+<text text-anchor="middle" x="256.88" y="-322.51" font-family="Arial" font-size="14.00">Build code graph</text>
+</g>
+<!-- evaluate -->
+<g id="goal_evaluate" class="node">
+<title>evaluate</title>
+<ellipse fill="#f5f7fa" stroke="#333333" stroke-width="1.2" cx="256.88" cy="-227.93" rx="95.4" ry="27.93"></ellipse>
+<text text-anchor="middle" x="256.88" y="-230.38" font-family="Arial" font-size="14.00">Evaluate retrieval</text>
+<text text-anchor="middle" x="256.88" y="-214.63" font-family="Arial" font-size="14.00">(E1 diagnostic)</text>
+</g>
+<!-- retrieve -->
+<g id="goal_retrieve" class="node">
+<title>retrieve</title>
+<ellipse fill="#f5f7fa" stroke="#333333" stroke-width="1.2" cx="256.88" cy="-127.93" rx="95.4" ry="23.76"></ellipse>
+<text text-anchor="middle" x="256.88" y="-122.51" font-family="Arial" font-size="14.00">Retrieve ranked code</text>
+</g>
+<!-- context -->
+<g id="goal_context" class="node">
+<title>context</title>
+<ellipse fill="#f5f7fa" stroke="#333333" stroke-width="1.2" cx="256.88" cy="-27.93" rx="95.4" ry="27.93"></ellipse>
+<text text-anchor="middle" x="256.88" y="-30.38" font-family="Arial" font-size="14.00">Assemble bounded</text>
+<text text-anchor="middle" x="256.88" y="-14.63" font-family="Arial" font-size="14.00">context</text>
+</g>
+<rect id="system_boundary" x="137.48001098632812" y="-395.69000244140625" width="238.80001831054688" height="411.69000244140625" fill="none" stroke="#555555" stroke-width="1.2"></rect><text x="256.88002014160156" y="-376.69000244140625" text-anchor="middle" font-family="Arial" font-size="14" font-weight="bold">Patchwork: implemented M1 / M2</text></g>
+</svg>

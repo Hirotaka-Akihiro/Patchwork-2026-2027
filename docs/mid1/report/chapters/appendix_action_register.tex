@@ -1,4 +1,4 @@
-\chapter{Proposal Action Register (Form 10)}
+\chapter{Proposal Action Register}
 \label{app:action-register}
 
 This register records the formal actions taken in response to the evaluators' recommendations during the Proposal Defense held on 26 September 2026.
@@ -7,16 +7,16 @@ This register records the formal actions taken in response to the evaluators' re
 \toprule Field & Record / Resolution Detail\\\midrule\endhead
 Action ID & \textbf{P1} (Proposal Defense, 26 September 2026)\\
 Required Action & Clarify evaluation methodology and the management of commercial API and benchmark tooling costs.\\
-Response & Core static analysis, graph extraction, and retrieval subsystems are designed to execute entirely locally using open-source libraries (Tree-sitter, PyCG, NetworkX), eliminating dependencies on commercial paid APIs. Future LLM inference is allocated to local dedicated GPU hardware (NVIDIA RTX 3090).\\
+Response & Static analysis and retrieval run locally using open-source dependencies; no inference API is required. Future local model feasibility remains to be measured.\\
 Owner & M.~Abdullah Ali (23i-2523)\\
-Status & Implemented and Closed (Mid-1)\\
+Status & Local retrieval cost clarified; inference feasibility remains pending.\\
 Evidence & Report Chapter~\ref{ch:introduction} (Constraints) and Chapter~\ref{ch:project-management} (External Dependencies).\\\midrule
 
 Action ID & \textbf{P2} (Proposal Defense, 26 September 2026)\\
 Required Action & Detail empirical accuracy measurement protocols and distinguish retrieval evaluation from generative model repair.\\
 Response & Formalized dual-track evaluation: an internal diagnostic suite (Requests E1) for regression testing, and an external held-out benchmark (79 SWE-bench Pro instances) evaluated under non-parametric bootstrap confidence intervals (1,000 resamples). Multi-metric evaluation measures File@1, File@10, Function MRR, and MAP.\\
 Owner & M.~Ibrahim Kiani (23i-2536)\\
-Status & Implemented and Closed (Mid-1)\\
+Status & Retrieval protocol executed; repair-level protocol scheduled for M5.\\
 Evidence & Report Chapter~\ref{ch:testing} (Diagnostic and Held-out Results) and Appendix~\ref{app:tests}.\\\midrule
 
 Action ID & \textbf{P3} (Proposal Defense, 26 September 2026)\\

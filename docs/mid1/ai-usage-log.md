@@ -1,5 +1,19 @@
 # AI Usage Log (Revised & Form 13 Aligned)
 
+## Report Clarity and Teacher-Note Revision, 21 October 2026
+
+Human direction: compare the teacher-supplied GitCortex example and linked review
+with the active repository, without blindly applying subjective criticism.
+OpenAI Codex (core-assist) rewrote report prose/tables, modeled and rendered
+diagrams with PlantUML/Graphviz, executed a small example, rechecked current E1,
+and reconciled stored held-out statistics. A separate Codex agent provided
+read-only peer review; that is not human or supervisor acceptance.
+Current code quality checks pass 257 tests, lint, formatting and type checking.
+Report source/runtime behavior are distinguished; no runtime algorithm changes,
+LLM/repair results, meeting dates, signatures or individual authorship are invented.
+Verification artifacts and limits: `report/evidence/README.md`.
+Student review, contribution confirmation, authentic minutes and signatures remain pending.
+
 | | |
 |---|---|
 | **Project** | Patchwork — repo-level code retrieval & repair agent (FYP 2026–27) |
@@ -64,3 +78,29 @@ In accordance with Section C.14.1 ("Standard of Understanding for CCP-Relevant W
    - To prevent data snooping and benchmark contamination on SWE-bench Pro, all retrieval and ranking experiments were conducted under the pre-registered isolation protocol (`docs/eval/preregistration-swebench-pro.md`), ensuring zero solution leakage from online sources into the evaluation sets.
 
 **To be appended per milestone** (coding assistance, debugging, test generation, documentation — with the verification column always filled).
+
+## 2026-10-22 Report Presentation Assistance
+
+Codex checked the supplied editorial audits against report sources and active
+code, removed revision/reviewer-response wording, formatted three existing M2
+algorithms as ruled numbered pseudocode, and refined the use-case view. Source
+inspection verified worked-example channel ranks and call-target categories.
+No runtime algorithms or stored benchmark outcomes were changed. A separate Codex
+review checked algorithm fidelity and remaining editorial residue; human
+disclosure approval remains pending.
+
+The same-day follow-up uses fixed Graphviz layouts for the implemented use cases
+and conceptual domain, a ruled API algorithm, and three ruled numbered listings
+for actual code/commands/output. Codex expanded the project-management chapter
+and initial remaining-plan sections using existing evidence and planned
+contracts. A separate Codex worker drafted and reviewed those two chapters;
+the lead checked factual claims and removed editorial residue. FAST bibliography
+entries were removed on request; institutional requirements remain unchanged.
+
+Codex checked a further supplied audit against active code and report scope,
+clarified mention forms and the provisional inference-window assumption,
+made CLI continuations explicitly PowerShell, shortened displayed artifact
+paths, and executed a separate cross-file propagation illustration. Mutation
+testing remains an explicit planned validation objective, not a measured
+adequacy claim. No benchmark improvement or individual authorship was invented;
+the missing ablation and contribution evidence remain disclosed.

@@ -1,64 +1,21 @@
 \chapter{Repository and Contribution Evidence}
 \label{app:repository-evidence}
+Table~\ref{tab:audit-checks} identifies implementation, verification, and evaluation artifacts.
+Report evidence filenames in the table are relative to the repository directory \path{docs/mid1/report/evidence/}. Other paths are relative to the repository root.
 
-The development record comprises milestone tags, automated verification suites, empirical benchmark measurements, and individual contribution ledgers.
-
-Table~\ref{tab:audit-checks} contrasts earlier recorded checks during initial prototyping with the Mid-1 results established across the verified codebase.
-
-\begin{longtable}{@{}p{0.38\textwidth}p{0.25\textwidth}p{0.27\textwidth}@{}}
-\caption{Earlier recorded checks and Mid-1 results.}\label{tab:audit-checks}\\
-\toprule Check Dimension & Earlier recorded checks & Mid-1 results\\\midrule\endfirsthead
-\caption[]{Earlier recorded checks and Mid-1 results (continued).}\\
-\toprule Check Dimension & Earlier recorded checks & Mid-1 results\\\midrule\endhead
-Evaluated Implementation & Initial prototype & Mid-1 verified pipeline\\
-Passing Automated Tests & 72 & 249\\
-Requests Nodes / Edges & 1,406 / 3,921 & 1,273 / 3,921 (deduplicated)\\
-E1 File@1 / Function MRR & 0.70 / 0.532 & 0.70 / 0.525 (bootstrap CI)\\
-E1 Context Fix Inclusion & 8/10 & 8/10\\
-Token Estimator Clamping & Unclamped & Clamped to 3,500 budget\\
-Definition Merging & Speculative & Deterministic deduplication\\
-Held-out Evaluation Suite & Absent & 79 instances evaluated\\\bottomrule
+\begin{longtable}{@{}p{.29\linewidth}p{.65\linewidth}@{}}
+\caption{Repository evidence for the work reported.}\label{tab:audit-checks}\\
+\toprule Artifact & Evidence and limits\\\midrule\endfirsthead
+\toprule Artifact & Evidence and limits\\\midrule\endhead
+Active implementation & \path{src/patchwork/}: graph, retrieval/context, evaluation utilities, CLI, and visualization exporter.\\
+Automated verification & \path{tests/}; recorded quality run: 257 passed in 58.41 s.\\
+Quality commands & \mbox{\texttt{quality-teacher-review.json}}: dated command results for the configured code/test checks.\\
+Current graph / E1 check & \mbox{\texttt{validation-teacher-review.json}}: repeat hashes, 1,273 nodes/3,921 edges, E1 File@1 0.70/MRR 0.525, context coverage 8/10.\\
+Worked example & \mbox{\texttt{worked-example.json}}: executed input, graph, seeds, ranking, and context.\\
+Unnamed helper example & \mbox{\texttt{graph-only-example.json}}: two-file input, resolved call, and captured ranking channels.\\
+Held-out localization & Directory: \path{docs/eval/}\newline File: \mbox{\texttt{swebench-pro-results.json}}. Stored per-instance results and aggregate confidence intervals for 79 evaluation instances.\\
+Milestone anchors & Named \texttt{m1-complete} and \texttt{m2-complete} tags mark historical milestones; current tests/metrics are reported separately.\\
+Dependency / disclosure & \path{uv.lock}, deployment register, Form 13, and AI-use log.\\\bottomrule
 \end{longtable}
-
-\section{Milestone Chronology and Version Control Anchors}
-Table~\ref{tab:history-anchors} outlines the engineering milestone anchors established across the repository.
-
-\begin{longtable}{@{}p{0.27\textwidth}p{0.57\textwidth}@{}}
-\caption{Milestone chronology and verified repository deliverables.}\label{tab:history-anchors}\\
-\toprule
-Milestone Anchor & Scope and Verified Engineering Deliverables \\
-\midrule\endfirsthead
-\caption[]{Milestone chronology and verified repository deliverables (continued).}\\
-\toprule
-Milestone Anchor & Scope and Verified Engineering Deliverables \\
-\midrule\endhead
-Proposal Defense\newline 26 September 2026 & Proposal presentation and defense feedback; established Form 10 register. \\
-M1 Milestone\newline 26 September 2026 & Core graph construction engine; Tree-sitter AST parsing; tag \texttt{m1-complete}. \\
-Context Assembly\newline 29 September 2026 & Bounded context packer with token budget estimation and prefix clamping. \\
-E1 and Span Contracts\newline 29 September 2026 & Formalized E1 diagnostic suite; verified coordinate span translations. \\
-M2 Milestone\newline 29 September 2026 & Multi-channel rank fusion engine (BM25F + PPR); tag \texttt{m2-complete}. \\
-Held-Out Benchmarking\newline 10 October 2026 & 79-issue SWE-bench Pro evaluation harness; bootstrap significance testing. \\
-Mid-1 Verification\newline 12 October 2026 & Full test suite pass (249 tests); Pyright 0/0; clean Ruff formatting. \\
-\bottomrule
-\end{longtable}
-
-\section{Team Roles and Subsystem Allocation}
-Table~\ref{tab:team-allocations} outlines the individual module responsibilities and architectural areas allocated across the student engineering team.
-
-\begin{longtable}{@{}p{0.34\textwidth}p{0.50\textwidth}@{}}
-\caption{Team member roles and allocated technical subsystems.}\label{tab:team-allocations}\\
-\toprule
-Team Member & Subsystem and Responsibility Scope \\
-\midrule\endfirsthead
-\caption[]{Team member roles and allocated technical subsystems (continued).}\\
-\toprule
-Team Member & Subsystem and Responsibility Scope \\
-\midrule\endhead
-M.~Abdullah Ali\newline 23i-2523 & System and Problem Lead; M1--M2 structural retrieval, graph construction, and baseline profiling. \\
-M.~Abdullah Aamir\newline 23i-2538 & Methodology and Architecture Lead; M3 structural editing, compile checks, and methodology/literature synthesis. \\
-M.~Ibrahim Kiani\newline 23i-2536 & Empirical and Evaluation Lead; M4 traceback repair and M5 orchestration, telemetry, and statistical evaluation. \\
-\bottomrule
-\end{longtable}
-
-Supervisor: Ms.~Saira Qamar, FAST School of Computing, NUCES Islamabad.
+Chapter~8 records assigned responsibilities and contribution status. Appendix~\ref{app:meetings} records the availability of supervisor meeting evidence.
 

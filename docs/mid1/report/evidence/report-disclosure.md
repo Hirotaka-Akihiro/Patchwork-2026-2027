@@ -1,5 +1,18 @@
 # Report Preparation Disclosure
 
+## Teacher-Note Revision (21 October 2026)
+
+Codex provided core-assist for source-grounded prose, tabular use cases, granular
+requirements, conceptual/data/workflow/sequence diagrams, an executed example,
+current E1 validation, and held-out aggregate recomputation. An independent Codex
+agent supplied peer review, not student/supervisor approval. PlantUML/Graphviz and
+local headless Chromium generated vector assets; no image-generation model was
+used. XeLaTeX, pypdf, pypdfium2 and Pillow supported PDF/layout checks.
+The original algorithm/runtime files are unchanged. Full held-out execution,
+inference/tokenizer feasibility and repair success were not rerun or established.
+Current verification entry point: README.md in this directory. Earlier dated
+records below retain their historical scope, not current acceptance authority.
+
 Date: 12 October 2026. Status: human review and signatures pending.
 
 13 October 2026 revision: Codex corrected mirrored page margins, condensed
@@ -93,3 +106,29 @@ The prose now states the Mid-1 capabilities directly and refers to the report's
 own test results and acceptance evidence. Exact source provenance remains only
 in supporting records. Both source and extracted PDF text are checked for
 remaining snapshot wording and commit identifiers.
+
+## Editorial and Algorithm Presentation (2026-10-22)
+
+Codex verified the supplied independent audits against report sources and active
+M1/M2 code, removed revision/reviewer-response residue from the submitted prose,
+and retained required declarations and factual limitations. Three ruled,
+line-numbered algorithm descriptions summarize the existing seed/rank/packing
+logic. PlantUML renders the connected implemented use-case view; accompanying
+design text explains planned rejection/terminal paths. The four channel positions and call-target
+categories were inspected from actual execution; no runtime algorithm or stored
+benchmark outcome was changed. Local automated checks and a separate Codex peer
+review support this revision; they are not human sign-off.
+
+## Layout and Content Follow-Up (2026-10-22)
+
+Codex used the supplied GitCortex use-case page as a structural reference, with
+Patchwork-specific roles and goals. Graphviz neato fixed-position DOT sources
+now control use-case and conceptual-domain layouts; standard SVG actors and an
+explicit system boundary accompany the use cases. The API workflow is a fourth
+ruled algorithm. Actual Python, CLI commands, and generated Markdown retain
+their exact contents in ruled, numbered listings with input descriptions.
+Chapters 8 and 9 were expanded against repository evidence and planned contracts;
+confirmed individual authorship was not invented. FAST bibliography entries and
+their citations were removed at the user's request, while institutional layout
+and required sections remain in force. A separate Codex worker drafted and
+reviewed the two expanded chapters. No runtime behavior or benchmark value changed.

@@ -1,5 +1,19 @@
 # Patchwork — Deployment Plan
 
+## Report and Inspection Tooling
+
+The report revision adds no runtime service. Existing CLI/HTML inspection is
+implemented; model inference and Docker repair execution remain planned.
+After dependencies are installed, M1/M2 need no inference API connection.
+
+Report-only dependencies: PlantUML MIT 1.2025.0, Graphviz 12.2.1, Java, Node.js,
+Playwright/Chromium, XeLaTeX/MiKTeX (including algorithm/algorithmic v0.1 for
+ruled, numbered pseudocode) and the report fonts. Bundled Python pypdf,
+pypdfium2 and Pillow support text checks, page rendering and inspection contact
+sheets. These tools do not change the research algorithm. No AI image generator
+or external rendering service is used. Rebuild instructions are in
+`report/diagrams/README.md` and `report/evidence/README.md`.
+
 | | |
 |---|---|
 | **Version** | 0.1 |

@@ -1,0 +1,22 @@
+@startuml
+!include style.puml
+hide members
+top to bottom direction
+class "Python\nrepository" as Repository
+class "Code\nelement" as Code
+class "Source\nlocation" as Location
+class "Code\nrelationship" as Relation
+class "Issue" as Issue
+class "Retrieval\nrun" as Run
+class "Ranked\ncandidate" as Candidate
+class "Bounded\ncontext" as Context
+Repository -- Code : supplies
+Code -- Location : occurs at
+Relation --> Code : relates
+Issue --> Run : query
+Code --> Run : searched by
+Run -- Candidate : ranks
+Candidate --> Code : identifies
+Run --> Context : assembles
+Context --> Candidate : selects source from
+@enduml

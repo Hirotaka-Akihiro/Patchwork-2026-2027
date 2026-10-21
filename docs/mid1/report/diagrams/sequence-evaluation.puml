@@ -1,0 +1,20 @@
+@startuml
+!include style.puml
+hide footbox
+actor Operator
+participant "E1 runner" as evaluator
+participant Retriever as retrieval
+participant Metrics as metric
+Operator -> evaluator : graph and E1 labels
+activate evaluator
+loop Ten issues, same graph
+ evaluator -> retrieval : graph and issue
+ retrieval --> evaluator : top-15 nodes
+ evaluator -> metric : ranking and\nexpected IDs
+ metric --> evaluator : hits and\nreciprocal rank
+end
+evaluator -> metric : aggregate and\nbootstrap
+metric --> evaluator : estimates\nand intervals
+evaluator --> Operator : JSON and gate flags
+deactivate evaluator
+@enduml

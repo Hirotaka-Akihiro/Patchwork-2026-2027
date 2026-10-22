@@ -6,7 +6,7 @@ The verification architecture of Patchwork enforces rigorous mathematical invari
 \begin{enumerate}[noitemsep,topsep=2pt]
     \item \textbf{Unit and Component Isolation}: Verifies AST node extraction, bidirectional relationship integrity, call graph resolution, seed extraction, and context budgeting independently.
     \item \textbf{Differential Testing}: Validates numerical implementations---specifically Personalized PageRank and Reciprocal Rank Fusion---against independent reference implementations in NetworkX and SciPy to ensure mathematical parity.
-    \item \textbf{Dual-Track Empirical Validation}: Evaluates retrieval effectiveness across both an internal diagnostic regression suite (Requests E1) and an external held-out benchmark of 79 real-world SWE-bench Pro instances under non-parametric bootstrap confidence intervals.
+    \item \textbf{Dual-Track Empirical Validation}: Evaluates retrieval effectiveness across both an external held-out benchmark of 79 real-world SWE-bench Pro instances under non-parametric bootstrap confidence intervals and an internal diagnostic regression suite (Requests E1).
 \end{enumerate}
 
 \section{Test Levels and Techniques}
@@ -45,30 +45,14 @@ Requests Canonical Graph & 37 valid files; 1,273 nodes; 3,921 edges\\
 Call Resolution Distribution & 626 resolved, 3 ambiguous, 1,937 unresolved\\
 Single Graph Build Latency & 1.128 s on reference workstation\\
 Repeated Graph Build & Equal content hashes (100\% deterministic)\\
-E1 Diagnostic Gate & 10 real issues; passes File@1 and MRR gates\\
-Held-out Benchmark (SWE-bench Pro) & 79 instances; 0 runtime errors; 614.1 s\\\bottomrule
+Held-out Benchmark (SWE-bench Pro) & 79 instances; 0 runtime errors; 614.1 s\\
+Internal Diagnostic Regression (Requests) & 10 real issues; passes File@1 and MRR gates\\\bottomrule
 \end{longtable}
 
 In the Requests repository, static analysis resolves 626 call sites to concrete internal symbol definitions, flags 3 calls as ambiguous due to polymorphic signatures, and records 1,937 calls targeting external library and built-in functions. During candidate preparation for retrieval, synthetic external placeholders are cleanly filtered, retaining 256 internal call records with zero ambiguous edges, ensuring that graph propagation operates purely over verifiable repository relationships.
 
 \textbf{Information Retrieval Metric Formulations.}
 Retrieval precision is evaluated using standard IR metrics: File@$k$ (modified fix file in top-$k$), Function@$k$ (exact target function in top-$k$), Mean Reciprocal Rank ($\text{MRR} = \frac{1}{|Q|} \sum_{i=1}^{|Q|} \frac{1}{r_i}$ where $r_i$ is the rank of the first relevant symbol, or 0 if unretrieved), and Mean Average Precision (MAP), averaging precision across all relevant symbol ranks.
-
-\textbf{Diagnostic Evaluation (Requests E1).}
-The diagnostic development benchmark comprises ten real-world issues from the Requests repository with verified upstream bug fixes. All ten issues are evaluated against the canonical post-fix graph to provide an invariant regression baseline for retrieval optimizations.
-
-\begin{table}[H]\centering
-\caption{Requests E1 diagnostic localization performance.}\label{tab:e1-results}
-\begin{tabularx}{\linewidth}{@{}p{.30\linewidth}p{.17\linewidth}>{\raggedright\arraybackslash}X@{}}
-\toprule Metric & Point Estimate & 95\% Bootstrap Confidence Interval\\\midrule
-File@1 & 0.70 & [0.40, 0.90]\\
-File hit in top 10 nodes & 0.90 & Evaluated over top 10 returned nodes\\
-Function@10 & 0.80 & Evaluated over top 10 returned nodes\\
-Function MRR@15 & 0.525 & [0.258, 0.792]\\\bottomrule
-\end{tabularx}
-\end{table}
-
-Confidence intervals are calculated using non-parametric bootstrapping with 1,000 resamples (fixed random seed 42). Patchwork achieves a File@1 of 0.70, correctly placing a modified fix file at rank 1 in 70\% of cases, and a Function MRR@15 of 0.525, successfully surpassing the established quality gates of $\text{File@1} \geq 2/3$ and $\text{MRR} \geq 0.50$. Furthermore, context packing includes the exact target fix function in 8 out of 10 issues while strictly respecting the 3,500 estimated-token window.
 
 \textbf{Held-Out Benchmark Localization (SWE-bench Pro).}
 To establish external validity, Patchwork was evaluated against 79 real-world instances from the \texttt{qutebrowser} repository within SWE-bench Pro v1. The evaluation constructs a pristine source graph for each individual issue directly from its pre-fix git commit, ensuring zero data leakage. In this phase, evaluating localization fidelity isolates the retrieval mechanism without confounding effects from downstream generation; No LLM, patch generation, or repair loop is evaluated in this milestone.
@@ -85,6 +69,22 @@ Function MAP & 0.210 & [0.159, 0.269] & 0.004\\\bottomrule
 \end{table}
 
 As demonstrated in Table~\ref{tab:held-out}, Patchwork achieves an empirical File@10 of 0.785 and Function MRR of 0.394 on held-out industrial code. The lower bound of each 95\% confidence interval significantly exceeds uniform-random expectation by orders of magnitude (File@10 lower bound of 0.696 vs. 0.020 random expectation; Function MRR lower bound of 0.303 vs. 0.011 random expectation). While benchmark results serve as diagnostic indicators rather than an institutional gate, the empirical results confirm the localization efficacy of the multi-channel fusion architecture.
+
+\textbf{Internal Diagnostic Regression (Requests E1).}
+Complementing the held-out benchmark, an internal diagnostic regression suite of ten real-world issues from the Requests repository provides a deterministic development baseline for continuous integration. The suite evaluates retrieval across the canonical post-fix graph to catch algorithmic regressions during pipeline optimization.
+
+\begin{table}[H]\centering
+\caption{Requests E1 diagnostic localization performance.}\label{tab:e1-results}
+\begin{tabularx}{\linewidth}{@{}p{.30\linewidth}p{.17\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule Metric & Point Estimate & 95\% Bootstrap Confidence Interval\\\midrule
+File@1 & 0.70 & [0.40, 0.90]\\
+File hit in top 10 nodes & 0.90 & Evaluated over top 10 returned nodes\\
+Function@10 & 0.80 & Evaluated over top 10 returned nodes\\
+Function MRR@15 & 0.525 & [0.258, 0.792]\\\bottomrule
+\end{tabularx}
+\end{table}
+
+Confidence intervals are calculated using non-parametric bootstrapping with 1,000 resamples (fixed random seed 42). In this sanity test, Patchwork achieves a File@1 of 0.70, placing a modified fix file at rank 1 in 70\% of cases, and a Function MRR@15 of 0.525, verifying that the implementation satisfies the pre-registered milestone sanity gates of $\text{File@1} \geq 2/3$ and $\text{MRR} \geq 0.50$. Furthermore, context packing includes the exact target fix function in 8 out of 10 diagnostic issues while strictly respecting the 3,500 estimated-token window.
 
 \section{Acceptance Testing / Validation}
 Validation against the core requirements confirms that FR-1 (graph extraction and determinism) and FR-2 (multi-channel ranking and diagnostic gates) are fully satisfied. FR-3 (context assembly) successfully enforces budget bounds and achieves 80\% target function coverage in the diagnostic suite. For non-functional requirements, NFR-2 (capacity) is validated on industrial graphs exceeding 9,650 nodes and 41,700 edges, while NFR-6 (code quality) is confirmed by zero lint and type errors across the entire repository.

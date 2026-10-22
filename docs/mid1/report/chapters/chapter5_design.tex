@@ -19,7 +19,7 @@ Graph Model (M1) & Encapsulates the typed Code Property Graph, maintains referen
 Seed Mapper (M2) & Ingests natural language bug reports, filters boilerplate tokens, computes field-weighted TF-IDF relevance across symbol fields, and extracts explicit code identifier mentions.\\
 Ranking Engine (M2) & Implements four orthogonal retrieval channels: lexical scoring, Personalized PageRank diffusion across graph edges, file co-location, and explicit identifier mentions, fusing channel rankings via Reciprocal Rank Fusion ($k=60$).\\
 Context Packer (M2) & Formats top-ranked code entities into structured markdown prompt bundles, greedily packing source blocks while strictly adhering to a configurable token ceiling.\\
-Evaluation Suite & Executes automated diagnostic regression runs (Requests E1) and external held-out benchmarks (SWE-bench Pro), computing localization hit rates, reciprocal ranks, and non-parametric bootstrap confidence intervals.\\
+Evaluation Suite & Executes external held-out benchmarks (SWE-bench Pro) and internal diagnostic regression runs (Requests E1), computing localization hit rates, reciprocal ranks, and non-parametric bootstrap confidence intervals.\\
 Visualizer & Exports self-contained interactive HTML representations powered by vis-network, enabling researchers to visually inspect repository graph topologies and retrieval distributions.\\\bottomrule
 \end{longtable}
 

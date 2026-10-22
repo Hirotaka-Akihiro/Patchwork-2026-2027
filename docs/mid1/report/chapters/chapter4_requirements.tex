@@ -187,7 +187,7 @@ FR-8 & Should: deliver a production-grade Python package managed via \texttt{uv}
 \section{Acceptance Criteria}
 \begin{enumerate}[noitemsep,topsep=2pt]
 \item \textbf{Bit-Level Determinism}: Repeated graph extraction on identical source trees produces identical graph hashes; invalid records are strictly rejected.
-\item \textbf{Retrieval Precision}: Multi-channel ranking meets pre-registered gates on Requests E1: File@1 $\geq 2/3$ and function $MRR \geq 0.50$.
+\item \textbf{Retrieval Precision}: Multi-channel ranking meets pre-registered regression sanity gates on Requests (File@1 $\geq 2/3$ and function $MRR \geq 0.50$) while generalizing across held-out benchmark instances.
 \item \textbf{Budget Compliance}: Context packing enforces the 3,500 estimated-token limit. Truncation clamps token budgets safely.
 \item \textbf{Automated Quality Assurance}: The regression suite achieves a 100\% pass rate across 257 tests with zero lint and type violations.
 \end{enumerate}

@@ -1,5 +1,5 @@
 {
-  "pdf_pages": 77,
+  "pdf_pages": 78,
   "visible_commit_ids": [],
   "snapshot_or_opaque_version_references": [],
   "all_pages_a4": true,
@@ -48,7 +48,7 @@
     },
     {
       "page": 8,
-      "start": "Patchwork: FYP-1MidReport vii\nof 0.394 ([0.303, 0.487]), demonstrating effective structural localization on real-world\ncodebases.\nFYP-2 Road"
+      "start": "Patchwork: FYP-1MidReport vii\nFile@1, 0.525MRR)andincludesthetargetfixfunctionwithinthe3,500-tokenbudget\nin8of10cases.\nFYP-2 Roadmap and Exp"
     },
     {
       "page": 9,
@@ -64,7 +64,7 @@
     },
     {
       "page": 12,
-      "start": "Patchwork: FYP-1MidReport xi\n10 Conclusion 50\nA Proposal Action Register 51\nB Detailed Requirements 52\nC Detailed Test Cases 54\nD Repository"
+      "start": "Patchwork: FYP-1MidReport xi\n10 Conclusion 50\nA Proposal Action Register 51\nB Detailed Requirements 53\nC Detailed Test Cases 55\nD Repository"
     },
     {
       "page": 13,
@@ -200,7 +200,7 @@
     },
     {
       "page": 46,
-      "start": "(node_at(path, line) )utilizeintervalsearchtoreturnenclosingsymbolsorderedby\nincreasingspansize.\n6.7 Algorithms and Technical Decisions\nBefo"
+      "start": "edge endpoints exist within the active node registry. Repeated definitions determinis-\ntically update metadata, while structural edges are d"
     },
     {
       "page": 47,
@@ -232,11 +232,11 @@
     },
     {
       "page": 54,
-      "start": "Confidenceintervalsarecalculatedusingnon-parametricbootstrappingwith1,000re-\nsamples(fixedrandomseed42). PatchworkachievesaFile@1of0.70,corr"
+      "start": "Table7.3: Held-outlocalizationresultson79SWE-benchProinstances.\nMetric PointEstimate 95%BootstrapCI AnalyticalRandom\nExpectation\nFile@1 0.41"
     },
     {
       "page": 55,
-      "start": "7.6 Edge and Failure Cases\nThe pipeline incorporates robust guards against abnormal inputs and edge conditions:\nundecodable bytes and malfor"
+      "start": "7.5 Acceptance Testing / Validation\nValidation against the core requirements confirms that FR-1 (graph extraction and de-\nterminism) and FR-"
     },
     {
       "page": 56,
@@ -284,47 +284,51 @@
     },
     {
       "page": 67,
-      "start": "Appendix B\nDetailed Requirements\nChapter 4 establishes the formal Functional (FR) and Non-Functional (NFR) require-\nments for Patchwork. Tab"
+      "start": "A.ProposalActionRegister 52\nField Record/ResolutionDetail\nEvidence Chapters 2(LiteratureComparison)and 9(RemainingFYPPlan)."
     },
     {
       "page": 68,
-      "start": "Patchwork: FYP-1MidReport 53\nRequirement ImplementationModule,VerificationSuite,andCurrentStatus\nFR-4.1\u20134.3 ScheduledforFYP-2(M3GuardedEdito"
+      "start": "Appendix B\nDetailed Requirements\nChapter 4 establishes the formal Functional (FR) and Non-Functional (NFR) require-\nments for Patchwork. Tab"
     },
     {
       "page": 69,
-      "start": "Appendix C\nDetailed Test Cases\nTheautomatedregressionsuiteexecutes257testsacrossallpipelinemodulesin58.41\nseconds with a 100% pass rate. Tab"
+      "start": "B.DetailedRequirements 54\nRequirement ImplementationModule,VerificationSuite,andCurrentStatus\nFR-4.1\u20134.3 ScheduledforFYP-2(M3GuardedEditor):"
     },
     {
       "page": 70,
-      "start": "Patchwork: FYP-1MidReport 55\nTestID InputFixture/Configuration ExpectedResultandVerificationOracle\nTC-14 Root CLI with \u2010\u2010help and\n\u2010\u2010version\n"
+      "start": "Appendix C\nDetailed Test Cases\nTheautomatedregressionsuiteexecutes257testsacrossallpipelinemodulesin58.41\nseconds with a 100% pass rate. Tab"
     },
     {
       "page": 71,
-      "start": "Appendix D\nRepository and Contribution Evidence\nTableD.1catalogs the primary implementation, verification, and empirical evaluation\nartifact"
+      "start": "C.DetailedTestCases 56\nTestID InputFixture/Configuration ExpectedResultandVerificationOracle\nTC-14 Root CLI with \u2010\u2010help and\n\u2010\u2010version\nReturn"
     },
     {
       "page": 72,
-      "start": "Appendix E\nAdditional Design Diagrams\nThis appendix provides supplementary System Sequence Diagrams (SSD) illustrating\nthe detailed message "
+      "start": "Appendix D\nRepository and Contribution Evidence\nTableD.1catalogs the primary implementation, verification, and empirical evaluation\nartifact"
     },
     {
       "page": 73,
-      "start": "E.AdditionalDesignDiagrams 58\nCLI / Python\nclient Graph filter Seed mapper Ranker Packer\ngraph\neligible graph\neligible graph,\nissue text\nwei"
+      "start": "Appendix E\nAdditional Design Diagrams\nThis appendix provides supplementary System Sequence Diagrams (SSD) illustrating\nthe detailed message "
     },
     {
       "page": 74,
-      "start": "Patchwork: FYP-1MidReport 59\nOperator E1 runner Retriever Metrics\ngraph and E1 labels\nloop [Ten issues, same graph]\ngraph and issue\ntop-15 n"
+      "start": "Patchwork: FYP-1MidReport 59\nCLI / Python\nclient Graph filter Seed mapper Ranker Packer\ngraph\neligible graph\neligible graph,\nissue text\nweig"
     },
     {
       "page": 75,
-      "start": "Appendix F\nMeeting and Progress Evidence\nContinuous academic steering and methodological review were conducted under the\nsupervision of Ms. "
+      "start": "E.AdditionalDesignDiagrams 60\nOperator E1 runner Retriever Metrics\ngraph and E1 labels\nloop [Ten issues, same graph]\ngraph and issue\ntop-15 "
     },
     {
       "page": 76,
-      "start": "References\n[1] Chen, Zhaoling\u037e Tang, Xiangru\u037e Deng, Gangda\u037e Wu, Fang\u037e Wu, Jialong\u037e Jiang,\nZhiwei\u037ePrasanna,Viktor\u037eCohan,Arman\u037eandWang,Xingyao"
+      "start": "Appendix F\nMeeting and Progress Evidence\nContinuous academic steering and methodological review were conducted under the\nsupervision of Ms. "
     },
     {
       "page": 77,
-      "start": "References 62\n[9] Robertson,Stephen\u037eZaragoza,Hugo\u037eandTaylor,Michael(2004).\u201cSimpleBM25\nextension to multiple weighted fields.\u201dProceedings of "
+      "start": "References\n[1] Chen, Zhaoling\u037e Tang, Xiangru\u037e Deng, Gangda\u037e Wu, Fang\u037e Wu, Jialong\u037e Jiang,\nZhiwei\u037ePrasanna,Viktor\u037eCohan,Arman\u037eandWang,Xingyao"
+    },
+    {
+      "page": 78,
+      "start": "Patchwork: FYP-1MidReport 63\n[9] Robertson,Stephen\u037eZaragoza,Hugo\u037eandTaylor,Michael(2004).\u201cSimpleBM25\nextension to multiple weighted fields.\u201d"
     }
   ]
 }

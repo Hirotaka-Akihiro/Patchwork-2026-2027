@@ -184,7 +184,7 @@
     },
     {
       "page": 42,
-      "start": "Patchwork: FYP-1MidReport 27\nLoad graph and issue;\nkeep eligible source nodes\nMap issue terms to seeds\nSeeds found?yes no\nCompute and fuse f"
+      "start": "Patchwork: FYP-1MidReport 27\nStart: Retrieval Pipeline\nInput: Repository Graph G, Issue T ext q\nFilter eligible classes and functions\u037e\nprune"
     },
     {
       "page": 43,

@@ -3,7 +3,7 @@
 top to bottom direction
 skinparam nodesep 35
 skinparam ranksep 35
-artifact "Graph JSON (persisted)\nNode and edge records" as graph
+rectangle "Graph JSON (persisted)\nNode and edge records" as graph
 rectangle "Issue text" as issue
 rectangle "Ranked result (derived)\nNode IDs, scores, positions" as rank
 rectangle "Context result (derived)\nSelected source, rendered text,\nsize estimate, dropped count" as context

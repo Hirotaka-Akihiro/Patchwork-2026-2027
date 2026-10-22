@@ -4,6 +4,7 @@ top to bottom direction
 skinparam nodesep 40
 skinparam ranksep 40
 hide methods
+hide circle
 class "Repository graph" as Graph {
  unique node collection
  ordered edge collection

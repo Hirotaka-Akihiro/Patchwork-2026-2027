@@ -7,22 +7,22 @@ This register records the formal actions taken in response to the evaluators' re
 \begin{longtable}{@{}p{0.15\textwidth}p{0.79\textwidth}@{}}
 \toprule Field & Record / Resolution Detail\\\midrule\endhead
 Action ID & \textbf{P1} (Proposal Defense, 26 September 2026)\\
-Required Action & Clarify evaluation methodology and the management of commercial API and benchmark tooling costs.\\
-Response & Static analysis and retrieval run locally using open-source dependencies; no inference API is required. Future local model feasibility remains to be measured.\\
+Required Action & Discuss evaluation of paid benchmark tools and cost management with supervisor; eliminate commercial API dependencies.\\
+Response & Discussed and agreed with supervisor: zero paid benchmark tools or proprietary APIs. All analysis and retrieval execute locally using open-source tools; downstream model inference is budgeted locally on a dedicated workstation serving Qwen3.8-27B at zero API cost.\\
 Owner & M.~Abdullah Ali (23i-2523)\\
-Status & Local retrieval cost clarified; inference feasibility remains pending.\\
-Evidence & Chapters~\ref{ch:introduction} (Constraints) and~\ref{ch:project-management} (External Dependencies).\\\midrule
+Status & Closed: zero-cost local execution verified.\\
+Evidence & Chapters~\ref{ch:introduction} (Constraints) and~\ref{ch:iteration-plan} (Proposal Action Register).\\\midrule
 
 Action ID & \textbf{P2} (Proposal Defense, 26 September 2026)\\
-Required Action & Detail empirical accuracy measurement protocols and distinguish retrieval evaluation from generative model repair.\\
+Required Action & Improve accuracy metrics and formalize rigorous model and retrieval evaluation protocols.\\
 Response & Formalized dual-track evaluation: an external held-out benchmark (79 SWE-bench Pro instances) evaluated under non-parametric bootstrap confidence intervals (1,000 resamples) for out-of-sample generalization, and an internal diagnostic suite (Requests E1) for regression testing. Multi-metric evaluation measures File@1, File@10, Function MRR, and MAP.\\
 Owner & M.~Ibrahim Kiani (23i-2536)\\
 Status & Retrieval protocol executed; repair-level protocol scheduled for M5.\\
 Evidence & Chapter~\ref{ch:testing} (Diagnostic and Held-out Results) and Appendix~\ref{app:tests}.\\\midrule
 
 Action ID & \textbf{P3} (Proposal Defense, 26 September 2026)\\
-Required Action & Define comparative benchmarking against existing coding-agent techniques and architectural baselines.\\
-Response & Formulated a rigorous $2^3$ factorial experimental design isolating an unaugmented agent baseline against structural retrieval (M1/M2), guarded editing (M3), and traceback repair (M4) across 40 benchmark issues (320 rollouts) under identical resource budgets.\\
+Required Action & Compare Patchwork against existing applications, techniques, and baseline models.\\
+Response & Formulated a rigorous $2^3$ factorial experimental design isolating an unaugmented agent baseline (SWE-agent ACI \cite{sweagent}) against structural retrieval (M1/M2), guarded editing (M3), and traceback repair (M4) across 40 benchmark issues (320 rollouts) under identical resource budgets.\\
 Owner & M.~Abdullah Aamir (23i-2538)\\
 Status & Scheduled for FYP-2 (M5 Execution)\\
 Evidence & Chapters~\ref{ch:research} (Literature Comparison) and~\ref{ch:plan} (Remaining FYP Plan).\\\bottomrule

@@ -17,9 +17,9 @@ FR-2.5 & \path{m2_retrieval/eval.py}, \path{metrics.py}; \path{tests/m2/test_e1_
 FR-3.1 & \path{m2_retrieval/context.py}; Context test suite: Verified token-bounded greedy packing and dropped node accounting.\\
 FR-3.2 & Diagnostic evaluation harness: Verified target fix function inclusion in 8 out of 10 Requests issues under 3,500 token limit.\\
 FR-3.3 & \path{tests/m2/test_f6_contract.py}: Verified source coordinate preservation and LibCST span mapping invariants.\\
-FR-4.1--4.3 & Scheduled for FYP-2 (M3 Guarded Editor): In-memory CST manipulation, pre-write compilation check, and atomic persistence.\\
-FR-5.1--5.3 & Scheduled for FYP-2 (M4 Traceback Repair): Dynamic test traceback parsing, symbol resolution, and bounded 3-attempt repair loop.\\
-FR-6.1--6.3 & Scheduled for FYP-2 (M5 Factorial Study): Automated 8-configuration rollout controller and telemetric evaluation ledger.\\
+FR-4.1--4.3 & Scheduled for Final-1 (M3 Guarded Editor): In-memory CST manipulation, pre-write compilation check, and atomic persistence.\\
+FR-5.1--5.3 & Scheduled for FYP-2 / Mid-2 (M4 Traceback Repair): Dynamic test traceback parsing, symbol resolution, and bounded 3-attempt repair loop.\\
+FR-6.1--6.3 & Scheduled for FYP-2 / Final-2 (M5 Factorial Study): Automated 8-configuration rollout controller and telemetric evaluation ledger.\\
 FR-7 & \path{cli.py}; CLI test suite: Verified command argument parsing, JSON export, and standalone HTML visualization generation.\\
 FR-8 & \path{pyproject.toml}, \path{uv.lock}, CI configuration: Verified reproducible dependency lockfile and automated multi-stage CI pipeline.\\
 NFR-1 & Performance: Sub-second target verified with 1.128 s single-build latency on benchmark hardware.\\
@@ -30,4 +30,4 @@ NFR-5 & Localization Accuracy: Empirical performance confirmed on SWE-bench Pro 
 NFR-6 & Software Quality: 100\% pass rate across 257 automated tests with zero Ruff lint errors and zero Pyright type warnings.\\\bottomrule
 \end{longtable}
 
-Implementation paths are relative to \path{src/patchwork/}; test paths are relative to the repository root. Delivered capabilities encompass FR-1, FR-2, FR-3, FR-7, FR-8, and all associated NFRs, while FR-4, FR-5, and FR-6 form the core roadmap for the upcoming FYP-2 iterations.
+Implementation paths are relative to \path{src/patchwork/}; test paths are relative to the repository root. Delivered capabilities encompass FR-1, FR-2, FR-3, FR-7, FR-8, and all associated NFRs, while FR-4 is scheduled for Final-1, and FR-5 and FR-6 form the core roadmap for the upcoming FYP-2 iterations.

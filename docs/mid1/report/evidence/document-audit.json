@@ -1,5 +1,5 @@
 {
-  "pdf_pages": 78,
+  "pdf_pages": 81,
   "visible_commit_ids": [],
   "snapshot_or_opaque_version_references": [],
   "all_pages_a4": true,
@@ -60,11 +60,11 @@
     },
     {
       "page": 11,
-      "start": "Contents x\n6.4 Implementation . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .30\n6.5 CompletedFeatures/Module. . . . . . . . . . "
+      "start": "Contents x\n6.4 Implementation . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .32\n6.5 CompletedFeatures/Module. . . . . . . . . . "
     },
     {
       "page": 12,
-      "start": "Patchwork: FYP-1MidReport xi\n10 Conclusion 50\nA Proposal Action Register 51\nB Detailed Requirements 53\nC Detailed Test Cases 55\nD Repository"
+      "start": "Patchwork: FYP-1MidReport xi\n10 Conclusion 52\nA Proposal Action Register 53\nB Detailed Requirements 55\nC Detailed Test Cases 57\nD Repository"
     },
     {
       "page": 13,
@@ -96,239 +96,251 @@
     },
     {
       "page": 20,
-      "start": "Chapter 2\nResearch and Existing Solutions\n2.1 Research Method / Approach\nToestablishanempiricalfoundation,weconductedasystematicliteraturere"
+      "start": "Chapter 2\nResearch and Existing Solutions\n2.1 Research Method / Approach\nTo establish an empirical foundation, we conducted a systematic lit"
     },
     {
       "page": 21,
-      "start": "Table2.1: Taxonomyofrelatedsoftwareengineeringmechanisms.\nSystem/Tool PrimaryTechnicalMechanism Architectural Role in Patch-\nwork\nRepoGraph["
+      "start": "syntax transformations. Finally, SWE-bench [14] and SWE-bench Pro [15] establish\nrigorousbenchmarksforevaluatingmulti-filedefectrepairagains"
     },
     {
       "page": 22,
-      "start": "2.5 Proposed Solution\nPatchworkintroducesamodularfive-stagepipeline:\n1. M1 (Graph Construction):IngestsPythonsourcetreesviaTree-sitter,const"
+      "start": "Existing frameworks address isolated facets of automated repair: RepoGraph and\nLocAgent provide structural exploration, SWE-agent and OpenHa"
     },
     {
       "page": 23,
-      "start": "2.7 Technical Challenges\nFour primary technical challenges govern system implementation: (1) differentiating\nunambiguously resolved internal"
+      "start": "2.6 Complex Computing Problem\nUnder FAST School of Computing guidelines, Patchwork constitutes aStream A:\nResearch-Derived Complex Computing"
     },
     {
       "page": 24,
-      "start": "Chapter 3\nProposal Feedback and Iteration Plan\n3.1 Proposal Feedback Summary\nTheproposalforPatchworkwasdefendedon26September2026beforetheaca"
+      "start": "Patchwork: FYP-1MidReport 9\n\u2022 BM25F Field Weighting: Following Robertson and Zaragoza [6], lexical seeds are\nweighted across structured fiel"
     },
     {
       "page": 25,
-      "start": "\u2022 Action P3 (Factorial Benchmarking): Ratherthanconductinganungroundedcom-\nparison against disparate external tools operating under unequal "
+      "start": "Chapter 3\nProposal Feedback and Iteration Plan\n3.1 Proposal Feedback Summary\nTheproposalforPatchworkwasdefendedon26September2026beforetheaca"
     },
     {
       "page": 26,
-      "start": "before updating source files on disk\u037e (2) constructing isolated Docker execution envi-\nronments to run repository test suites and capture st"
+      "start": "\u2022 Action P2 (Accuracy Metrics and Model Evaluation): Toadvancebeyondheuris-\ntic hit checks, we established standard Information Retrieval me"
     },
     {
       "page": 27,
-      "start": "Chapter 4\nSoftware Requirements\n4.1 User Interactions / Use Cases\nTheinteractionarchitectureofPatchworkdistinguishesbetweenhumanresearchoper"
+      "start": "budget\u037e (5) command-line interface and standalone HTML graph exploration tooling\u037e\nand(6)empiricalvalidationacrossheld-outSWE-benchProinstanc"
     },
     {
       "page": 28,
-      "start": "<<include>>\nResearch\noperator\nPython\nAPI client\nBuild code graph\nEvaluate retrieval\n(E1 diagnostic)\nRetrieve ranked code\nAssemble bounded\nco"
+      "start": "Patchwork: FYP-1MidReport 13\n3.8 Delays, Deviations and Recovery Plan\nTechnical execution remains on schedule with zero critical path delays"
     },
     {
       "page": 29,
-      "start": "4. SoftwareRequirements 14\nTable4.2: Retrieverankedcode.\nField Description\nScope/status PatchworkM2\u037eimplemented.\nActor/goal Researchoperator"
+      "start": "Chapter 4\nSoftware Requirements\n4.1 User Interactions / Use Cases\nTheinteractionarchitectureofPatchworkdistinguishesbetweenhumanresearchoper"
     },
     {
       "page": 30,
-      "start": "Patchwork: FYP-1MidReport 15\nTable4.4: Assembleboundedcontext.\nField Description\nScope/status PatchworkM2\u037eimplemented.\nActor/goal Agentclien"
+      "start": "<<include>>\nResearch\noperator\nPython\nAPI client\nBuild code graph\nEvaluate retrieval\n(E1 diagnostic)\nRetrieve ranked code\nAssemble bounded\nco"
     },
     {
       "page": 31,
-      "start": "Table4.6: Repairatestfailure(planned).\nField Description\nScope/status PatchworkM4\u037eplannedforFYP-2.\nActor/goal Autonomousagent\u037eresolvetestfai"
+      "start": "4. SoftwareRequirements 16\nTable4.2: Retrieverankedcode.\nField Description\nScope/status PatchworkM2\u037eimplemented.\nActor/goal Researchoperator"
     },
     {
       "page": 32,
-      "start": "4.4.1 Module 1\nID Requiredbehavior(Must\u037eimplemented)\nFR-1.1 Discover supported Python files across directory trees\u037e report and\nskipundecodab"
+      "start": "Patchwork: FYP-1MidReport 17\nTable4.4: Assembleboundedcontext.\nField Description\nScope/status PatchworkM2\u037eimplemented.\nActor/goal Agentclien"
     },
     {
       "page": 33,
-      "start": "ID Requiredbehaviorandpriority\nFR-4.1 M3, Must: locate targeted AST nodes and execute insert, replace,\nanddeletetransformationsinmemoryviaLi"
+      "start": "Table4.6: Repairatestfailure(planned).\nField Description\nScope/status PatchworkM4\u037eplannedforFYP-2.\nActor/goal Autonomousagent\u037eresolvetestfai"
     },
     {
       "page": 34,
-      "start": "pass rates. CLI help text and self-contained HTML visualizers enable rapid developer\ninspection.\n4.5.3 Performance\nNFR-1 (Ingestion Latency)"
+      "start": "4.4.1 Module 1\nID Requiredbehavior(Must\u037eimplemented)\nFR-1.1 Discover supported Python files across directory trees\u037e report and\nskipundecodab"
     },
     {
       "page": 35,
-      "start": "Chapter 5\nSystem Design\n5.1 System Architecture\nThe software architecture of Patchwork is engineered around strict modularity, high-\nthrough"
+      "start": "ID Requiredbehaviorandpriority\nFR-4.1 M3, Must: locate targeted AST nodes and execute insert, replace,\nanddeletetransformationsinmemoryviaLi"
     },
     {
       "page": 36,
-      "start": "Table5.1: Subsystemarchitecturedecomposition.\nComponent CoreArchitecturalResponsibility\nGraphBuilder(M1) Traverses repository directory tree"
+      "start": "pass rates. CLI help text and self-contained HTML visualizers enable rapid developer\ninspection.\n4.5.3 Performance\nNFR-1 (Ingestion Latency)"
     },
     {
       "page": 37,
-      "start": "Algorithm 1 Build, retrieve, and assemble context\nRequire: Readable Python source root path\u037e natural language issue text.\nEnsure: Ranked ent"
+      "start": "Chapter 5\nSystem Design\n5.1 System Architecture\nThe software architecture of Patchwork is engineered around strict modularity, high-\nthrough"
     },
     {
       "page": 38,
-      "start": "damping factor\u03b1 = 0 .85 for at most 100 iterations, terminating when theL1 norm\nofchangefallsbelow n\u00b7 10\u22126 for ncandidates.\n\u2022 Reciprocal Ran"
+      "start": "Table5.1: Subsystemarchitecturedecomposition.\nComponent CoreArchitecturalResponsibility\nGraphBuilder(M1) Traverses repository directory tree"
     },
     {
       "page": 39,
-      "start": "5.6 Domain Model\nThedomainmodelcapturesthecoreconceptsofsoftwarerepositories,abstractsyntax\nstructures, and automated localization. Figure5."
+      "start": "Algorithm 1 Build, retrieve, and assemble context\nRequire: Readable Python source root path\u037e natural language issue text.\nEnsure: Ranked ent"
     },
     {
       "page": 40,
-      "start": "Patchwork: FYP-1MidReport 25\nRepository graph\nunique node collection\nordered edge collection\nCode element (Node)\nidentity\nkind: module / cla"
+      "start": "damping factor\u03b1 = 0 .85 for at most 100 iterations, terminating when theL1 norm\nofchangefallsbelow n\u00b7 10\u22126 for ncandidates.\n\u2022 Reciprocal Ran"
     },
     {
       "page": 41,
-      "start": "Nodeidentifiersenforcedeterministichierarchicalnaming: pricing.py#calculate_t\notal. Modulenodesuserepository-relativefilepaths. Containmente"
+      "start": "5.6 Domain Model\nThedomainmodelcapturesthecoreconceptsofsoftwarerepositories,abstractsyntax\nstructures, and automated localization. Figure5."
     },
     {
       "page": 42,
-      "start": "Patchwork: FYP-1MidReport 27\nStart: Retrieval Pipeline\nInput: Repository Graph G, Issue T ext q\nFilter eligible classes and functions\u037e\nprune"
+      "start": "Patchwork: FYP-1MidReport 27\nRepository graph\nunique node collection\nordered edge collection\nCode element (Node)\nidentity\nkind: module / cla"
     },
     {
       "page": 43,
-      "start": "5. SystemDesign 28\n\u00abplanned\u00bb\nM5: experiment controller\nSelect eight toggle settings\n\u00abplanned\u00bb\nCoding agent\nModel proposes patch\nM1 / M2\nRetr"
+      "start": "Nodeidentifiersenforcedeterministichierarchicalnaming: pricing.py#calculate_t\notal. Modulenodesuserepository-relativefilepaths. Containmente"
     },
     {
       "page": 44,
-      "start": "Chapter 6\nIteration 1: Design and Implementation\n6.1 Iteration Objectives\nThe primary objective of Iteration 1 was establishing the foundati"
+      "start": "Patchwork: FYP-1MidReport 29\nStart: Retrieval Pipeline\nInput: Repository Graph G, Issue T ext q\nFilter eligible classes and functions\u037e\nprune"
     },
     {
       "page": 45,
-      "start": "6.4 Implementation\nThe system entry point is exposed via a modular CLI implemented insrc/patchwor\nk/cli.py and installed through standard pa"
+      "start": "5. SystemDesign 30\n\u00abplanned\u00bb\nM5: experiment controller\nSelect eight toggle settings\n\u00abplanned\u00bb\nCoding agent\nModel proposes patch\nM1 / M2\nRetr"
     },
     {
       "page": 46,
-      "start": "edge endpoints exist within the active node registry. Repeated definitions determinis-\ntically update metadata, while structural edges are d"
+      "start": "Chapter 6\nIteration 1: Design and Implementation\n6.1 Iteration Objectives\nThe primary objective of Iteration 1 was establishing the foundati"
     },
     {
       "page": 47,
-      "start": "6. Iteration1: DesignandImplementation 32\nAlgorithm 3 Fuse four retrieval channels\nRequire: Eligible graph G\u037e seed result S with weights and"
+      "start": "6.4 Implementation\nThe system entry point is exposed via a modular CLI implemented insrc/patchwor\nk/cli.py and installed through standard pa"
     },
     {
       "page": 48,
-      "start": "Algorithm 4 Pack ranked code within an estimated-token budget\nRequire: Graph G\u037e ranked list R\u037e nonnegative integer limits B tokens and m\nnod"
+      "start": "edge endpoints exist within the active node registry. Repeated definitions determinis-\ntically update metadata, while structural edges are d"
     },
     {
       "page": 49,
-      "start": "6. Iteration1: DesignandImplementation 34\n6.9 Demonstration Evidence\nTo trace the internal mechanics of the retrieval and context pipeline o"
+      "start": "6. Iteration1: DesignandImplementation 34\nAlgorithm 3 Fuse four retrieval channels\nRequire: Eligible graph G\u037e seed result S with weights and"
     },
     {
       "page": 50,
-      "start": "fused score of4/61\u2248 0.065574, ranking first. The callercheckout receives 2/62 +\n1/61\u2248 0.048651,rankingsecond. Theassembledcontextpacksbothfu"
+      "start": "Algorithm 4 Pack ranked code within an estimated-token budget\nRequire: Graph G\u037e ranked list R\u037e nonnegative integer limits B tokens and m\nnod"
     },
     {
       "page": 51,
-      "start": "Chapter 7\nTesting and Early Validation\n7.1 Testing Strategy\nThe verification architecture of Patchwork enforces rigorous mathematical invari"
+      "start": "6. Iteration1: DesignandImplementation 36\n6.9 Demonstration Evidence\nTo trace the internal mechanics of the retrieval and context pipeline o"
     },
     {
       "page": 52,
-      "start": "Toguardagainsttautologicaltestassertions,mutationtestingprinciplesguidetestsuite\ndesign. Deliberately injected faults\u2014such as reversing rank"
+      "start": "fused score of4/61\u2248 0.065574, ranking first. The callercheckout receives 2/62 +\n1/61\u2248 0.048651,rankingsecond. Theassembledcontextpacksbothfu"
     },
     {
       "page": 53,
-      "start": "7. TestingandEarlyValidation 38\nTable7.2: Pipelineverificationandempiricallocalizationmetrics.\nVerificationGate EmpiricalResult\nRegressionTe"
+      "start": "Chapter 7\nTesting and Early Validation\n7.1 Testing Strategy\nThe verification architecture of Patchwork enforces rigorous mathematical invari"
     },
     {
       "page": 54,
-      "start": "Table7.3: Held-outlocalizationresultson79SWE-benchProinstances.\nMetric PointEstimate 95%BootstrapCI AnalyticalRandom\nExpectation\nFile@1 0.41"
+      "start": "Toguardagainsttautologicaltestassertions,mutationtestingprinciplesguidetestsuite\ndesign. Deliberately injected faults\u2014such as reversing rank"
     },
     {
       "page": 55,
-      "start": "7.5 Acceptance Testing / Validation\nValidation against the core requirements confirms that FR-1 (graph extraction and de-\nterminism) and FR-"
+      "start": "7. TestingandEarlyValidation 40\nTable7.2: Pipelineverificationandempiricallocalizationmetrics.\nVerificationGate EmpiricalResult\nRegressionTe"
     },
     {
       "page": 56,
-      "start": "Chapter 8\nProject Management and Development Evidence\n8.1 Work Completed\nPatchworkhasdeliveredthefoundationalstaticanalysis, graphrepresenta"
+      "start": "Table7.3: Held-outlocalizationresultson79SWE-benchProinstances.\nMetric PointEstimate 95%BootstrapCI AnalyticalRandom\nExpectation\nFile@1 0.41"
     },
     {
       "page": 57,
-      "start": "closing AST symbols, generating targeted feedback for up to three iterative repair\nattempts.\n3. M5 Factorial Experimental Study : Executes a"
+      "start": "7.5 Acceptance Testing / Validation\nValidation against the core requirements confirms that FR-1 (graph extraction and de-\nterminism) and FR-"
     },
     {
       "page": 58,
-      "start": "Table8.1: Assignedresponsibilitiesandteamdeliverables.\nMember AssignedScope DeliveredArtifactsandForwardScope\nM.AbdullahAli\n23i-2523\nSystem "
+      "start": "Chapter 8\nProject Management and Development Evidence\n8.1 Work Completed\nPatchworkhasdeliveredthefoundationalstaticanalysis, graphrepresenta"
     },
     {
       "page": 59,
-      "start": "8.6 Milestones and Commit Evidence\nKeyarchitecturalmilestonesaretaggedintheGitrepository,establishingunambiguous\ncheckpointsforpipelinecapab"
+      "start": "closing AST symbols, generating targeted feedback for up to three iterative repair\nattempts.\n3. M5 Factorial Experimental Study : Executes a"
     },
     {
       "page": 60,
-      "start": "8.9 Risks and Mitigation\nThree principal technical risks guide system controls: (1) dynamic Python dispatch\nuncertainty is mitigated by expl"
+      "start": "Table8.1: Assignedresponsibilitiesandteamdeliverables.\nMember AssignedScope DeliveredArtifactsandForwardScope\nM.AbdullahAli\n23i-2523\nSystem "
     },
     {
       "page": 61,
-      "start": "Chapter 9\nRemaining FYP Plan\n9.1 Remaining Scope\nBuildingupontheverifiedstaticanalysisandmulti-channelretrievalfoundationestab-\nlished in Mi"
+      "start": "8.6 Milestones and Commit Evidence\nKeyarchitecturalmilestonesaretaggedintheGitrepository,establishingunambiguous\ncheckpointsforpipelinecapab"
     },
     {
       "page": 62,
-      "start": "\u2022 Traceback Parsing: Extractsfailingsourcefiles,linenumbers,exceptiontypes,and\nerrormessagesfromtheexecutionoutput.\n\u2022 Symbol Resolution: Map"
+      "start": "8.9 Risks and Mitigation\nThree principal technical risks guide system controls: (1) dynamic Python dispatch\nuncertainty is mitigated by expl"
     },
     {
       "page": 63,
-      "start": "tation. Subsequently,M4developmentwillestablishtheDockerizedtestexecutionen-\nvironment, verifying process isolation, CPU/memory limits, and "
+      "start": "Chapter 9\nRemaining FYP Plan\n9.1 Remaining Scope\nBuildingupontheverifiedstaticanalysisandmulti-channelretrievalfoundationestab-\nlished in Mi"
     },
     {
       "page": 64,
-      "start": "Table9.1: Gate-relativeimplementationmilestonesanddeliverables.\nInstitutionalGate PrimaryEngineeringDeliverable VerificationInvariantand\nAcc"
+      "start": "\u2022 Traceback Parsing: Extractsfailingsourcefiles,linenumbers,exceptiontypes,and\nerrormessagesfromtheexecutionoutput.\n\u2022 Symbol Resolution: Map"
     },
     {
       "page": 65,
-      "start": "Chapter 10\nConclusion\nPatchwork provides a Code Property Graph (CPG) retrieval and repair framework\ndesigned to address context pollution an"
+      "start": "tation. Subsequently,M4developmentwillestablishtheDockerizedtestexecutionen-\nvironment, verifying process isolation, CPU/memory limits, and "
     },
     {
       "page": 66,
-      "start": "Appendix A\nProposal Action Register\nThisregisterrecordstheformalactionstakeninresponsetotheevaluators\u2019recommen-\ndationsduringtheProposalDefe"
+      "start": "Table9.1: Gate-relativeimplementationmilestonesanddeliverables.\nInstitutionalGate PrimaryEngineeringDeliverable VerificationInvariantand\nAcc"
     },
     {
       "page": 67,
-      "start": "A.ProposalActionRegister 52\nField Record/ResolutionDetail\nEvidence Chapters 2(LiteratureComparison)and 9(RemainingFYPPlan)."
+      "start": "Chapter 10\nConclusion\nPatchwork provides a Code Property Graph (CPG) retrieval and repair framework\ndesigned to address context pollution an"
     },
     {
       "page": 68,
-      "start": "Appendix B\nDetailed Requirements\nChapter 4 establishes the formal Functional (FR) and Non-Functional (NFR) require-\nments for Patchwork. Tab"
+      "start": "Appendix A\nProposal Action Register\nThisregisterrecordstheformalactionstakeninresponsetotheevaluators\u2019recommen-\ndationsduringtheProposalDefe"
     },
     {
       "page": 69,
-      "start": "B.DetailedRequirements 54\nRequirement ImplementationModule,VerificationSuite,andCurrentStatus\nFR-4.1\u20134.3 ScheduledforFYP-2(M3GuardedEditor):"
+      "start": "A.ProposalActionRegister 54\nField Record/ResolutionDetail\nOwner M.AbdullahAamir(23i-2538)\nStatus ScheduledforFYP-2(M5Execution)\nEvidence Cha"
     },
     {
       "page": 70,
-      "start": "Appendix C\nDetailed Test Cases\nTheautomatedregressionsuiteexecutes257testsacrossallpipelinemodulesin58.41\nseconds with a 100% pass rate. Tab"
+      "start": "Appendix B\nDetailed Requirements\nChapter 4 establishes the formal Functional (FR) and Non-Functional (NFR) require-\nments for Patchwork. Tab"
     },
     {
       "page": 71,
-      "start": "C.DetailedTestCases 56\nTestID InputFixture/Configuration ExpectedResultandVerificationOracle\nTC-14 Root CLI with \u2010\u2010help and\n\u2010\u2010version\nReturn"
+      "start": "B.DetailedRequirements 56\nRequirement ImplementationModule,VerificationSuite,andCurrentStatus\nFR-4.1\u20134.3 ScheduledforFinal-1(M3GuardedEditor"
     },
     {
       "page": 72,
-      "start": "Appendix D\nRepository and Contribution Evidence\nTableD.1catalogs the primary implementation, verification, and empirical evaluation\nartifact"
+      "start": "Appendix C\nDetailed Test Cases\nTheautomatedregressionsuiteexecutes257testsacrossallpipelinemodulesin58.41\nseconds with a 100% pass rate. Tab"
     },
     {
       "page": 73,
-      "start": "Appendix E\nAdditional Design Diagrams\nThis appendix provides supplementary System Sequence Diagrams (SSD) illustrating\nthe detailed message "
+      "start": "C.DetailedTestCases 58\nTestID InputFixture/Configuration ExpectedResultandVerificationOracle\nTC-14 Root CLI with \u2010\u2010help and\n\u2010\u2010version\nReturn"
     },
     {
       "page": 74,
-      "start": "Patchwork: FYP-1MidReport 59\nCLI / Python\nclient Graph filter Seed mapper Ranker Packer\ngraph\neligible graph\neligible graph,\nissue text\nweig"
+      "start": "Appendix D\nRepository and Contribution Evidence\nTableD.1catalogs the primary implementation, verification, and empirical evaluation\nartifact"
     },
     {
       "page": 75,
-      "start": "E.AdditionalDesignDiagrams 60\nOperator E1 runner Retriever Metrics\ngraph and E1 labels\nloop [Ten issues, same graph]\ngraph and issue\ntop-15 "
+      "start": "Appendix E\nAdditional Design Diagrams\nThis appendix provides supplementary System Sequence Diagrams (SSD) illustrating\nthe detailed message "
     },
     {
       "page": 76,
-      "start": "Appendix F\nMeeting and Progress Evidence\nContinuous academic steering and methodological review were conducted under the\nsupervision of Ms. "
+      "start": "Patchwork: FYP-1MidReport 61\nCLI / Python\nclient Graph filter Seed mapper Ranker Packer\ngraph\neligible graph\neligible graph,\nissue text\nweig"
     },
     {
       "page": 77,
-      "start": "References\n[1] Chen, Zhaoling\u037e Tang, Xiangru\u037e Deng, Gangda\u037e Wu, Fang\u037e Wu, Jialong\u037e Jiang,\nZhiwei\u037ePrasanna,Viktor\u037eCohan,Arman\u037eandWang,Xingyao"
+      "start": "E.AdditionalDesignDiagrams 62\nOperator E1 runner Retriever Metrics\ngraph and E1 labels\nloop [Ten issues, same graph]\ngraph and issue\ntop-15 "
     },
     {
       "page": 78,
-      "start": "Patchwork: FYP-1MidReport 63\n[9] Robertson,Stephen\u037eZaragoza,Hugo\u037eandTaylor,Michael(2004).\u201cSimpleBM25\nextension to multiple weighted fields.\u201d"
+      "start": "Appendix F\nMeeting and Progress Evidence\nContinuous academic steering and methodological review were conducted under the\nsupervision of Ms. "
+    },
+    {
+      "page": 79,
+      "start": "References\n[1] Yamaguchi,Fabian\u037eGolde,Nico\u037eArp,Daniel\u037eandRieck,Konrad(2014).\u201cMod-\neling and Discovering Vulnerabilities with Code Property G"
+    },
+    {
+      "page": 80,
+      "start": "Patchwork: FYP-1MidReport 65\nods.\u201d Proceedings of the 32nd International ACM SIGIR Conference on Re-\nsearch and Development in Information R"
+    },
+    {
+      "page": 81,
+      "start": "References 66\n[17] Wang, Xingyao\u037e Li, Boxuan\u037e Song, Yufan\u037e Xu, Frank F.\u037e Tang, Xiangru\u037e Zhuge,\nMingchen\u037e Pan, Jiayi\u037e Song, Yueqi\u037e Li, Bowen\u037e"
     }
   ]
 }

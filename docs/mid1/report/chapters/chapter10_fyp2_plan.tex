@@ -54,7 +54,7 @@ Validation for FYP-2 will operate at both software engineering and academic rese
 \end{itemize}
 
 \section{Deployment Plan}
-The experimental harness will be deployed on a dedicated high-performance workstation equipped with an NVIDIA RTX 3090 GPU (24 GB VRAM). Local inference using state-of-the-art open-weights coding models (such as Qwen2.5-Coder-32B-Instruct via 4-bit AWQ or vLLM) guarantees zero API dependency, reproducible inference temperatures, and zero financial cost. Docker containers will enforce strict execution air-gapping, 45-minute per-rollout timeouts, and isolated filesystem volumes.
+The experimental harness will be deployed on a dedicated high-performance workstation equipped with an NVIDIA RTX 3090 GPU (24 GB VRAM). Local inference using state-of-the-art open-weights models (specifically Qwen3.8-27B served via vLLM with DFlash2 block speculative drafting and KVarN quantized KV cache, managed through our dedicated serving stack) guarantees zero API dependency, reproducible inference temperatures, a 245K context window, and zero external subscription cost. Docker containers will enforce strict execution air-gapping, 45-minute per-rollout timeouts, and isolated filesystem volumes.
 
 \section{Tentative Timeline}
 Table~\ref{tab:timeline} maps the forward project trajectory to institutional milestone gates and required empirical deliverables.

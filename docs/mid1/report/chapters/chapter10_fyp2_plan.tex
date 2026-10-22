@@ -2,17 +2,17 @@
 \label{ch:plan}
 
 \section{Remaining Scope}
-Building upon the verified static analysis and multi-channel retrieval foundation established in Mid-1, the FYP-2 research and engineering phase will transition Patchwork into an end-to-end, execution-guided autonomous repair system. The forward scope encompasses three critical research pillars:
-\begin{enumerate}
+Building upon the verified static analysis and multi-channel retrieval foundation established in Mid-1, the FYP-2 research and engineering phase transitions Patchwork into an end-to-end, execution-guided autonomous repair system. The forward scope encompasses three research pillars:
+\begin{enumerate}[noitemsep,topsep=2pt]
     \item \textbf{Guarded Program Transformation (M3)}: Constructing a syntax-preserving code modification engine that applies candidate AST/CST edits in memory, validates structural invariants, and prevents syntactic corruption.
-    \item \textbf{Execution-Guided Feedback Loops (M4)}: Orchestrating an isolated containerized test execution harness and runtime traceback parser that translates dynamic stack traces into localized symbol repairs across bounded iterations.
-    \item \textbf{Factorial Empirical Study (M5)}: Conducting a publication-grade $2^3$ full factorial experimental evaluation across 40 real-world benchmark issues (320 experimental rollouts) under matched resource and token constraints.
+    \item \textbf{Execution-Guided Feedback Loops (M4)}: Building an isolated containerized test runner and runtime traceback parser that translates dynamic stack traces into localized symbol repairs across bounded iterations.
+    \item \textbf{Factorial Empirical Study (M5)}: Conducting a $2^3$ full factorial experimental evaluation across 40 real-world benchmark issues (320 experimental rollouts) under matched resource and token constraints.
 \end{enumerate}
 
 \section{Remaining Modules and Features}
 \paragraph{Module 3: Guarded Code Editor.}
-M3 bridges high-precision localization and safe file persistence. Given a target symbol identified by M2 and an LLM-generated code transformation, M3 executes Concrete Syntax Tree (CST) manipulations using LibCST. The module enforces three non-negotiable safety invariants:
-\begin{itemize}
+M3 bridges high-precision localization and safe file persistence. Given a target symbol identified by M2 and an LLM-generated code transformation, M3 executes Concrete Syntax Tree (CST) manipulations using LibCST. The module enforces three safety invariants:
+\begin{itemize}[noitemsep,topsep=2pt]
     \item \textbf{In-Memory Validation}: Edits are synthesized within an in-memory CST representation; invalid syntax trees are rejected immediately without touching the filesystem.
     \item \textbf{Pre-Write Compilation Check}: The modified tree is compiled via Python's built-in AST compiler to verify that no lexical or grammar violations were introduced.
     \item \textbf{Atomic Disk Persistence}: Only syntax-validated transformations are flushed to disk, ensuring that the target repository remains in an executable, parseable state.
@@ -20,7 +20,7 @@ M3 bridges high-precision localization and safe file persistence. Given a target
 
 \paragraph{Module 4: Execution-Guided Traceback Repair.}
 M4 introduces dynamic test feedback into the repair loop. When a candidate patch fails test execution within the isolated Docker sandbox, M4 intercepts the runtime failure:
-\begin{itemize}
+\begin{itemize}[noitemsep,topsep=2pt]
     \item \textbf{Traceback Parsing}: Extracts failing source files, line numbers, exception types, and error messages from the execution output.
     \item \textbf{Symbol Resolution}: Maps execution failure coordinates back to enclosing Code Property Graph entities using M1 coordinate indexing.
     \item \textbf{Bounded Iteration}: Feeds structured diagnostic error prompts back to the repair model for up to three refinement attempts, halting immediately upon test suite success.
@@ -28,7 +28,7 @@ M4 introduces dynamic test feedback into the repair loop. When a candidate patch
 
 \paragraph{Module 5: Experiment Controller and Factorial Study.}
 M5 manages the automated execution of the 320-rollout factorial study. The experiment independently toggles three core interventions:
-\begin{enumerate}
+\begin{enumerate}[noitemsep,topsep=2pt]
     \item \textbf{Factor A (Retrieval)}: CPG multi-channel retrieval enabled vs. baseline lexical search.
     \item \textbf{Factor B (Guarded Editing)}: M3 CST syntax validation enabled vs. raw string/patch replacement.
     \item \textbf{Factor C (Execution Feedback)}: M4 traceback repair loop enabled vs. single-shot patch generation.
@@ -37,18 +37,18 @@ Every experimental run records complete telemetry, including patch status, test 
 
 \section{Remaining Iterations}
 The execution plan spans three institutional evaluation gates:
-\begin{itemize}
+\begin{itemize}[noitemsep,topsep=2pt]
     \item \textbf{Final-1 (December 2026)}: Completion of M3 Guarded Syntax Surgery, integration with M1/M2 retrieval, and initial containerized test execution pipelines.
     \item \textbf{Mid-2 (February 2027)}: Delivery of M4 Traceback Repair loops, automated failure mapping, and the execution of an 8-arm preliminary pilot study to calibrate model context windows and execution timeouts.
     \item \textbf{Final-2 (May 2027)}: Full execution of the 320-rollout factorial experiment, Generalized Linear Mixed Model (GLMM) statistical analysis, deliverable packaging, and submission of the research manuscript to a top-tier SE venue.
 \end{itemize}
 
 \section{Implementation Plan}
-Development will follow strict test-driven engineering practices. M3 implementation begins with unit test fixtures targeting complex Python constructs (nested decorators, async generators, and multi-line docstrings) to ensure LibCST preserves formatting and indentation. Subsequently, M4 development will establish the Dockerized test orchestration harness, verifying process isolation, CPU/memory limits, and network air-gapping. Finally, M5 will automate rollout orchestration, retry scheduling, and telemetric logging.
+Development will follow test-driven engineering practices. M3 implementation begins with unit test fixtures targeting complex Python constructs (nested decorators, async generators, and multi-line docstrings) to ensure LibCST preserves formatting and indentation. Subsequently, M4 development will establish the Dockerized test execution environment, verifying process isolation, CPU/memory limits, and network air-gapping. Finally, M5 will automate rollout execution, retry scheduling, and telemetric logging.
 
 \section{Testing and Validation Plan}
 Validation for FYP-2 will operate at both software engineering and academic research levels:
-\begin{itemize}
+\begin{itemize}[noitemsep,topsep=2pt]
     \item \textbf{Mutation Testing}: Deliberate fault injections into candidate patches to verify that M3 and M4 reliably detect and reject defective transformations.
     \item \textbf{Statistical Rigor}: Analysis of the 320 rollouts will employ Generalized Linear Mixed Models (GLMM) with a binomial logit link, treating benchmark issue difficulty as a random intercept and the three interventions as fixed effects. This provides rigorous odds ratios and effect sizes without unprincipled Gaussian assumptions.
 \end{itemize}
@@ -70,10 +70,10 @@ Final-2 & M5 320-rollout factorial study, statistical GLMM analysis, and final r
 \end{longtable}
 
 \section{Expected Final Deliverables}
-The ultimate culmination of the Patchwork FYP includes:
-\begin{enumerate}
-    \item \textbf{Production Toolchain}: An installable, open-source Python toolchain implementing publication-grade codebase retrieval, guarded editing, and execution-guided repair.
-    \item \textbf{Research Manuscript}: A peer-reviewed research paper targeting a flagship software engineering conference (ICSE/FSE/ASE).
+The final deliverables of Patchwork include:
+\begin{enumerate}[noitemsep,topsep=2pt]
+    \item \textbf{Production Toolchain}: An installable, open-source Python toolchain implementing codebase retrieval, guarded editing, and execution-guided repair.
+    \item \textbf{Research Manuscript}: A peer-reviewed research paper targeting a software engineering conference (ICSE/FSE/ASE).
     \item \textbf{Empirical Dataset and Ledger}: A fully reproducible, open-access dataset containing all 320 rollout logs, patches, and statistical scripts.
-    \item \textbf{Comprehensive FYP Thesis}: A complete, publication-grade academic thesis documenting the theoretical foundations, implementation architecture, and empirical findings of Patchwork.
+    \item \textbf{Final FYP Thesis}: A complete thesis documenting the theoretical foundations, implementation architecture, and empirical findings of Patchwork.
 \end{enumerate}

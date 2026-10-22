@@ -2,74 +2,47 @@
 \label{ch:iteration-plan}
 
 \section{Proposal Feedback Summary}
-The initial proposal for Patchwork was defended on 26 September 2026 before the academic evaluation committee of the FAST School of Computing, NUCES Islamabad. The faculty evaluation panel commended the research direction while highlighting three pivotal methodological challenges requiring formal architectural resolution:
-\begin{enumerate}
-\item \textbf{Commercial Tooling and Compute Costs (P1):} The committee advised against reliance on expensive proprietary indexing APIs or unbudgeted commercial LLM endpoints, mandating clear cost-containment strategies.
-\item \textbf{Empirical Accuracy Protocols (P2):} Evaluators emphasized the necessity of separating static code localization accuracy from end-to-end generative program repair, requiring statistically sound evaluation metrics with non-parametric uncertainty estimation.
-\item \textbf{Comparative Benchmarking Methodology (P3):} The panel recommended defining rigorous experimental baselines to benchmark Patchwork against established automated program repair and coding-agent paradigms.
+The proposal for Patchwork was defended on 26 September 2026 before the academic evaluation committee of the FAST School of Computing, NUCES Islamabad. The faculty evaluation panel highlighted three methodological requirements:
+\begin{enumerate}[noitemsep,topsep=2pt]
+\item \textbf{Tooling and Compute Costs (P1):} The committee advised against reliance on proprietary indexing APIs or unbudgeted commercial LLM endpoints, mandating clear cost-containment strategies.
+\item \textbf{Empirical Accuracy Protocols (P2):} Evaluators emphasized separating static code localization accuracy from generative program repair, requiring evaluation metrics with non-parametric bootstrap uncertainty estimation.
+\item \textbf{Comparative Benchmarking Methodology (P3):} The panel recommended defining clear experimental baselines to benchmark Patchwork against established automated program repair and coding-agent baselines.
 \end{enumerate}
-These recommendations were formalized into the project Action Register (Form 10) and incorporated into our system design and iteration roadmap (Appendix~\ref{app:action-register}).
+These recommendations were formalized into the Action Register (Form 10) and incorporated into our roadmap (Appendix~\ref{app:action-register}).
 
 \section{Proposal Action Register}
-The project team addressed each evaluator recommendation through concrete architectural mechanisms:
-\begin{itemize}
-\item \textbf{Action P1 (Tooling and Compute Cost Management):} Static analysis, Code Property Graph extraction, and structural retrieval are implemented entirely locally using high-performance open-source libraries (Tree-sitter, NetworkX), incurring zero external API or indexing costs. For upcoming program synthesis phases, model inference is budgeted locally on a dedicated workstation (NVIDIA RTX 3090, 24 GB VRAM), eliminating external subscription dependencies and guaranteeing reproducible cost baselines.
-\item \textbf{Action P2 (Accuracy Protocols and Statistical Rigor):} We formulated a disciplined dual-track evaluation methodology. An internal diagnostic benchmark (Requests E1) tracks continuous regression behavior against pre-registered acceptance gates (File@1 $\geq 2/3$ and function $MRR \geq 0.50$). Simultaneously, an external held-out benchmark of 79 real-world issues from SWE-bench Pro (qutebrowser) measures out-of-sample structural localization under 1,000 bootstrap resamples. Crucially, the protocol strictly separates static localization performance from future generative repair outcomes.
-\item \textbf{Action P3 (Comparative Factorial Benchmarking):} Rather than conducting an ungrounded comparison against disparate external tools operating under unequal compute resources, we formulated a $2^3$ full-factorial experimental design. This protocol isolates an unaugmented agent baseline against structural retrieval (M2), guarded editing (M3), and traceback repair (M4) across 40 benchmark defects (320 rollouts) under identical model, context, and turn budgets.
+The team addressed each evaluator recommendation through concrete technical choices:
+\begin{itemize}[noitemsep,topsep=2pt]
+\item \textbf{Action P1 (Cost Management):} Static analysis, Code Property Graph extraction, and structural retrieval are implemented locally using open-source libraries (Tree-sitter, NetworkX), incurring zero external API or indexing costs. Model inference is budgeted locally on a dedicated workstation (NVIDIA RTX 3090, 24 GB VRAM), eliminating external subscription dependencies.
+\item \textbf{Action P2 (Accuracy Protocols):} We formulated a dual-track evaluation methodology. An internal diagnostic benchmark (Requests E1) tracks regression behavior against pre-registered acceptance gates (File@1 $\geq 2/3$ and function $MRR \geq 0.50$). Simultaneously, an external held-out benchmark of 79 real-world issues from SWE-bench Pro (qutebrowser) measures out-of-sample structural localization under 1,000 bootstrap resamples. The protocol strictly separates static localization from generative repair outcomes.
+\item \textbf{Action P3 (Factorial Benchmarking):} Rather than conducting an ungrounded comparison against disparate external tools operating under unequal compute resources, we formulated a $2^3$ full-factorial experimental design. This protocol isolates an unaugmented agent baseline against structural retrieval (M2), guarded editing (M3), and traceback repair (M4) across 40 benchmark defects (320 rollouts) under identical model, context, and turn budgets.
 \end{itemize}
 
 \section{Iteration Strategy}
-Patchwork employs a staged, contract-driven development methodology. In dynamic software analysis and multi-agent systems, error propagation across pipeline boundaries poses a critical failure mode. To mitigate this risk, our iteration strategy mandates establishing strict interface contracts, data invariants, and differential test oracles at each subsystem layer before integrating downstream consumers:
-\begin{enumerate}
-\item \textbf{Foundation Layer (Iteration 1 / Mid-1):} Deliver deterministic CPG extraction (M1), multi-channel RRF retrieval, and budget-constrained context packing (M2), verified through automated regression suites and empirical localization benchmarks.
-\item \textbf{Transformation Layer (Iteration 2 / Final-1):} Implement syntax-guarded Abstract Syntax Tree editing via LibCST (M3), validating candidate modifications against compiler gates before disk writes.
-\item \textbf{Feedback and Repair Layer (Iteration 3 / Mid-2):} Integrate test traceback parsing, symbol resolution, and bounded retry loops (M4) within containerized environments.
-\item \textbf{Empirical Experimentation Layer (Iteration 4 / Final-2):} Deploy the automated $2^3$ factorial harness (M5) across 320 containerized rollouts, compiling comprehensive telemetry for binomial mixed-effects statistical analysis.
+Patchwork employs a staged, contract-driven development methodology:
+\begin{enumerate}[noitemsep,topsep=2pt]
+\item \textbf{Iteration 1 (Mid-1):} Deliver deterministic CPG extraction (M1), multi-channel RRF retrieval, and budget-constrained context packing (M2), verified through automated regression suites and empirical localization benchmarks.
+\item \textbf{Iteration 2 (Final-1):} Implement syntax-guarded Abstract Syntax Tree editing via LibCST (M3), validating candidate modifications against compiler gates before disk writes.
+\item \textbf{Iteration 3 (Mid-2):} Integrate test traceback parsing, symbol resolution, and bounded retry loops (M4) within containerized environments.
+\item \textbf{Iteration 4 (Final-2):} Deploy the automated $2^3$ factorial runner (M5) across 320 containerized rollouts, compiling telemetry for binomial mixed-effects statistical analysis.
 \end{enumerate}
 
 \section{Iteration 1 Plan}
-The primary objective of Iteration 1 (Mid-1) was delivering a production-grade, inspectable static analysis and structural retrieval pipeline. Key deliverables scheduled and completed include:
-\begin{itemize}
-\item High-speed C-based source parsing and symbol table extraction using Tree-sitter.
-\item Typed graph data modeling capturing containment, definitions, imports, and call sites with explicit uncertainty classification.
-\item Hybrid retrieval engine combining BM25F lexical matching, Personalized PageRank graph diffusion, file co-location, and explicit identifier mentions via Reciprocal Rank Fusion ($k=60$).
-\item Greedy context assembly enforcing a 3,500 estimated-token budget.
-\item Comprehensive CLI commands and standalone HTML graph exploration tooling.
-\item Empirical validation against the Requests E1 diagnostic suite and SWE-bench Pro held-out instances.
-\end{itemize}
+Iteration 1 delivered the complete static analysis and structural retrieval pipeline: (1) high-throughput AST parsing and symbol extraction using Tree-sitter; (2) typed graph modeling capturing containment, definitions, imports, and call sites with explicit uncertainty classification; (3) hybrid retrieval combining BM25F lexical matching, Personalized PageRank graph diffusion, file co-location, and explicit identifier mentions via Reciprocal Rank Fusion ($k=60$); (4) context assembly enforcing a 3,500 estimated-token budget; (5) command-line interface and standalone HTML graph exploration tooling; and (6) empirical validation against the Requests E1 diagnostic suite and SWE-bench Pro held-out instances.
 
 \section{Iteration 2 Plan}
-Iteration 2 focuses on bridging static retrieval with active program modification and execution feedback:
-\begin{itemize}
-\item \textbf{M3 Guarded AST Transformation:} Implement concrete syntax tree rewriting using LibCST, enforcing atomic validation where proposed edits are parsed and compiled in memory before updating source files on disk.
-\item \textbf{Execution Feedback Harness:} Construct isolated Docker execution environments capable of executing repository test suites and capturing structured error tracebacks.
-\item \textbf{Traceback-to-Symbol Mapping (M4):} Implement traceback parsers that resolve failing stack frames to Code Property Graph nodes, supplying targeted diagnostic context to the repair loop.
-\item \textbf{Bounded Retry Orchestration:} Implement a stateful repair controller enforcing a maximum of three repair iterations per issue.
-\end{itemize}
+Iteration 2 focuses on connecting static retrieval with program modification and execution feedback: (1) implementing concrete syntax tree rewriting using LibCST (M3), enforcing atomic validation where proposed edits are parsed and compiled in memory before updating source files on disk; (2) constructing isolated Docker execution environments to run repository test suites and capture structured error tracebacks; (3) implementing traceback parsers that resolve failing stack frames to Code Property Graph nodes (M4); and (4) deploying a bounded repair controller enforcing a maximum of three repair iterations per issue.
 
 \section{Work Breakdown and Responsibilities}
-Project engineering ownership is cleanly allocated among the three team members according to architectural subsystem boundaries:
-\begin{itemize}
-\item \textbf{M.~Abdullah Ali (23i-2523) --- System Architecture and Retrieval Lead:} Ownership of core infrastructure, M1 Code Property Graph construction, Tree-sitter ingestion, M2 multi-channel retrieval engine, CLI, and visualization subsystems.
-\item \textbf{M.~Abdullah Aamir (23i-2538) --- Methodology and Program Synthesis Lead:} Ownership of mathematical formulations, M3 LibCST syntax-guarded editor, coordinate span translation contracts, and compiler validation gates.
-\item \textbf{M.~Ibrahim Kiani (23i-2536) --- Empirical Evaluation and Testing Lead:} Ownership of testing harnesses, M4 traceback parser, M5 containerized factorial experimentation harness, statistical modeling, and benchmark corpora curation.
+Project engineering ownership is allocated among the three team members according to architectural subsystem boundaries:
+\begin{itemize}[noitemsep,topsep=2pt]
+\item \textbf{M.~Abdullah Ali (23i-2523) --- System Architecture and Retrieval Lead:} Core infrastructure, M1 Code Property Graph construction, Tree-sitter ingestion, M2 multi-channel retrieval engine, CLI, and visualization subsystems.
+\item \textbf{M.~Abdullah Aamir (23i-2538) --- Methodology and Program Synthesis Lead:} Mathematical formulations, M3 LibCST syntax-guarded editor, coordinate span translation contracts, and compiler validation gates.
+\item \textbf{M.~Ibrahim Kiani (23i-2536) --- Empirical Evaluation and Testing Lead:} Testing harnesses, M4 traceback parser, M5 containerized factorial experimentation runner, statistical modeling, and benchmark corpora curation.
 \end{itemize}
 
 \section{Progress Against Plan}
-All planned deliverables for Iteration 1 (Mid-1) have been successfully realized and verified:
-\begin{itemize}
-\item \textbf{Quality Pass Rate:} The automated test suite executes 257 unit and integration tests with a 100\% pass rate, verified by zero Ruff linting errors and complete Pyright type checking.
-\item \textbf{Deterministic Ingestion:} Graph extraction on Requests yields 1,273 nodes and 3,921 edges, achieving bit-level identical hashes across repeated builds.
-\item \textbf{Diagnostic Retrieval Gates:} On the Requests E1 suite, the multi-channel ranker achieves File@1 of 0.70 (surpassing the $2/3$ gate) and function MRR of 0.525 (surpassing the 0.50 gate).
-\item \textbf{Context Assembly:} Context packing includes the labeled fix function in 8 out of 10 diagnostic issues while respecting the 3,500 estimated-token ceiling.
-\item \textbf{Held-Out Localization:} The 79-instance SWE-bench Pro evaluation achieves File@10 of 0.785 and function MRR of 0.394, confirming strong structural localization capability on external codebases.
-\end{itemize}
+All Mid-1 deliverables are verified: (1) 100\% test pass rate across 257 regression tests with clean Ruff formatting and strict Pyright types; (2) deterministic Requests graph (1,273 nodes, 3,921 edges) with bit-level identical hashes; (3) diagnostic retrieval surpassing milestone gates (File@1 = 0.70, MRR = 0.525); (4) context packing including the fix function in 8/10 issues within the 3,500 token ceiling; and (5) SWE-bench Pro held-out evaluation achieving File@10 of 0.785 and MRR of 0.394 under 1,000 bootstrap resamples.
 
 \section{Delays, Deviations and Recovery Plan}
-Technical execution remains on schedule with zero critical path delays. We have identified two technical refinements for Iteration 2:
-\begin{itemize}
-\item \textbf{Diagnostic Context Coverage Refinement:} In diagnostic issues 3659 and 6586, the ground-truth fix targets ranked outside the top-15 cutoff due to high lexical dilution in issue descriptions. We plan to calibrate seed IDF thresholds and examine multi-hop graph expansion to improve top-10 recall.
-\item \textbf{Tokenizer Calibration:} The current context packer employs a conservative regex-based sub-word estimator. For FYP-2, we will integrate target model tokenizer bindings (e.g., TikToken / HuggingFace tokenizers) to align prompt packaging precisely with model token limits.
-\item \textbf{Deployment Sandbox Hardening:} Containerized test execution will undergo boundary validation to ensure process timeouts, memory ceilings, and non-root execution profiles are strictly enforced prior to full factorial execution.
-\end{itemize}
-
+Technical execution remains on schedule with zero critical path delays. Iteration 2 incorporates two refinements: (1) calibrating seed IDF thresholds and multi-hop graph expansion to improve top-10 recall on lexically diluted queries (Requests issues 3659 and 6586); and (2) integrating model tokenizer bindings (TikToken / HuggingFace) to align prompt packaging with exact token boundaries. Containerized execution environments will undergo boundary checks to guarantee timeout, memory, and security controls before factorial execution.

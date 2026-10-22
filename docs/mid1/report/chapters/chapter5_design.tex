@@ -4,8 +4,8 @@
 \section{System Architecture}
 The software architecture of Patchwork is engineered around strict modularity, high-throughput parsing, and mathematical rank fusion. For the Mid-1 milestone, the system implements the static analysis, structural graph extraction, multi-channel retrieval, and prompt context packaging toolchain. Figure~\ref{fig:architecture} illustrates the active subsystem components and their architectural dependencies, while Figure~\ref{fig:workflow} depicts the complete operational pipeline from raw repository ingestion to bounded prompt assembly.
 \begin{figure}[H]\centering
-\includegraphics[width=\linewidth,height=.62\textheight,keepaspectratio]{diagrams/architecture.pdf}
-\caption{Modular architecture of the Mid-1 static analysis and structural retrieval pipeline, illustrating dependency relationships between ingestion, graph modeling, multi-channel ranking, and context packing subsystems.}\label{fig:architecture}
+\includegraphics[width=\linewidth,height=.38\textheight,keepaspectratio]{diagrams/architecture.pdf}
+\caption{Modular architecture of the Mid-1 static analysis and structural retrieval pipeline.}\label{fig:architecture}
 \end{figure}
 
 \section{Architectural Components}
@@ -17,7 +17,7 @@ Graph Model (M1) & Encapsulates the typed Code Property Graph, maintains referen
 Seed Mapper (M2) & Ingests natural language bug reports, filters boilerplate tokens, computes field-weighted TF-IDF relevance across symbol fields, and extracts explicit code identifier mentions.\\
 Ranking Engine (M2) & Implements four orthogonal retrieval channels: lexical scoring, Personalized PageRank diffusion across graph edges, file co-location, and explicit identifier mentions, fusing channel rankings via Reciprocal Rank Fusion ($k=60$).\\
 Context Packer (M2) & Formats top-ranked code entities into structured markdown prompt bundles, greedily packing source blocks while strictly adhering to a configurable token ceiling.\\
-Evaluation Suite & Orchestrates automated diagnostic regression runs (Requests E1) and external held-out benchmarks (SWE-bench Pro), computing localization hit rates, reciprocal ranks, and non-parametric bootstrap confidence intervals.\\
+Evaluation Suite & Executes automated diagnostic regression runs (Requests E1) and external held-out benchmarks (SWE-bench Pro), computing localization hit rates, reciprocal ranks, and non-parametric bootstrap confidence intervals.\\
 Visualizer & Exports self-contained interactive HTML representations powered by vis-network, enabling researchers to visually inspect repository graph topologies and retrieval distributions.\\\bottomrule
 \end{longtable}
 
@@ -35,12 +35,12 @@ Subsystems communicate through strongly typed Python interfaces and data classes
 \hspace*{1em}\texttt{max\_tokens=3500, max\_nodes=15)}
 \RETURN The ranking and context bundle.
 \end{reportalgorithm}
-Under the CLI subcommand \texttt{patchwork m2 rank}, the pipeline terminates after computing the fused candidate ranking. Programmatic agent clients or visualization exporters invoke \texttt{assemble\_context} to construct formatted prompt bundles. Core runtime dependencies are strictly encapsulated: Tree-sitter and its Python grammar provide syntax parsing, while PyVis powers standalone HTML visualization. NetworkX and SciPy serve as differential numerical references for testing.
+Under the CLI subcommand \texttt{patchwork m2 rank}, the pipeline terminates after computing the fused candidate ranking. Programmatic agent clients or visualization exporters invoke \texttt{assemble\_context} to construct formatted prompt bundles. Core runtime dependencies are strictly encapsulated: Tree-sitter and its Python grammar provide syntax parsing, while PyVis powers standalone HTML graph generation.
 
 \section{Architecture Decisions and Rationale}
-System design decisions adhere strictly to empirical software engineering and information retrieval literature:
-\begin{itemize}
-\item \textbf{Explicit Call Uncertainty Modeling:} Dynamic languages preclude complete, sound static call-graph resolution. Patchwork models every call site with an explicit three-valued enum: \textit{resolved} (unambiguous internal target), \textit{ambiguous} (multiple matching candidate targets, all retained), or \textit{unresolved} (external library or built-in target linked to synthetic placeholder nodes). This explicit representation prevents silent call omission while avoiding ungrounded static assumptions.
+Key architectural decisions are mathematically grounded and documented as follows:
+\begin{itemize}[noitemsep,topsep=2pt]
+\item \textbf{Call Uncertainty Modeling:} Static analysis in Python cannot guarantee sound whole-program call resolution due to dynamic dispatch and attribute assignment. Rather than discarding unresolved calls or adopting unsafe heuristic assumptions, Patchwork explicitly classifies every call edge into one of three deterministic states: \textit{resolved} (unambiguous intra-repository target), \textit{ambiguous} (multiple valid method candidates), or \textit{unresolved} (external library or built-in dependency).
 \item \textbf{Retrieval Subgraph Filtering:} To optimize graph diffusion, the retrieval engine isolates eligible source classes and functions, filtering out test-suite files, top-level module wrappers, and synthetic external nodes. The remaining edges form a deduplicated, bidirectional adjacency graph where relational evidence circulates exclusively through internal implementation entities.
 \item \textbf{Personalized PageRank Diffusion ($\alpha=0.85$):} To propagate relevance beyond directly mentioned identifiers to callers, callees, and enclosing classes, Patchwork executes topic-sensitive PageRank \cite{networkx}:
 \[
@@ -68,15 +68,15 @@ The architecture evolved from an initial monolithic parser prototype into a deco
 \section{Domain Model}
 The domain model captures the core concepts of software repositories, abstract syntax structures, and automated localization. Figure~\ref{fig:domain} illustrates the conceptual domain entities and their structural relationships.
 \begin{figure}[H]\centering
-\includegraphics[width=\linewidth,height=.53\textheight,keepaspectratio]{diagrams/domain.pdf}
-\caption{Conceptual domain model illustrating the structural entities (repositories, modules, classes, functions, fields) and defect localization artifacts.}\label{fig:domain}
+\includegraphics[width=\linewidth,height=.34\textheight,keepaspectratio]{diagrams/domain.pdf}
+\caption{Conceptual domain model illustrating repository entities and defect localization artifacts.}\label{fig:domain}
 \end{figure}
 
 \section{Data Design}
 In-memory representations are optimized for graph traversal and serialized JSON interchange. Figure~\ref{fig:records} defines the schema for stored graph records, while Figure~\ref{fig:dataflow} traces data transformations across persistence boundaries.
 \begin{figure}[H]\centering
-\includegraphics[width=\linewidth,height=.55\textheight,keepaspectratio]{diagrams/records.pdf}
-\caption{Structural entity and relationship record schema for the Code Property Graph, detailing node spans, edge types, and call uncertainty statuses.}\label{fig:records}
+\includegraphics[width=\linewidth,height=.34\textheight,keepaspectratio]{diagrams/records.pdf}
+\caption{Code Property Graph record schema detailing node coordinate spans and edge call statuses.}\label{fig:records}
 \end{figure}
 
 \begin{longtable}{@{}p{.24\linewidth}p{.70\linewidth}@{}}
@@ -94,24 +94,23 @@ Evaluation Output & Benchmark instance records, retrieved candidate ranks, local
 
 Node identifiers enforce deterministic hierarchical naming: \path{pricing.py#calculate_total}. Module nodes use repository-relative file paths. Containment edges (\texttt{CONTAINS}) link modules to top-level classes and functions, while definition edges (\texttt{DEFINES}) connect classes to fields and methods. Structural edges are deduplicated, and repeated definitions deterministically update existing node metadata.
 \begin{figure}[H]\centering
-\includegraphics[width=\linewidth,height=.55\textheight,keepaspectratio]{diagrams/data-flow.pdf}
-\caption{Data flow and persistence pipeline, tracking the transformation of source files into Code Property Graphs, ranked candidates, and prompt bundles.}\label{fig:dataflow}
+\includegraphics[width=\linewidth,height=.34\textheight,keepaspectratio]{diagrams/data-flow.pdf}
+\caption{Data flow pipeline from source files into Code Property Graphs, ranked candidates, and prompt bundles.}\label{fig:dataflow}
 \end{figure}
 
 \section{Process / Behavior Design}
 Figure~\ref{fig:workflow} illustrates the end-to-end execution flow of the retrieval and context assembly pipeline.
 \begin{figure}[H]\centering
-\includegraphics[width=.88\linewidth,height=.65\textheight,keepaspectratio]{diagrams/workflow.pdf}
-\caption{End-to-end processing workflow showing graph extraction, multi-channel relevance diffusion, rank fusion, and bounded prompt context packaging.}\label{fig:workflow}
+\includegraphics[width=.88\linewidth,height=.38\textheight,keepaspectratio]{diagrams/workflow.pdf}
+\caption{End-to-end workflow of graph extraction, multi-channel relevance diffusion, and prompt context packaging.}\label{fig:workflow}
 \end{figure}
 
 During graph construction, unreadable or syntax-corrupt files are logged and safely bypassed. During retrieval, empty seed sets trigger descriptive exceptions rather than silent empty rankings. 
 
 Figure~\ref{fig:architecture-planned} presents the complete FYP-2 autonomous program repair architecture, illustrating how the static retrieval foundation connects with downstream model inference, LibCST guarded syntax transformations, execution traceback localization, and containerized Docker execution.
 \begin{figure}[H]\centering
-\includegraphics[width=\linewidth,height=.55\textheight,keepaspectratio]{diagrams/architecture-planned.pdf}
-\caption{Planned FYP-2 autonomous program repair architecture, depicting the interaction between structural retrieval, model inference, LibCST guarded editing, traceback feedback, and isolated Docker execution.}\label{fig:architecture-planned}
+\includegraphics[width=\linewidth,height=.34\textheight,keepaspectratio]{diagrams/architecture-planned.pdf}
+\caption{Planned FYP-2 autonomous program repair architecture.}\label{fig:architecture-planned}
 \end{figure}
 
 In the planned FYP-2 repair loop, candidate edits generated by the language model are validated in memory via LibCST AST compilation gates. If an edit introduces syntax violations, it is immediately rejected without modifying disk files, and structured compiler error diagnostics are returned to the agent. Valid edits are committed atomically, triggering test suite execution within disposable Docker containers. If tests fail, the traceback parser maps stack traces to Code Property Graph nodes, providing targeted failure feedback across a maximum of three bounded retry attempts.
-

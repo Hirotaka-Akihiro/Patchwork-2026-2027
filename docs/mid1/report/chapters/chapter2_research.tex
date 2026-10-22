@@ -2,75 +2,57 @@
 \label{ch:research}
 
 \section{Research Method / Approach}
-To establish a rigorous theoretical and empirical foundation, we conducted a systematic literature review across the intersections of static program analysis, information retrieval, and Large Language Model (LLM) automated program repair (APR). The survey protocol prioritized high-impact, peer-reviewed publications from leading software engineering venues (ICSE, FSE, ASE, ISSTA, TSE, TOSEM) and premier machine learning conferences (NeurIPS, ICLR, ACL). Primary research inquiries targeted five foundational areas: (1) repository-level Code Property Graph (CPG) construction, (2) hybrid lexical-structural code localization, (3) agent-computer interfaces (ACIs) for terminal-based reasoning, (4) syntax-preserving Abstract Syntax Tree transformations, and (5) realistic software defect benchmarks. Every cited primary source is independently corroborated against publisher digital object identifiers (DOIs) and verified repository implementations.
+To establish an empirical foundation, we conducted a systematic literature review across static program analysis, information retrieval, and automated program repair (APR). The survey examined publications from leading software engineering venues (ICSE, FSE, ASE, ISSTA, TSE, TOSEM) and artificial intelligence conferences (NeurIPS, ICLR, ACL). We focused specifically on Code Property Graph construction, hybrid code localization, agent-computer interfaces, syntax-safe AST transformations, and defect benchmark suites.
 
 \section{Existing Solutions / Products}
-Recent literature demonstrates growing recognition that language models require structured repository context and domain-specific tool interfaces:
-\begin{itemize}
-\item \textbf{RepoGraph \cite{repograph}:} RepoGraph constructs definition-reference graphs from repository source files to enable language models to navigate multi-file dependencies. While demonstrating the value of relational code navigation, RepoGraph focuses primarily on semantic retrieval rather than safe syntactic editing or failure-driven repair loops.
-\item \textbf{LocAgent \cite{locagent}:} LocAgent introduces a heterogeneous graph structure linking files, classes, and methods, employing an LLM-guided agent to traverse the graph for bug localization. However, LocAgent relies on iterative model queries to navigate the graph, incurring significant latency and token costs compared to deterministic diffusion algorithms.
-\item \textbf{PyCG \cite{pycg}:} PyCG investigates static call-graph generation for Python, addressing the formidable challenges posed by dynamic typing, monkey patching, and dynamic attribute dispatch. PyCG provides a foundational reference for modeling call uncertainty and identifying the boundaries where static reachability must transition to conservative ambiguous sets.
-\item \textbf{SWE-agent \cite{sweagent}:} SWE-agent formalizes the Agent-Computer Interface (ACI), providing customized shell commands, file viewers, and search utilities tailored for LLM interaction. SWE-agent represents the state of the art in monolithic agent benchmarks, but bundles retrieval, editing, and retry mechanisms into a single agent loop, precluding causal isolation of individual components.
-\item \textbf{Reflexion \cite{reflexion}:} Reflexion introduces dynamic verbal reinforcement learning, prompting models to generate linguistic post-mortems from environment error signals. While effective on small algorithmic tasks, unstructured linguistic reflection often drifts into hallucinated repair strategies when applied to multi-file software projects.
-\item \textbf{Tree-sitter \cite{treesitter} and LibCST \cite{libcst}:} Tree-sitter provides a high-throughput, incremental concrete syntax parser generating concrete syntax trees from language grammars. LibCST complements this by providing a Python-native concrete syntax tree parser that preserves full source trivia (formatting, whitespace, and comments), providing the mathematical substrate for safe, targeted program transformations.
-\item \textbf{SWE-bench Pro \cite{swepro}:} SWE-bench Pro extends automated program repair benchmarks to real-world, complex repositories, requiring agents to resolve genuine GitHub issues evaluated against pre-registered, human-authored regression test suites.
-\end{itemize}
+Contemporary research demonstrates that repository-level structure and specialized tooling improve language model reasoning on codebases. RepoGraph \cite{repograph} constructs definition-reference graphs to assist language models in navigating multi-file dependencies, while LocAgent \cite{locagent} utilizes heterogeneous graphs for structural bug localization. PyCG \cite{pycg} formalizes static call-graph generation for Python, addressing challenges in dynamic typing and attribute resolution. In the agent tooling domain, SWE-agent \cite{sweagent} introduces an Agent-Computer Interface (ACI) providing specialized terminal utilities, while Reflexion \cite{reflexion} explores linguistic self-reflection across failed attempts. For syntax manipulation and parsing, Tree-sitter \cite{treesitter} delivers high-throughput concrete syntax trees, and LibCST \cite{libcst} provides lossless, whitespace-preserving Python syntax transformations. Finally, SWE-bench Pro \cite{swepro} establishes a rigorous benchmark for evaluating multi-file defect repair against regression suites.
 
 \section{Comparison of Existing Solutions}
 \begin{longtable}{@{}p{.22\linewidth}p{.36\linewidth}p{.36\linewidth}@{}}
 \caption{Taxonomy of related software engineering mechanisms.}\label{tab:lit-comparison}\\
 \toprule System / Tool & Primary Technical Mechanism & Architectural Role in Patchwork\\\midrule\endfirsthead
 \toprule System / Tool & Primary Technical Mechanism & Architectural Role in Patchwork\\\midrule\endhead
-RepoGraph \cite{repograph} & Definition-reference code graphs & Conceptual baseline for structural code representations\\
-LocAgent \cite{locagent} & Heterogeneous graph traversal & Structural localization comparison on software issues\\
-PyCG \cite{pycg} & Python static call analysis & Theoretical reference for explicit call uncertainty modeling\\
-SWE-agent \cite{sweagent} & Agent-Computer Interface (ACI) & Architecture reference for terminal and command-line execution\\
-Reflexion \cite{reflexion} & Verbal self-reflection feedback & Conceptual baseline for iterative test failure recovery\\
-LibCST \cite{libcst} & Trivia-preserving CST manipulation & Foundation for M3 syntax-guarded code transformations\\
-Tree-sitter \cite{treesitter} & High-performance CST parsing & Underlying parser for M1 Code Property Graph extraction\\
+RepoGraph \cite{repograph} & Definition-reference code graphs & Baseline for structural code representations\\
+LocAgent \cite{locagent} & Heterogeneous graph traversal & Structural localization comparison\\
+PyCG \cite{pycg} & Python static call analysis & Reference for explicit call uncertainty modeling\\
+SWE-agent \cite{sweagent} & Agent-Computer Interface (ACI) & Architecture reference for command execution\\
+Reflexion \cite{reflexion} & Verbal self-reflection feedback & Baseline for iterative failure recovery\\
+LibCST \cite{libcst} & Trivia-preserving CST manipulation & Foundation for M3 syntax-guarded transformations\\
+Tree-sitter \cite{treesitter} & High-performance CST parsing & Underlying parser for M1 CPG extraction\\
 SWE-bench Pro \cite{swepro} & Multi-repo defect repair benchmark & Source of realistic held-out evaluation instances\\\bottomrule
 \end{longtable}
-Existing frameworks provide isolated capabilities: RepoGraph and LocAgent excel at structural exploration, SWE-agent demonstrates terminal-based agent interaction, and Reflexion explores test feedback. However, these systems have historically been evaluated in isolation or bundled into monolithic, inseparable architectures. Patchwork synthesizes these complementary insights into a unified, modular framework specifically engineered to enable independent, factorial experimentation.
+Existing frameworks address isolated facets of automated repair: RepoGraph and LocAgent provide structural exploration, SWE-agent implements terminal environments, and Reflexion investigates linguistic retry prompting. Patchwork integrates these complementary mechanisms into a unified, modular architecture engineered specifically for controlled factorial experimentation.
 
 \section{Limitations and Gaps}
-The central limitation in contemporary coding-agent literature is the \textbf{monolithic evaluation confound}. Current benchmarks report aggregate pass rates (e.g., percentage of resolved SWE-bench instances), but fail to explain \textit{why} an agent succeeded or failed on any given issue. A framework combining BM25 retrieval, standard string editing, and multi-turn retries might achieve a 20\% resolution rate, yet researchers cannot ascertain whether the failures were caused by retrieval misses, syntax errors during editing, or erratic retry loops. 
-
-Furthermore, existing tools frequently employ unprincipled heuristics: hand-tuned penalty multipliers, unbounded retry loops, and ad-hoc string matching. There is a glaring absence of controlled factorial experimentation in automated program repair that evaluates structural retrieval, syntax-guarded editing, and execution traceback feedback under matched inference, token, and turn budgets. Patchwork is engineered specifically to close this research gap.
+The central limitation in contemporary coding-agent literature is the \textbf{monolithic evaluation confound}. Existing benchmarks report aggregate benchmark pass rates, but fail to isolate \textit{why} an agent succeeds or fails. When an agent combines BM25 retrieval, raw string editing, and multi-turn retries, failures cannot be attributed decisively to retrieval misses, invalid syntax generation, or retry drift. Literature lacks controlled factorial studies evaluating structural retrieval, syntax-guarded editing, and execution traceback feedback under matched inference, token, and turn budgets. Patchwork is engineered to resolve this confound.
 
 \section{Proposed Solution}
-Patchwork introduces a principled, five-module architecture designed to resolve these limitations:
-\begin{enumerate}
-\item \textbf{M1 (Graph Construction):} Rapidly ingests entire Python source trees using Tree-sitter, constructing a typed Code Property Graph that explicitly encodes call uncertainty (resolved, ambiguous, or unresolved).
-\item \textbf{M2 (Structural Retrieval and Context Assembly):} Employs a four-channel hybrid ranking pipeline combining BM25F lexical matching, Personalized PageRank graph diffusion, file co-location, and explicit identifier mentions via Reciprocal Rank Fusion ($k=60$), feeding a greedy, budget-clamped context packer.
-\item \textbf{M3 (Guarded Syntax Editing):} Transforms source code in memory via LibCST and subjects candidate edits to AST and compiler validation gates prior to disk persistence, eliminating syntax-corrupting hallucinations.
-\item \textbf{M4 (Traceback-Guided Repair):} Parses execution failure tracebacks, resolves failure lines to enclosing CPG symbol nodes, and orchestrates bounded repair attempts (at most three retries).
-\item \textbf{M5 (Factorial Experimentation Harness):} Schedules and evaluates the $2^3$ factorial matrix (all eight on/off permutations of M2, M3, and M4) in isolated Docker containers, persisting comprehensive telemetry for statistical analysis.
+Patchwork introduces a modular five-stage pipeline:
+\begin{enumerate}[noitemsep,topsep=2pt]
+\item \textbf{M1 (Graph Construction):} Ingests Python source trees via Tree-sitter, constructing a typed Code Property Graph that explicitly tags call uncertainty (\textit{resolved}, \textit{ambiguous}, \textit{unresolved}).
+\item \textbf{M2 (Structural Retrieval):} Employs a four-channel ranking pipeline combining BM25F lexical matching, Personalized PageRank graph diffusion, file co-location, and explicit mentions via Reciprocal Rank Fusion ($k=60$), feeding a budget-clamped context packer.
+\item \textbf{M3 (Guarded Syntax Editing):} Modifies source code in memory via LibCST and validates edits against AST and compiler contracts before writing to disk, eliminating syntax errors.
+\item \textbf{M4 (Traceback-Guided Repair):} Parses failure tracebacks, resolves failure lines to enclosing CPG symbol nodes, and manages bounded repair attempts (at most three retries).
+\item \textbf{M5 (Factorial Experimentation Runner):} Schedules and evaluates the $2^3$ factorial matrix across all eight configurations in isolated Docker containers, persisting telemetry for statistical modeling.
 \end{enumerate}
 
 \section{Complex Computing Problem}
-Under the FAST School of Computing FYP framework, Patchwork represents a \textbf{Stream A: Research-Derived Complex Computing Problem (CCP)}. The project exhibits deep engineering and theoretical complexity across multiple dimensions:
-\begin{itemize}
-\item \textbf{Non-Trivial Static Analysis of Dynamic Languages:} Python's dynamic dispatch, late binding, and reflection prevent sound call-graph resolution. Patchwork addresses this by designing a typed graph model that preserves resolution uncertainty without compromising downstream graph diffusion.
-\item \textbf{Mathematical Rigor in Graph Diffusion and Rank Fusion:} Graph propagation combines Personalized PageRank with teleportation restart distributions derived from field-weighted query term matches, combined with three orthogonal channels using scale-free Reciprocal Rank Fusion.
-\item \textbf{Coordinate Span Translation Invariants:} The system must maintain bidirectional coordinate fidelity between byte-oriented Tree-sitter concrete syntax trees and character-oriented LibCST nodes, preventing coordinate drift during iterative code transformations.
-\item \textbf{Sandboxed Execution and Factorial Experimental Control:} Evaluating 320 agent rollouts requires building isolated, containerized execution sandboxes enforcing strict network, memory, and timeout constraints, coupled with binomial mixed-effects statistical modeling.
+Under FAST School of Computing guidelines, Patchwork constitutes a \textbf{Stream A: Research-Derived Complex Computing Problem}:
+\begin{itemize}[noitemsep,topsep=2pt]
+\item \textbf{Static Analysis of Dynamic Code:} Python's dynamic dispatch and attribute assignment prevent complete call resolution. Patchwork addresses this by designing a typed graph model that explicitly preserves uncertainty without degrading downstream graph diffusion.
+\item \textbf{Multi-Channel Relevance Diffusion:} Graph propagation combines Personalized PageRank diffusion with query teleportation distributions, fused across three orthogonal channels using scale-free Reciprocal Rank Fusion.
+\item \textbf{Coordinate Span Fidelity:} The system enforces strict coordinate preservation between byte-oriented Tree-sitter concrete syntax trees and character-oriented LibCST nodes, preventing coordinate drift during program transformations.
+\item \textbf{Sandboxed Factorial Control:} Evaluating 320 agent rollouts requires isolated container sandboxes with strict network, memory, and timeout constraints, analyzed via binomial mixed-effects models.
 \end{itemize}
 
 \section{Technical Challenges}
-Several substantial technical challenges govern system implementation:
-\begin{enumerate}
-\item \textbf{Dynamic Call Uncertainty:} Differentiating between unambiguously resolved internal calls, ambiguous multi-target methods sharing identical names, and external library placeholders without incurring whole-program abstract interpretation overhead.
-\item \textbf{Noisy Issue Token Normalization:} Issue descriptions mix natural language symptoms with stack traces, environment variables, and prose. The seed extraction engine must parse code-like identifiers while filtering boilerplate.
-\item \textbf{Strict Context Budget Economics:} Language models operate under finite token windows. Context packing must maximize structural relevance within a strict 3,500 estimated-token ceiling without emitting unparseable code fragments.
-\item \textbf{Experimental Confound Elimination:} Guaranteeing that model weights, prompt templates, tool turn limits (10 turns), and timeout boundaries (45 minutes) remain strictly identical across all eight experimental configurations.
-\end{enumerate}
+Four primary technical challenges govern system implementation: (1) differentiating unambiguously resolved internal calls from ambiguous polymorphic methods and external library placeholders; (2) extracting code-like identifiers from noisy issue descriptions containing mixed stack traces and natural language; (3) packing high-relevance source context within a strict 3,500 estimated-token ceiling without generating invalid syntax fragments; and (4) guaranteeing that model weights, prompt templates, and execution budgets remain strictly identical across all eight experimental configurations.
 
 \section{Research Findings and Design Decisions}
-Our architectural and empirical decisions are grounded in rigorous software engineering and information retrieval literature:
-\begin{itemize}
-\item \textbf{Reciprocal Rank Fusion ($k=60$):} We adopt RRF as formulated by Cormack et al.~\cite{rrf}. Unlike linear score combinations that require arbitrary normalization across fundamentally disparate score distributions, RRF operates purely on ordinal channel positions, providing monotonic, scale-free fusion stability.
-\item \textbf{Personalized PageRank Diffusion ($\alpha=0.85$):} Relevance diffusion implements topic-sensitive PageRank \cite{networkx}, setting damping factor $\alpha=0.85$ and returning dangling mass through the issue seed distribution. NetworkX provides the numerical test oracle for parity verification.
-\item \textbf{BM25F-Inspired Field Weighting:} Following Robertson and Zaragoza \cite{bm25f}, lexical seeds are weighted across structured fields (symbol name, qualified name, docstring, source body) with saturation factor $b=0.75$, ensuring high-specificity entity matches dominate general prose terms.
-\item \textbf{Source Subgraph Isolation:} Synthetic external library nodes are excluded from the retrieval diffusion graph prior to Personalized PageRank calculation, ensuring probability mass circulates strictly through internal repository implementation nodes.
+Our architectural decisions are grounded in software engineering and information retrieval literature:
+\begin{itemize}[noitemsep,topsep=2pt]
+\item \textbf{Reciprocal Rank Fusion ($k=60$):} Following Cormack et al.~\cite{rrf}, Patchwork adopts RRF over linear score combinations, ensuring monotonic, scale-free fusion stability across disparate channels.
+\item \textbf{Personalized PageRank Diffusion ($\alpha=0.85$):} Relevance propagation implements topic-sensitive PageRank \cite{networkx} with damping factor $\alpha=0.85$, recycling dangling node probability mass through the query seed distribution.
+\item \textbf{BM25F Field Weighting:} Following Robertson and Zaragoza \cite{bm25f}, lexical seeds are weighted across structured fields (symbol name, qualified name, docstring, source body) with length normalization $b=0.75$.
+\item \textbf{Source Subgraph Isolation:} Synthetic external library nodes are excluded from the retrieval diffusion graph prior to PageRank calculation, ensuring probability mass circulates strictly through internal repository implementation nodes.
 \end{itemize}
-

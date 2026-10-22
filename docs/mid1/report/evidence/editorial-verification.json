@@ -4,25 +4,19 @@
   "algorithms": [
     {
       "algorithm": 1,
-      "pdf_page": 44
+      "pdf_page": 36
     },
     {
       "algorithm": 2,
-      "pdf_page": 53
+      "pdf_page": 45
     },
     {
       "algorithm": 3,
-      "pdf_page": 54
+      "pdf_page": 46
     },
     {
       "algorithm": 4,
-      "pdf_page": 55
+      "pdf_page": 47
     }
-  ],
-  "injected_residue_detected": [
-    "This report revision",
-    "A previous draft",
-    "not a fourth status",
-    "IGraphQuery"
   ]
 }

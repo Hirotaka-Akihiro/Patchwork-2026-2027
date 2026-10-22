@@ -2,24 +2,24 @@
 \label{ch:project-management}
 
 \section{Work Completed}
-Patchwork has successfully delivered the foundational static analysis, graph representation, and information retrieval infrastructure required for autonomous codebase navigation:
-\begin{enumerate}
+Patchwork has delivered the foundational static analysis, graph representation, and information retrieval infrastructure required for autonomous codebase navigation:
+\begin{enumerate}[noitemsep,topsep=2pt]
     \item \textbf{M1 Code Property Graph Construction}: Implements full Tree-sitter AST ingestion across arbitrary Python codebases, extracting typed module, class, function, and field nodes alongside containment, definition, import, and call relationships. Implements deterministic call resolution with explicit ternary certainty tagging (\texttt{resolved}, \texttt{ambiguous}, \texttt{unresolved}), canonical SHA-256 graph serialization, and idempotent reloading.
-    \item \textbf{M2 Multi-Channel Code Retrieval}: Implements four-channel ranking combining BM25 lexical matching, Personalized PageRank graph diffusion, seed proximity, and structural hierarchy via Reciprocal Rank Fusion ($k=60$). Successfully integrates bounded context assembly with token budget estimation and interactive standalone HTML visualization.
+    \item \textbf{M2 Multi-Channel Code Retrieval}: Implements four-channel ranking combining BM25 lexical matching, Personalized PageRank graph diffusion, seed proximity, and structural hierarchy via Reciprocal Rank Fusion ($k=60$). Integrates bounded context assembly with token budget estimation and interactive standalone HTML visualization.
     \item \textbf{Empirical Verification and Quality Assurance}: Establishes a comprehensive test suite of 257 passing regression tests, strict static type checking with zero Pyright diagnostics, clean Ruff formatting, and validated diagnostic localization ($0.70$ File@1, $0.525$ MRR) alongside held-out industrial localization on 79 SWE-bench Pro instances ($0.785$ File@10, $0.394$ MRR).
 \end{enumerate}
 
 \section{Work Remaining}
-The remaining engineering and research roadmap extends the proven localization pipeline into program transformation, execution verification, and empirical scientific evaluation:
-\begin{enumerate}
+The remaining engineering and research roadmap extends the localization pipeline into program transformation, execution verification, and empirical evaluation:
+\begin{enumerate}[noitemsep,topsep=2pt]
     \item \textbf{M3 Guarded Syntax Surgery}: Implements Concrete Syntax Tree (CST) code modification via LibCST. The engine validates proposed insertions, replacements, and deletions in memory against strict syntactic invariants, compiling the transformed AST prior to disk persistence to guarantee syntax preservation.
     \item \textbf{M4 Execution-Guided Traceback Repair}: Develops an isolated test runner and automated traceback parser that maps runtime failure stack frames directly to enclosing AST symbols, generating targeted feedback for up to three iterative repair attempts.
-    \item \textbf{M5 Factorial Experimental Study}: Executes a preregistered $2^3$ factorial study across 40 real-world benchmark issues (320 experimental rollouts) to quantify the individual and synergistic effects of graph retrieval, guarded editing, and traceback repair under identical computational constraints.
+    \item \textbf{M5 Factorial Experimental Study}: Executes a preregistered $2^3$ factorial study across 40 real-world benchmark issues (320 experimental rollouts) to quantify the individual and joint effects of graph retrieval, guarded editing, and traceback repair under identical computational constraints.
 \end{enumerate}
 
 \section{Individual Responsibilities}
-The project execution is organized into three specialized, complementary roles reflecting the modular architecture of the system:
-\begin{itemize}
+The project execution is organized into three complementary roles reflecting the modular architecture of the system:
+\begin{itemize}[noitemsep,topsep=2pt]
     \item \textbf{System Integration and Retrieval Lead (M.~Abdullah Ali, 23i-2523)}: Directs core architecture, M1 code graph construction, AST ingestion, deterministic serialization, M2 multi-channel retrieval, Personalized PageRank, and context assembly pipelines.
     \item \textbf{Methodology and Syntax Surgery Lead (M.~Abdullah Aamir, 23i-2538)}: Directs AST/CST program transformation methodologies, M3 guarded code editing specifications, LibCST syntactic preservation contracts, and mutation testing design.
     \item \textbf{Evaluation and Automated Repair Lead (M.~Ibrahim Kiani, 23i-2536)}: Directs benchmark harness engineering, M4 execution-guided traceback repair loops, M5 factorial experimental design, statistical modeling, and SWE-bench Pro empirical evaluation.
@@ -27,7 +27,7 @@ The project execution is organized into three specialized, complementary roles r
 The project is supervised by Ms.~Saira Qamar, who provides continuous academic guidance, methodological steering, and institutional review.
 
 \section{Contribution of Each Team Member}
-Each team member owns well-defined deliverables within the research and engineering pipeline, ensuring complete accountability and seamless integration across module boundaries. Table~\ref{tab:member-evidence} delineates the assigned scopes, delivered artifacts, and forward development trajectories for each team member.
+Each team member owns well-defined deliverables within the research and engineering pipeline, ensuring accountability and clear integration across module boundaries. Table~\ref{tab:member-evidence} delineates the assigned scopes, delivered artifacts, and forward development trajectories for each team member.
 
 \begin{longtable}{@{}p{.24\linewidth}p{.23\linewidth}p{.47\linewidth}@{}}
 \caption{Assigned responsibilities and team deliverables.}\label{tab:member-evidence}\\
@@ -40,7 +40,7 @@ M.~Ibrahim Kiani\newline 23i-2536 & Evaluation; M4--M5 & Delivered automated eva
 
 \section{Repository and Version Control Evidence}
 The project repository follows industry-standard Git hygiene and strict separation of concerns:
-\begin{itemize}
+\begin{itemize}[noitemsep,topsep=2pt]
     \item \path{src/patchwork/}: Production-grade implementation structured into cohesive modules (\texttt{m1\_graph}, \texttt{m2\_retrieval}, \texttt{evalcorpus}, \texttt{viz}, and \texttt{cli}).
     \item \path{tests/}: Comprehensive automated test suite organized into component-level unit, integration, differential, and regression suites.
     \item \path{docs/}: Formal institutional deliverables, software requirement specifications, architectural decision records, and empirical audit ledgers.
@@ -62,34 +62,16 @@ Held-Out Benchmark & Empirical localization evaluation across 79 SWE-bench Pro i
 \end{longtable}
 
 \section{Tools and Tool-Assisted Development}
-In strict compliance with FAST School of Computing academic policies, all tool assistance is formally governed and documented under Form 13 (External Tool, API, and GenAI Disclosure). AI pair-programming tools were leveraged for architectural design consultation, LaTeX typesetting, test fixture generation, and algorithmic refinement. All generated code, mathematical formulations, and experimental evaluations underwent rigorous human verification, deterministic testing, and static analysis prior to integration into the repository. Full intellectual ownership and responsibility for all submitted research and artifacts reside entirely with the project authors.
+In compliance with FAST School of Computing academic policies, all tool assistance is formally governed and documented under Form 13. AI pair-programming tools were used for architectural design consultation, LaTeX typesetting, test fixture generation, and algorithmic refinement. All generated code, mathematical formulations, and experimental evaluations underwent human verification, deterministic testing, and static analysis prior to repository integration. Full intellectual ownership and responsibility reside entirely with the project authors.
 
 \section{External Components and Dependencies}
-Patchwork intentionally leverages mature, high-performance open-source libraries rather than reinventing foundational parsing and numerical routines:
-\begin{itemize}
-    \item \textbf{Tree-sitter and tree-sitter-python}: High-speed C-based incremental parsing and AST generation.
-    \item \textbf{PyVis}: Interactive physics-based graph rendering for the standalone inspection client.
-    \item \textbf{NetworkX and SciPy}: Reference numerical implementations used in differential testing to verify PageRank convergence.
-    \item \textbf{LibCST}: Concrete Syntax Tree parsing library providing round-trip code modification for M3.
-    \item \textbf{PyArrow and Unidiff}: Industrial dataset handling and git patch extraction for benchmark evaluation.
-\end{itemize}
-All third-party dependencies are pinned deterministically in \path{uv.lock} to guarantee repeatable builds across diverse computing environments.
+Patchwork uses mature open-source libraries rather than reinventing foundational parsing and numerical routines. Tree-sitter provides high-speed C-based incremental parsing and AST generation. PyVis powers interactive graph rendering for the standalone inspection client. NetworkX and SciPy supply reference numerical implementations used in differential testing to verify PageRank convergence. LibCST provides concrete syntax tree parsing and code transformation contracts for M3, while PyArrow and Unidiff support industrial dataset handling and git patch extraction. All dependencies are pinned deterministically in \path{uv.lock} to guarantee repeatable builds across diverse environments.
 
 \section{Risks and Mitigation}
-\begin{itemize}
-    \item \textbf{Dynamic Python Dispatch Uncertainty}: Static analysis cannot resolve all runtime dynamic calls. \emph{Mitigation}: Ternary resolution tagging explicitly isolates ambiguous and unresolved edges, preventing ungrounded graph diffusion.
-    \item \textbf{Token Context Overflow}: Context packing might exceed downstream model context windows. \emph{Mitigation}: Strict token budgeting with greedy knapsack packing and graceful boundary truncation guarantees hard token limits.
-    \item \textbf{Containerized Execution Security}: Running model-generated patches risks host environment corruption. \emph{Mitigation}: M4 and M5 execute all candidate patches inside ephemeral Docker containers with restricted network, filesystem, and execution privileges.
-\end{itemize}
+Three principal technical risks guide system controls: (1) dynamic Python dispatch uncertainty is mitigated by explicit ternary resolution tagging, preventing ungrounded graph diffusion across ambiguous edges; (2) context overflow is mitigated by greedy token budgeting and graceful boundary truncation, guaranteeing hard token ceilings; and (3) untrusted code execution is mitigated by executing all candidate patches in ephemeral, resource-constrained Docker containers with disabled network access.
 
 \section{Security and Privacy Considerations}
-Patchwork's static analysis and localization pipeline operates 100\% locally on the user's workstation. No repository source code, AST structures, or proprietary issue descriptions are transmitted to external cloud APIs or third-party servers. All exported graph representations and HTML visualizations remain fully under the local control of the user. For the forthcoming repair loop, sandboxed Docker containers will enforce strict process boundaries, protecting host systems from arbitrary code execution.
+Patchwork's static analysis and localization pipeline operates entirely locally. No repository source code, AST structures, or proprietary issue descriptions are transmitted to external cloud APIs or third-party servers. All exported graph representations and HTML visualizations remain fully under local user control. For the forthcoming repair loop, sandboxed Docker containers will enforce strict process boundaries, protecting host systems from arbitrary code execution.
 
 \section{Current Limitations}
-While Mid-1 delivers a highly effective localization engine, the team acknowledges specific engineering boundaries:
-\begin{itemize}
-    \item Dynamic method resolution is bounded by static AST visibility; highly dynamic runtime metaprogramming remains untracked.
-    \item Context token budgeting currently utilizes regex-based heuristic estimation; future iterations will align estimators directly with downstream model tokenizers.
-    \item Comprehensive end-to-end program repair remains to be demonstrated through the upcoming M3--M5 milestones.
-\end{itemize}
-These limitations define clear, actionable technical objectives for the FYP-2 development cycle.
+While Mid-1 delivers an effective localization engine, three engineering boundaries remain: dynamic method resolution is bounded by static AST visibility; context token budgeting currently utilizes regex-based heuristic estimation rather than target model tokenizers; and end-to-end program repair remains to be demonstrated through the upcoming M3--M5 milestones. These boundaries define clear technical objectives for the FYP-2 development cycle.

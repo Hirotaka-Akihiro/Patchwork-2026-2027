@@ -2,7 +2,7 @@
 \label{ch:iteration1}
 
 \section{Iteration Objectives}
-The primary objective of Iteration 1 was establishing the foundational static analysis and structural retrieval substrate of Patchwork (Modules M1 and M2). Specifically, this iteration targeted three verifiable milestones: (1) high-throughput ingestion of Python repositories into typed Code Property Graphs with explicit call uncertainty classification, (2) multi-channel relevance ranking fusing lexical matching, graph diffusion, file co-location, and explicit identifier mentions, and (3) budget-clamped prompt context packaging capable of feeding downstream language models.
+The primary objective of Iteration 1 was establishing the foundational static analysis and structural retrieval pipeline of Patchwork (Modules M1 and M2). Specifically, this iteration targeted three verifiable milestones: (1) high-throughput ingestion of Python repositories into typed Code Property Graphs with explicit call uncertainty classification, (2) multi-channel relevance ranking fusing lexical matching, graph diffusion, file co-location, and explicit identifier mentions, and (3) budget-clamped prompt context packaging capable of feeding downstream language models.
 
 \section{Selected Use Cases / Features}
 The completed iteration implements the complete static pipeline: constructing repository-level graphs, querying graphs via natural language issue reports, assembling bounded prompt contexts, running diagnostic evaluation suites, and generating interactive HTML visualizations. All core static components execute locally and deterministically, laying the empirical groundwork for upcoming program synthesis iterations.
@@ -124,7 +124,7 @@ To trace the internal mechanics of the retrieval and context pipeline on concret
 \end{reportcode}
 The extracted graph contains the module \texttt{pricing.py} and two function nodes. Two \texttt{CONTAINS} edges connect the module to its functions, while a resolved \texttt{CALLS} edge links \texttt{checkout} directly to \texttt{calculate\_total}.
 \begin{figure}[H]\centering
-\includegraphics[width=.87\linewidth]{diagrams/worked-graph.pdf}
+\includegraphics[width=.55\linewidth]{diagrams/worked-graph.pdf}
 \caption{Extracted Code Property Graph for the illustrative pricing module, depicting containment hierarchy and the resolved call edge.}\label{fig:worked-graph}
 \end{figure}
 Query input: \emph{checkout returns the wrong amount. Inspect \texttt{calculate\_total} in pricing.py.}
@@ -141,8 +141,9 @@ The assembled context packs both function blocks into an 85 estimated-token mark
 On real-world benchmarks, such as Requests issue 6628, the ranker places the root-cause fix entity \texttt{JSONDecodeError.\_\_reduce\_\_} at rank 3, ensuring its inclusion in the assembled prompt context. Appendix~\ref{app:tests} details context outcomes across the entire diagnostic benchmark.
 
 \textbf{Reaching an unnamed helper via graph diffusion.}
-In an executed multi-file scenario, \texttt{store.py} defines \texttt{checkout(price)}, which calls the imported helper \texttt{amount(price)} defined in \texttt{arithmetic.py}. For the query \emph{checkout}, only the caller function possesses lexical overlap with the query. The helper function has zero lexical, file, or explicit-mention matches. However, the resolved call edge propagates Personalized PageRank mass (0.459459) to the helper, placing it second overall with a fused score of $1/62 \approx 0.016129$. This demonstrates how structural graph diffusion successfully surfaces non-lexical dependencies that keyword search engines miss. The complete input source and captured channel values are preserved in \texttt{graph-only-example.json} (Appendix~\ref{app:repository-evidence}).
+In a multi-file scenario, \texttt{store.py} defines \texttt{checkout(price)}, which calls the imported helper \texttt{amount(price)} in \texttt{arithmetic.py}. For the query \emph{checkout}, only the caller function possesses lexical overlap. The helper function has zero lexical, file, or mention matches. However, the resolved call edge propagates Personalized PageRank mass (0.459459) to the helper, placing it second overall ($1/62 \approx 0.016129$). This confirms how structural graph diffusion surfaces non-lexical dependencies that keyword search engines miss (\path{graph-only-example.json}).
 
 \section{Iteration Outcome}
-Iteration 1 successfully establishes a high-performance, deterministic static analysis and structural retrieval foundation for Patchwork. The pipeline delivers bit-level reproducible Code Property Graphs, validates four-channel Reciprocal Rank Fusion, meets all pre-registered E1 diagnostic ranking gates (File@1 = 0.70, MRR = 0.525), and enforces strict token budget constraints during prompt context assembly. This verified structural substrate directly underpins the active program synthesis and guarded transformation capabilities scheduled for FYP-2.
+Iteration 1 successfully establishes a high-performance, deterministic static analysis and structural retrieval pipeline for Patchwork. The system delivers bit-level reproducible Code Property Graphs, validates four-channel Reciprocal Rank Fusion, meets all pre-registered E1 diagnostic ranking gates (File@1 = 0.70, MRR = 0.525), and enforces strict token budget constraints during prompt context assembly. This verified foundation directly supports the active program synthesis and guarded transformation capabilities scheduled for FYP-2.
+
 

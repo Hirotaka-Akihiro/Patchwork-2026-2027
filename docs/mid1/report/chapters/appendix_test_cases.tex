@@ -1,30 +1,30 @@
 \chapter{Detailed Test Cases}
 \label{app:tests}
 
-The comprehensive automated regression suite executes 257 test cases across all pipeline modules in 58.41 seconds with a 100\% pass rate. Table~\ref{tab:test-cases} details representative verification fixtures, testing methodologies, and expected behavioral invariants across the system.
+The automated regression suite executes 257 tests across all pipeline modules in 58.41 seconds with a 100\% pass rate. Table~\ref{tab:test-cases} details representative verification fixtures, testing methodologies, and expected behavioral invariants.
 
-\begin{longtable}{@{}p{0.10\textwidth}p{0.34\textwidth}p{0.46\textwidth}@{}}
+\begin{longtable}{@{}p{0.09\linewidth}p{0.35\linewidth}p{0.48\linewidth}@{}}
 \caption{Representative test cases, inputs, and verification oracles.}\label{tab:test-cases}\\
 \toprule Test ID & Input Fixture / Configuration & Expected Result and Verification Oracle\\\midrule\endfirsthead
 \toprule Test ID & Input Fixture / Configuration & Expected Result and Verification Oracle\\\midrule\endhead
-TC-01 & Duplicate node ID; invalid edge endpoint; unclassified call & Raises \texttt{GraphError}; verified by \path{tests/m1/test_graph.py}.\\
-TC-02 & Enclosing AST span query; non-existent path & Returns narrowest enclosing symbol; zero false matches; graph tests.\\
-TC-03 & Nested, self-method, alias, and relative import calls & Correct target resolution and \texttt{resolved} status; builder tests.\\
-TC-04 & Polymorphic global identifier; built-in function invocation & Records \texttt{ambiguous} candidate list; external target unresolved; builder tests.\\
-TC-05 & Malformed syntax; non-decodable byte sequence & Reports syntax anomaly, logs exception, and parses remaining valid files.\\
-TC-06 & Repeated build of Requests canonical repository & Extracts $\geq 1,200$ nodes, $\geq 3,500$ edges; identical SHA-256 hash; \path{tests/m1/test_golden.py}.\\
-TC-07 & Natural language issue description with code identifiers & Tokenizes query terms, extracts AST seeds, and computes normalized weights.\\
-TC-08 & Empty graph input; zero query seeds; out-of-range top-$k$ & Raises \texttt{RetrievalError}; validates input bounds gracefully.\\
-TC-09 & Mixed repository containing source, tests, and third-party code & Retains eligible source subgraph; excludes test harness and external stubs.\\
-TC-10 & Graph topology with test transition matrix & Matches NetworkX power-iteration Personalized PageRank within $10^{-4}$ tolerance.\\
-TC-11 & Complex Python definitions with decorators and docstrings & Matches LibCST Concrete Syntax Tree span coordinates; \path{tests/m2/test_f6_contract.py}.\\
-TC-12 & Dense code spans exceeding budget; tiny token limit & Bounded context greedy knapsack packing strictly respects token ceiling.\\
-TC-13 & Requests E1 benchmark suite (10 issues) & Meets acceptance gates: File@1 $\geq 2/3$ and MRR@15 $\geq 0.50$ under 1,000 bootstrap resamples.\\
-TC-14 & Root CLI invocation with \texttt{--help} and \texttt{--version} & Returns exit status 0 and displays version \texttt{0.1.0}; smoke suite.\\
-TC-15 & Repeated class properties and overloaded function names & Deterministic metadata preservation and clean edge disambiguation.\\
-TC-16 & Benchmark evaluation fixtures with reference git patches & Extracts modified symbol ground truth, computes IR metrics, and isolates errors.\\
-TC-17 & Differential resolver validation & Validates call resolution against ground-truth AST fixtures.\\
-TC-18 & Non-existent file paths and malformed CLI parameters & Exits cleanly with informative error diagnostics; \path{tests/test_cli_errors.py}.\\\bottomrule
+TC-01 & Duplicate node; invalid edge; missing call status & Raises \texttt{GraphError}; \path{tests/m1/test_graph.py}.\\
+TC-02 & Enclosing AST span; non-existent path & Narrowest enclosing symbol; zero false matches.\\
+TC-03 & Nested, self-method, alias, and relative calls & Resolved status and correct target; builder tests.\\
+TC-04 & Polymorphic global name; built-in function & Records \texttt{ambiguous} list; external unresolved.\\
+TC-05 & Malformed syntax; undecodable byte sequence & Reports anomaly, logs skip, parses valid files.\\
+TC-06 & Repeated build of Requests repository & $\geq 1,200$ nodes, $\geq 3,500$ edges; identical hash.\\
+TC-07 & Natural language issue description & Tokenizes terms, extracts seeds, computes weights.\\
+TC-08 & Empty graph input; zero seeds; invalid top-$k$ & Raises \texttt{RetrievalError}; validates input bounds.\\
+TC-09 & Mixed repository (source, tests, third-party) & Retains eligible source subgraph; excludes stubs.\\
+TC-10 & Graph topology with test transition matrix & Matches NetworkX PageRank within $10^{-4}$ tolerance.\\
+TC-11 & Python definitions with decorators/docstrings & Matches LibCST concrete syntax tree coordinates.\\
+TC-12 & Dense code spans exceeding budget & Context greedy packing respects token ceiling.\\
+TC-13 & Requests E1 benchmark suite (10 issues) & Passes File@1 $\geq 2/3$ and MRR $\geq 0.50$ (1,000 resamples).\\
+TC-14 & Root CLI with \texttt{--help} and \texttt{--version} & Returns exit status 0; version \texttt{0.1.0}; smoke suite.\\
+TC-15 & Repeated properties and overloaded function names & Metadata preservation and clean disambiguation.\\
+TC-16 & Benchmark fixtures with reference git patches & Extracts symbol ground truth, computes IR metrics.\\
+TC-17 & Differential resolver validation & Validates call resolution against AST fixtures.\\
+TC-18 & Non-existent paths and malformed CLI parameters & Exits with clear error diagnostics; CLI tests.\\\bottomrule
 \end{longtable}
 
 \paragraph{Diagnostic Context Packing Fixtures (Requests E1).}

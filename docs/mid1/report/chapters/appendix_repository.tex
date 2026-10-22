@@ -1,21 +1,21 @@
 \chapter{Repository and Contribution Evidence}
 \label{app:repository-evidence}
 
-Table~\ref{tab:audit-checks} catalogs the primary implementation, verification, and empirical evaluation artifacts supporting the Mid-1 deliverables \cite{repository}. All artifact filenames in the table are relative to the repository evidence directory \path{docs/mid1/report/evidence/} unless prefixed with a repository root path.
+Table~\ref{tab:audit-checks} catalogs the primary implementation, verification, and empirical evaluation artifacts supporting the Mid-1 deliverables \cite{repository}. All artifact filenames in the table are relative to the evidence directory \path{docs/mid1/report/evidence/} unless prefixed with a repository root path.
 
-\begin{longtable}{@{}p{.29\linewidth}p{.65\linewidth}@{}}
+\begin{longtable}{@{}p{.28\linewidth}p{.66\linewidth}@{}}
 \caption{Repository evidence and evaluation artifacts.}\label{tab:audit-checks}\\
 \toprule Artifact & Verification Invariant and Artifact Description\\\midrule\endfirsthead
 \toprule Artifact & Verification Invariant and Artifact Description\\\midrule\endhead
-Active Implementation & \path{src/patchwork/}: Production code for M1 graph construction, M2 multi-channel retrieval, context packing, evaluation utilities, and CLI.\\
+Active Implementation & \path{src/patchwork/}: Production code for M1 graph construction, M2 retrieval, context packing, evaluation, and CLI.\\
 Automated Test Suite & \path{tests/}: 257 passing unit, integration, and differential regression tests executed in 58.41 s.\\
-Static Quality Checks & \mbox{\texttt{quality-teacher-review.json}}: Clean execution evidence for Ruff linting, formatting, Pyright type analysis, and pytest.\\
-Graph and Diagnostic Checks & \mbox{\texttt{validation-teacher-review.json}}: Requests graph validation (1,273 nodes, 3,921 edges, 100\% deterministic builds), E1 metrics ($0.70$ File@1, $0.525$ MRR), and context fix coverage (8/10).\\
+Static Quality Checks & \mbox{\texttt{quality-teacher-review.json}}: Verification evidence for Ruff linting, formatting, Pyright types, and pytest.\\
+Graph and Diagnostic Checks & \mbox{\texttt{validation-teacher-review.json}}: Requests graph (1,273 nodes, 3,921 edges), E1 gates ($0.70$ File@1, $0.525$ MRR), and context fix coverage (8/10).\\
 Worked Example Telemetry & \mbox{\texttt{worked-example.json}}: Executed repository input, graph nodes, query seeds, channel rankings, and rendered context.\\
 Unlexical Helper Telemetry & \mbox{\texttt{graph-only-example.json}}: Multi-file input demonstrating Personalized PageRank propagation to unlexical helper functions.\\
-Held-Out Benchmark & \path{docs/eval/swebench-pro-results.json}: Per-instance results and bootstrap confidence intervals across 79 held-out SWE-bench Pro instances.\\
+Held-Out Benchmark & \path{docs/eval/swebench-pro-results.json}: Results and bootstrap intervals across 79 SWE-bench Pro instances.\\
 Milestone Git Tags & \texttt{m1-complete} and \texttt{m2-complete} tags marking validated architectural checkpoints in the repository.\\
 Governance and Disclosure & \path{uv.lock}, deployment specification, FAST Form 13 disclosure, and AI usage registry.\\\bottomrule
 \end{longtable}
 
-Chapter~\ref{ch:project-management} details the individual responsibilities and team contributions across all pipeline components, while Appendix~\ref{app:meetings} catalogs the formal supervisor consultation and review evidence.
+Chapter~\ref{ch:project-management} details the individual responsibilities across pipeline components, while Appendix~\ref{app:meetings} catalogs supervisor review evidence.

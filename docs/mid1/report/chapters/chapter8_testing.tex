@@ -3,7 +3,7 @@
 
 \section{Testing Strategy}
 The verification architecture of Patchwork enforces rigorous mathematical invariants, structural properties, algorithmic parity, and empirical retrieval performance across all pipeline stages. The testing strategy combines multi-level automated testing with empirical benchmarking:
-\begin{enumerate}
+\begin{enumerate}[noitemsep,topsep=2pt]
     \item \textbf{Unit and Component Isolation}: Verifies AST node extraction, bidirectional relationship integrity, call graph resolution, seed extraction, and context budgeting independently.
     \item \textbf{Differential Testing}: Validates numerical implementations---specifically Personalized PageRank and Reciprocal Rank Fusion---against independent reference implementations in NetworkX and SciPy to ensure mathematical parity.
     \item \textbf{Dual-Track Empirical Validation}: Evaluates retrieval effectiveness across both an internal diagnostic regression suite (Requests E1) and an external held-out benchmark of 79 real-world SWE-bench Pro instances under non-parametric bootstrap confidence intervals.
@@ -11,7 +11,7 @@ The verification architecture of Patchwork enforces rigorous mathematical invari
 
 \section{Test Levels and Techniques}
 Testing spans four distinct levels of abstraction, employing both structural and behavioral verification techniques:
-\begin{itemize}
+\begin{itemize}[noitemsep,topsep=2pt]
     \item \textbf{Unit Testing}: Validates graph entity models, span coordinate indexing, query tokenization, Reciprocal Rank Fusion scoring, and token budget estimation.
     \item \textbf{Integration Testing}: Exercises end-to-end repository ingestion, multi-file call resolution, four-channel ranking, context assembly, and CLI invocation pipelines.
     \item \textbf{Differential Testing}: Compares custom PageRank convergence with NetworkX power-iteration references, and verifies Tree-sitter AST coordinate mapping against LibCST concrete syntax trees.
@@ -52,16 +52,7 @@ Held-out Benchmark (SWE-bench Pro) & 79 instances; 0 runtime errors; 614.1 s\\\b
 In the Requests repository, static analysis resolves 626 call sites to concrete internal symbol definitions, flags 3 calls as ambiguous due to polymorphic signatures, and records 1,937 calls targeting external library and built-in functions. During candidate preparation for retrieval, synthetic external placeholders are cleanly filtered, retaining 256 internal call records with zero ambiguous edges, ensuring that graph propagation operates purely over verifiable repository relationships.
 
 \textbf{Information Retrieval Metric Formulations.}
-Retrieval precision is evaluated using standard Information Retrieval (IR) metrics:
-\begin{itemize}
-    \item \textbf{File@$k$}: Evaluates whether at least one file modified in the canonical human fix appears within the top-$k$ retrieved candidates.
-    \item \textbf{Function@$k$}: Evaluates whether an exact target function modified in the canonical fix appears within the top-$k$ retrieved symbols.
-    \item \textbf{Mean Reciprocal Rank (MRR)}: Computes the mean of the reciprocal rank $1/r$ across all test issues, where $r$ is the position of the first relevant symbol ($0$ if not retrieved):
-    \begin{equation}
-        \text{MRR} = \frac{1}{|Q|} \sum_{i=1}^{|Q|} \frac{1}{r_i}
-    \end{equation}
-    \item \textbf{Mean Average Precision (MAP)}: Averages precision across all relevant symbol ranks, normalized by total relevant entities.
-\end{itemize}
+Retrieval precision is evaluated using standard IR metrics: File@$k$ (modified fix file in top-$k$), Function@$k$ (exact target function in top-$k$), Mean Reciprocal Rank ($\text{MRR} = \frac{1}{|Q|} \sum_{i=1}^{|Q|} \frac{1}{r_i}$ where $r_i$ is the rank of the first relevant symbol, or 0 if unretrieved), and Mean Average Precision (MAP), averaging precision across all relevant symbol ranks.
 
 \textbf{Diagnostic Evaluation (Requests E1).}
 The diagnostic development benchmark comprises ten real-world issues from the Requests repository with verified upstream bug fixes. All ten issues are evaluated against the canonical post-fix graph to provide an invariant regression baseline for retrieval optimizations.
@@ -91,21 +82,16 @@ Function MRR (full) & 0.394 & [0.303, 0.487] & 0.011\\
 Function MAP & 0.210 & [0.159, 0.269] & 0.004\\\bottomrule
 \end{longtable}
 
-As demonstrated in Table~\ref{tab:held-out}, Patchwork achieves an empirical File@10 of 0.785 and Function MRR of 0.394 on held-out industrial code. Crucially, the lower bound of each 95\% confidence interval significantly exceeds uniform-random expectation by orders of magnitude (e.g., File@10 lower bound of 0.696 vs. 0.020 random expectation; Function MRR lower bound of 0.303 vs. 0.011 random expectation). While benchmark results serve as diagnostic indicators rather than an institutional accept/reject gate, the empirical results confirm the robust localization efficacy of the multi-channel fusion architecture.
+As demonstrated in Table~\ref{tab:held-out}, Patchwork achieves an empirical File@10 of 0.785 and Function MRR of 0.394 on held-out industrial code. The lower bound of each 95\% confidence interval significantly exceeds uniform-random expectation by orders of magnitude (File@10 lower bound of 0.696 vs. 0.020 random expectation; Function MRR lower bound of 0.303 vs. 0.011 random expectation). While benchmark results serve as diagnostic indicators rather than an institutional gate, the empirical results confirm the localization efficacy of the multi-channel fusion architecture.
 
 \section{Acceptance Testing / Validation}
 Validation against the core requirements confirms that FR-1 (graph extraction and determinism) and FR-2 (multi-channel ranking and diagnostic gates) are fully satisfied. FR-3 (context assembly) successfully enforces budget bounds and achieves 80\% target function coverage in the diagnostic suite. For non-functional requirements, NFR-2 (capacity) is validated on industrial graphs exceeding 9,650 nodes and 41,700 edges, while NFR-6 (code quality) is confirmed by zero lint and type errors across the entire repository.
 
 \section{Edge and Failure Cases}
-The pipeline incorporates robust guards against abnormal inputs and edge conditions:
-\begin{itemize}
-    \item \textbf{Syntax and Encoding Anomalies}: Undecodable bytes and malformed source files are logged and skipped without halting graph construction.
-    \item \textbf{Query Boundaries}: Empty seed terms or out-of-bounds ranking parameters immediately trigger explicit validation errors.
-    \item \textbf{Token Boundary Enforcement}: Context packing enforces strict token budget bounds; while this guarantees budget compliance, the text-size guarantee is not a syntax guarantee for truncated source segments.
-\end{itemize}
+The pipeline incorporates robust guards against abnormal inputs and edge conditions: undecodable bytes and malformed source files are logged and skipped without halting graph construction; empty seed terms or out-of-bounds ranking parameters immediately trigger explicit validation errors; and context packing enforces strict token budget bounds. While this guarantees budget compliance, the text-size guarantee is not a syntax guarantee for truncated source segments.
 
 \section{Defects and Corrective Actions}
 Diagnostic analysis of Requests issues 3659 and 6586 revealed that their target symbols (\texttt{HTTPAdapter.proxy\_headers} and \texttt{super\_len}) were ranked outside the top-15 context cutoff. The root cause traces to extreme query term dispersion: the issue descriptions utilize specialized protocol nomenclature that differs from the internal AST token identifiers. To resolve this, Iteration~2 will incorporate query expansion and sub-symbol synonym mapping into the lexical seed generator.
 
 \section{Current Validation Status}
-All core localization milestones have been empirically verified and reproduced across both diagnostic and held-out benchmarks. The deterministic build hashes, numerical parity tests, and bootstrap confidence intervals provide an unshakeable foundation for the subsequent phases of the project. The next milestone will execute controlled channel-ablation experiments, isolating the exact marginal contributions of Personalized PageRank and reciprocal fusion against pure lexical baselines under matched computational budgets.
+All core localization milestones have been empirically verified and reproduced across both diagnostic and held-out benchmarks. The deterministic build hashes, numerical parity tests, and bootstrap confidence intervals provide a firm foundation for subsequent project phases. The next milestone will execute controlled channel-ablation experiments, isolating the exact marginal contributions of Personalized PageRank and reciprocal fusion against pure lexical baselines under matched computational budgets.

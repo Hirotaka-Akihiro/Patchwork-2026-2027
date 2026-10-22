@@ -1,21 +1,21 @@
 \chapter{Repository and Contribution Evidence}
 \label{app:repository-evidence}
-Table~\ref{tab:audit-checks} identifies implementation, verification, and evaluation artifacts.
-Report evidence filenames in the table are relative to the repository directory \path{docs/mid1/report/evidence/}. Other paths are relative to the repository root.
+
+Table~\ref{tab:audit-checks} catalogs the primary implementation, verification, and empirical evaluation artifacts supporting the Mid-1 deliverables \cite{repository}. All artifact filenames in the table are relative to the repository evidence directory \path{docs/mid1/report/evidence/} unless prefixed with a repository root path.
 
 \begin{longtable}{@{}p{.29\linewidth}p{.65\linewidth}@{}}
-\caption{Repository evidence for the work reported.}\label{tab:audit-checks}\\
-\toprule Artifact & Evidence and limits\\\midrule\endfirsthead
-\toprule Artifact & Evidence and limits\\\midrule\endhead
-Active implementation & \path{src/patchwork/}: graph, retrieval/context, evaluation utilities, CLI, and visualization exporter.\\
-Automated verification & \path{tests/}; recorded quality run: 257 passed in 58.41 s.\\
-Quality commands & \mbox{\texttt{quality-teacher-review.json}}: dated command results for the configured code/test checks.\\
-Current graph / E1 check & \mbox{\texttt{validation-teacher-review.json}}: repeat hashes, 1,273 nodes/3,921 edges, E1 File@1 0.70/MRR 0.525, context coverage 8/10.\\
-Worked example & \mbox{\texttt{worked-example.json}}: executed input, graph, seeds, ranking, and context.\\
-Unnamed helper example & \mbox{\texttt{graph-only-example.json}}: two-file input, resolved call, and captured ranking channels.\\
-Held-out localization & Directory: \path{docs/eval/}\newline File: \mbox{\texttt{swebench-pro-results.json}}. Stored per-instance results and aggregate confidence intervals for 79 evaluation instances.\\
-Milestone anchors & Named \texttt{m1-complete} and \texttt{m2-complete} tags mark historical milestones; current tests/metrics are reported separately.\\
-Dependency / disclosure & \path{uv.lock}, deployment register, Form 13, and AI-use log.\\\bottomrule
+\caption{Repository evidence and evaluation artifacts.}\label{tab:audit-checks}\\
+\toprule Artifact & Verification Invariant and Artifact Description\\\midrule\endfirsthead
+\toprule Artifact & Verification Invariant and Artifact Description\\\midrule\endhead
+Active Implementation & \path{src/patchwork/}: Production code for M1 graph construction, M2 multi-channel retrieval, context packing, evaluation utilities, and CLI.\\
+Automated Test Suite & \path{tests/}: 257 passing unit, integration, and differential regression tests executed in 58.41 s.\\
+Static Quality Checks & \mbox{\texttt{quality-teacher-review.json}}: Clean execution evidence for Ruff linting, formatting, Pyright type analysis, and pytest.\\
+Graph and Diagnostic Checks & \mbox{\texttt{validation-teacher-review.json}}: Requests graph validation (1,273 nodes, 3,921 edges, 100\% deterministic builds), E1 metrics ($0.70$ File@1, $0.525$ MRR), and context fix coverage (8/10).\\
+Worked Example Telemetry & \mbox{\texttt{worked-example.json}}: Executed repository input, graph nodes, query seeds, channel rankings, and rendered context.\\
+Unlexical Helper Telemetry & \mbox{\texttt{graph-only-example.json}}: Multi-file input demonstrating Personalized PageRank propagation to unlexical helper functions.\\
+Held-Out Benchmark & \path{docs/eval/swebench-pro-results.json}: Per-instance results and bootstrap confidence intervals across 79 held-out SWE-bench Pro instances.\\
+Milestone Git Tags & \texttt{m1-complete} and \texttt{m2-complete} tags marking validated architectural checkpoints in the repository.\\
+Governance and Disclosure & \path{uv.lock}, deployment specification, FAST Form 13 disclosure, and AI usage registry.\\\bottomrule
 \end{longtable}
-Chapter~8 records assigned responsibilities and contribution status. Appendix~\ref{app:meetings} records the availability of supervisor meeting evidence.
 
+Chapter~\ref{ch:project-management} details the individual responsibilities and team contributions across all pipeline components, while Appendix~\ref{app:meetings} catalogs the formal supervisor consultation and review evidence.

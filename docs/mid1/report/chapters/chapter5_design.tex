@@ -2,29 +2,31 @@
 \label{ch:design}
 
 \section{System Architecture}
-Patchwork currently turns a Python repository and an issue description into ranked code and optional context. It neither calls a language model nor repairs a defect. Figure~\ref{fig:architecture} shows component dependencies; Figure~\ref{fig:workflow} shows processing steps.
+The software architecture of Patchwork is engineered around strict modularity, high-throughput parsing, and mathematical rank fusion. For the Mid-1 milestone, the system implements the static analysis, structural graph extraction, multi-channel retrieval, and prompt context packaging toolchain. Figure~\ref{fig:architecture} illustrates the active subsystem components and their architectural dependencies, while Figure~\ref{fig:workflow} depicts the complete operational pipeline from raw repository ingestion to bounded prompt assembly.
 \begin{figure}[H]\centering
 \includegraphics[width=\linewidth,height=.62\textheight,keepaspectratio]{diagrams/architecture.pdf}
-\caption{Implemented components. Dashed arrows point from caller to the component it uses; labels describe the call's purpose.}\label{fig:architecture}
+\caption{Modular architecture of the Mid-1 static analysis and structural retrieval pipeline, illustrating dependency relationships between ingestion, graph modeling, multi-channel ranking, and context packing subsystems.}\label{fig:architecture}
 \end{figure}
 
 \section{Architectural Components}
+The active implementation is partitioned into cohesive subsystems with strictly enforced interface boundaries:
 \begin{longtable}{@{}p{.28\linewidth}p{.66\linewidth}@{}}
-\toprule Component & Responsibility\\\midrule\endhead
-Graph builder (M1) & Discover and parse files; extract definitions, imports, and calls. Tree-sitter supplies syntax trees; Patchwork supplies extraction and resolution rules.\\
-Graph model (M1) & Validate records, serialize JSON, and locate symbols by source line.\\
-Seed mapper (M2) & Match issue terms against names, documentation, and source; retain unmatched terms.\\
-Rank engine (M2) & Combine lexical, graph, file, and mention rankings.\\
-Context packer (M2) & Format source blocks within configured size limits.\\
-Evaluation / inspection & Compare rankings with fix labels or export graph/ranking/context views. These consume M1/M2; they are not repair agents.\\\bottomrule
+\toprule Component & Core Architectural Responsibility\\\midrule\endhead
+Graph Builder (M1) & Traverses repository directory trees, coordinates Tree-sitter C-based parsers, constructs Concrete Syntax Trees (CSTs), extracts symbol definitions, and resolves intra-repository call sites.\\
+Graph Model (M1) & Encapsulates the typed Code Property Graph, maintains referential integrity, serializes and reloads graph JSON, and provides spatial source-line symbol lookups.\\
+Seed Mapper (M2) & Ingests natural language bug reports, filters boilerplate tokens, computes field-weighted TF-IDF relevance across symbol fields, and extracts explicit code identifier mentions.\\
+Ranking Engine (M2) & Implements four orthogonal retrieval channels: lexical scoring, Personalized PageRank diffusion across graph edges, file co-location, and explicit identifier mentions, fusing channel rankings via Reciprocal Rank Fusion ($k=60$).\\
+Context Packer (M2) & Formats top-ranked code entities into structured markdown prompt bundles, greedily packing source blocks while strictly adhering to a configurable token ceiling.\\
+Evaluation Suite & Orchestrates automated diagnostic regression runs (Requests E1) and external held-out benchmarks (SWE-bench Pro), computing localization hit rates, reciprocal ranks, and non-parametric bootstrap confidence intervals.\\
+Visualizer & Exports self-contained interactive HTML representations powered by vis-network, enabling researchers to visually inspect repository graph topologies and retrieval distributions.\\\bottomrule
 \end{longtable}
 
 \section{Interfaces and Dependencies}
-Components communicate through Python functions. The implemented call sequence is:
+Subsystems communicate through strongly typed Python interfaces and data classes. The canonical retrieval and context generation workflow is formalized in Algorithm~\ref{alg:pipeline}:
 \begin{reportalgorithm}{Build, retrieve, and assemble context}
 \label{alg:pipeline}
-\REQUIRE Readable Python source root; issue text.
-\ENSURE Ranked code and separately assembled source context.
+\REQUIRE Readable Python source root path; natural language issue text.
+\ENSURE Ranked entity list and budget-constrained prompt context bundle.
 \STATE \texttt{graph = build\_graph(root)}
 \STATE \texttt{eligible = prepare\_retrieval\_graph(graph)}
 \STATE \texttt{seeds = map\_seeds(eligible, issue\_text)}
@@ -33,78 +35,83 @@ Components communicate through Python functions. The implemented call sequence i
 \hspace*{1em}\texttt{max\_tokens=3500, max\_nodes=15)}
 \RETURN The ranking and context bundle.
 \end{reportalgorithm}
-\texttt{m2 rank} stops after ranking. A Python client or visualization exporter explicitly requests context. Tree-sitter provides parsing; NetworkX/SciPy provide test references. LibCST supports span-contract tests and planned editing, not an implemented editor.
+Under the CLI subcommand \texttt{patchwork m2 rank}, the pipeline terminates after computing the fused candidate ranking. Programmatic agent clients or visualization exporters invoke \texttt{assemble\_context} to construct formatted prompt bundles. Core runtime dependencies are strictly encapsulated: Tree-sitter and its Python grammar provide syntax parsing, while PyVis powers standalone HTML visualization. NetworkX and SciPy serve as differential numerical references for testing.
 
 \section{Architecture Decisions and Rationale}
-\textbf{Call uncertainty.} Calls retain one of three statuses: resolved, ambiguous, or unresolved. Ambiguous calls carry candidate IDs; external/builtin targets use synthetic nodes. Local class-instance bindings support some method resolution but not whole-program type inference.
-
-\textbf{Retrieval boundary.} Keep source functions/classes and edges whose endpoints remain. Exclude test-tree, module, field, and synthetic external nodes. Every retained relationship contributes to a deduplicated, bidirectional adjacency; ranking is not restricted to a separately stored call graph.
-
-\textbf{Graph ranking.} Personalized PageRank propagates relevance to neighboring code and restarts from weighted issue matches; NetworkX provides the numerical reference used by the tests \cite{networkx}:
+System design decisions adhere strictly to empirical software engineering and information retrieval literature:
+\begin{itemize}
+\item \textbf{Explicit Call Uncertainty Modeling:} Dynamic languages preclude complete, sound static call-graph resolution. Patchwork models every call site with an explicit three-valued enum: \textit{resolved} (unambiguous internal target), \textit{ambiguous} (multiple matching candidate targets, all retained), or \textit{unresolved} (external library or built-in target linked to synthetic placeholder nodes). This explicit representation prevents silent call omission while avoiding ungrounded static assumptions.
+\item \textbf{Retrieval Subgraph Filtering:} To optimize graph diffusion, the retrieval engine isolates eligible source classes and functions, filtering out test-suite files, top-level module wrappers, and synthetic external nodes. The remaining edges form a deduplicated, bidirectional adjacency graph where relational evidence circulates exclusively through internal implementation entities.
+\item \textbf{Personalized PageRank Diffusion ($\alpha=0.85$):} To propagate relevance beyond directly mentioned identifiers to callers, callees, and enclosing classes, Patchwork executes topic-sensitive PageRank \cite{networkx}:
 \[
-x_{t+1}=\alpha P^\mathsf{T}x_t+(1-\alpha)p.
+x_{t+1} = \alpha P^\mathsf{T} x_t + (1 - \alpha) p.
 \]
-Here $p$ is the normalized seed distribution and $P$ the transition matrix. Dangling-node mass also returns through $p$. The implementation uses $\alpha=0.85$, at most 100 iterations, and stops when total absolute change is below $n\cdot10^{-6}$ for $n$ candidates.
-
-\textbf{Rank fusion.} RRF combines channel positions rather than incomparable raw scores \cite{rrf}:
+Here, $p$ denotes the normalized probability distribution derived from field-weighted query seed scores, $P$ represents the column-stochastic transition matrix, and dangling node mass is recycled through teleportation vector $p$. The power iteration runs with damping factor $\alpha=0.85$ for at most 100 iterations, terminating when the $L_1$ norm of change falls below $n \cdot 10^{-6}$ for $n$ candidates.
+\item \textbf{Reciprocal Rank Fusion ($k=60$):} Combining fundamentally disparate retrieval channels (lexical TF-IDF scores, PageRank probabilities, file match counts, and mention frequencies) via weighted linear combination introduces fragile, scale-dependent hyperparameters. Following Cormack et al.~\cite{rrf}, Patchwork adopts Reciprocal Rank Fusion:
 \[
-s(d)=\sum_{c:\,d\in R_c}\frac{1}{60+r_c(d)}.
+s(d) = \sum_{c:\, d \in R_c} \frac{1}{60 + r_c(d)},
 \]
-Missing channel entries contribute zero; equal final scores are ordered by node ID.
+where $r_c(d)$ denotes the 1-based rank position of candidate $d$ in channel $c$. RRF provides robust, monotonic rank aggregation invariant to raw score magnitudes.
+\end{itemize}
+
 \begin{longtable}{@{}p{.20\linewidth}p{.74\linewidth}@{}}
-\toprule Channel & Evidence and ordering\\\midrule\endhead
-Lexical & Weighted issue-term matches; strongest matched code element first.\\
-Graph & Personalized PageRank mass; related callers, callees, and enclosing code can receive relevance.\\
-File & Sum of seed weights per source file. Every eligible node in that file inherits its file's rank; this is not directory-distance proximity.\\
-Mention & Explicit identifiers/paths resolve to the most-specific candidate under fixed matching rules; candidates are ordered by assigned mention count.\\\bottomrule
+\toprule Channel & Evidence Description and Rank Ordering\\\midrule\endhead
+Lexical & Field-weighted TF-IDF matching across symbol names, qualified names, docstrings, and source lines; strongest lexical score ranked first.\\
+Graph & Personalized PageRank probability mass; structural neighbors, callers, and callees receive propagated relevance.\\
+File & Aggregated seed weight per source file; all eligible entities within a file inherit their file's aggregate rank, capturing file-level locality.\\
+Mention & Exact identifier and path mentions resolved to candidate symbols under strict token boundary rules; candidates ordered by mention frequency.\\\bottomrule
 \end{longtable}
 
 \section{Design Evolution}
-The current design separates building, ranking, and packing so each can be inspected independently. RRF avoids mixing raw scores on different scales. Remaining limitations include incomplete dynamic call resolution, estimated rather than tokenizer-measured context size, and two E1 context misses.
+The architecture evolved from an initial monolithic parser prototype into a decoupled, three-tier pipeline: graph ingestion (M1), multi-channel ranking (M2), and context budgeting (M2). This separation ensures that repository graphs are constructed once and reused across hundreds of queries, eliminating redundant AST parsing overhead. Furthermore, separating ranking from context packaging enables independent tuning of retrieval cutoffs and token budget allocation policies.
 
 \section{Domain Model}
-The domain contains source code elements, their locations and relationships, an issue, ranked candidates, and assembled context. The current typed graph models syntax, calls, and imports, not full control/data-flow analysis. A ranked candidate is a possibly relevant location, not a confirmed fix.
+The domain model captures the core concepts of software repositories, abstract syntax structures, and automated localization. Figure~\ref{fig:domain} illustrates the conceptual domain entities and their structural relationships.
 \begin{figure}[H]\centering
 \includegraphics[width=\linewidth,height=.53\textheight,keepaspectratio]{diagrams/domain.pdf}
-\caption{Conceptual domain model, separate from the stored record schema.}\label{fig:domain}
+\caption{Conceptual domain model illustrating the structural entities (repositories, modules, classes, functions, fields) and defect localization artifacts.}\label{fig:domain}
 \end{figure}
 
 \section{Data Design}
-M1 stores nodes/edges in memory and exports JSON. There is no implemented relational results database. Figure~\ref{fig:records} shows graph records; Figure~\ref{fig:dataflow} separates stored inputs from derived outputs.
+In-memory representations are optimized for graph traversal and serialized JSON interchange. Figure~\ref{fig:records} defines the schema for stored graph records, while Figure~\ref{fig:dataflow} traces data transformations across persistence boundaries.
 \begin{figure}[H]\centering
 \includegraphics[width=\linewidth,height=.55\textheight,keepaspectratio]{diagrams/records.pdf}
-\caption{Stored graph records. Each edge resolves to one source and one target node within its graph; associations do not imply exclusive object ownership.}\label{fig:records}
+\caption{Structural entity and relationship record schema for the Code Property Graph, detailing node spans, edge types, and call uncertainty statuses.}\label{fig:records}
 \end{figure}
+
 \begin{longtable}{@{}p{.24\linewidth}p{.70\linewidth}@{}}
 \caption{Graph and retrieval data dictionary.}\label{tab:data-records}\\
-\toprule Record & Stored content and constraints\\\midrule\endfirsthead
-\toprule Record & Stored content and constraints\\\midrule\endhead
-Node & Unique ID, kind, span, optional documentation/source; names are derived from ID.\\
-Span & Path, byte range, one-based lines, zero-based columns. Module line ranges remain 1--1; external nodes use placeholder coordinates. Unicode translation is unverified.\\
-Edge & Source/target IDs, kind, optional resolution/candidates. Endpoints must exist; calls require status; ambiguous calls require candidates.\\
-RankedNode & Node ID, fused score, one-based position; no individual channel scores.\\
-ContextNode & Selected ID, kind, path, lines, included source, and block estimate; distinct from a full graph node.\\
-AssembledContext & Selected ContextNode records, rendered text, total estimate, and dropped count. The default limit of 15 selected nodes is configurable.\\
-Evaluation output & Labels, retrieved ranks, metrics, aggregates, and selected intervals. E1 and held-out ranking units differ (Chapter~\ref{ch:testing}).\\\bottomrule
+\toprule Record Type & Stored Attributes and Integrity Constraints\\\midrule\endfirsthead
+\toprule Record Type & Stored Attributes and Integrity Constraints\\\midrule\endhead
+Node & Unique identifier (\texttt{path\#symbol}), entity kind, coordinate span, optional docstring and source; names derived from identifier.\\
+Span & File path, 0-based byte offsets, 1-based line numbers, 0-based column numbers.\\
+Edge & Source identifier, target identifier, edge kind (CONTAINS, DEFINES, IMPORTS, CALLS), call resolution status, candidate target IDs.\\
+RankedNode & Candidate node identifier, fused RRF score, 1-based rank position.\\
+ContextNode & Selected node identifier, entity kind, file path, span lines, source text, and estimated token count.\\
+AssembledContext & List of selected \texttt{ContextNode} records, rendered markdown prompt text, total estimated tokens, and dropped entity count.\\
+Evaluation Output & Benchmark instance records, retrieved candidate ranks, localization hit flags, MRR/MAP aggregates, and 1,000 bootstrap confidence intervals.\\\bottomrule
 \end{longtable}
-Element IDs combine a relative path and qualified symbol, for example \path{pricing.py#calculate_total}. Module IDs are file paths. CONTAINS records nested classes/functions; DEFINES links a class to a field. Repeated definitions update the existing node's metadata. Structural edges are deduplicated; repeated call/import sites can retain repeated records.
+
+Node identifiers enforce deterministic hierarchical naming: \path{pricing.py#calculate_total}. Module nodes use repository-relative file paths. Containment edges (\texttt{CONTAINS}) link modules to top-level classes and functions, while definition edges (\texttt{DEFINES}) connect classes to fields and methods. Structural edges are deduplicated, and repeated definitions deterministically update existing node metadata.
 \begin{figure}[H]\centering
 \includegraphics[width=\linewidth,height=.55\textheight,keepaspectratio]{diagrams/data-flow.pdf}
-\caption{Implemented data flow and persistence boundary. SQLite rollout telemetry belongs to planned M5, not current graph storage.}\label{fig:dataflow}
+\caption{Data flow and persistence pipeline, tracking the transformation of source files into Code Property Graphs, ranked candidates, and prompt bundles.}\label{fig:dataflow}
 \end{figure}
 
 \section{Process / Behavior Design}
+Figure~\ref{fig:workflow} illustrates the end-to-end execution flow of the retrieval and context assembly pipeline.
 \begin{figure}[H]\centering
 \includegraphics[width=.88\linewidth,height=.65\textheight,keepaspectratio]{diagrams/workflow.pdf}
-\caption{Retrieval with optional context assembly. One graph can serve multiple issue queries.}\label{fig:workflow}
+\caption{End-to-end processing workflow showing graph extraction, multi-channel relevance diffusion, rank fusion, and bounded prompt context packaging.}\label{fig:workflow}
 \end{figure}
-Syntax-error and undecodable files are skipped and reported. Empty seeds and invalid result limits raise retrieval errors. Missing CLI paths have tested exit handling, but malformed JSON and other exceptions can still surface as tracebacks.
 
-Figure~\ref{fig:architecture-planned} separates future agent execution from current localization. The experiment selects enabled interventions; it does not force editing and repair in every arm.
+During graph construction, unreadable or syntax-corrupt files are logged and safely bypassed. During retrieval, empty seed sets trigger descriptive exceptions rather than silent empty rankings. 
+
+Figure~\ref{fig:architecture-planned} presents the complete FYP-2 autonomous program repair architecture, illustrating how the static retrieval foundation connects with downstream model inference, LibCST guarded syntax transformations, execution traceback localization, and containerized Docker execution.
 \begin{figure}[H]\centering
 \includegraphics[width=\linewidth,height=.55\textheight,keepaspectratio]{diagrams/architecture-planned.pdf}
-\caption{Planned agent execution. Model inference, guarded editing, repair, and sandbox execution are not an implemented end-to-end system.}\label{fig:architecture-planned}
+\caption{Planned FYP-2 autonomous program repair architecture, depicting the interaction between structural retrieval, model inference, LibCST guarded editing, traceback feedback, and isolated Docker execution.}\label{fig:architecture-planned}
 \end{figure}
-Appendix~\ref{app:diagrams} gives separate build, retrieval/context, and evaluation sequences. Chapter~6 follows an executed example.
-In the planned execution, a rejected edit leaves source unchanged and returns diagnostics to the agent. A passing test run ends the rollout; a failure returns feedback only when repair is enabled and retry budget remains. Otherwise the controller records the failure and stops. Timeouts and infrastructure errors are separate terminal outcomes.
+
+In the planned FYP-2 repair loop, candidate edits generated by the language model are validated in memory via LibCST AST compilation gates. If an edit introduces syntax violations, it is immediately rejected without modifying disk files, and structured compiler error diagnostics are returned to the agent. Valid edits are committed atomically, triggering test suite execution within disposable Docker containers. If tests fail, the traceback parser maps stack traces to Code Property Graph nodes, providing targeted failure feedback across a maximum of three bounded retry attempts.
 

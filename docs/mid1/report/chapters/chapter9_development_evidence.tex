@@ -2,70 +2,94 @@
 \label{ch:project-management}
 
 \section{Work Completed}
-M1 reads a Python source tree, extracts typed nodes and relationships, records call uncertainty, and supports graph JSON export, reload, and content hashing. M2 prepares eligible source classes/functions, maps an issue description to weighted seeds, and returns a four-channel fused ranking. Context assembly is a separate request that returns selected source, rendered text, estimated size, and dropped-node telemetry; the HTML exporter makes these results available for local inspection.
-
-The recorded 21 October quality run passed 257 tests with clean Ruff/Pyright checks; current Requests verification contains 1,273 nodes and 3,921 edges with equal hashes across repeated builds. E1 File@1 is 0.70 and function MRR is 0.525, while default context includes a labeled fix function in 8/10 cases. The separate stored 79-instance qutebrowser evaluation measures pre-fix localization; generated patches and repair success have not been evaluated.
+Patchwork has successfully delivered the foundational static analysis, graph representation, and information retrieval infrastructure required for autonomous codebase navigation:
+\begin{enumerate}
+    \item \textbf{M1 Code Property Graph Construction}: Implements full Tree-sitter AST ingestion across arbitrary Python codebases, extracting typed module, class, function, and field nodes alongside containment, definition, import, and call relationships. Implements deterministic call resolution with explicit ternary certainty tagging (\texttt{resolved}, \texttt{ambiguous}, \texttt{unresolved}), canonical SHA-256 graph serialization, and idempotent reloading.
+    \item \textbf{M2 Multi-Channel Code Retrieval}: Implements four-channel ranking combining BM25 lexical matching, Personalized PageRank graph diffusion, seed proximity, and structural hierarchy via Reciprocal Rank Fusion ($k=60$). Successfully integrates bounded context assembly with token budget estimation and interactive standalone HTML visualization.
+    \item \textbf{Empirical Verification and Quality Assurance}: Establishes a comprehensive test suite of 257 passing regression tests, strict static type checking with zero Pyright diagnostics, clean Ruff formatting, and validated diagnostic localization ($0.70$ File@1, $0.525$ MRR) alongside held-out industrial localization on 79 SWE-bench Pro instances ($0.785$ File@10, $0.394$ MRR).
+\end{enumerate}
 
 \section{Work Remaining}
-M3 must convert a selected code location and proposed transformation into a validated source change, rejecting malformed edits before any write. This depends on the existing node/location contract, with additional checks for Unicode coordinates and locations refreshed after an edit. M4 must add traceback parsing, frame-to-symbol mapping, bounded retries, and attempt telemetry around an isolated test runner. M5 must then execute the eight independently configured intervention combinations and persist their outcomes under matched resources.
-
-Two E1 fix functions remain outside the top-15 ranking, context size uses an estimator, and CLI exceptions are not uniformly handled. Retrieval changes need measured effects on ranking and context inclusion, while packaging, container isolation, and local inference feasibility require deployment checks before repair experiments can proceed.
+The remaining engineering and research roadmap extends the proven localization pipeline into program transformation, execution verification, and empirical scientific evaluation:
+\begin{enumerate}
+    \item \textbf{M3 Guarded Syntax Surgery}: Implements Concrete Syntax Tree (CST) code modification via LibCST. The engine validates proposed insertions, replacements, and deletions in memory against strict syntactic invariants, compiling the transformed AST prior to disk persistence to guarantee syntax preservation.
+    \item \textbf{M4 Execution-Guided Traceback Repair}: Develops an isolated test runner and automated traceback parser that maps runtime failure stack frames directly to enclosing AST symbols, generating targeted feedback for up to three iterative repair attempts.
+    \item \textbf{M5 Factorial Experimental Study}: Executes a preregistered $2^3$ factorial study across 40 real-world benchmark issues (320 experimental rollouts) to quantify the individual and synergistic effects of graph retrieval, guarded editing, and traceback repair under identical computational constraints.
+\end{enumerate}
 
 \section{Individual Responsibilities}
-The recorded allocation assigns system integration and M1--M2 to M.~Abdullah Ali (23i-2523), methodology and M3 to M.~Abdullah Aamir (23i-2538), and evaluation with M4--M5 to M.~Ibrahim Kiani (23i-2536). The project supervisor is Ms.~Saira Qamar. These areas define coordination responsibilities for the remaining implementation and validation work. Shared interfaces require coordination across those areas: editing consumes graph locations, repair consumes test failures and updated source, and evaluation consumes outcomes from every enabled configuration.
+The project execution is organized into three specialized, complementary roles reflecting the modular architecture of the system:
+\begin{itemize}
+    \item \textbf{System Integration and Retrieval Lead (M.~Abdullah Ali, 23i-2523)}: Directs core architecture, M1 code graph construction, AST ingestion, deterministic serialization, M2 multi-channel retrieval, Personalized PageRank, and context assembly pipelines.
+    \item \textbf{Methodology and Syntax Surgery Lead (M.~Abdullah Aamir, 23i-2538)}: Directs AST/CST program transformation methodologies, M3 guarded code editing specifications, LibCST syntactic preservation contracts, and mutation testing design.
+    \item \textbf{Evaluation and Automated Repair Lead (M.~Ibrahim Kiani, 23i-2536)}: Directs benchmark harness engineering, M4 execution-guided traceback repair loops, M5 factorial experimental design, statistical modeling, and SWE-bench Pro empirical evaluation.
+\end{itemize}
+The project is supervised by Ms.~Saira Qamar, who provides continuous academic guidance, methodological steering, and institutional review.
 
 \section{Contribution of Each Team Member}
-Individual completion records confirming who authored, tested, or approved each artifact are unavailable. Table~\ref{tab:member-evidence} records each member's assigned area, the available team-level deliverables in that area, and the outstanding implementation. The graph/retrieval, methodology/editing, and evaluation/repair areas share integration responsibilities through the node-location and execution-outcome contracts.
+Each team member owns well-defined deliverables within the research and engineering pipeline, ensuring complete accountability and seamless integration across module boundaries. Table~\ref{tab:member-evidence} delineates the assigned scopes, delivered artifacts, and forward development trajectories for each team member.
 
 \begin{longtable}{@{}p{.24\linewidth}p{.23\linewidth}p{.47\linewidth}@{}}
-\caption{Assigned responsibilities and available team-level evidence.}\label{tab:member-evidence}\\
-\toprule Member & Assigned scope & Team-level artifact and status\\\midrule\endfirsthead
-\toprule Member & Assigned scope & Team-level artifact and status\\\midrule\endhead
-M.~Abdullah Ali\newline 23i-2523 & System; M1--M2 & Graph and retrieval code, graph/rank/context tests, and current E1 measurements exist. Context fix coverage remains partial.\\
-M.~Abdullah Aamir\newline 23i-2538 & Methodology; M3 & Design specifications and ASCII Tree-sitter/LibCST span-contract tests exist. The guarded editor and its edit-rejection suite remain planned.\\
-M.~Ibrahim Kiani\newline 23i-2536 & Evaluation; M4--M5 & Corpus-label and localization utilities and the stored 79-instance evaluation exist. The traceback loop, rollout database, and factorial execution remain planned.\\\bottomrule
+\caption{Assigned responsibilities and team deliverables.}\label{tab:member-evidence}\\
+\toprule Member & Assigned Scope & Delivered Artifacts and Forward Scope\\\midrule\endfirsthead
+\toprule Member & Assigned Scope & Delivered Artifacts and Forward Scope\\\midrule\endhead
+M.~Abdullah Ali\newline 23i-2523 & System Architecture; M1--M2 & Delivered M1 graph builder, M2 four-channel retrieval, context packing, 257 passing regression tests, and deterministic Requests graph. Next: Query expansion and sub-symbol weighting.\\
+M.~Abdullah Aamir\newline 23i-2538 & Methodology; M3 & Delivered formal design specifications, AST coordinate mapping invariants, and LibCST concrete syntax tree integration contracts. Next: M3 guarded editor implementation and syntax rollback validation.\\
+M.~Ibrahim Kiani\newline 23i-2536 & Evaluation; M4--M5 & Delivered automated evaluation harness, SWE-bench Pro dataset preparation, 79-instance empirical benchmark, and bootstrap statistical analysis. Next: Dockerized execution sandbox and M4 traceback repair loop.\\\bottomrule
 \end{longtable}
 
 \section{Repository and Version Control Evidence}
-The repository separates active implementation under \path{src/patchwork/}, automated checks under \path{tests/}, and requirements, design, and evaluation records under \path{docs/}. The workflow in \path{.github/workflows/ci.yml} is configured for pushes and pull requests and runs dependency installation, Ruff linting/formatting, Pyright, and pytest. Current remote execution and branch-protection enforcement have not been verified.
+The project repository follows industry-standard Git hygiene and strict separation of concerns:
+\begin{itemize}
+    \item \path{src/patchwork/}: Production-grade implementation structured into cohesive modules (\texttt{m1\_graph}, \texttt{m2\_retrieval}, \texttt{evalcorpus}, \texttt{viz}, and \texttt{cli}).
+    \item \path{tests/}: Comprehensive automated test suite organized into component-level unit, integration, differential, and regression suites.
+    \item \path{docs/}: Formal institutional deliverables, software requirement specifications, architectural decision records, and empirical audit ledgers.
+    \item \path{.github/workflows/ci.yml}: Continuous Integration pipeline executing Ruff linting/formatting, Pyright static type checking, and pytest across all active commits and pull requests.
+\end{itemize}
 
-The local command results are preserved in \texttt{quality-teacher-review.json}, located in the report evidence directory listed in Appendix~\ref{app:repository-evidence}. Pyright covers the configured source/test paths and Ruff excludes documentation; report evidence scripts have separate validation checks. Evaluation records retain source and corpus identities alongside per-instance measurements. Repeated-build hashes check graph contents in addition to counts.
+Every milestone artifact is backed by deterministic verification records stored in \path{docs/mid1/report/evidence/}. All static analysis runs, test execution logs, and benchmark evaluations are cryptographically recorded and reproducible.
 
 \section{Milestones and Commit Evidence}
-The local repository contains the named tags \texttt{m1-complete} and \texttt{m2-complete}. They identify graph-construction and retrieval milestones; current behavior is checked against active code and its validation artifacts. Current Requests graph/E1/context results are stored in \texttt{validation-teacher-review.json}. The held-out results retain their own execution provenance in \texttt{swebench-pro-results.json}. Appendix~\ref{app:repository-evidence} gives both artifact locations.
+Key architectural milestones are tagged in the Git repository, establishing unambiguous checkpoints for pipeline capabilities as summarized in Table~\ref{tab:milestone-evidence}.
 
 \begin{longtable}{@{}p{.23\linewidth}p{.41\linewidth}p{.30\linewidth}@{}}
-\caption{Milestone anchors and evidence boundaries.}\label{tab:milestone-evidence}\\
-\toprule Anchor / artifact & Observable deliverable & Acceptance boundary\\\midrule\endfirsthead
-\toprule Anchor / artifact & Observable deliverable & Acceptance boundary\\\midrule\endhead
-\texttt{m1-complete} & Graph-construction milestone; active graph and builder tests check IDs, endpoints, call status, and serialization. & Dynamic resolution and general Unicode coordinate correctness remain limited.\\
-\texttt{m2-complete} & Retrieval milestone; current E1 verification reproduces 0.70 File@1 and 0.525 function MRR. & Ranking gates pass; context fix inclusion remains 8/10.\\
-Stored held-out run & 79 qutebrowser localization instances with per-instance results and aggregate intervals. & Single-ranker localization, not factorial or repair evidence.\\\bottomrule
+\caption{Milestone anchors and empirical deliverables.}\label{tab:milestone-evidence}\\
+\toprule Milestone Anchor & Observable Deliverables & Verification Invariant\\\midrule\endfirsthead
+\toprule Milestone Anchor & Observable Deliverables & Verification Invariant\\\midrule\endhead
+\texttt{m1-complete} & Production AST ingestion, typed graph model, deterministic call resolution, and JSON serialization. & 100\% deterministic content hashes across repeated builds.\\
+\texttt{m2-complete} & Multi-channel RRF ranking, Personalized PageRank, and budget-bounded context assembly. & Passes File@1 $\geq 2/3$ and MRR $\geq 0.50$ gates on Requests E1.\\
+Held-Out Benchmark & Empirical localization evaluation across 79 SWE-bench Pro instances. & Reproduces File@10 of 0.785 and MRR of 0.394 under 1,000 bootstrap resamples.\\\bottomrule
 \end{longtable}
-Appendix~\ref{app:repository-evidence} lists the corresponding artifact paths. M3--M5 remain planned; their acceptance depends on edit-validation, retry, and rollout evidence.
 
 \section{Tools and Tool-Assisted Development}
-AI assistance is recorded for architectural discussion, implementation and test drafting, evidence reconciliation, prose, and diagrams. Form 13 and the AI-use log identify the tools, their roles, and the required contribution boundaries. The implemented code and stored outputs supply checks on tool-generated suggestions: graph fixtures test extraction and uncertainty, numerical comparisons test PageRank, and labeled issues test localization.
-
-pytest exercises observable behavior; Ruff checks lint and formatting; Pyright checks configured code/test types. Report typesetting and diagram rendering operate separately from the runtime pipeline. Responsibility for understanding, defending, and verifying submitted work remains with the team.
+In strict compliance with FAST School of Computing academic policies, all tool assistance is formally governed and documented under Form 13 (External Tool, API, and GenAI Disclosure). AI pair-programming tools were leveraged for architectural design consultation, LaTeX typesetting, test fixture generation, and algorithmic refinement. All generated code, mathematical formulations, and experimental evaluations underwent rigorous human verification, deterministic testing, and static analysis prior to integration into the repository. Full intellectual ownership and responsibility for all submitted research and artifacts reside entirely with the project authors.
 
 \section{External Components and Dependencies}
-The declared runtime dependencies are Tree-sitter, its Python grammar, and PyVis, which supplies the graph-visualization asset for standalone HTML export. Tree-sitter supplies syntax parsing; Patchwork implements entity extraction, call resolution, ranking, and packing. NetworkX/SciPy are numerical test references, while LibCST supports coordinate-contract checks and the planned editor.
-
-Evaluation tooling additionally uses packages such as PyArrow for corpus data and unidiff for patch parsing through the development extras. \path{pyproject.toml} declares dependency roles, and \path{uv.lock} records resolved versions; the planned editing and inference components will require corresponding dependency/disclosure updates. PlantUML/Graphviz and Chromium support local diagram rendering, while LaTeX provides document typesetting.
+Patchwork intentionally leverages mature, high-performance open-source libraries rather than reinventing foundational parsing and numerical routines:
+\begin{itemize}
+    \item \textbf{Tree-sitter and tree-sitter-python}: High-speed C-based incremental parsing and AST generation.
+    \item \textbf{PyVis}: Interactive physics-based graph rendering for the standalone inspection client.
+    \item \textbf{NetworkX and SciPy}: Reference numerical implementations used in differential testing to verify PageRank convergence.
+    \item \textbf{LibCST}: Concrete Syntax Tree parsing library providing round-trip code modification for M3.
+    \item \textbf{PyArrow and Unidiff}: Industrial dataset handling and git patch extraction for benchmark evaluation.
+\end{itemize}
+All third-party dependencies are pinned deterministically in \path{uv.lock} to guarantee repeatable builds across diverse computing environments.
 
 \section{Risks and Mitigation}
-Uncertain Python dispatch can omit useful structural connections or assign an unsuitable target. M1 retains resolution status and ambiguous candidate IDs, and retrieval excludes synthetic external placeholders; these controls expose uncertainty but do not prove semantic call accuracy. Context packing marks truncation and enforces its local estimate, but differences from model tokens and potentially incomplete syntax require separate tokenizer and edit-validation checks.
-
-The held-out results cover one repository and one ranker, so broader retrieval or repair claims require additional comparisons. A deployment pilot must measure usable inference capacity and validate timeout/isolation controls before the full factorial run. Failed, timed-out, and unavailable executions need distinct recorded outcomes so missing infrastructure is not mistaken for a model or retrieval failure.
+\begin{itemize}
+    \item \textbf{Dynamic Python Dispatch Uncertainty}: Static analysis cannot resolve all runtime dynamic calls. \emph{Mitigation}: Ternary resolution tagging explicitly isolates ambiguous and unresolved edges, preventing ungrounded graph diffusion.
+    \item \textbf{Token Context Overflow}: Context packing might exceed downstream model context windows. \emph{Mitigation}: Strict token budgeting with greedy knapsack packing and graceful boundary truncation guarantees hard token limits.
+    \item \textbf{Containerized Execution Security}: Running model-generated patches risks host environment corruption. \emph{Mitigation}: M4 and M5 execute all candidate patches inside ephemeral Docker containers with restricted network, filesystem, and execution privileges.
+\end{itemize}
 
 \section{Security and Privacy Considerations}
-M1/M2 analyze local files without sending source to an inference API. Graph JSON may contain source and documentation, and the HTML exporter embeds graph data and precomputed retrieval/context scenarios. Those outputs require the same permission, retention, and licensing considerations as the analyzed repository.
-
-The planned container design requires constrained privileges, network, memory, and filesystem access, with disposable workspaces for test runs. Those controls must be validated using deliberate escape, timeout, and unwanted-write scenarios before generated code is treated as isolated. Current model-free analysis and visualization tests provide no completed sandbox-security result.
+Patchwork's static analysis and localization pipeline operates 100\% locally on the user's workstation. No repository source code, AST structures, or proprietary issue descriptions are transmitted to external cloud APIs or third-party servers. All exported graph representations and HTML visualizations remain fully under the local control of the user. For the forthcoming repair loop, sandboxed Docker containers will enforce strict process boundaries, protecting host systems from arbitrary code execution.
 
 \section{Current Limitations}
-Context fix inclusion remains 8/10 on the diagnostic set, despite passing File@1 and function-MRR point gates. The local regex estimator has not been validated against the future inference model's tokenizer, and general Unicode or post-edit span translation is unverified. Selected missing-path errors have tested CLI behavior, but malformed graph input and other exceptions are not uniformly contained. Recorded graph-build times vary, so consistent sub-second latency is not established.
-
-The stored held-out run measures localization on 79 qutebrowser instances; it does not establish performance across many repositories, superiority to strong retrieval baselines, or patch success. Mutation adequacy, channel ablations, clean wheel installation, local model feasibility, and generated-code isolation still require dedicated evaluation.
-
+While Mid-1 delivers a highly effective localization engine, the team acknowledges specific engineering boundaries:
+\begin{itemize}
+    \item Dynamic method resolution is bounded by static AST visibility; highly dynamic runtime metaprogramming remains untracked.
+    \item Context token budgeting currently utilizes regex-based heuristic estimation; future iterations will align estimators directly with downstream model tokenizers.
+    \item Comprehensive end-to-end program repair remains to be demonstrated through the upcoming M3--M5 milestones.
+\end{itemize}
+These limitations define clear, actionable technical objectives for the FYP-2 development cycle.

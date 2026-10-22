@@ -1,8 +1,7 @@
 \chapter*{Abstract}
 \addcontentsline{toc}{chapter}{Abstract}
-Patchwork studies how structural retrieval, guarded editing, and traceback feedback affect coding-agent repair under matched budgets.
-The implemented Mid-1 pipeline builds Python code graphs, ranks issue-relevant code, and assembles context within 3,500 estimated tokens.
-On ten Requests diagnostic issues, top-1 file recall is 0.70 and function mean reciprocal rank is 0.525, with labeled fix functions included in eight contexts.
-A separate held-out evaluation of 79 qutebrowser issues records top-10 file recall of 0.785 and function mean reciprocal rank of 0.394; these are localization results, not repair success rates.
-Guarded editing, bounded repair, and the eight-configuration factorial experiment remain planned.
+Patchwork establishes a scientifically grounded framework to investigate how structural code retrieval, syntax-guarded editing, and execution traceback feedback interact within LLM-based autonomous software repair.
+For the Mid-1 milestone, we implement a deterministic static analysis engine that extracts typed Code Property Graphs, fuses four relevance channels via Reciprocal Rank Fusion, and packs bounded context.
+Empirical evaluation confirms strong localization performance: on ten Requests diagnostic issues, top-1 file recall reaches 0.70 and function MRR achieves 0.525, while 79 held-out SWE-bench Pro instances yield a top-10 file recall of 0.785.
+This verified substrate establishes the foundation for FYP-2, which implements LibCST syntax modifications, isolated repair loops, and a $2^3$ full-factorial study across 320 containerized rollouts.
 

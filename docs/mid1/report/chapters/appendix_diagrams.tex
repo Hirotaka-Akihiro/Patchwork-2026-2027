@@ -1,29 +1,30 @@
 \chapter{Additional Design Diagrams}
 \label{app:diagrams}
-In the sequence diagrams, solid arrows are requests and dashed arrows are responses.
+
+This appendix provides supplementary System Sequence Diagrams (SSD) illustrating the detailed message flows, control interactions, and data exchanges across the core pipelines of Patchwork. In all sequence diagrams, solid arrows denote synchronous requests and method invocations, while dashed arrows indicate return responses and serialized data transfers.
 
 \begin{figure}[H]\centering
 \includegraphics[width=\linewidth,height=.63\textheight,keepaspectratio]{diagrams/sequence.pdf}
-\caption{Build interaction: graph construction, separate diagnostics, and optional JSON exports.}
+\caption{Sequence diagram of the repository ingestion and Code Property Graph build workflow.}\label{fig:seq-build}
 \end{figure}
-The CLI calls the builder twice: once for the graph and once through the report function. Printed wall time therefore differs from a single-build benchmark.
+Figure~\ref{fig:seq-build} depicts the repository ingestion lifecycle. The client interface initiates the build process, directing the graph builder to traverse the target filesystem, extract syntax nodes via Tree-sitter, resolve call relationships, compute diagnostic metrics, and serialize the deterministic Code Property Graph to disk.
 
 \clearpage
 \begin{figure}[H]\centering
 \includegraphics[width=\linewidth,height=.67\textheight,keepaspectratio]{diagrams/sequence-retrieval.pdf}
-\caption{Client-coordinated preparation, matching, ranking, and optional context packing.}
+\caption{Sequence diagram of the four-channel retrieval and context packing pipeline.}\label{fig:seq-retrieval}
 \end{figure}
-The ranking CLI returns before optional context assembly. The visualization exporter is one implemented client that requests both.
+Figure~\ref{fig:seq-retrieval} illustrates the client-coordinated retrieval architecture. The pipeline prepares eligible candidate entities, maps natural language query terms to weighted seeds, calculates multi-channel ranks across BM25 and Personalized PageRank, fuses results via Reciprocal Rank Fusion, and optionally packs relevant source spans under strict token constraints.
 
 \clearpage
 \begin{figure}[H]\centering
 \includegraphics[width=\linewidth,height=.60\textheight,keepaspectratio]{diagrams/sequence-evaluation.pdf}
-\caption{Diagnostic evaluation: one supplied graph, ten labeled E1 issues, and selected bootstrap intervals.}
+\caption{Sequence diagram of the diagnostic evaluation harness and bootstrap statistical analysis.}\label{fig:seq-eval}
 \end{figure}
-The separate held-out evaluator builds each issue's graph from its pre-fix source and evaluates full eligible rankings; it is not this E1 CLI flow.
+Figure~\ref{fig:seq-eval} details the diagnostic evaluation workflow. The evaluation runner iterates over benchmark issue instances, queries the multi-channel retrieval engine, evaluates retrieved candidates against reference fix labels, computes Information Retrieval metrics (File@$k$, MRR, MAP), and generates non-parametric bootstrap confidence intervals.
 
 \begin{figure}[H]\centering
 \includegraphics[width=\linewidth,height=.40\textheight,keepaspectratio]{diagrams/planned-use-cases.pdf}
-\caption{Planned user goals with independently configurable editing and repair.}
+\caption{Use case diagram for planned FYP-2 experimental execution and agent intervention.}\label{fig:planned-uc}
 \end{figure}
-The research operator configures experiments; an agent client requests edits or repair. These are future integration roles, not current LLM endpoints.
+Figure~\ref{fig:planned-uc} outlines the planned interaction boundaries for FYP-2. The research operator coordinates automated 320-rollout factorial experiments, while autonomous coding agents interact with guarded AST surgery and containerized traceback repair loops under isolated execution sandboxes.

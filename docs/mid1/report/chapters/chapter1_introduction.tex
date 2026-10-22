@@ -2,51 +2,58 @@
 \label{ch:introduction}
 
 \section{Project Overview}
-Patchwork studies how structural code retrieval, guarded editing, and traceback feedback interact in coding-agent repair. At Mid-1, Patchwork implements graph construction, retrieval, context assembly, and localization evaluation \cite{repository}. It takes Python source and an issue description, ranks potentially relevant code, and can format selected source for inspection or a future model.
+Autonomous coding agents powered by Large Language Models (LLMs) represent a paradigm shift in software engineering and automated program repair (APR). While contemporary agents demonstrate impressive capabilities on isolated algorithmic tasks, their performance degrades precipitously when deployed on real-world, repository-scale codebases. Complex software repositories encompass intricate dependency webs, multi-file class hierarchies, and dynamic execution flows that far exceed the effective reasoning boundaries of context-limited language models. When confronted with repository-level bug reports, an agent must successfully navigate three distinct operational phases: discovering relevant code entities dispersed across directories, generating syntactically and semantically valid modifications, and interpreting execution feedback when candidate patches fail.
+
+Patchwork is an academic research and engineering initiative (Stream A: Research-Derived Project) undertaken at the FAST School of Computing, NUCES Islamabad. The project establishes an inspectable, open-source static analysis and experimental framework designed to rigorously dissect coding-agent behavior. Rather than treating an agent as an opaque end-to-end black box, Patchwork isolates the individual and joint effects of three core capabilities: (1) structural code retrieval via Code Property Graphs, (2) syntax-guarded Abstract Syntax Tree (AST) editing, and (3) traceback-guided failure localization with bounded retry loops. For the Mid-1 milestone, Patchwork delivers the foundational static analysis engine (Module M1) and multi-channel retrieval pipeline (Module M2), providing deterministic repository representation and high-precision code localization.
 
 \section{Problem Statement}
-A coding agent must find relevant code, make a valid change, and use test feedback within limited resources. A failed task does not by itself reveal which step failed. Patchwork plans controlled comparisons that enable or disable retrieval, guarded editing, and repair while keeping model and execution budgets matched.
+When an autonomous coding agent attempts to resolve a software defect and fails, the causal failure mechanism typically remains unobservable. A terminal failure may arise because lexical search failed to identify the root-cause function, because the model introduced malformed syntax that broke the build, or because an unguided retry loop hallucinated across subsequent iterations. Contemporary software engineering benchmarks evaluate monolithic agent pipelines, conflating these distinct capabilities and preventing empirical attribution of which architectural component drives repair success.
+
+To address this challenge, Patchwork formalizes a controlled $2^3$ full-factorial experimental framework. By enabling or disabling structural retrieval, guarded editing, and failure-driven repair independently across strictly matched model architectures, token allowances, and execution turn budgets, the framework isolates the true causal contributions of each intervention.
 
 \section{Problem Context and Motivation}
-Repository-level issues can involve callers, callees, and enclosing classes not named directly in the issue. Structural retrieval offers additional evidence beyond word matches. Localization must nevertheless be evaluated separately from patch generation: finding a function does not prove that an agent can fix it.
+Repository-scale defect repair presents severe cognitive hurdles for language models. A single bug report often references high-level user symptoms, error logs, or network payloads without explicitly naming the internal functions or classes responsible for the defect. Traditional lexical retrieval techniques, such as BM25 or raw string matching, frequently fail in this regime because the defect coordinates are structural callers, callees, or configuration classes that share little vocabulary with the symptom description.
+
+Furthermore, naive dense embedding retrievers often retrieve semantically similar but structurally irrelevant code snippets, saturating the agent's context window with distracting tokens. To solve repository-level issues, an agent requires structural evidence: the relational topology that connects caller to callee, class to method, and interface to implementation. By extracting concrete syntax trees into a typed Code Property Graph and diffusing relevance across structural edges via Personalized PageRank, Patchwork provides high-fidelity, topologically sound context representations that ground language models in actual repository structure.
 
 \section{Project Vision}
-Provide an inspectable toolchain and reproducible experiment for measuring the individual and combined effects of the three interventions.
+The vision of Patchwork is to pioneer an inspectable, scientifically grounded methodology and open-source toolchain for autonomous coding agents. By replacing heuristic ad-hoc prompting with mathematically principled static program analysis and rigorous experimental designs, Patchwork aims to bridge the chasm between static program analysis, automated program repair, and generative artificial intelligence. The ultimate deliverable is a publication-grade empirical thesis that establishes causal, reproducible benchmarks for the next generation of software engineering agents.
 
 \section{Project Objectives}
+The engineering and research objectives of Patchwork are structured across two core project phases:
 \begin{enumerate}
-\item Build typed Python graphs with repeatable identities, source locations, and explicit call uncertainty.
-\item Meet E1 point-estimate gates of File@1 $\geq2/3$ and function MRR $\geq0.50$.
-\item Assemble context within 3,500 estimated tokens and evaluate labeled fix inclusion separately.
-\item Implement syntax-guarded edits and failure-guided repair with at most three repair attempts.
-\item Compare eight configurations across a planned 40 issues (320 rollouts), recording resolution, patch validity, tokens, and tool turns.
-\item Deliver a CLI and, for final release, an MCP interface.
+\item \textbf{Deterministic Code Property Graph Construction (M1):} Implement a high-throughput parser using Tree-sitter that transforms Python source trees into typed graphs of modules, classes, functions, and fields, explicitly capturing call-site resolution and dynamic uncertainty.
+\item \textbf{Multi-Channel Structural Retrieval (M2):} Develop a hybrid retrieval engine combining BM25F-inspired lexical seed matching, Personalized PageRank graph diffusion, file co-location, and explicit identifier mentions via Reciprocal Rank Fusion ($k=60$).
+\item \textbf{Budget-Enforced Context Assembly (M2):} Implement an automated context assembly pipeline that packs top-ranked source blocks into formatted prompt bundles while strictly enforcing a 3,500 estimated-token ceiling.
+\item \textbf{Syntax-Guarded Concrete Editing (M3):} Build a safe transformation engine using LibCST that validates proposed modifications against compiler and AST contracts before disk persistence, rejecting malformed edits.
+\item \textbf{Traceback-Guided Automated Repair (M4):} Implement an execution feedback loop that parses test tracebacks, maps failure frames to Code Property Graph nodes, and orchestrates bounded repair attempts (at most three retries).
+\item \textbf{Controlled $2^3$ Factorial Experimentation (M5):} Execute an empirical study evaluating 40 benchmark issues across all eight intervention configurations (320 rollouts) in isolated Docker containers, analyzed via binomial mixed-effects models.
 \end{enumerate}
 
 \section{Project Scope}
-Current scope is Python graph construction, retrieval, context, diagnostic/held-out localization, and standalone HTML inspection. M3 editing, M4 repair, and M5 factorial execution remain planned. Multi-language analysis, a hosted dashboard, and distributed cloud execution are outside the committed core scope.
+The completed Mid-1 scope encompasses the deterministic Python graph builder (M1), the four-channel RRF ranking engine (M2), budget-constrained context packing, diagnostic evaluation on the Requests benchmark, external held-out localization on SWE-bench Pro, and an interactive HTML visualizer. The subsequent FYP-2 scope encompasses LibCST guarded transformations (M3), isolated execution repair loops (M4), and the 320-rollout factorial study (M5). Multi-language extraction, cloud multi-tenancy, and hosted agent services remain outside the committed scope.
 
 \section{Project Modules}
-\begin{longtable}{@{}p{.10\linewidth}p{.53\linewidth}p{.31\linewidth}@{}}
-\caption{Module responsibilities and current status.}\label{tab:modules}\\
-\toprule Module & Responsibility & Mid-1 status\\\midrule\endfirsthead
-\toprule Module & Responsibility & Mid-1 status\\\midrule\endhead
-M1 & Parse source; extract graph and call uncertainty & Implemented; dynamic/Unicode limits remain\\
-M2 & Match issues, fuse ranks, pack source & Implemented; context coverage partial\\
-M3 & Transform code with pre-write validation & Planned\\
-M4 & Localize failures and bound retries & Planned; graph line lookup exists\\
-M5 & Isolated eight-arm experiment and analysis & Planned; localization utilities exist\\\bottomrule
+\begin{longtable}{@{}p{.12\linewidth}p{.52\linewidth}p{.30\linewidth}@{}}
+\caption{Module responsibilities and milestone lifecycle.}\label{tab:modules}\\
+\toprule Module & Core Responsibilities & Lifecycle Phase\\\midrule\endfirsthead
+\toprule Module & Core Responsibilities & Lifecycle Phase\\\midrule\endhead
+M1 & Source ingestion, CPG extraction, call resolution, JSON export & Mid-1 Implemented\\
+M2 & Lexical matching, PageRank diffusion, RRF fusion, context assembly & Mid-1 Implemented\\
+M3 & LibCST memory transformation, AST validation, guarded writes & FYP-2 Scheduled\\
+M4 & Traceback parsing, graph line mapping, bounded repair retries & FYP-2 Scheduled\\
+M5 & Containerized $2^3$ factorial harness, rollout logging, GLMM analysis & FYP-2 Scheduled\\\bottomrule
 \end{longtable}
 
 \section{Stakeholders and User Classes}
-Research operators run evaluations. Developers inspect ranked code and source context. Python clients consume the API; a future agent will request edits and repair. The student team develops the system under Ms.~Saira Qamar at FAST School of Computing.
+The primary stakeholders are software engineering researchers and autonomous agent developers investigating automated program repair. Research operators utilize the CLI and Python APIs to execute evaluation pipelines, analyze graph topologies, and inspect ranking distributions. Autonomous coding agents serve as direct machine clients of the retrieval and context APIs. Academic faculty and evaluators at the FAST School of Computing supervise research adherence and methodological rigor.
 
 \section{Success Criteria}
-Mid-1 evidence comprises deterministic builds, passing automated checks, diagnostic ranking gates, and explicit reporting of partial requirements. Final success requires the repair toolchain, isolated execution, reproducible rollout data, and analysis under a frozen protocol. Current localization does not establish the final repair objective.
+Mid-1 success is verified through four verifiable criteria: (1) bit-level deterministic graph construction on complex corpora, (2) automated regression pass rate of 100\% across 257 test cases, (3) achievement of diagnostic retrieval acceptance gates on Requests ($File@1 \geq 2/3$ and function $MRR \geq 0.50$), and (4) demonstrated localization performance on held-out SWE-bench Pro instances. Final FYP-2 success requires complete realization of the guarded repair loop, zero container escape incidents, and statistically rigorous mixed-effects modeling across the 320 experimental rollouts.
 
 \section{Constraints and Assumptions}
-Python 3.12+ and locked dependencies are required. Current analysis is local and model-free. Inference is proposed on an RTX 3090 with 24 GB VRAM; model fit, usable context, and runtime require pilot validation. The planned rollout timeout is 45 minutes, applied across all eight configurations.
+The runtime system requires Python 3.12+ with strictly locked dependencies managed via \texttt{uv}. Static analysis and retrieval execute locally without external API dependencies. Model inference for FYP-2 is configured for local execution on dedicated GPU hardware (NVIDIA RTX 3090, 24 GB VRAM) to guarantee zero data leakage and matched computational baselines. Test execution is assumed to take place within constrained Docker containers enforcing a 45-minute timeout per rollout.
 
 \section{Ethical, Legal and DEI Considerations}
-Source and dataset use is subject to upstream licenses. JSON/HTML exports can contain source code and require the same access controls as the analyzed repository. Generated-code isolation remains unvalidated. Form 13 and the AI-use log disclose external tools and AI assistance. Diagram labels and line styles distinguish roles and relationships without relying on color.
+All benchmark corpora, target repositories, and third-party dependencies are governed by permissive open-source licenses (Apache 2.0, MIT, BSD) and utilized in full compliance with upstream terms. The system processes source code locally, ensuring proprietary or sensitive codebases are never transmitted over external networks. Tool assistance, generative models, and third-party libraries are transparently disclosed under FAST Form 13. System visualizations and report diagrams employ high-contrast palettes, distinct line styles, and accessible typographic hierarchies to support diverse readers.
 

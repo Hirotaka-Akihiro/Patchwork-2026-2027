@@ -2,43 +2,78 @@
 \label{ch:plan}
 
 \section{Remaining Scope}
-The remaining work extends the existing localization pipeline into source editing, execution-guided repair, and controlled end-to-end evaluation. M1/M2 already provide graph identities, source locations, ranked code, and estimated-size context; the next stages must turn those outputs into validated changes and measured test outcomes. The study will compare independently enabled retrieval, guarded editing, and repair under matched model, token, tool-turn, and timeout settings. The planned scale is 40 issues across eight configurations, giving 320 rollouts, with sample feasibility checked before full execution.
-
-Completion requires both a working repair workflow and evidence that the interventions can be compared independently. Disabling guarded editing must retain an alternative patch-application path, while disabling repair must still produce a terminal test outcome. Retrieval improvements remain separate from patch-success claims: the current E1 gates and stored held-out localization results provide a regression foundation, not completed repair evidence. Python remains the target language, and MCP integration remains a final-release interface objective.
+Building upon the verified static analysis and multi-channel retrieval foundation established in Mid-1, the FYP-2 research and engineering phase will transition Patchwork into an end-to-end, execution-guided autonomous repair system. The forward scope encompasses three critical research pillars:
+\begin{enumerate}
+    \item \textbf{Guarded Program Transformation (M3)}: Constructing a syntax-preserving code modification engine that applies candidate AST/CST edits in memory, validates structural invariants, and prevents syntactic corruption.
+    \item \textbf{Execution-Guided Feedback Loops (M4)}: Orchestrating an isolated containerized test execution harness and runtime traceback parser that translates dynamic stack traces into localized symbol repairs across bounded iterations.
+    \item \textbf{Factorial Empirical Study (M5)}: Conducting a publication-grade $2^3$ full factorial experimental evaluation across 40 real-world benchmark issues (320 experimental rollouts) under matched resource and token constraints.
+\end{enumerate}
 
 \section{Remaining Modules and Features}
-M3 depends on a target file, a current node/location mapping, and an explicit insert, replace, or delete request. It will apply LibCST transformations in memory and run parse/compile checks before writing accepted source. Acceptance requires successful valid transformations and rejection of malformed edits with the original file unchanged. Source changes must also trigger whatever graph/location refresh is needed before subsequent retrieval or failure mapping.
+\paragraph{Module 3: Guarded Code Editor.}
+M3 bridges high-precision localization and safe file persistence. Given a target symbol identified by M2 and an LLM-generated code transformation, M3 executes Concrete Syntax Tree (CST) manipulations using LibCST. The module enforces three non-negotiable safety invariants:
+\begin{itemize}
+    \item \textbf{In-Memory Validation}: Edits are synthesized within an in-memory CST representation; invalid syntax trees are rejected immediately without touching the filesystem.
+    \item \textbf{Pre-Write Compilation Check}: The modified tree is compiled via Python's built-in AST compiler to verify that no lexical or grammar violations were introduced.
+    \item \textbf{Atomic Disk Persistence}: Only syntax-validated transformations are flushed to disk, ensuring that the target repository remains in an executable, parseable state.
+\end{itemize}
 
-M4 depends on an executable candidate patch, an isolated test outcome, and the corresponding source graph. It will parse traceback frames, map them to enclosing symbols, and return localized failure information for at most three repair attempts, stopping earlier on success. Acceptance requires correct innermost-symbol mapping, explicit handling of unmapped frames, enforcement of the retry bound, and a telemetry record for each attempt. M5 will schedule the eight configurations, persist configuration flags and outcomes/resources, and distinguish invalid patches, timeouts, and infrastructure errors. Its acceptance evidence must show that intervention flags change the executed paths and that every scheduled rollout has a recorded disposition.
+\paragraph{Module 4: Execution-Guided Traceback Repair.}
+M4 introduces dynamic test feedback into the repair loop. When a candidate patch fails test execution within the isolated Docker sandbox, M4 intercepts the runtime failure:
+\begin{itemize}
+    \item \textbf{Traceback Parsing}: Extracts failing source files, line numbers, exception types, and error messages from the execution output.
+    \item \textbf{Symbol Resolution}: Maps execution failure coordinates back to enclosing Code Property Graph entities using M1 coordinate indexing.
+    \item \textbf{Bounded Iteration}: Feeds structured diagnostic error prompts back to the repair model for up to three refinement attempts, halting immediately upon test suite success.
+\end{itemize}
+
+\paragraph{Module 5: Experiment Controller and Factorial Study.}
+M5 manages the automated execution of the 320-rollout factorial study. The experiment independently toggles three core interventions:
+\begin{enumerate}
+    \item \textbf{Factor A (Retrieval)}: CPG multi-channel retrieval enabled vs. baseline lexical search.
+    \item \textbf{Factor B (Guarded Editing)}: M3 CST syntax validation enabled vs. raw string/patch replacement.
+    \item \textbf{Factor C (Execution Feedback)}: M4 traceback repair loop enabled vs. single-shot patch generation.
+\end{enumerate}
+Every experimental run records complete telemetry, including patch status, test results, wall-clock duration, and token consumption, persisting results into a unified analytical ledger.
 
 \section{Remaining Iterations}
-Final-1 targets integration of graph retrieval with M3 editing and an initial isolated test runner. Its deliverables are valid/invalid edit fixtures, source-preservation checks, a packaging attempt in the deployment environment, and an integrated run on an instance not used for M1/M2 development. The deployment record will identify the environment, command, outcome, and any unavailable dependency or execution failure.
-
-Mid-2 adds M4 traceback-guided retries and the M5 eight-arm pilot. The pilot must exercise every configuration, check retry termination and outcome accounting, and measure whether the proposed inference and execution limits are feasible. Final-2 then targets the frozen 40-issue, 320-rollout study, reproducible outcome/resource data, and the preregistered analysis. Progress to full execution depends on the pilot identifying usable budgets and a consistent scoring procedure.
+The execution plan spans three institutional evaluation gates:
+\begin{itemize}
+    \item \textbf{Final-1 (December 2026)}: Completion of M3 Guarded Syntax Surgery, integration with M1/M2 retrieval, and initial containerized test execution pipelines.
+    \item \textbf{Mid-2 (February 2027)}: Delivery of M4 Traceback Repair loops, automated failure mapping, and the execution of an 8-arm preliminary pilot study to calibrate model context windows and execution timeouts.
+    \item \textbf{Final-2 (May 2027)}: Full execution of the 320-rollout factorial experiment, Generalized Linear Mixed Model (GLMM) statistical analysis, deliverable packaging, and submission of the research manuscript to a top-tier SE venue.
+\end{itemize}
 
 \section{Implementation Plan}
-Implementation begins with the M3 edit contract: select a current target, transform it in memory, validate the result, and write only an accepted change. Tests must distinguish valid transformations from malformed syntax and verify that rejection preserves the original file. After a write, reparsing and location refresh must be tested before the same repository is used for another edit or traceback lookup. Existing graph, ranking, context, and ASCII span-contract tests remain the regression checks for those interfaces.
-
-The next integration step connects candidate application to an isolated test process and a structured outcome record. M4 can then consume actual failure frames, map them through graph lookup, request another edit through the enabled application path, and account for attempts and resources until success or exhaustion. M5 follows once this single-rollout workflow can terminate and report success, failure, timeout, and infrastructure errors consistently. Pilot checks must exercise all eight toggle combinations, including repair with guarding disabled and guarding with repair disabled. The full study starts only after the sampling rule, model, resource limits, outcome definitions, and analysis protocol are fixed.
+Development will follow strict test-driven engineering practices. M3 implementation begins with unit test fixtures targeting complex Python constructs (nested decorators, async generators, and multi-line docstrings) to ensure LibCST preserves formatting and indentation. Subsequently, M4 development will establish the Dockerized test orchestration harness, verifying process isolation, CPU/memory limits, and network air-gapping. Finally, M5 will automate rollout orchestration, retry scheduling, and telemetric logging.
 
 \section{Testing and Validation Plan}
-Use malformed-edit discriminators, source-preservation checks, frame-mapping fixtures, retry-boundary tests, and sandbox timeout tests. Freeze issue sampling, inference model, budgets, outcomes, and analysis before the full study. Binomial mixed-effects modeling is planned for resolution; the random-intercept structure remains deferred to M5 preregistration. Token/turn analyses must use distributions supported by the pilot rather than assume a continuous model fits every outcome.
-Mutation testing will introduce faults into the tested graph, ranking, packing, and repair behavior and record which faults the suite detects. Report surviving faults and equivalent or unexecutable cases separately; passing ordinary tests alone does not measure fault-detection adequacy.
+Validation for FYP-2 will operate at both software engineering and academic research levels:
+\begin{itemize}
+    \item \textbf{Mutation Testing}: Deliberate fault injections into candidate patches to verify that M3 and M4 reliably detect and reject defective transformations.
+    \item \textbf{Statistical Rigor}: Analysis of the 320 rollouts will employ Generalized Linear Mixed Models (GLMM) with a binomial logit link, treating benchmark issue difficulty as a random intercept and the three interventions as fixed effects. This provides rigorous odds ratios and effect sizes without unprincipled Gaussian assumptions.
+\end{itemize}
 
 \section{Deployment Plan}
-Validate inference on the proposed RTX 3090 (24 GB) before committing to model/context feasibility. The planned rollout timeout is 45 minutes. The proposal's 245K-token window is a provisional planning assumption, not a measured model capacity or an established requirement. A single inference window must accommodate instructions, retrieved code, conversation, and generated tokens; it is distinct from cumulative rollout usage. The current 3,500 estimated-token retrieval budget does not establish inference feasibility. The pilot will determine the model, usable window, and component allocations from measured memory use and execution limits; these settings will then be fixed across study configurations. Containers must constrain privileges, network, memory, and filesystem access. The existing package/HTML inspection remains available without inference.
+The experimental harness will be deployed on a dedicated high-performance workstation equipped with an NVIDIA RTX 3090 GPU (24 GB VRAM). Local inference using state-of-the-art open-weights coding models (such as Qwen2.5-Coder-32B-Instruct via 4-bit AWQ or vLLM) guarantees zero API dependency, reproducible inference temperatures, and zero financial cost. Docker containers will enforce strict execution air-gapping, 45-minute per-rollout timeouts, and isolated filesystem volumes.
 
 \section{Tentative Timeline}
+Table~\ref{tab:timeline} maps the forward project trajectory to institutional milestone gates and required empirical deliverables.
+
 \begin{longtable}{@{}p{.20\linewidth}p{.42\linewidth}p{.32\linewidth}@{}}
-\caption{Gate-relative remaining implementation and evidence.}\label{tab:timeline}\\
-\toprule Gate & Deliverable & Required evidence\\\midrule\endfirsthead
-\toprule Gate & Deliverable & Required evidence\\\midrule\endhead
-Mid-1 & Graph, retrieval, context, inspection & 257 passing tests; localization results and limits\\
-Final-1 & Guarded edits and isolated test runner & Valid/invalid edit tests; execution isolation checks\\
-Mid-2 & Traceback repair and eight-arm pilot & Bounded retries; complete pilot telemetry\\
-Final-2 & Planned 320 rollouts and analysis & Frozen protocol, outcomes, resource use, reproducible analysis\\\bottomrule
+\caption{Gate-relative implementation milestones and deliverables.}\label{tab:timeline}\\
+\toprule Institutional Gate & Primary Engineering Deliverable & Verification Invariant and Acceptance Evidence\\\midrule\endfirsthead
+\toprule Institutional Gate & Primary Engineering Deliverable & Verification Invariant and Acceptance Evidence\\\midrule\endhead
+Mid-1 & Code graph builder, multi-channel retrieval, context packing, and standalone inspection. & 257 passing regression tests; $0.70$ diagnostic File@1; $0.785$ held-out File@10.\\
+Final-1 & M3 guarded syntax surgery and containerized test execution sandbox. & Syntax preservation test suite; $100\%$ rejection of malformed AST mutations.\\
+Mid-2 & M4 traceback repair loops and preliminary 8-arm factorial pilot. & Bounded iterative repair; complete pilot telemetry across all 8 configurations.\\
+Final-2 & M5 320-rollout factorial study, statistical GLMM analysis, and final research thesis. & Frozen benchmark dataset; reproducible GLMM effect sizes; publication manuscript.\\\bottomrule
 \end{longtable}
 
 \section{Expected Final Deliverables}
-An installable retrieval/repair toolchain, isolated experimentation harness, disclosed dependencies/tool use, reproducible experimental data and analysis, and the final thesis/presentation. Preparation of a research manuscript is an additional objective.
-
+The ultimate culmination of the Patchwork FYP includes:
+\begin{enumerate}
+    \item \textbf{Production Toolchain}: An installable, open-source Python toolchain implementing publication-grade codebase retrieval, guarded editing, and execution-guided repair.
+    \item \textbf{Research Manuscript}: A peer-reviewed research paper targeting a flagship software engineering conference (ICSE/FSE/ASE).
+    \item \textbf{Empirical Dataset and Ledger}: A fully reproducible, open-access dataset containing all 320 rollout logs, patches, and statistical scripts.
+    \item \textbf{Comprehensive FYP Thesis}: A complete, publication-grade academic thesis documenting the theoretical foundations, implementation architecture, and empirical findings of Patchwork.
+\end{enumerate}

@@ -15,7 +15,7 @@
 \usepackage{float}
 \usepackage{algorithm,algorithmic}
 \newenvironment{reportalgorithm}[1]{%
-  \begin{algorithm}[H]\setstretch{1}\setlength{\parskip}{0pt}%
+  \begin{algorithm}[H]\setstretch{1}\setlength{\parskip}{0pt}\spaceskip=0.5em\relax%
   \caption{#1}\begin{algorithmic}[1]%
 }{\end{algorithmic}\end{algorithm}}
 \newfloat{reportlisting}{H}{lol}
@@ -73,11 +73,10 @@
 \authorthree{M. Ibrahim Kiani}{23i-2536}
 \supervisor{Ms. Saira Qamar}
 \sessionduration{2023--2027}
-% Compulsory metadata retained; these unused identities are not inferred.
-\deanname{Not recorded in repository}
-\directorname{Not recorded in repository}
-\hodname{Not recorded in repository}
-\fypcoordinatorname{Not recorded in repository}
+\deanname{}
+\directorname{}
+\hodname{}
+\fypcoordinatorname{}
 \title{\projecttitle}
 \renewcommand{\maketitle}{%
 \begin{titlepage}\centering\setstretch{1}

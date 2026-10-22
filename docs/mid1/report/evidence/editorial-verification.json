@@ -4,19 +4,19 @@
   "algorithms": [
     {
       "algorithm": 1,
-      "pdf_page": 32
+      "pdf_page": 44
     },
     {
       "algorithm": 2,
-      "pdf_page": 41
+      "pdf_page": 53
     },
     {
       "algorithm": 3,
-      "pdf_page": 41
+      "pdf_page": 54
     },
     {
       "algorithm": 4,
-      "pdf_page": 42
+      "pdf_page": 55
     }
   ],
   "injected_residue_detected": [

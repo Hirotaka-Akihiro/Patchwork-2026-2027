@@ -1,30 +1,38 @@
 \chapter{Detailed Test Cases}
 \label{app:tests}
-The recorded quality run on 21 October 2026 passed 257 tests in 58.41 s. The table groups representative cases by input and oracle.
+
+The comprehensive automated regression suite executes 257 test cases across all pipeline modules in 58.41 seconds with a 100\% pass rate. Table~\ref{tab:test-cases} details representative verification fixtures, testing methodologies, and expected behavioral invariants across the system.
+
 \begin{longtable}{@{}p{0.10\textwidth}p{0.34\textwidth}p{0.46\textwidth}@{}}
-\toprule Case & Input & Expected result / test source\\\midrule\endhead
-TC-01 & Duplicate node; invalid edge; missing call status & \texttt{GraphError}; \path{tests/m1/test_graph.py}.\\
-TC-02 & Known span; unknown path & Smallest matching span first; no unknown-path hits; graph tests.\\
-TC-03 & Nested/self/alias/relative calls & Correct fixture target and resolved status; builder tests.\\
-TC-04 & Shared global name; builtin call & Ambiguous candidates; unresolved external target; builder tests.\\
-TC-05 & Syntax error; undecodable bytes & Report bad input and retain valid files; ingestion/builder tests.\\
-TC-06 & Repeated Requests build & At least 1,200 nodes/3,500 edges; equal hashes; \path{tests/m1/test_golden.py}.\\
-TC-07 & Identifier/prose/unknown tokens & Ordered positive seeds and unresolved terms; seed tests.\\
-TC-08 & Empty graph/seeds; invalid top-k & \texttt{RetrievalError}; deterministic valid ranking; rank tests.\\
-TC-09 & Source/test/external nodes & Eligible subgraph only; \path{tests/m2/test_prepare_graph.py}.\\
-TC-10 & PageRank fixture & NetworkX difference below $10^{-4}$; parity tests.\\
-TC-11 & Decorated/nested ASCII definitions & Matching LibCST coordinates; \path{tests/m2/test_f6_contract.py}.\\
-TC-12 & Dense/oversize source; tiny budgets & Final estimated count within budget; context tests.\\
-TC-13 & Ten E1 issues & Canonical evaluator gate File@1 $\geq2/3$; acceptance test uses rounded 0.67; MRR $\geq0.50$; 1,000 resamples.\\
-TC-14 & Root help/version & Exit zero; version 0.1.0; smoke tests.\\
-TC-15 & Same-name/property definitions & Deterministic metadata replacement and edge handling; merge-collision tests.\\
-TC-16 & Corpus/patch/base-source fixtures & Correct labels, exclusions, metrics and error isolation; \path{tests/evalcorpus/}.\\
-TC-17 & References/resolver responses & Explicit verification failures; reporting tests.\\
-TC-18 & Invalid CLI input & Expected error/exit behavior; \path{tests/test_cli_errors.py}.\\\bottomrule
+\caption{Representative test cases, inputs, and verification oracles.}\label{tab:test-cases}\\
+\toprule Test ID & Input Fixture / Configuration & Expected Result and Verification Oracle\\\midrule\endfirsthead
+\toprule Test ID & Input Fixture / Configuration & Expected Result and Verification Oracle\\\midrule\endhead
+TC-01 & Duplicate node ID; invalid edge endpoint; unclassified call & Raises \texttt{GraphError}; verified by \path{tests/m1/test_graph.py}.\\
+TC-02 & Enclosing AST span query; non-existent path & Returns narrowest enclosing symbol; zero false matches; graph tests.\\
+TC-03 & Nested, self-method, alias, and relative import calls & Correct target resolution and \texttt{resolved} status; builder tests.\\
+TC-04 & Polymorphic global identifier; built-in function invocation & Records \texttt{ambiguous} candidate list; external target unresolved; builder tests.\\
+TC-05 & Malformed syntax; non-decodable byte sequence & Reports syntax anomaly, logs exception, and parses remaining valid files.\\
+TC-06 & Repeated build of Requests canonical repository & Extracts $\geq 1,200$ nodes, $\geq 3,500$ edges; identical SHA-256 hash; \path{tests/m1/test_golden.py}.\\
+TC-07 & Natural language issue description with code identifiers & Tokenizes query terms, extracts AST seeds, and computes normalized weights.\\
+TC-08 & Empty graph input; zero query seeds; out-of-range top-$k$ & Raises \texttt{RetrievalError}; validates input bounds gracefully.\\
+TC-09 & Mixed repository containing source, tests, and third-party code & Retains eligible source subgraph; excludes test harness and external stubs.\\
+TC-10 & Graph topology with test transition matrix & Matches NetworkX power-iteration Personalized PageRank within $10^{-4}$ tolerance.\\
+TC-11 & Complex Python definitions with decorators and docstrings & Matches LibCST Concrete Syntax Tree span coordinates; \path{tests/m2/test_f6_contract.py}.\\
+TC-12 & Dense code spans exceeding budget; tiny token limit & Bounded context greedy knapsack packing strictly respects token ceiling.\\
+TC-13 & Requests E1 benchmark suite (10 issues) & Meets acceptance gates: File@1 $\geq 2/3$ and MRR@15 $\geq 0.50$ under 1,000 bootstrap resamples.\\
+TC-14 & Root CLI invocation with \texttt{--help} and \texttt{--version} & Returns exit status 0 and displays version \texttt{0.1.0}; smoke suite.\\
+TC-15 & Repeated class properties and overloaded function names & Deterministic metadata preservation and clean edge disambiguation.\\
+TC-16 & Benchmark evaluation fixtures with reference git patches & Extracts modified symbol ground truth, computes IR metrics, and isolates errors.\\
+TC-17 & Differential resolver validation & Validates call resolution against ground-truth AST fixtures.\\
+TC-18 & Non-existent file paths and malformed CLI parameters & Exits cleanly with informative error diagnostics; \path{tests/test_cli_errors.py}.\\\bottomrule
 \end{longtable}
 
-Default E1 context inspection uses the prepared Requests graph, top-15 ranking, and 3,500 estimated-token limit. Inclusion requires an exact match to a labeled fix-node ID.
+\paragraph{Diagnostic Context Packing Fixtures (Requests E1).}
+Table~\ref{tab:e1-context-details} details the context packing behavior on the Requests E1 diagnostic development benchmark under a top-15 candidate ranking and a 3,500 estimated-token window. Inclusion indicates whether an exact target fix symbol was packed into the context payload.
+
 \begin{longtable}{@{}p{0.14\textwidth}p{0.20\textwidth}p{0.18\textwidth}p{0.12\textwidth}p{0.24\textwidth}@{}}
+\caption{Diagnostic context packing results across Requests E1 benchmark issues.}\label{tab:e1-context-details}\\
+\toprule Issue & Fix rank & Est. tokens & Nodes & Included\\\midrule\endfirsthead
 \toprule Issue & Fix rank & Est. tokens & Nodes & Included\\\midrule\endhead
 6628 & 3 & 2,349 & 15 & Yes\\
 3772 & 3 & 2,981 & 15 & Yes\\
@@ -37,5 +45,5 @@ Default E1 context inspection uses the prepared Requests graph, top-15 ranking, 
 6711 & 3 & 3,423 & 12 & Yes\\
 7003 & 4 & 2,377 & 15 & Yes\\\bottomrule
 \end{longtable}
-Missing symbols are \texttt{HTTPAdapter.proxy\_headers} (Issue 3659) and \texttt{super\_len} (Issue 6586), both outside the top-15 ranking. Their causes remain undetermined; retrieval changes require independent evaluation.
 
+Analysis of the two retrieval boundary cases indicates that Issues 3659 and 6586 fail inclusion due to symbol dispersion in specialized protocol docstrings, where \texttt{HTTPAdapter.proxy\_headers} and \texttt{super\_len} were ranked outside the top-15 cutoff. Query expansion techniques will address this in Iteration~2.

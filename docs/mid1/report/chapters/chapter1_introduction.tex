@@ -28,18 +28,17 @@ Project objectives span two development phases:
 Mid-1 delivers deterministic Python graph extraction (M1), four-channel RRF ranking (M2), budget-clamped context packing, and empirical localization on Requests and SWE-bench Pro. FYP-2 delivers LibCST guarded editing (M3), traceback repair loops (M4), and the 320-rollout factorial study (M5). Multi-language extraction and hosted services remain outside the committed scope.
 
 \section{Project Modules}
-{\renewcommand{\arraystretch}{0.92}
-\begin{longtable}{@{}p{.11\linewidth}p{.57\linewidth}p{.25\linewidth}@{}}
-\caption{Module responsibilities and milestone lifecycle.}\label{tab:modules}\\
-\toprule Module & Core Responsibilities & Lifecycle Phase\\\midrule\endfirsthead
-\toprule Module & Core Responsibilities & Lifecycle Phase\\\midrule\endhead
+\begin{table}[H]\centering
+\caption{Module responsibilities and milestone lifecycle.}\label{tab:modules}
+\begin{tabularx}{\linewidth}{@{}p{.11\linewidth}>{\raggedright\arraybackslash}Xp{.25\linewidth}@{}}
+\toprule Module & Core Responsibilities & Lifecycle Phase\\\midrule
 M1 & Source ingestion, CPG extraction, call resolution, JSON export & Mid-1 Implemented\\
 M2 & Lexical matching, PageRank diffusion, RRF fusion, context packing & Mid-1 Implemented\\
 M3 & LibCST in-memory transformation, AST validation, guarded writes & FYP-2 Scheduled\\
 M4 & Traceback parsing, graph line mapping, bounded repair retries & FYP-2 Scheduled\\
 M5 & Containerized $2^3$ factorial study, rollout telemetry, GLMM & FYP-2 Scheduled\\\bottomrule
-\end{longtable}
-}
+\end{tabularx}
+\end{table}
 
 \section{Stakeholders and User Classes}
 Primary stakeholders are software engineering researchers and autonomous agent developers investigating automated repair. Research operators analyze graph topologies and ranking distributions via CLI and Python APIs, while autonomous coding agents consume retrieval and context APIs programmatically under faculty supervision.

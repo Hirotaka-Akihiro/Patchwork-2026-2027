@@ -11,6 +11,8 @@ The software architecture of Patchwork is engineered around strict modularity, h
 \section{Architectural Components}
 The active implementation is partitioned into cohesive subsystems with strictly enforced interface boundaries:
 \begin{longtable}{@{}p{.28\linewidth}p{.66\linewidth}@{}}
+\caption{Subsystem architecture decomposition.}\label{tab:subsystems}\\
+\toprule Component & Core Architectural Responsibility\\\midrule\endfirsthead
 \toprule Component & Core Architectural Responsibility\\\midrule\endhead
 Graph Builder (M1) & Traverses repository directory trees, coordinates Tree-sitter C-based parsers, constructs Concrete Syntax Trees (CSTs), extracts symbol definitions, and resolves intra-repository call sites.\\
 Graph Model (M1) & Encapsulates the typed Code Property Graph, maintains referential integrity, serializes and reloads graph JSON, and provides spatial source-line symbol lookups.\\
@@ -55,6 +57,8 @@ where $r_c(d)$ denotes the 1-based rank position of candidate $d$ in channel $c$
 \end{itemize}
 
 \begin{longtable}{@{}p{.20\linewidth}p{.74\linewidth}@{}}
+\caption{Retrieval channels and ranking ordering.}\label{tab:channels}\\
+\toprule Channel & Evidence Description and Rank Ordering\\\midrule\endfirsthead
 \toprule Channel & Evidence Description and Rank Ordering\\\midrule\endhead
 Lexical & Field-weighted TF-IDF matching across symbol names, qualified names, docstrings, and source lines; strongest lexical score ranked first.\\
 Graph & Personalized PageRank probability mass; structural neighbors, callers, and callees receive propagated relevance.\\

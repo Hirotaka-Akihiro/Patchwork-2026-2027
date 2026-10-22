@@ -59,15 +59,16 @@ The experimental harness will be deployed on a dedicated high-performance workst
 \section{Tentative Timeline}
 Table~\ref{tab:timeline} maps the forward project trajectory to institutional milestone gates and required empirical deliverables.
 
-\begin{longtable}{@{}p{.20\linewidth}p{.42\linewidth}p{.32\linewidth}@{}}
-\caption{Gate-relative implementation milestones and deliverables.}\label{tab:timeline}\\
-\toprule Institutional Gate & Primary Engineering Deliverable & Verification Invariant and Acceptance Evidence\\\midrule\endfirsthead
-\toprule Institutional Gate & Primary Engineering Deliverable & Verification Invariant and Acceptance Evidence\\\midrule\endhead
+\begin{table}[H]\centering
+\caption{Gate-relative implementation milestones and deliverables.}\label{tab:timeline}
+\begin{tabularx}{\linewidth}{@{}p{.20\linewidth}p{.42\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule Institutional Gate & Primary Engineering Deliverable & Verification Invariant and Acceptance Evidence\\\midrule
 Mid-1 & Code graph builder, multi-channel retrieval, context packing, and standalone inspection. & 257 passing regression tests; $0.70$ diagnostic File@1; $0.785$ held-out File@10.\\
 Final-1 & M3 guarded syntax surgery and containerized test execution sandbox. & Syntax preservation test suite; $100\%$ rejection of malformed AST mutations.\\
 Mid-2 & M4 traceback repair loops and preliminary 8-arm factorial pilot. & Bounded iterative repair; complete pilot telemetry across all 8 configurations.\\
 Final-2 & M5 320-rollout factorial study, statistical GLMM analysis, and final research thesis. & Frozen benchmark dataset; reproducible GLMM effect sizes; publication manuscript.\\\bottomrule
-\end{longtable}
+\end{tabularx}
+\end{table}
 
 \section{Expected Final Deliverables}
 The final deliverables of Patchwork include:

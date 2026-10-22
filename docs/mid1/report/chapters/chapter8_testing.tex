@@ -23,7 +23,7 @@ To guard against tautological test assertions, mutation testing principles guide
 \section{Test Cases}
 Table~\ref{tab:test-cases-summary} summarizes the primary verification scopes across the pipeline, with granular input-output fixtures detailed in Appendix~\ref{app:tests}.
 
-\begin{longtable}{@{}p{.25\linewidth}p{.69\linewidth}@{}}
+\begin{longtable}{@{}p{.28\linewidth}p{.66\linewidth}@{}}
 \caption{System test scopes and verification criteria.}\label{tab:test-cases-summary}\\
 \toprule Area & Verification Scope and Acceptance Criteria\\\midrule\endhead
 M1 Graph Builder & Node uniqueness, valid endpoints, ternary call resolution, nested/relative import resolution, deterministic builds, and repeated definition handling.\\
@@ -57,30 +57,32 @@ Retrieval precision is evaluated using standard IR metrics: File@$k$ (modified f
 \textbf{Diagnostic Evaluation (Requests E1).}
 The diagnostic development benchmark comprises ten real-world issues from the Requests repository with verified upstream bug fixes. All ten issues are evaluated against the canonical post-fix graph to provide an invariant regression baseline for retrieval optimizations.
 
-\begin{longtable}{@{}p{.29\linewidth}p{.17\linewidth}p{.48\linewidth}@{}}
-\caption{Requests E1 diagnostic localization performance.}\label{tab:e1-results}\\
-\toprule Metric & Point Estimate & 95\% Bootstrap Confidence Interval\\\midrule\endfirsthead
-\toprule Metric & Point Estimate & 95\% Bootstrap Confidence Interval\\\midrule\endhead
+\begin{table}[H]\centering
+\caption{Requests E1 diagnostic localization performance.}\label{tab:e1-results}
+\begin{tabularx}{\linewidth}{@{}p{.30\linewidth}p{.17\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule Metric & Point Estimate & 95\% Bootstrap Confidence Interval\\\midrule
 File@1 & 0.70 & [0.40, 0.90]\\
 File hit in top 10 nodes & 0.90 & Evaluated over top 10 returned nodes\\
 Function@10 & 0.80 & Evaluated over top 10 returned nodes\\
 Function MRR@15 & 0.525 & [0.258, 0.792]\\\bottomrule
-\end{longtable}
+\end{tabularx}
+\end{table}
 
 Confidence intervals are calculated using non-parametric bootstrapping with 1,000 resamples (fixed random seed 42). Patchwork achieves a File@1 of 0.70, correctly placing a modified fix file at rank 1 in 70\% of cases, and a Function MRR@15 of 0.525, successfully surpassing the established quality gates of $\text{File@1} \geq 2/3$ and $\text{MRR} \geq 0.50$. Furthermore, context packing includes the exact target fix function in 8 out of 10 issues while strictly respecting the 3,500 estimated-token window.
 
 \textbf{Held-Out Benchmark Localization (SWE-bench Pro).}
 To establish external validity, Patchwork was evaluated against 79 real-world instances from the \texttt{qutebrowser} repository within SWE-bench Pro v1. The evaluation constructs a pristine source graph for each individual issue directly from its pre-fix git commit, ensuring zero data leakage. In this phase, evaluating localization fidelity isolates the retrieval mechanism without confounding effects from downstream generation; No LLM, patch generation, or repair loop is evaluated in this milestone.
 
-\begin{longtable}{@{}p{.23\linewidth}p{.15\linewidth}p{.31\linewidth}p{.23\linewidth}@{}}
-\caption{Held-out localization results on 79 SWE-bench Pro instances.}\label{tab:held-out}\\
-\toprule Metric & Point Estimate & 95\% Bootstrap CI & Analytical Random Expectation\\\midrule\endfirsthead
-\toprule Metric & Point Estimate & 95\% Bootstrap CI & Analytical Random Expectation\\\midrule\endhead
+\begin{table}[H]\centering
+\caption{Held-out localization results on 79 SWE-bench Pro instances.}\label{tab:held-out}
+\begin{tabularx}{\linewidth}{@{}p{.27\linewidth}p{.18\linewidth}p{.26\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule Metric & Point Estimate & 95\% Bootstrap CI & Analytical Random Expectation\\\midrule
 File@1 & 0.418 & [0.316, 0.519] & Not applicable\\
 File@10 (distinct files) & 0.785 & [0.696, 0.873] & 0.020\\
 Function MRR (full) & 0.394 & [0.303, 0.487] & 0.011\\
 Function MAP & 0.210 & [0.159, 0.269] & 0.004\\\bottomrule
-\end{longtable}
+\end{tabularx}
+\end{table}
 
 As demonstrated in Table~\ref{tab:held-out}, Patchwork achieves an empirical File@10 of 0.785 and Function MRR of 0.394 on held-out industrial code. The lower bound of each 95\% confidence interval significantly exceeds uniform-random expectation by orders of magnitude (File@10 lower bound of 0.696 vs. 0.020 random expectation; Function MRR lower bound of 0.303 vs. 0.011 random expectation). While benchmark results serve as diagnostic indicators rather than an institutional gate, the empirical results confirm the localization efficacy of the multi-channel fusion architecture.
 

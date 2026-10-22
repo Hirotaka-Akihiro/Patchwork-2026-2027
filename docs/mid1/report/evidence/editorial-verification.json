@@ -4,19 +4,19 @@
   "algorithms": [
     {
       "algorithm": 1,
-      "pdf_page": 36
+      "pdf_page": 37
     },
     {
       "algorithm": 2,
-      "pdf_page": 45
-    },
-    {
-      "algorithm": 3,
       "pdf_page": 46
     },
     {
-      "algorithm": 4,
+      "algorithm": 3,
       "pdf_page": 47
+    },
+    {
+      "algorithm": 4,
+      "pdf_page": 48
     }
   ]
 }

@@ -17,7 +17,7 @@ The following formal specifications detail the functional interactions realized 
 \begin{table}[H]
 \centering
 \caption{Build a code graph.}\label{tab:uc-build}
-\begin{tabularx}{\linewidth}{@{}p{.22\linewidth}X@{}}
+\begin{tabularx}{\linewidth}{@{}p{.22\linewidth}>{\raggedright\arraybackslash}X@{}}
 \toprule Field & Description\\\midrule
 Scope / status & Patchwork M1; implemented.\\
 Actor / goal & Research operator; extract an inspectable Code Property Graph.\\
@@ -33,7 +33,7 @@ Requirements & FR-1.1--FR-1.5; FR-7.\\\bottomrule
 \begin{table}[H]
 \centering
 \caption{Retrieve ranked code.}\label{tab:uc-rank}
-\begin{tabularx}{\linewidth}{@{}p{.22\linewidth}X@{}}
+\begin{tabularx}{\linewidth}{@{}p{.22\linewidth}>{\raggedright\arraybackslash}X@{}}
 \toprule Field & Description\\\midrule
 Scope / status & Patchwork M2; implemented.\\
 Actor / goal & Research operator or agent client; locate code relevant to an issue.\\
@@ -49,7 +49,7 @@ Requirements & FR-2.1--FR-2.4; FR-7; NFR-2.\\\bottomrule
 \begin{table}[H]
 \centering
 \caption{Evaluate retrieval.}\label{tab:uc-evaluate}
-\begin{tabularx}{\linewidth}{@{}p{.22\linewidth}X@{}}
+\begin{tabularx}{\linewidth}{@{}p{.22\linewidth}>{\raggedright\arraybackslash}X@{}}
 \toprule Field & Description\\\midrule
 Scope / status & Evaluation harness; implemented.\\
 Actor / goal & Research operator; measure localization against ground truth.\\
@@ -65,7 +65,7 @@ Requirements & FR-2.5; FR-7; NFR-5.\\\bottomrule
 \begin{table}[H]
 \centering
 \caption{Assemble bounded context.}\label{tab:uc-context}
-\begin{tabularx}{\linewidth}{@{}p{.22\linewidth}X@{}}
+\begin{tabularx}{\linewidth}{@{}p{.22\linewidth}>{\raggedright\arraybackslash}X@{}}
 \toprule Field & Description\\\midrule
 Scope / status & Patchwork M2; implemented.\\
 Actor / goal & Agent client; obtain formatted source blocks within token limits.\\
@@ -81,7 +81,7 @@ Requirements & FR-3.1--FR-3.3.\\\bottomrule
 \begin{table}[H]
 \centering
 \caption{Apply a guarded edit (planned).}
-\begin{tabularx}{\linewidth}{@{}p{.22\linewidth}X@{}}
+\begin{tabularx}{\linewidth}{@{}p{.22\linewidth}>{\raggedright\arraybackslash}X@{}}
 \toprule Field & Description\\\midrule
 Scope / status & Patchwork M3; planned for FYP-2.\\
 Actor / goal & Autonomous agent; modify targeted code safely.\\
@@ -96,7 +96,7 @@ Requirements & FR-4.1--FR-4.3.\\\bottomrule
 \begin{table}[H]
 \centering
 \caption{Repair a test failure (planned).}
-\begin{tabularx}{\linewidth}{@{}p{.22\linewidth}X@{}}
+\begin{tabularx}{\linewidth}{@{}p{.22\linewidth}>{\raggedright\arraybackslash}X@{}}
 \toprule Field & Description\\\midrule
 Scope / status & Patchwork M4; planned for FYP-2.\\
 Actor / goal & Autonomous agent; resolve test failures using traceback context.\\
@@ -111,7 +111,7 @@ Requirements & FR-5.1--FR-5.3.\\\bottomrule
 \begin{table}[H]
 \centering
 \caption{Run the factorial experiment (planned).}
-\begin{tabularx}{\linewidth}{@{}p{.22\linewidth}X@{}}
+\begin{tabularx}{\linewidth}{@{}p{.22\linewidth}>{\raggedright\arraybackslash}X@{}}
 \toprule Field & Description\\\midrule
 Scope / status & Patchwork M5; planned for FYP-2.\\
 Actor / goal & Research operator; execute $2^3$ factorial study across intervention arms.\\

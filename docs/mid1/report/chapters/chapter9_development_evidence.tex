@@ -29,14 +29,15 @@ The project is supervised by Ms.~Saira Qamar, who provides continuous academic g
 \section{Contribution of Each Team Member}
 Each team member owns well-defined deliverables within the research and engineering pipeline, ensuring accountability and clear integration across module boundaries. Table~\ref{tab:member-evidence} delineates the assigned scopes, delivered artifacts, and forward development trajectories for each team member.
 
-\begin{longtable}{@{}p{.24\linewidth}p{.23\linewidth}p{.47\linewidth}@{}}
-\caption{Assigned responsibilities and team deliverables.}\label{tab:member-evidence}\\
-\toprule Member & Assigned Scope & Delivered Artifacts and Forward Scope\\\midrule\endfirsthead
-\toprule Member & Assigned Scope & Delivered Artifacts and Forward Scope\\\midrule\endhead
+\begin{table}[H]\centering
+\caption{Assigned responsibilities and team deliverables.}\label{tab:member-evidence}
+\begin{tabularx}{\linewidth}{@{}p{.24\linewidth}p{.24\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule Member & Assigned Scope & Delivered Artifacts and Forward Scope\\\midrule
 M.~Abdullah Ali\newline 23i-2523 & System Architecture; M1--M2 & Delivered M1 graph builder, M2 four-channel retrieval, context packing, 257 passing regression tests, and deterministic Requests graph. Next: Query expansion and sub-symbol weighting.\\
 M.~Abdullah Aamir\newline 23i-2538 & Methodology; M3 & Delivered formal design specifications, AST coordinate mapping invariants, and LibCST concrete syntax tree integration contracts. Next: M3 guarded editor implementation and syntax rollback validation.\\
 M.~Ibrahim Kiani\newline 23i-2536 & Evaluation; M4--M5 & Delivered automated evaluation harness, SWE-bench Pro dataset preparation, 79-instance empirical benchmark, and bootstrap statistical analysis. Next: Dockerized execution sandbox and M4 traceback repair loop.\\\bottomrule
-\end{longtable}
+\end{tabularx}
+\end{table}
 
 \section{Repository and Version Control Evidence}
 The project repository follows industry-standard Git hygiene and strict separation of concerns:
@@ -52,14 +53,15 @@ Every milestone artifact is backed by deterministic verification records stored 
 \section{Milestones and Commit Evidence}
 Key architectural milestones are tagged in the Git repository, establishing unambiguous checkpoints for pipeline capabilities as summarized in Table~\ref{tab:milestone-evidence}.
 
-\begin{longtable}{@{}p{.23\linewidth}p{.41\linewidth}p{.30\linewidth}@{}}
-\caption{Milestone anchors and empirical deliverables.}\label{tab:milestone-evidence}\\
-\toprule Milestone Anchor & Observable Deliverables & Verification Invariant\\\midrule\endfirsthead
-\toprule Milestone Anchor & Observable Deliverables & Verification Invariant\\\midrule\endhead
+\begin{table}[H]\centering
+\caption{Milestone anchors and empirical deliverables.}\label{tab:milestone-evidence}
+\begin{tabularx}{\linewidth}{@{}p{.26\linewidth}p{.40\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule Milestone Anchor & Observable Deliverables & Verification Invariant\\\midrule
 \texttt{m1-complete} & Production AST ingestion, typed graph model, deterministic call resolution, and JSON serialization. & 100\% deterministic content hashes across repeated builds.\\
 \texttt{m2-complete} & Multi-channel RRF ranking, Personalized PageRank, and budget-bounded context assembly. & Passes File@1 $\geq 2/3$ and MRR $\geq 0.50$ gates on Requests E1.\\
 Held-Out Benchmark & Empirical localization evaluation across 79 SWE-bench Pro instances. & Reproduces File@10 of 0.785 and MRR of 0.394 under 1,000 bootstrap resamples.\\\bottomrule
-\end{longtable}
+\end{tabularx}
+\end{table}
 
 \section{Tools and Tool-Assisted Development}
 In compliance with FAST School of Computing academic policies, all tool assistance is formally governed and documented under Form 13. AI pair-programming tools were used for architectural design consultation, LaTeX typesetting, test fixture generation, and algorithmic refinement. All generated code, mathematical formulations, and experimental evaluations underwent human verification, deterministic testing, and static analysis prior to repository integration. Full intellectual ownership and responsibility reside entirely with the project authors.

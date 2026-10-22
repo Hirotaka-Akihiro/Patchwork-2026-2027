@@ -103,10 +103,10 @@ Node identifiers enforce deterministic hierarchical naming: \path{pricing.py#cal
 \end{figure}
 
 \section{Process / Behavior Design}
-Figure~\ref{fig:workflow} illustrates the end-to-end execution flow of the retrieval and context assembly pipeline, adhering to ISO~5807 standard flowchart notation.
+Figure~\ref{fig:workflow} illustrates the end-to-end execution flow of the retrieval and context assembly pipeline.
 \begin{figure}[H]\centering
 \includegraphics[width=\linewidth,height=.56\textheight,keepaspectratio]{diagrams/workflow.pdf}
-\caption{End-to-end flowchart of graph extraction, multi-channel relevance diffusion, and prompt context packaging, adhering to ISO~5807 standard notation.}\label{fig:workflow}
+\caption{End-to-end execution flow of graph extraction, multi-channel relevance diffusion, and prompt context packaging.}\label{fig:workflow}
 \end{figure}
 
 During graph construction, unreadable or syntax-corrupt files are logged and safely bypassed. During retrieval, empty seed sets trigger descriptive exceptions rather than silent empty rankings. 

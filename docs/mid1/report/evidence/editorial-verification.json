@@ -18,5 +18,11 @@
       "algorithm": 4,
       "pdf_page": 50
     }
+  ],
+  "injected_residue_detected": [
+    "This report revision",
+    "A previous draft",
+    "not a fourth status",
+    "IGraphQuery"
   ]
 }

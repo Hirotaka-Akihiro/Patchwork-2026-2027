@@ -68,7 +68,7 @@ Function MAP & 0.210 & [0.159, 0.269] & 0.004\\\bottomrule
 \end{tabularx}
 \end{table}
 
-As demonstrated in Table~\ref{tab:held-out}, Patchwork achieves an empirical File@10 of 0.785 and Function MRR of 0.394 on held-out industrial code. The lower bound of each 95\% confidence interval significantly exceeds uniform-random expectation by orders of magnitude (File@10 lower bound of 0.696 vs. 0.020 random expectation; Function MRR lower bound of 0.303 vs. 0.011 random expectation). While benchmark results serve as diagnostic indicators rather than an institutional gate, the empirical results confirm the localization efficacy of the multi-channel fusion architecture.
+As demonstrated in Table~\ref{tab:held-out}, Patchwork achieves an empirical File@10 of 0.785 and Function MRR of 0.394 on held-out industrial code. The lower bound of each 95\% confidence interval significantly exceeds uniform-random expectation by orders of magnitude (File@10 lower bound of 0.696 vs. 0.020 random expectation; Function MRR lower bound of 0.303 vs. 0.011 random expectation), confirming the localization efficacy of the multi-channel fusion architecture.
 
 \textbf{Internal Diagnostic Regression (Requests E1).}
 Complementing the held-out benchmark, an internal diagnostic regression suite of ten real-world issues from the Requests repository provides a deterministic development baseline for continuous integration. The suite evaluates retrieval across the canonical post-fix graph to catch algorithmic regressions during pipeline optimization.

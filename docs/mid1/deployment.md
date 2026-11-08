@@ -149,3 +149,46 @@ failure.
    recorded in the Final-1 run log.
 5. **GPU availability** — live-LLM deployment needs the RTX 3090 host;
    the offline/heuristic fallback path is the recovery if it is absent.
+
+## 5. Local test-run constraint — WSL2 9p `TMPDIR`
+
+The FYP development workstation runs **WSL2** with this repository checked out
+on the Windows `D:\` drive, exposed to Linux as the **9p / drvfs** mount
+`/mnt/d`. The session environment sets `TMPDIR` to a subdirectory of that mount
+(`.scratch/tmp`); the repository itself does not set it.
+
+**Why this breaks pytest's default capture.** Python's
+`tempfile.TemporaryFile()` (delete-on-close) uses the kernel **`O_TMPFILE`**
+path to create an unlinked anonymous file. The 9p/drvfs transport does not
+implement it — `open(dir, O_TMPFILE|O_RDWR)` returns `EOPNOTSUPP` (and
+`fstat` on the resulting fd fails) — so CPython falls back to a
+create-then-`unlink`-but-keep-fd file whose fd then raises
+`FileNotFoundError` (`ENOTENT`) on `truncate()`. Verified 2026-11-08:
+`TemporaryFile().truncate()` → `FileNotFoundError` on `/mnt/d/...` (9p) but
+succeeds on native `/tmp`.
+
+pytest's **default global (whole-session) capture is FD-based**
+(`_pytest.capture.FDCapture` → `MultiCapture(FDCapture(0/1/2))`), and its
+`snap()` calls `tmpfile.truncate()` (line 594). Under a 9p `TMPDIR` that raises
+at session shutdown with `FileNotFoundError` **before collection completes**
+(reported as `collected 0 items` / an internal error), which looks like
+flakiness but is deterministic on the mounted FS.
+
+**This is an environment limitation, not a defect in the suite.** With
+`TMPDIR` pointed at a native local filesystem (`/tmp`, ext4 on `/dev/sdd`),
+the full suite is green — **257 passed** across four consecutive runs
+(2026-11-08) — and all four quality gates pass (`pytest`, `ruff check`,
+`ruff format --check`, `pyright`). `uv run pytest --capture=no` also avoids it
+(pure `sys`-capture, no temp file) and is an acceptable emergency workaround,
+but the durable remedy on the WSL2 host is to run the suite with a **local
+`TMPDIR`**:
+
+```bash
+# WSL2 host: run the quality gates against a native (non-9p) temp dir
+TMPDIR=/tmp uv run pytest
+```
+
+**CI is unaffected**: the GitHub Actions runner (`ubuntu-latest`, `ci.yml`)
+uses a native `/tmp`, so the committed gate runs are already green on the
+mounted-agnostic path. No test code is altered for this constraint — the fix
+is entirely at the environment layer.

@@ -27,7 +27,7 @@ When requirements, documentation, or architectural decisions appear to conflict,
 ```
 ┌────────────────────────────────────────────────────────────────────────┐
 │ 1. Institutional Governance & Academic Handbook                        │
-│    • docs/references/BS-FYP-Handbook-2026_DRAFT.pdf                    │
+│    • docs/references/FYP-Handbook-2026.pdf                             │
 │    • docs/references/FAST_FYP_Student_Idea_Selection_Guide_School_... │
 ├────────────────────────────────────────────────────────────────────────┤
 │ 2. Primary Ground-Truth Literature (Externally Verified)              │

@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Patchwork — FYP Poster (22.5" x 34.5" Portrait)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* 22.5in x 34.5in portrait: screen layout at 72 px/in (1620 x 2484 px), print scaled 96/72 = 1.3333333x for exact 22.5in x 34.5in PDF. */
+@page{size:22.5in 34.5in;margin:0}
+@media print{
+  html,body{background:none!important;display:block!important;width:22.5in;height:34.5in;overflow:hidden}
+  .poster{zoom:1.33333333}
+}
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --paper:#F5F2EA;
+  --ink:#0D1A33;
+  --blue:#1E4BFF;
+  --hi:#FFD23F;
+  --red:#C81E3D;
+  --green:#067650;
+  --mute:#4A556B;
+  --line:#D6D0C2;
+}
+html,body{background:#2B2B2B}
+body{display:flex;justify-content:center}
+.poster{
+  width:1620px;height:2484px;
+  background:var(--paper);color:var(--ink);
+  font-family:'IBM Plex Sans',sans-serif;font-size:27px;line-height:1.32;
+  display:flex;flex-direction:column;justify-content:space-between;
+  padding:40px 68px 36px;gap:20px;overflow:hidden;
+}
+.mono{font-family:'IBM Plex Mono',monospace}
+.disp{font-family:'Bricolage Grotesque',sans-serif}
+
+/* 1. INSTITUTIONAL TOP BAR */
+.bar{
+  height:78px;display:flex;align-items:center;justify-content:space-between;
+  border-bottom:3px solid var(--ink);padding-bottom:14px;flex-shrink:0;
+}
+.bar .l{display:flex;align-items:center;gap:18px;font-weight:700;font-size:28px}
+.bar .l img{height:64px;width:64px;object-fit:contain}
+.bar .l small{display:block;font-weight:500;font-size:21px;color:var(--mute)}
+.bar .r{font-size:22px;text-align:right;color:var(--mute);font-weight:500;line-height:1.3}
+.bar .r b{color:var(--ink);font-weight:700}
+
+/* 2. HERO TITLE & OBJECTIVE */
+.top{
+  display:grid;grid-template-columns:1.22fr 1fr;gap:40px;align-items:center;flex-shrink:0;
+}
+.wordmark-wrap{margin:2px 0 14px}
+.wordmark-img{width:745px;max-width:100%;height:auto;display:block}
+.sub{font-size:35px;font-weight:600;line-height:1.22;max-width:780px;margin-top:4px}
+
+.goals{
+  border:3px solid var(--ink);border-radius:8px;padding:24px 30px;background:#fff;
+  display:flex;flex-direction:column;gap:18px;
+}
+.goals h2{font-family:'IBM Plex Mono',monospace;font-size:21px;letter-spacing:.14em;color:var(--blue);font-weight:600}
+.goals .obj-lead{font-size:29px;line-height:1.26;font-weight:600;color:var(--ink)}
+.goals .obj-kpis{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:14px;
+  border-top:2px solid var(--line);padding-top:16px;
+}
+.goals .kpi b{display:block;font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:42px;line-height:1;color:var(--blue)}
+.goals .kpi span{display:block;font-size:19px;font-weight:500;color:var(--mute);line-height:1.2;margin-top:4px}
+
+/* 3. DOMINANT BILLBOARD: DELIVERED RESULT + REAL VIS-NETWORK ARTIFACT */
+.claim{
+  background:var(--ink);color:#fff;border-radius:12px;
+  padding:32px 44px 28px;display:flex;flex-direction:column;gap:20px;flex-shrink:0;
+}
+.claim-head{display:flex;justify-content:space-between;align-items:center}
+.claim .k{font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:22px;letter-spacing:.14em;color:var(--hi)}
+.claim .badge-deliv{
+  font-family:'IBM Plex Mono',monospace;font-size:19px;font-weight:600;
+  background:rgba(14,159,110,.22);color:#6EE7B7;border:1.5px solid #0E9F6E;
+  padding:4px 14px;border-radius:4px;letter-spacing:.08em;
+}
+.claim h2{
+  font-family:'Bricolage Grotesque',sans-serif;font-weight:800;
+  font-size:66px;line-height:1.02;letter-spacing:-.025em;
+}
+.claim h2 em{font-style:normal;color:var(--hi)}
+
+.claim-body{display:grid;grid-template-columns:1.38fr 1fr;gap:34px;align-items:stretch}
+.bars{display:flex;flex-direction:column;justify-content:center;gap:16px}
+.row{display:grid;grid-template-columns:190px 1fr;align-items:center;gap:16px}
+.row .n{font-weight:700;font-size:29px;line-height:1.15}
+.row .n small{display:block;font-weight:400;font-size:19px;color:#CBD5E1;margin-top:2px}
+.track{position:relative;height:68px;background:rgba(255,255,255,.10);border-radius:6px}
+.fill{
+  position:absolute;inset:0 auto 0 0;border-radius:6px;
+  display:flex;align-items:center;padding-left:20px;
+  font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:50px;color:var(--ink);
+}
+.fill.pw{background:var(--hi);width:78.48%}
+.fill.bm{background:#93A8DE;width:48.10%}
+.fill.rn{background:#64749B;width:1.98%;padding:0}
+.rn-v{position:absolute;left:calc(1.98% + 14px);top:50%;transform:translateY(-50%);font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:40px;color:#CBD5E1}
+.ci{position:absolute;top:50%;height:4px;background:#FFFFFF;box-shadow:0 0 0 2px var(--ink);transform:translateY(-50%);left:69.62%;width:17.38%;z-index:2}
+.ci:before,.ci:after{content:"";position:absolute;top:-13px;width:4px;height:30px;background:#FFFFFF;box-shadow:0 0 0 2px var(--ink)}
+.ci:before{left:0}.ci:after{right:0}
+.fn{font-size:20px;color:#CBD5E1;line-height:1.35;margin-top:4px}
+
+/* Real Subgraph Artifact Frame */
+.artifact{
+  background:#070D1A;border:2px solid #2A3C66;border-radius:8px;overflow:hidden;
+  display:flex;flex-direction:column;
+}
+.artifact img{width:100%;height:282px;object-fit:contain;display:block;background:#070D1A}
+.artifact-cap{
+  padding:10px 14px;font-family:'IBM Plex Mono',monospace;font-size:17px;
+  color:#CBD5E1;background:#0B1326;border-top:1.5px solid #2A3C66;line-height:1.3;
+}
+.artifact-cap b{color:var(--hi)}
+
+/* 4. THE PIPELINE (PROMINENT & UNCLUTTERED) */
+.how{flex-shrink:0}
+.sec{
+  font-family:'Bricolage Grotesque',sans-serif;font-weight:800;
+  font-size:44px;letter-spacing:-.02em;margin-bottom:14px;line-height:1.05;
+}
+.sec span{color:var(--blue)}
+.steps{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:0;
+  border:3px solid var(--ink);border-radius:8px;background:#fff;
+}
+.step{padding:20px 22px 18px;border-right:3px solid var(--ink);display:flex;flex-direction:column;gap:8px}
+.step:last-child{border-right:0}
+.step-top{display:flex;justify-content:space-between;align-items:center}
+.step .m{font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:19px;color:var(--blue);letter-spacing:.05em}
+.st-tag{font-family:'IBM Plex Mono',monospace;font-size:15px;font-weight:600;padding:2px 8px;border-radius:3px}
+.st-done{background:#D1FAE5;color:#065F46}
+.st-plan{background:#E2E8F0;color:#475569}
+.step svg{height:112px;width:100%;margin:2px 0}
+.step h3{font-family:'Bricolage Grotesque',sans-serif;font-size:34px;font-weight:700;line-height:1.05}
+.step p{font-size:23px;line-height:1.25;color:#2A3550}
+
+/* 5. WHY AGENTS BREAK (LEFT) vs PLANNED FYP-2 ABLATION (RIGHT) */
+.two{display:grid;grid-template-columns:1fr 1.05fr;gap:38px;flex-shrink:0}
+.card{border-top:6px solid var(--ink);padding-top:14px}
+.card.red{border-color:var(--red)}
+.card.blue{border-color:var(--blue)}
+.card-hd{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.card ul{list-style:none;display:flex;flex-direction:column;gap:12px;margin-top:6px}
+.card li{font-size:26px;line-height:1.24}
+.card li b{font-weight:700}
+.card li:before{content:"×";font-weight:800;color:var(--red);margin-right:10px;font-size:30px}
+
+.plan-pill{
+  font-family:'IBM Plex Mono',monospace;font-size:17px;font-weight:600;
+  background:#E2E8F0;color:#334155;padding:3px 10px;border-radius:4px;letter-spacing:.06em;
+}
+.toggles{display:flex;flex-direction:column;gap:10px;margin-top:6px}
+.tg{display:grid;grid-template-columns:180px 1fr 1fr;gap:10px;align-items:stretch;font-size:23px;font-weight:500}
+.tg b{font-family:'IBM Plex Mono',monospace;font-size:19px;align-self:center;font-weight:600}
+.tg span{padding:7px 12px;border-radius:5px;background:#E6E2D6;color:#4A5268;text-align:center}
+.tg span.on{background:var(--blue);color:#fff;font-weight:600}
+.sum{margin-top:10px;font-size:24px;font-weight:600;color:var(--mute)}
+.sum b{font-family:'Bricolage Grotesque',sans-serif;font-size:34px;color:var(--ink);font-weight:800}
+
+/* 6. BOTTOM: ITERATIVE PLAN + TOOLS + PROMINENT QR CTA */
+.bottom{
+  margin-top:0;
+  display:grid;grid-template-columns:1fr 264px;gap:34px;
+  border-top:3px solid var(--ink);padding-top:20px;align-items:start;
+}
+.plan{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:10px;position:relative}
+.plan:before{content:"";position:absolute;left:0;right:0;top:15px;height:4px;background:var(--line)}
+.ms{position:relative;padding-top:40px}
+.ms:before{content:"";position:absolute;left:0;top:0;width:32px;height:32px;border-radius:50%;background:#fff;border:5px solid var(--line)}
+.ms.done:before{background:var(--green);border-color:var(--green)}
+.ms.act:before{background:var(--hi);border-color:var(--ink)}
+.ms b{display:block;font-family:'IBM Plex Mono',monospace;font-size:18px;letter-spacing:.06em;color:var(--mute)}
+.ms.done b{color:var(--green)}.ms.act b{color:var(--ink)}
+.ms h4{font-family:'Bricolage Grotesque',sans-serif;font-size:28px;line-height:1.05;margin:3px 0 4px;font-weight:700}
+.ms p{font-size:21px;line-height:1.22;color:#2A3550}
+
+.tools{display:flex;gap:7px;flex-wrap:nowrap;font-family:'IBM Plex Mono',monospace;font-size:16px;font-weight:600;margin-top:18px}
+.tools i{font-style:normal;border:2px solid var(--ink);border-radius:24px;padding:3px 9px;background:#fff;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.tools i svg{width:16px;height:16px;flex-shrink:0}
+
+.qr-card{
+  background:#fff;border:3px solid var(--ink);border-radius:10px;
+  padding:14px;display:flex;flex-direction:column;align-items:center;gap:10px;
+}
+.qr-card img{width:206px;height:206px;display:block}
+.qr-cta{text-align:center;font-size:20px;font-weight:700;line-height:1.22;color:var(--ink)}
+
+/* 7. BOTTOM INSTITUTIONAL TEAM & SUPERVISOR STRIP */
+.footer-roster{
+  border-top:2px solid var(--line);padding-top:14px;flex-shrink:0;
+  display:flex;align-items:baseline;justify-content:space-between;gap:32px;
+}
+.footer-roster .lbl{
+  font-family:'IBM Plex Mono',monospace;font-size:16px;font-weight:600;
+  letter-spacing:.1em;color:var(--blue);margin-right:12px;
+}
+.footer-roster .sup .lbl{color:var(--mute)}
+.footer-roster .sup,.footer-roster .mem-wrap{
+  display:flex;align-items:baseline;flex-wrap:nowrap;white-space:nowrap;
+}
+.footer-roster b{font-size:23px;font-weight:700;color:var(--ink)}
+.footer-roster span{font-family:'IBM Plex Mono',monospace;font-size:19px;color:var(--mute);margin-left:7px}
+.footer-roster .members{display:flex;align-items:baseline;gap:26px}
+</style>
+</head>
+<body>
+<div class="poster">
+
+  <!-- 1. INSTITUTIONAL HEADER -->
+  <header class="bar">
+    <div class="l">
+      <img src="assets/fast_nuces_crest.png" alt="FAST NUCES Logo">
+      <div>FAST School of Computing<small>National University of Computer and Emerging Sciences · Islamabad Campus</small></div>
+    </div>
+    <div class="r"><b>BS Data Science · FYP 2026–27</b></div>
+  </header>
+
+  <!-- 2. HERO TITLE, CLAIM & OBJECTIVE -->
+  <section class="top">
+    <div>
+      <div class="wordmark-wrap">
+        <img class="wordmark-img" src="assets/patchwork_ai5_logo.png" alt="Patchwork">
+      </div>
+      <div class="sub">An autonomous code-repair agent that locates bugs by graph and can’t write code that won’t parse.</div>
+    </div>
+    <div class="goals">
+      <h2>OBJECTIVE</h2>
+      <p class="obj-lead">Replace blind repo search and unvalidated edits with deterministic structural guarantees — and measure which mechanism fixes bugs.</p>
+      <div class="obj-kpis">
+        <div class="kpi"><b>79</b><span>held-out benchmark defects</span></div>
+        <div class="kpi"><b>3,500</b><span>token retrieval ceiling</span></div>
+        <div class="kpi"><b>320</b><span>planned factorial rollouts</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. DOMINANT BILLBOARD: LOCALIZATION RESULT + REAL DATA-DRIVEN CPG VIZ -->
+  <section class="claim">
+    <div class="claim-head">
+      <div class="k">LOCALIZATION BENCHMARK</div>
+      <div class="badge-deliv">HELD-OUT SWE-BENCH PRO · n = 79</div>
+    </div>
+    <h2>A code graph puts the buggy file in the top&nbsp;10 for <em>78.5%</em> of defects — vs. 48.1% for keyword search.</h2>
+
+    <div class="claim-body">
+      <div class="bars">
+        <div class="row">
+          <div class="n">Patchwork<small>graph + PageRank + RRF</small></div>
+          <div class="track"><div class="fill pw">78.5%</div><div class="ci"></div></div>
+        </div>
+        <div class="row">
+          <div class="n">BM25<small>keyword baseline</small></div>
+          <div class="track"><div class="fill bm">48.1%</div></div>
+        </div>
+        <div class="row">
+          <div class="n">Random<small>chance baseline</small></div>
+          <div class="track"><div class="fill rn"></div><div class="rn-v">2.0%</div></div>
+        </div>
+        <div class="fn mono">File Recall@10 · 79 held-out qutebrowser defects · 95% CI [69.6, 87.3] · MRR 0.394 (vs 0.011 random)</div>
+      </div>
+
+      <!-- Data-Driven Real CPG Network Visualization (155 internal symbols, node area = RRF score) -->
+      <div class="artifact">
+        <img src="assets/cpg_viz.svg" alt="Code Property Graph RRF ranking on psf/requests issue 2408">
+        <div class="artifact-cap">
+          <b>psf/requests #2408</b> (608 nodes, 1,697 edges)<br>
+          <b>#1 Target:</b> auth.py#HTTPDigestAuth.build_digest_header
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. HOW IT WORKS: PROMINENT 4-STAGE PIPELINE -->
+  <section class="how">
+    <div class="sec">How it works <span>→</span></div>
+    <div class="steps">
+      <div class="step">
+        <div class="step-top"><div class="m">M1 · TREE-SITTER</div><span class="st-tag st-done">DELIVERED</span></div>
+        <svg viewBox="0 0 300 110">
+          <g stroke="#0D1A33" stroke-width="4" fill="none"><path d="M64 74 L150 28 L236 74"/></g>
+          <circle cx="64" cy="74" r="24" fill="#fff" stroke="#1E4BFF" stroke-width="5"/>
+          <text x="64" y="80" text-anchor="middle" font-family="IBM Plex Mono" font-size="14" font-weight="600" fill="#1E4BFF">Mod</text>
+          <circle cx="150" cy="28" r="24" fill="#0D1A33"/>
+          <text x="150" y="34" text-anchor="middle" font-family="IBM Plex Mono" font-size="13" font-weight="600" fill="#fff">Class</text>
+          <circle cx="236" cy="74" r="24" fill="#fff" stroke="#067650" stroke-width="5"/>
+          <text x="236" y="80" text-anchor="middle" font-family="IBM Plex Mono" font-size="14" font-weight="600" fill="#067650">Func</text>
+        </svg>
+        <h3>1 · Ingest</h3>
+        <p>Tree-sitter → typed module, class &amp; call graph</p>
+      </div>
+
+      <div class="step">
+        <div class="step-top"><div class="m">M2 · SEEDED PPR</div><span class="st-tag st-done">DELIVERED</span></div>
+        <svg viewBox="0 0 300 110">
+          <g stroke="#0D1A33" stroke-width="3" stroke-dasharray="4 6" fill="none"><path d="M60 64 L145 28 L240 68"/></g>
+          <circle cx="60" cy="64" r="30" fill="#1E4BFF"/>
+          <text x="60" y="70" text-anchor="middle" font-family="IBM Plex Mono" font-size="14" font-weight="600" fill="#fff">Seed</text>
+          <circle cx="145" cy="28" r="21" fill="#FFD23F" stroke="#0D1A33" stroke-width="3"/>
+          <text x="145" y="34" text-anchor="middle" font-family="IBM Plex Mono" font-size="12" font-weight="600" fill="#0D1A33">α=.85</text>
+          <circle cx="240" cy="68" r="28" fill="#FFD23F" stroke="#0D1A33" stroke-width="3"/>
+          <text x="240" y="74" text-anchor="middle" font-family="IBM Plex Mono" font-size="13" font-weight="600" fill="#0D1A33">Top-K</text>
+        </svg>
+        <h3>2 · Retrieve</h3>
+        <p>PageRank + RRF within 3,500 tokens</p>
+      </div>
+
+      <div class="step">
+        <div class="step-top"><div class="m">M3 · LIBCST GATE</div><span class="st-tag st-plan">FINAL-1</span></div>
+        <svg viewBox="0 0 300 110">
+          <path d="M150 6 L216 28 V60 C216 84 186 98 150 105 C114 98 84 84 84 60 V28 Z" fill="#E6F4EE" stroke="#067650" stroke-width="6"/>
+          <path d="M122 56 L144 78 L184 36" fill="none" stroke="#067650" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <h3>3 · Guard</h3>
+        <p>In-memory LibCST + ast.parse check</p>
+      </div>
+
+      <div class="step">
+        <div class="step-top"><div class="m">M4 · DOCKER</div><span class="st-tag st-plan">FYP-2</span></div>
+        <svg viewBox="0 0 300 110">
+          <rect x="14" y="6" width="272" height="96" rx="8" fill="#0D1A33"/>
+          <circle cx="34" cy="24" r="5" fill="#D6264A"/><circle cx="52" cy="24" r="5" fill="#FFD23F"/><circle cx="70" cy="24" r="5" fill="#0E9F6E"/>
+          <text x="28" y="56" fill="#9FE3C5" font-family="IBM Plex Mono" font-size="16" font-weight="600">FAILED test_digest</text>
+          <text x="28" y="84" fill="#FFD23F" font-family="IBM Plex Mono" font-size="15" font-weight="600">→ auth.py:157 [≤3 tries]</text>
+        </svg>
+        <h3>4 · Repair</h3>
+        <p>Map pytest tracebacks to CPG nodes</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. WHY AGENTS BREAK vs PLANNED FYP-2 ABLATION -->
+  <section class="two">
+    <div class="card red">
+      <div class="card-hd">
+        <div class="sec" style="font-size:38px;margin-bottom:0">Why LLM agents break</div>
+      </div>
+      <ul>
+        <li><b>Fragmented context:</b> grep misses callers &amp; inheritance</li>
+        <li><b>Broken syntax:</b> unvalidated edits corrupt files</li>
+        <li><b>Blind retries:</b> loops burn tokens without tracebacks</li>
+      </ul>
+    </div>
+
+    <div class="card blue">
+      <div class="card-hd">
+        <div class="sec" style="font-size:38px;margin-bottom:0">2³ Factorial Study</div>
+        <span class="plan-pill">PLANNED · FYP-2</span>
+      </div>
+      <div class="toggles">
+        <div class="tg"><b>A RETRIEVAL</b><span>BM25 lexical</span><span class="on">Graph PageRank</span></div>
+        <div class="tg"><b>B EDITING</b><span>Raw string replace</span><span class="on">LibCST in-memory</span></div>
+        <div class="tg"><b>C REPAIR</b><span>Blind retries</span><span class="on">Traceback loop</span></div>
+      </div>
+      <div class="sum"><b>8</b> combinations × 40 defects = <b>320</b> rollouts</div>
+    </div>
+  </section>
+
+  <!-- 6. ITERATIVE ROADMAP + TOOLS + PROMINENT QR CTA -->
+  <footer class="bottom">
+    <div>
+      <div class="sec" style="font-size:36px;margin-bottom:4px">Iterative Deliverables</div>
+      <div class="plan">
+        <div class="ms done"><b>DELIVERED · MID-1</b><h4>Graph + Ranker</h4><p>CPG parser &amp; RRF visualizer</p></div>
+        <div class="ms act"><b>ACTIVE · FINAL-1</b><h4>Syntax Guard</h4><p>LibCST gate &amp; Docker sandbox</p></div>
+        <div class="ms"><b>PLANNED · MID-2</b><h4>Traceback Loop</h4><p>Failure-guided patch retries</p></div>
+        <div class="ms"><b>PLANNED · FINAL-2</b><h4>2³ Benchmark</h4><p>Controlled ablation across arms</p></div>
+      </div>
+      <div class="tools">
+        <i><svg viewBox="0 0 24 24" fill="none" stroke="#1E4BFF" stroke-width="2.2"><path d="M12 2c-3 0-3 2-3 3v2h6v1H7c-2 0-3 1.5-3 4s1 4 3 4h2v-2c0-2 1.5-3 3-3h4c1.5 0 3-1 3-3V5c0-2-1.5-3-4-3h-3z"/><path d="M12 22c3 0 3-2 3-3v-2H9v-1h8c2 0 3-1.5 3-4s-1-4-3-4h-2v2c0 2-1.5 3-3 3H8c-1.5 0-3 1-3 3v3c0 2 1.5 3 4 3h3z"/></svg>Python 3.12</i>
+        <i><svg viewBox="0 0 24 24" fill="none" stroke="#067650" stroke-width="2.2"><circle cx="12" cy="5" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M12 7.5V12M12 12L6 15.5M12 12L18 15.5"/></svg>Tree-sitter</i>
+        <i><svg viewBox="0 0 24 24" fill="none" stroke="#0D1A33" stroke-width="2.2"><path d="M12 3l8 3v6c0 5-3.5 8-8 9.5C7.5 20 4 17 4 12V6l8-3z"/><path d="M9 12l2 2 4-4"/></svg>LibCST</i>
+        <i><svg viewBox="0 0 24 24" fill="none" stroke="#1E4BFF" stroke-width="2.2"><circle cx="5" cy="6" r="2.5"/><circle cx="19" cy="6" r="2.5"/><circle cx="12" cy="19" r="2.5"/><path d="M7.2 7.3L10.8 16.8M16.8 7.3L13.2 16.8M7.5 6H16.5"/></svg>NetworkX</i>
+        <i><svg viewBox="0 0 24 24" fill="none" stroke="#1E4BFF" stroke-width="2.2"><rect x="3" y="9" width="18" height="10" rx="2"/><path d="M7 9V5h4v4M11 9V5h4v4M15 9V5h4v4"/></svg>Docker</i>
+        <i><svg viewBox="0 0 24 24" fill="none" stroke="#1E4BFF" stroke-width="2.2"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h6v6H9zM9 2v2M15 2v2M9 20v2M15 20v2M2 9h2M2 15h2M20 9h2M20 15h2"/></svg>vLLM (Qwen)</i>
+        <i><svg viewBox="0 0 24 24" fill="none" stroke="#067650" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 5-5"/></svg>Pytest</i>
+        <i><svg viewBox="0 0 24 24" fill="none" stroke="#0D1A33" stroke-width="2.2"><path d="M4 19h16M6 15V9M12 15V5M18 15v-4"/></svg>SWE-bench Pro</i>
+      </div>
+    </div>
+
+    <div class="qr-card">
+      <img src="assets/qr.svg" alt="QR code to GitHub repository">
+      <div class="qr-cta">
+        Scan for live code &amp; graph visualizer
+      </div>
+    </div>
+  </footer>
+
+  <!-- 7. TEAM & SUPERVISOR FOOTER BAR -->
+  <div class="footer-roster">
+    <div class="sup">
+      <small class="lbl">SUPERVISOR</small>
+      <b>Ms. Saira Qamar</b>
+    </div>
+    <div class="mem-wrap">
+      <small class="lbl">TEAM</small>
+      <div class="members">
+        <div><b>M. Abdullah Ali</b><span>23i-2523</span></div>
+        <div><b>M. Ibrahim Kiani</b><span>23i-2536</span></div>
+        <div><b>M. Abdullah Aamir</b><span>23i-2538</span></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

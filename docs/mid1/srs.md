@@ -1,12 +1,12 @@
 # Patchwork Software Requirements Specification
 
-Version: 0.3; revised 21 October 2026. Status: technical draft; human acceptance pending.
+Version: 0.4; revised 16 November 2026. Status: technical draft; human acceptance pending.
 
 ## Scope
 
-Implemented: Python code graphs, four-channel retrieval, estimated-token-bounded context, E1 and held-out localization utilities, CLI, and standalone HTML inspection.
-Planned: guarded edits (M3), traceback-guided repair (M4), factorial rollouts (M5), and MCP.
-No implemented LLM or repair service is claimed. Live GitHub Issues govern task state; this file specifies behavior.
+Implemented: Python code graphs (M1), four-channel retrieval and estimated-token-bounded context (M2), E1 and held-out localization utilities, guarded LibCST editing with CPython pre-write compile gate and Dockerized test sandbox (`patchwork-sandbox:final1`) (M3), CLI (`m1 build`, `m2 rank`, `m2 eval`, `m3 mutate`, `visualize`), and standalone HTML inspection.
+Planned: traceback-guided repair loop (M4), factorial rollouts (M5), held-out SWE-bench Pro container rollout (Final-1), and MCP (Final-2).
+No implemented LLM or automated M4 repair service is claimed. Live GitHub Issues govern task state; this file specifies behavior.
 
 ## Functional Requirements
 
@@ -27,18 +27,18 @@ Must = mandatory; Should = committed target. Report Chapter 4 contains matching 
 | FR-2.5 | Report ten-issue E1 metrics/intervals and point gates File@1 >=2/3, function MRR >=0.50 | Must | Current 0.70 / 0.525; gates pass |
 | FR-3.1 | Respect nonnegative integer context estimated-token/node limits, including framing | Should | Context tests pass on this input domain; defaults 3500/15; invalid negatives not uniformly rejected |
 | FR-3.2 | Include a labeled fix function in every E1 context | Should | Partial: 8/10 |
-| FR-3.3 | Verify source-span compatibility with LibCST | Should | ASCII fixtures pass; Unicode translation unverified |
-| FR-4.1 | Select and transform code nodes in memory | Must | Planned M3 |
-| FR-4.2 | Reject invalid edits with parse/compile checks before writes | Must | Planned M3 |
-| FR-4.3 | Write accepted edits; preserve original on rejection | Must | Planned M3 |
+| FR-3.3 | Verify source-span compatibility with LibCST | Should | ASCII, Unicode, CRLF, and BOM span round-trip tests pass (`tests/m2/test_f6_contract.py`, `tests/m3/test_transform.py`) |
+| FR-4.1 | Select and transform code nodes in memory | Must | Implemented (`m3_editing/transform.py`): 6 node-level LibCST ops (`replace_node`, `replace_body`, `update_signature`, `insert_statement`, `remove_statement`, `rebind_attribute`) + F6 `post_span` refresh |
+| FR-4.2 | Reject invalid edits with parse/compile checks before writes | Must | Implemented (`m3_editing/compile_gate.py`): independent CPython `ast.parse` + `compile` gate rejects invalid Python before any disk write |
+| FR-4.3 | Write accepted edits; preserve original on rejection | Must | Implemented (`mutate(..., write=True)` + `m3_editing/sandbox/`): atomic gate preserves original bytes on rejection, preserves BOM/CRLF, and runs isolated Docker verification (`patchwork-sandbox:final1`) |
 | FR-5.1 | Parse traceback frames and locate innermost symbols | Should | Planned M4; only graph lookup exists |
 | FR-5.2 | Stop on success or after at most three repair attempts | Should | Planned M4 |
 | FR-5.3 | Record attempt outcomes/failure tags/tokens/turns | Should | Planned M4 |
 | FR-6.1 | Independently toggle retrieval/editing/repair in eight configurations | Must | Planned M5 |
-| FR-6.2 | Run planned 40-issue sample in isolated containers under matched budgets | Must | Planned M5 |
+| FR-6.2 | Run planned 40-issue sample in isolated containers under matched budgets | Must | Planned M5 (reuses `m3_editing/sandbox/` container isolation profile) |
 | FR-6.3 | Persist configuration/outcomes/resource use for planned 320 rollouts | Must | Planned M5; no rollout database implemented |
-| FR-7 | Unified CLI, help/version, exports, clear input errors | Must | Core commands and selected path errors pass; malformed-input handling partial |
-| FR-8 | Installable package, locked dependencies, automated checks | Should | Editable installation/checks verified; clean wheel installation unverified |
+| FR-7 | Unified CLI, help/version, exports, clear input errors | Must | Implemented (`m1 build`, `m2 rank`, `m2 eval`, `m3 mutate`, `visualize`); `m3 mutate` error containment and round-trip tests pass (`tests/test_cli_errors.py`, `tests/m3/test_cli_mutate.py`) |
+| FR-8 | Installable package, locked dependencies, automated checks | Should | Locked checks (`ruff`, `pyright`, `pytest`) and clean wheel installation (`pip install . pytest`, `patchwork --help`) verified inside `patchwork-sandbox:final1` |
 
 ## Non-Functional Requirements
 
@@ -47,7 +47,7 @@ Must = mandatory; Should = committed target. Report Chapter 4 contains matching 
 | NFR-1 | Single graph build <1 s per reference corpus | Mixed timings; current Requests 1.128 s, earlier 1.55 s and sub-second records; not consistently established |
 | NFR-2 | Support at least 9658 nodes / 41720 edges / 419 files | Recorded qutebrowser acceptance scale; no claim beyond measured scale |
 | NFR-3 | Report/skip malformed source without losing valid files | Decoding/syntax fixtures pass; arbitrary permission/I/O errors not universally contained |
-| NFR-4 | Local static analysis/retrieval without inference API; protect source exports | Implemented local pipeline; future container isolation unverified |
+| NFR-4 | Local static analysis/retrieval without inference API; protect source exports | Implemented local pipeline and M3 `--network none` read-only mount sandbox (`tests/m3/test_sandbox.py`); M5 rollout harness planned |
 | NFR-5 | E1 estimates with 95% File@1/MRR intervals, 1000 resamples | Reproduced; held-out descriptive metrics remain separate |
 | NFR-6 | Clean lint/format/type/tests and current disclosures | Current quality artifact; signatures and ownership confirmation pending |
 

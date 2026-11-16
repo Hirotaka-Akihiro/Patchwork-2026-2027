@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Project** | Patchwork — repo-level code retrieval & repair agent (FYP 2026–27) |
-| **Version** | 0.3.0 (draft for Mid-1; updated before every evaluation) |
-| **Date** | 2026-09-26 (v0.2.0) / 2026-10-10 (v0.3.0: AI-assistance inventory reconciled to `ai-usage-log.md` v1.0.0) |
+| **Version** | 0.4.0 (synchronized with M3 editing & sandbox) |
+| **Date** | 2026-09-26 (v0.2.0) / 2026-10-10 (v0.3.0) / 2026-11-16 (v0.4.0: M3 runtime `libcst` + Docker sandbox) |
 | **Status** | DRAFT — pending member review + supervisor countersign |
 | **Authors** | FYP group (member names/signatures to be filled at submission) |
 
@@ -15,7 +15,8 @@
 | Tool / API / model | Used in which part? | Category | Student contribution beyond tool | Validation / risk control |
 |---|---|---|---|---|
 | tree-sitter / tree-sitter-python (MIT) | M1: parsing Python sources to CSTs | Support | Graph schema design; scope-aware resolution algorithm; span semantics | Unit tests incl. ambiguity + failure fixtures; determinism hash test |
-| LibCST (MIT) | M3: node-level source edits *(planned)* | Support | Edit-action space design; compile-gate policy | Compile gate + sandbox tests (Mid-2) |
+| LibCST (MIT / PSF, `1.9.0` runtime dep) | M3: node-level source edits (`src/patchwork/m3_editing/transform.py`) and F6 span translation | Support | Edit-action space design (6 ops); exact F6 span targeting; BOM/CRLF/indentation preservation; CPython-independent pre-write compile gate | CPython `ast.parse` + `compile` gate; `tests/m3/test_transform.py`; `tests/m3/test_mutation_adequacy.py` |
+| Docker Engine / `python:3.12-slim` (`patchwork-sandbox:final1`) | M3: isolated container test execution (`src/patchwork/m3_editing/sandbox/`) | Support | Read-only `/src_ro` bind mount + `/tmp/workspace` isolation; `--network none`, `--memory`, `--cpus`, timeout cleanup; structured outcome parser | Offline unit tests + live Docker integration tests (`tests/m3/test_sandbox.py`); wheel CLI verified (`patchwork --help`) |
 | SWE-bench Pro harness (MIT) + dataset (public split) | M5: evaluation instances + harness | Support | Stratified N=40 sampling; factorial design; metric definitions | Pre-registered analysis plan; failure taxonomy |
 | uv / ruff / pytest / pyright | Build, lint, test tooling | Support | Toolchain configuration; CI pipeline | CI green gate on every push |
 | Qwen3.8-27B (local vLLM, reasoning_effort=medium) | M2–M5: agent-policy inference engine (the system's *subject*, not a dev tool) | Core-assist | Pipeline architecture; retrieval→agent interface; prompt/context policy; benchmark interpretation | Measured against grep baseline + ablation arms; offline deterministic caches; failures surfaced not masked |

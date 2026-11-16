@@ -370,3 +370,175 @@ def test_visualize_malformed_graph_file_returns_2(
     captured = capsys.readouterr()
     assert "error: visualization failed:" in captured.err
     _assert_no_traceback(captured)
+
+
+# ---------------------------------------------------------------------------
+# 11. m3 mutate: error containment & compile-gate rejection
+# ---------------------------------------------------------------------------
+
+
+def _sample_m3_workspace(tmp_path: Path) -> tuple[Path, Path, Path]:
+    from patchwork.m1_graph import build_graph
+
+    src = tmp_path / "calc.py"
+    src.write_text("def compute(x: int) -> int:\n    return x + 1\n", encoding="utf-8")
+    graph_path = tmp_path / "graph.json"
+    graph = build_graph(tmp_path)
+    graph_path.write_text(json.dumps(graph.to_dict()), encoding="utf-8")
+    issue_path = tmp_path / "issue.txt"
+    issue_path.write_text("Fix compute calculation bug\n", encoding="utf-8")
+    return src, issue_path, graph_path
+
+
+def test_m3_mutate_missing_source_file_returns_2(
+    capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    _, issue_path, graph_path = _sample_m3_workspace(tmp_path)
+    missing = tmp_path / "missing.py"
+
+    rc = app(["m3", "mutate", str(missing), str(issue_path), "--graph", str(graph_path)])
+
+    assert rc == 2
+    captured = capsys.readouterr()
+    assert f"error: source file not found: {missing}" in captured.err
+    assert "\n" not in captured.err.strip()
+    _assert_no_traceback(captured)
+
+
+def test_m3_mutate_missing_issue_and_graph_return_2_stderr(
+    capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    src, _, graph_path = _sample_m3_workspace(tmp_path)
+    missing_issue = tmp_path / "missing_issue.txt"
+
+    rc1 = app(["m3", "mutate", str(src), str(missing_issue), "--graph", str(graph_path)])
+    assert rc1 == 2
+    cap1 = capsys.readouterr()
+    assert f"error: issue file not found: {missing_issue}" in cap1.err
+    _assert_no_traceback(cap1)
+
+    issue_ok = tmp_path / "issue.txt"
+    missing_graph = tmp_path / "missing_graph.json"
+    rc2 = app(["m3", "mutate", str(src), str(issue_ok), "--graph", str(missing_graph)])
+    assert rc2 == 2
+    cap2 = capsys.readouterr()
+    assert f"error: graph file not found: {missing_graph}" in cap2.err
+    _assert_no_traceback(cap2)
+
+
+def test_m3_mutate_malformed_graph_json_systemexit_2(
+    capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    src, issue_path, _ = _sample_m3_workspace(tmp_path)
+
+    with pytest.raises(SystemExit) as excinfo:
+        app(["m3", "mutate", str(src), str(issue_path), "--graph", str(_malformed_graph(tmp_path))])
+
+    assert excinfo.value.code == 2
+    captured = capsys.readouterr()
+    assert "error: invalid graph file" in captured.err
+    _assert_no_traceback(captured)
+
+
+def test_m3_mutate_retrieval_error_and_unknown_node_return_2(
+    capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    src, issue_path, graph_path = _sample_m3_workspace(tmp_path)
+    unmatched_issue = _issue(tmp_path, "zqq\n")
+
+    rc1 = app(["m3", "mutate", str(src), str(unmatched_issue), "--graph", str(graph_path)])
+    assert rc1 == 2
+    cap1 = capsys.readouterr()
+    assert "error: ranking failed:" in cap1.err
+    _assert_no_traceback(cap1)
+
+    rc2 = app(
+        [
+            "m3",
+            "mutate",
+            str(src),
+            str(issue_path),
+            "--graph",
+            str(graph_path),
+            "--node-id",
+            "calc.py#nonexistent",
+        ]
+    )
+    assert rc2 == 2
+    cap2 = capsys.readouterr()
+    assert "error: node not found in graph:" in cap2.err
+    _assert_no_traceback(cap2)
+
+
+def test_m3_mutate_transform_error_and_gate_rejection_preserve_file(
+    capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    src, issue_path, graph_path = _sample_m3_workspace(tmp_path)
+    original_bytes = src.read_bytes()
+
+    rc_bad_op = app(
+        [
+            "m3",
+            "mutate",
+            str(src),
+            str(issue_path),
+            "--graph",
+            str(graph_path),
+            "--op",
+            "bogus_op",
+            "--write",
+        ]
+    )
+    assert rc_bad_op == 2
+    cap_op = capsys.readouterr()
+    assert "error: mutation failed:" in cap_op.err
+    _assert_no_traceback(cap_op)
+    assert src.read_bytes() == original_bytes
+
+    rc_gate = app(
+        [
+            "m3",
+            "mutate",
+            str(src),
+            str(issue_path),
+            "--graph",
+            str(graph_path),
+            "--op",
+            "update_signature",
+            "--position",
+            "name",
+            "--source",
+            "return",
+            "--write",
+        ]
+    )
+    assert rc_gate == 2
+    cap_gate = capsys.readouterr()
+    assert "error: compile gate rejected edit:" in cap_gate.err
+    assert "\n" not in cap_gate.err.strip()
+    _assert_no_traceback(cap_gate)
+    assert src.read_bytes() == original_bytes
+
+
+def test_m3_mutate_nonpositive_top_k_rejected(
+    capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    src, issue_path, graph_path = _sample_m3_workspace(tmp_path)
+
+    with pytest.raises(SystemExit) as excinfo:
+        app(
+            [
+                "m3",
+                "mutate",
+                str(src),
+                str(issue_path),
+                "--graph",
+                str(graph_path),
+                "--top-k",
+                "0",
+            ]
+        )
+    assert excinfo.value.code == 2
+    captured = capsys.readouterr()
+    assert "must be a positive integer" in captured.err
+    _assert_no_traceback(captured)

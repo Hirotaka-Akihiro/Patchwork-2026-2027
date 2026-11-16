@@ -1,6 +1,6 @@
 # Patchwork Software Design Specification
 
-Revised 21 October 2026. Scope: implemented M1/M2 and localization/inspection clients, with M3--M5 clearly planned.
+Revised 16 November 2026. Scope: implemented M1/M2, localization/inspection clients, and M3 LibCST editing + compile gate + Dockerized test sandbox, with M4/M5 clearly planned.
 Requirements are in `srs.md`; task state belongs to live GitHub Issues.
 
 ## Implemented Components
@@ -13,7 +13,9 @@ Requirements are in `srs.md`; task state belongs to live GitHub Issues.
 | Ranker | src/patchwork/m2_retrieval/rank.py | Symmetric retained-edge PPR plus four-channel RRF |
 | Context packer | src/patchwork/m2_retrieval/context.py | Pack ranked source under configurable estimated-token/node limits |
 | Evaluation clients | m2_retrieval/eval.py and evalcorpus/ | E1 diagnostic versus separate pre-fix held-out localization |
-| CLI / inspection | src/patchwork/cli.py, visualize.py, visualizer_template.html | Commands and standalone HTML export |
+| Node-level editor & gate | src/patchwork/m3_editing/{transform,compile_gate}.py | Exact F6 span targeting, 6 LibCST edit ops, CPython pre-write compile gate, post-edit span refresh |
+| Dockerized test sandbox | src/patchwork/m3_editing/sandbox/{Dockerfile,image.py,outcome.py,run.py} | Build `patchwork-sandbox:final1` and run `--network none`, read-only mounted test suites with patch application |
+| CLI / inspection | src/patchwork/cli.py, visualize.py, visualizer_template.html | Commands (`m1 build`, `m2 rank`, `m2 eval`, `m3 mutate`, `visualize`) and standalone HTML export |
 
 The component figure groups seed mapping, ranking and packing as a retrieval workflow; they are Python functions, not a separate deployed service or interface classes.
 Clients coordinate `prepare_retrieval_graph(graph)`, `map_seeds(graph, issue_text)`, `rank(graph, seeds, top_k=15)`, and optional `assemble_context(graph, ranked, max_tokens=3500, max_nodes=15)`.
@@ -23,7 +25,7 @@ In the implemented use-case view, evaluation includes retrieval. The Python clie
 ## Graph Data Design
 
 - Node: ID, kind, Span, optional source/docstring. Kinds: module/class/function/field. Module IDs are paths; other identities normally use path#qualified-symbol.
-- Span: path, start/end bytes, one-based lines, zero-based columns. Module line ranges remain 1--1; synthetic external nodes use placeholder paths/coordinates. ASCII definition fixtures pass; Unicode translation remains unverified.
+- Span: path, start/end bytes, one-based lines, zero-based columns. Module line ranges remain 1--1; synthetic external nodes use placeholder paths/coordinates. ASCII, Unicode, CRLF, and BOM definition/statement span translation round-trips pass between M1 and LibCST (`tests/m2/test_f6_contract.py`, `tests/m3/test_transform.py`).
 - Edge: source/target IDs, kind, optional resolution and candidate tuple. Kinds: contains/calls/imports/defines.
 - CALLS requires resolved/ambiguous/unresolved; external placeholders are not a fourth enum value. Ambiguous calls require candidates.
 - CONTAINS represents nested classes/functions; DEFINES links class fields. Structural duplicates are removed; repeated import/call sites may remain.
@@ -56,6 +58,12 @@ E1: ten Requests issues, one supplied post-fix graph, top-15 ranking; File@10 co
 Held-out: pre-fix source per issue; distinct-file/full-function ranks; 79 qutebrowser instances in stored results. This is descriptive localization, not repair or factorial evidence.
 Current context fix inclusion is 8/10, so FR-3 is partial. Current graph counts/E1 reproduce stored values; call-resolution metadata has changed with builder fixes, so current graph hashes must not be asserted equal to historical hashes.
 
+## Editing and Sandbox Decisions (M3)
+
+`patchwork.m3_editing.transform.mutate` targets nodes strictly by exact F6 `(start_line, start_col, end_line, end_col)` against `libcst.metadata.PositionProvider` (never falling back to name lookup) and executes six node-level edit operations (`replace_node`, `replace_body`, `update_signature`, `insert_statement`, `remove_statement`, `rebind_attribute`) via identity-keyed CST transforms. Source line endings (`\n`, `\r\n`, `\r`) and UTF-8 BOMs (`\xef\xbb\xbf`) are preserved verbatim.
+Every candidate passes `compile_gate` (independent CPython `ast.parse` + `compile(..., "exec")`) before any disk write; rejected candidates leave disk bytes untouched and return `applied=False`, `changed=False`, `post_span=None`. Accepted edits refresh `EditResult.post_span` via the M1 tree-sitter span extractor (for definitions, BOM-stripped) or LibCST `PositionProvider` (for statements) so consecutive `mutate` calls chain without coordinate drift.
+`run_sandbox` executes candidate patches in `patchwork-sandbox:final1` (`python:3.12-slim` with `git`, `patch`, and the `patchwork` wheel + `pytest`) mounting the host workspace read-only at `/src_ro:ro`, copying into container-local `/tmp/workspace` (with `TMPDIR=/tmp` to avoid 9p `O_TMPFILE` errors), disabling networking (`--network none`), bounding memory/CPU/timeout, and returning structured `SandboxOutcome` classifications (`passed`, `failed`, `timeout`, `oom`, `crash`, `unavailable`).
+
 ## Planned Agent Architecture
 
 M5 configures independent retrieval/editing/repair toggles and records matched-budget rollouts. An LLM agent proposes patches; enabled M3 guards validate before writing; isolated tests return outcomes. Enabled M4 uses mapped failure context for at most three repair attempts.
@@ -74,9 +82,10 @@ The shared node-ID/span design is a translation contract between Tree-sitter and
   the bounded candidates remain repository-only versus issue-plus-repository.
   Do not select an outcome-favorable structure after full-study results exist.
 - SDS-DECISION-F6: share node identities and translated source locations between
-  Tree-sitter analysis and planned LibCST editing, not a single common parse tree.
-  Edits may require reparsing and location refresh. Existing ASCII fixtures do
-  not establish general Unicode or post-edit coordinate correctness.
+  Tree-sitter analysis and LibCST editing, not a single common parse tree.
+  Edits reparse and refresh `EditResult.post_span` via the M1 span extractor
+  (definitions) or LibCST `PositionProvider` (statements); Unicode, CRLF, and
+  BOM coordinate correctness are verified in `tests/m3/test_transform.py`.
 
 ## Diagram Sources and Traceability
 

@@ -10,7 +10,7 @@ fix commit and the touched symbols. The labels are dataset facts verified
 against the upstream git history and are independent of any prior tooling
 in this repository.
 
-Gates (pre-registered in the GitHub issue #2 comment trail, 2026-09-26):
+Gates (fixed acceptance criteria):
 * ``file@1 >= 2/3``
 * ``func-MRR >= 0.5``
 
@@ -40,11 +40,9 @@ from patchwork.m2_retrieval.metrics import (
 from patchwork.m2_retrieval.rank import RankedNode, rank
 from patchwork.m2_retrieval.seeds import map_seeds
 
-# E1 gates. Fixed acceptance criteria; pre-registered in the GitHub issue #2
-# comment trail (2026-09-26).
-# FILE_AT_1_GATE: file@1 >= 0.67 (pre-registered on the 3-issue pilot,
-# issue #2, 2026-09-26; retained for the 10-issue set). The 2.0/3.0
-# expression is kept as the canonical form of the pre-registered value.
+# E1 gates. Fixed acceptance criteria; retuning requires a fresh pre-
+# registration. FILE_AT_1_GATE is expressed as 2.0 / 3.0 to match the
+# canonical "file@1 >= 2/3" gate form.
 FILE_AT_1_GATE = 2.0 / 3.0
 FUNC_MRR_GATE = 0.5
 

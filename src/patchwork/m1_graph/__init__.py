@@ -1,4 +1,9 @@
-"""Module 1: code graph construction (typed property graph, language registry, ingest)."""
+"""Module 1: code graph construction (typed property graph, language registry, ingest).
+
+Coordinate translation (F6): :func:`col_to_byte` / :func:`byte_to_col` map
+between LibCST code-point line/col and UTF-8 byte offsets so M1 spans and
+LibCST ``PositionProvider`` ranges address the same source positions.
+"""
 
 from .builder import BuildReport, ParseError, build_graph, build_report, parse_functions
 from .graph import (
@@ -10,6 +15,8 @@ from .graph import (
     Node,
     NodeKind,
     Span,
+    byte_to_col,
+    col_to_byte,
 )
 from .ingest import IngestedFile, IngestResult, SkippedFile, ingest
 from .language import LanguageError, LanguageSpec, get_parser, language_for_extension, spec_for
@@ -21,8 +28,8 @@ __all__ = [
     "EdgeKind",
     "Graph",
     "GraphError",
-    "IngestResult",
     "IngestedFile",
+    "IngestResult",
     "LanguageError",
     "LanguageSpec",
     "Node",
@@ -32,6 +39,8 @@ __all__ = [
     "Span",
     "build_graph",
     "build_report",
+    "byte_to_col",
+    "col_to_byte",
     "get_parser",
     "parse_functions",
     "ingest",

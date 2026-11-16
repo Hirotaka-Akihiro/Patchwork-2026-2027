@@ -72,11 +72,70 @@ from .graph import (
     Node,
     NodeKind,
     Span,
+    byte_to_col,
 )
 from .ingest import ingest
 from .language import get_parser
 
 EXTERNAL = "<external>"
+
+# Compound statements that own a body block plus the branch clauses that own
+# one (used by the F6 "effective end" walk to reach the last real statement).
+_COMPOUND_TYPES = {
+    "function_definition",
+    "class_definition",
+    "if_statement",
+    "try_statement",
+    "for_statement",
+    "while_statement",
+    "with_statement",
+    "match_statement",
+}
+_CLAUSE_TYPES = {"elif_clause", "else_clause", "except_clause", "finally_clause", "case_clause"}
+
+
+def _spine_statement(node: tree_sitter.Node) -> tree_sitter.Node:
+    """Descend to the last *non-comment* statement of ``node``'s body.
+
+    Follows the right-hand spine of compound statements (the last ``block``
+    or branch clause) and returns the last child that is a real statement
+    (a comment is never a statement). This is the statement whose end point
+    a LibCST ``FunctionDef``/``ClassDef`` range terminates at.
+    """
+    if node.type == "block":
+        stmts = [c for c in node.children if c.type != "comment"]
+        if not stmts:
+            return node
+        return _spine_statement(stmts[-1])
+    if node.type in _COMPOUND_TYPES or node.type in _CLAUSE_TYPES:
+        kids = [c for c in node.children if c.type == "block" or c.type in _CLAUSE_TYPES]
+        if kids:
+            last = kids[-1]
+            if last.type == "block":
+                return _spine_statement(last)
+            block = [c for c in last.children if c.type == "block"]
+            if block:
+                return _spine_statement(block[-1])
+    return node
+
+
+def _effective_end(node: tree_sitter.Node) -> tuple[int, int]:
+    """``(row, byte)`` end point that matches a LibCST def/class range.
+
+    tree-sitter folds trailing ``#`` comments into a definition's raw extent,
+    but LibCST's ``FunctionDef``/``ClassDef`` range ends at the last real
+    statement (a trailing comment on the final line — inline or standalone —
+    is *not* part of the definition). For a def/class with a body, return the
+    end point of that last non-comment statement; otherwise (one-line bodies
+    with no trailing comment, or statements without a block) fall back to the
+    node's own end point. ``row`` is 0-based.
+    """
+    if node.type in ("function_definition", "class_definition"):
+        body = node.child_by_field_name("body")
+        if body is not None and body.type == "block":
+            stmt = _spine_statement(body)
+            return (int(stmt.end_point[0]), int(stmt.end_byte))
+    return (int(node.end_point[0]), int(node.end_byte))
 
 
 def _text(node: tree_sitter.Node | None) -> str:
@@ -85,15 +144,29 @@ def _text(node: tree_sitter.Node | None) -> str:
     return node.text.decode("utf-8", "replace")
 
 
-def _span(path: str, node: tree_sitter.Node) -> Span:
+def _span(path: str, node: tree_sitter.Node, text: str) -> Span:
+    """Span of ``node`` in M1 coordinates (F6).
+
+    Line/col fields are 1-based line / 0-based *code-point* column — the
+    coordinate system LibCST's ``PositionProvider`` reports — converted
+    from tree-sitter's byte-based ``(row, column)`` points via
+    :meth:`Span.byte_to_col` against the source ``text``. Byte fields are
+    tree-sitter's UTF-8 offsets.
+
+    The end point is the *effective* end: for a def/class with a body, the
+    end of the last non-comment statement, not the raw node extent (which
+    tree-sitter folds trailing ``#`` comments into). This matches LibCST's
+    ``FunctionDef``/``ClassDef`` range, whose end excludes trailing comments.
+    """
+    end_row, end_byte = _effective_end(node)
     return Span(
         path=path,
         start_byte=int(node.start_byte),
-        end_byte=int(node.end_byte),
+        end_byte=end_byte,
         start_line=int(node.start_point[0]) + 1,
-        start_col=int(node.start_point[1]),
-        end_line=int(node.end_point[0]) + 1,
-        end_col=int(node.end_point[1]),
+        start_col=byte_to_col(text, int(node.start_point[0]) + 1, int(node.start_byte), path),
+        end_line=end_row + 1,
+        end_col=byte_to_col(text, end_row + 1, end_byte, path),
     )
 
 
@@ -122,6 +195,7 @@ class _Import:
 class _ModuleInfo:
     path: str
     module_name: str
+    text: str = ""  # full source text of the module (for F6 column translation)
     funcs: dict[str, str] = field(default_factory=dict)  # name -> node_id (module-level)
     classes: dict[str, str] = field(default_factory=dict)  # name -> node_id
     class_methods: dict[str, dict[str, str]] = field(default_factory=dict)  # class_id -> {name: id}
@@ -308,18 +382,17 @@ class _Builder:
     def _relative_base(self, module_name: str, dots: int) -> list[str]:
         parts = module_name.split(".") if module_name else []
         if dots == 0:
-            # Absolute import: keep the pre-existing behaviour verbatim.
+            # Absolute import: keep the dotted parts as-is.
             return parts[: max(len(parts) - 1, 0)]
         # Relative import: Python drops `dots` levels of the *importer's*
-        # package path, so N dotted parts with d leading dots -> parts[:N-d].
-        # (d == 1 collapses to parts[:N-1], the same as the old special case;
-        # the old d >= 2 branch was one level too shallow.)
+        # package path, so N dotted parts with d leading dots -> parts[:N-d]
+        # (d == 1 gives parts[:N-1]).
         return parts[: max(len(parts) - dots, 0)]
 
     # -- structural walk ----------------------------------------------------
     def _build_module(self, path: str, text: str) -> bool:
         module_name = self.path_to_module.get(path, path)
-        info = _ModuleInfo(path=path, module_name=module_name)
+        info = _ModuleInfo(path=path, module_name=module_name, text=text)
         self.modules[path] = info
         self._add_node(Node(path, NodeKind.MODULE, Span(path, 0, len(text.encode()), 1, 0, 1, 0)))
 
@@ -394,7 +467,7 @@ class _Builder:
             qualname = name
         class_id = f"{info.path}#{qualname}"
         doc = _docstring(node.child_by_field_name("body"))
-        self._add_node(Node(class_id, NodeKind.CLASS, _span(info.path, node), doc))
+        self._add_node(Node(class_id, NodeKind.CLASS, _span(info.path, node, info.text), doc))
         parent = ctx.class_id or info.path
         self._add_edge(Edge(parent, class_id, EdgeKind.CONTAINS))
         info.classes[name] = class_id
@@ -460,7 +533,13 @@ class _Builder:
         # the retrieved source as context. Keeping the exact span text on
         # function nodes makes the serialized graph self-contained.
         self._add_node(
-            Node(func_id, NodeKind.FUNCTION, _span(info.path, node), doc, source=_text(node))
+            Node(
+                func_id,
+                NodeKind.FUNCTION,
+                _span(info.path, node, info.text),
+                doc,
+                source=_text(node),
+            )
         )
         parent = ctx.class_id or ctx.func_id or info.path
         self._add_edge(Edge(parent, func_id, EdgeKind.CONTAINS))
@@ -486,7 +565,7 @@ class _Builder:
                 if lhs is not None and lhs.type == "identifier":
                     fname = _text(lhs)
                     field_id = f"{info.path}#{ctx.class_qualname}.{fname}"
-                    self._add_node(Node(field_id, NodeKind.FIELD, _span(info.path, c)))
+                    self._add_node(Node(field_id, NodeKind.FIELD, _span(info.path, c, info.text)))
                     self._add_edge(Edge(ctx.class_id, field_id, EdgeKind.DEFINES))
                     info.class_fields.setdefault(ctx.class_id, {})[fname] = field_id
                     # PyCG field-type: ``<attr> = <Target>(...)`` at class-body

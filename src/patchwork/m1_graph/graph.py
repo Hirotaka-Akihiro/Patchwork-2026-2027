@@ -6,10 +6,22 @@ Edge kinds: contains, calls, imports, defines. ``calls`` edges carry a
 resolution status (resolved | ambiguous | unresolved) plus candidate ids for
 ambiguous calls.
 
-Spans carry both byte offsets and 1-based line / 0-based column coordinates
-(matching tree-sitter and LibCST ``Point``), so a traceback frame
-``(path, line)`` can be mapped onto nodes (M4 reservation) and positions map
-directly to LibCST coordinates (F6).
+Spans carry two coordinate systems:
+
+* ``start_byte`` / ``end_byte`` — offsets into the UTF-8 encoded file
+  (tree-sitter's native byte offsets).
+* ``start_line``/``start_col`` / ``end_line``/``end_col`` — 1-based line /
+  0-based *code-point* column (LibCST ``Point`` convention). Lines are
+  split on universal newlines (LF, CRLF, or CR).
+
+These are the coordinates LibCST's ``PositionProvider`` reports, so a
+LibCST consumer can address a node by its span directly (F6).
+:meth:`Span.col_to_byte` / :meth:`Span.byte_to_col` translate between the
+two column systems for a given file text; they are pure (no file I/O) and
+round-trip exactly, including on non-ASCII text.
+
+A ``(path, line)`` traceback frame maps onto nodes via
+:meth:`Graph.node_at` (M4 reservation).
 
 Serialization is deterministic: canonical JSON (sorted keys, fixed
 separators) and a sha256 content hash over it.
@@ -48,11 +60,102 @@ class GraphError(ValueError):
     """Raised on graph invariant violations."""
 
 
+# ---------------------------------------------------------------------------
+# Coordinate translation (F6): code-point line/col <-> UTF-8 byte offsets.
+#
+# Both parsers operate on the same source text but address positions
+# differently: tree-sitter's ``Point(row, column)`` column counts UTF-8
+# *bytes* on the line, while LibCST's ``Point(line, column)`` column counts
+# *code points*. These functions bridge the two. Lines are split on
+# universal newlines (``str.splitlines``), matching both parsers; on ASCII
+# text the two column systems coincide.
+# ---------------------------------------------------------------------------
+
+
+def _line_byte_offsets(text: str) -> list[int]:
+    """UTF-8 byte offset of the start of each 1-based line of ``text``.
+
+    Returns a list indexed ``0..n-1`` where ``n`` is the number of lines
+    (``len(text.splitlines())``). ``offsets[i]`` is the UTF-8 byte offset of
+    the first character of line ``i + 1``. Newline width is taken from the
+    *actual* encoded bytes, so LF, CRLF, and CR line endings all offset
+    subsequent lines correctly.
+    """
+    offsets: list[int] = []
+    pos = 0
+    for line in text.splitlines(keepends=True):
+        offsets.append(pos)
+        pos += len(line.encode("utf-8"))
+    return offsets
+
+
+def _validate_position(line: int, col: int, text: str, path: str) -> None:
+    lines = text.splitlines()
+    if not 1 <= line <= len(lines):
+        raise ValueError(f"line {line} out of range for {path}")
+    if not 0 <= col <= len(lines[line - 1]):
+        raise ValueError(f"column {col} out of range for line {line} of {path}")
+
+
+def col_to_byte(text: str, line: int, col: int, path: str = "<memory>") -> int:
+    """Map a ``(line, col)`` code-point position to a UTF-8 byte offset.
+
+    ``line`` is 1-based; ``col`` is a 0-based code-point offset within that
+    line (LibCST ``Point`` convention). Raises :class:`ValueError` when the
+    position is out of range.
+    """
+    _validate_position(line, col, text, path)
+    lines = text.splitlines()
+    line_start = _line_byte_offsets(text)[line - 1]
+    return line_start + len(lines[line - 1][:col].encode("utf-8"))
+
+
+def byte_to_col(text: str, line: int, byte: int, path: str = "<memory>") -> int:
+    """Map a UTF-8 byte offset to the 0-based code-point column on ``line``.
+
+    Inverse of :func:`col_to_byte`. ``byte`` is an absolute UTF-8 offset into
+    the encoded text (as produced by tree-sitter). Raises
+    :class:`ValueError` when ``byte`` is outside the encoded text, when
+    ``line`` is out of range, or when ``byte`` falls before ``line``'s start
+    or beyond its end (i.e. it belongs to a different line).
+    """
+    encoded = text.encode("utf-8")
+    if not 0 <= byte <= len(encoded):
+        raise ValueError(f"byte offset {byte} out of range for {path}")
+    lines = text.splitlines()
+    if not 1 <= line <= len(lines):
+        raise ValueError(f"line {line} out of range for {path}")
+    offsets = _line_byte_offsets(text)
+    line_start = offsets[line - 1]
+    line_end = line_start + len(lines[line - 1].encode("utf-8"))
+    if byte < line_start:
+        raise ValueError(f"byte offset {byte} is before line {line} of {path}")
+    if byte > line_end:
+        raise ValueError(f"byte offset {byte} is after line {line} of {path}")
+    try:
+        return len(encoded[line_start:byte].decode("utf-8"))
+    except UnicodeDecodeError:
+        raise ValueError(
+            f"byte offset {byte} splits a UTF-8 code point on line {line} of {path}"
+        ) from None
+
+
 @dataclass(frozen=True)
 class Span:
-    """Byte + line:col span over a repo-relative file path.
+    """Span over a repo-relative file path.
 
-    Lines are 1-based, columns 0-based (tree-sitter / LibCST coordinates).
+    Line/col fields are 1-based line / 0-based *code-point* column — the
+    coordinate system LibCST's ``PositionProvider`` reports (F6). Line
+    boundaries are universal newlines: LF, CRLF, and CR all delimit lines.
+
+    Byte fields are UTF-8 byte offsets. On ASCII files the two systems
+    coincide; on non-ASCII text, columns diverge by the cumulative extra
+    UTF-8 bytes of the preceding code points on the line. Translate with
+    :meth:`col_to_byte` / :meth:`byte_to_col` against the file text.
+
+    The end point is the position *after* the definition's last real code
+    (LibCST end-point semantics: the first position beyond the final
+    statement, excluding any trailing ``#`` comment).
     """
 
     path: str
@@ -68,6 +171,26 @@ class Span:
 
     def size(self) -> int:
         return self.end_byte - self.start_byte
+
+    def col_to_byte(self, line: int, col: int, text: str) -> int:
+        """Map a ``(line, col)`` code-point position to a UTF-8 byte offset.
+
+        ``line`` is 1-based, ``col`` is a 0-based code-point offset within
+        that line (the convention of this span and of LibCST ``Point``).
+        Raises :class:`ValueError` when ``line`` is out of range or
+        ``col`` exceeds the line's code-point length.
+        """
+        return col_to_byte(text, line, col, self.path)
+
+    def byte_to_col(self, line: int, byte: int, text: str) -> int:
+        """Map a UTF-8 byte offset to a ``(line, col)`` code-point position.
+
+        Inverse of :meth:`col_to_byte`: ``byte`` is an absolute UTF-8 offset
+        into the file (as produced by tree-sitter). The returned ``col`` is
+        a 0-based code-point offset within the line containing ``byte``.
+        Raises :class:`ValueError` when ``byte`` is outside the encoded text.
+        """
+        return byte_to_col(text, line, byte, self.path)
 
     def to_dict(self) -> dict[str, Any]:
         return {

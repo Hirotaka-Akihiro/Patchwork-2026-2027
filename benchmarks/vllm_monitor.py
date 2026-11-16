@@ -717,9 +717,19 @@ class AdaptiveConcurrencyMonitor:
                         else:
                             # 2. Sustained triggers
                             backoff_reason: str | None = None
+                            # Capacity-queue waiting at low KV usage during live APC runs
+                            # is usually transient 1-step chunked-prefill queueing, not
+                            # saturation: only treat it as capacity_queueing once KV usage
+                            # reaches the low threshold (or when APC is not active).
+                            kv_pressure_or_no_apc = (
+                                sample.kv_cache_usage_perc >= self.kv_low_threshold
+                                or sample.prefix_cache_queries_total == 0.0
+                            )
                             if sample.kv_cache_usage_perc > self.kv_high_threshold:
                                 backoff_reason = "high_kv_cache"
-                            elif sample.num_requests_waiting_capacity > 0.0:
+                            elif (
+                                sample.num_requests_waiting_capacity > 0.0 and kv_pressure_or_no_apc
+                            ):
                                 backoff_reason = "capacity_queueing"
                             elif (
                                 d_queries >= self.min_prefix_queries
@@ -734,7 +744,7 @@ class AdaptiveConcurrencyMonitor:
                                 and (sample.num_requests_running >= 2.0 or self._ladder_idx == 0)
                             ):
                                 backoff_reason = "generation_stall"
-                            elif sample.num_requests_waiting > 0.0:
+                            elif sample.num_requests_waiting > 0.0 and kv_pressure_or_no_apc:
                                 backoff_reason = "capacity_queueing"
 
                             if backoff_reason is not None:

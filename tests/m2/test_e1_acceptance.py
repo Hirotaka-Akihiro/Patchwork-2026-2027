@@ -15,7 +15,7 @@ E1 = ROOT / "benchmarks" / "e1"
 def test_e1_quality_gates() -> None:
     result = run_e1(build_graph(CORPUS), E1)
     assert len(result.issues) == 10
-    # Official M2 acceptance gates (issue #2): file@1 >= 0.67, func-MRR >= 0.50.
+    # Official M2 acceptance gates: file@1 >= 0.67, func-MRR >= 0.50.
     assert result.aggregate.file_at_1 >= 0.67
     assert result.aggregate.func_mrr >= 0.50
     assert result.gates["file_at_1"] is True

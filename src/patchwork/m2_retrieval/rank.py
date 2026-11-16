@@ -105,9 +105,8 @@ def _resolve_mentions_specific(
         best_id: str | None = None
         best_spec = -1
         for nid, short_name, leaf_name, stem in info:
-            # Pre-registered ordinal specificity tiers, fixed before the E1
-            # gate runs (issue #2 pre-registration, 2026-09-26); frozen —
-            # retuning requires re-registration.
+            # Ordinal specificity tiers (frozen spec constants); retuning
+            # requires a fresh E1 pre-registration.
             spec = -1
             if m == short_name:
                 spec = 1000 + len(short_name)

@@ -1,14 +1,23 @@
-"""Command-line interface for Patchwork."""
+"""Command-line interface for Patchwork.
+
+Exit-code contract: every failure path exits with a non-zero status and a
+single-line ``error: ...`` message — argument validation errors (argparse)
+and unparseable/malformed graph files exit 2 via ``SystemExit``; command
+body failures (missing inputs, retrieval/precondition errors) return 2.
+Errors go to stderr except where an existing test pins stdout; no failure
+path produces an uncaught traceback at the API boundary.
+"""
 
 from __future__ import annotations
 
 import argparse
 import json
+import sys
 import time
 from pathlib import Path
 
 from patchwork import __version__
-from patchwork.m1_graph import Graph, build_graph, build_report
+from patchwork.m1_graph import Graph, GraphError, build_graph, build_report
 
 
 def _add_m1(subparsers: argparse._SubParsersAction) -> None:
@@ -20,7 +29,16 @@ def _add_m1(subparsers: argparse._SubParsersAction) -> None:
     build.add_argument("--out", type=Path, default=None, help="Write graph JSON here")
     build.add_argument("--report", type=Path, default=None, help="Write build report JSON here")
 
-    m1_sub.add_parser("rank", help="Rank graph nodes (not implemented)")
+
+def _positive_int(raw: str) -> int:
+    """argparse ``type``: a positive integer (``<= 0`` is rejected at parse time)."""
+    try:
+        value = int(raw)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"invalid int value: {raw!r}") from None
+    if value <= 0:
+        raise argparse.ArgumentTypeError(f"must be a positive integer, got {value}")
+    return value
 
 
 def _add_m2(subparsers: argparse._SubParsersAction) -> None:
@@ -33,7 +51,10 @@ def _add_m2(subparsers: argparse._SubParsersAction) -> None:
         "--graph", type=Path, required=True, help="Graph JSON file (from m1 build --out)"
     )
     rank_cmd.add_argument(
-        "--top-k", type=int, default=15, help="Number of nodes to return (default 15)"
+        "--top-k",
+        type=_positive_int,
+        default=15,
+        help="Number of nodes to return (default 15; must be > 0)",
     )
 
     eval_cmd = m2_sub.add_parser("eval", help="Run the E1 labeled evaluation")
@@ -69,15 +90,15 @@ def _add_visualize(subparsers: argparse._SubParsersAction) -> None:
     )
     vis.add_argument(
         "--top-k",
-        type=int,
+        type=_positive_int,
         default=15,
-        help="Number of ranked nodes to display (default: 15)",
+        help="Number of ranked nodes to display (default: 15; must be > 0)",
     )
     vis.add_argument(
         "--max-tokens",
-        type=int,
+        type=_positive_int,
         default=3500,
-        help="Context assembly token limit (default: 3500)",
+        help="Context assembly token limit (default: 3500; must be > 0)",
     )
     vis.add_argument(
         "--open",
@@ -103,12 +124,21 @@ def _write_json(path: Path, payload: object) -> None:
 
 
 def _load_graph(path: Path) -> Graph:
-    """Load a graph from a JSON file (written by ``m1 build --out``)."""
+    """Load a graph from a JSON file (written by ``m1 build --out``).
+
+    A missing file keeps the historical stdout diagnostic and exits 2;
+    malformed JSON / graph content is a boundary error reported on stderr
+    with the same exit code — no traceback escapes either way.
+    """
     if not path.is_file():
         print(f"error: graph file not found: {path}", flush=True)
         raise SystemExit(2)
-    data = json.loads(path.read_text(encoding="utf-8"))
-    return Graph.from_dict(data)
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return Graph.from_dict(data)
+    except (ValueError, KeyError, GraphError) as exc:
+        print(f"error: invalid graph file {path}: {exc}", file=sys.stderr, flush=True)
+        raise SystemExit(2) from exc
 
 
 def _cmd_m1_build(args: argparse.Namespace) -> int:
@@ -142,7 +172,7 @@ def _cmd_m1_build(args: argparse.Namespace) -> int:
 
 def _cmd_m2_rank(args: argparse.Namespace) -> int:
     """Rank graph nodes for an issue text file."""
-    from patchwork.m2_retrieval import map_seeds, prepare_retrieval_graph, rank
+    from patchwork.m2_retrieval import RetrievalError, map_seeds, prepare_retrieval_graph, rank
 
     issue_path: Path = args.issue_file
     if not issue_path.is_file():
@@ -153,10 +183,14 @@ def _cmd_m2_rank(args: argparse.Namespace) -> int:
     issue_text = issue_path.read_text(encoding="utf-8")
 
     t0 = time.perf_counter()
-    # Same graph preparation as the E1 evaluation: rank/eval share semantics.
-    filtered = prepare_retrieval_graph(graph)
-    seed_result = map_seeds(filtered, issue_text)
-    ranked = rank(filtered, seed_result, top_k=args.top_k)
+    try:
+        # Same graph preparation as the E1 evaluation: rank/eval share semantics.
+        filtered = prepare_retrieval_graph(graph)
+        seed_result = map_seeds(filtered, issue_text)
+        ranked = rank(filtered, seed_result, top_k=args.top_k)
+    except (RetrievalError, GraphError) as exc:
+        print(f"error: ranking failed: {exc}", file=sys.stderr, flush=True)
+        return 2
     wall = time.perf_counter() - t0
 
     print(f"issue: {issue_path.name}")
@@ -170,7 +204,7 @@ def _cmd_m2_rank(args: argparse.Namespace) -> int:
 
 def _cmd_m2_eval(args: argparse.Namespace) -> int:
     """Run the E1 labeled evaluation."""
-    from patchwork.m2_retrieval import e1_result_to_dict, run_e1
+    from patchwork.m2_retrieval import RetrievalError, e1_result_to_dict, run_e1
 
     graph = _load_graph(args.graph)
     e1_dir: Path = args.e1
@@ -179,7 +213,11 @@ def _cmd_m2_eval(args: argparse.Namespace) -> int:
         return 2
 
     t0 = time.perf_counter()
-    result = run_e1(graph, e1_dir)
+    try:
+        result = run_e1(graph, e1_dir)
+    except (FileNotFoundError, ValueError, KeyError, RetrievalError, GraphError) as exc:
+        print(f"error: E1 evaluation failed: {exc}", file=sys.stderr, flush=True)
+        return 2
     wall = time.perf_counter() - t0
 
     payload = e1_result_to_dict(result)
@@ -196,6 +234,7 @@ def _cmd_m2_eval(args: argparse.Namespace) -> int:
 
 def _cmd_visualize(args: argparse.Namespace) -> int:
     """Export interactive self-contained visualizer HTML."""
+    from patchwork.m2_retrieval import RetrievalError
     from patchwork.visualize import export_visualization
 
     target: Path = args.target
@@ -210,13 +249,17 @@ def _cmd_visualize(args: argparse.Namespace) -> int:
         return 2
 
     t0 = time.perf_counter()
-    out = export_visualization(
-        target=target,
-        out_file=out_path,
-        issue_file=issue_path,
-        top_k=args.top_k,
-        max_tokens=args.max_tokens,
-    )
+    try:
+        out = export_visualization(
+            target=target,
+            out_file=out_path,
+            issue_file=issue_path,
+            top_k=args.top_k,
+            max_tokens=args.max_tokens,
+        )
+    except (RetrievalError, GraphError, ValueError) as exc:
+        print(f"error: visualization failed: {exc}", file=sys.stderr, flush=True)
+        return 2
     wall = time.perf_counter() - t0
     uri = out.resolve().as_uri()
     print(f"visualizer: wrote {out} ({out.stat().st_size:,} bytes) in {wall:.3f}s", flush=True)
@@ -238,16 +281,18 @@ def app(argv: list[str] | None = None) -> int:
     if args.module == "m1":
         if args.m1_command == "build":
             return _cmd_m1_build(args)
-        print(f"m1 {args.m1_command}: not implemented")
-    elif args.module == "m2":
+        print(f"error: m1 {args.m1_command}: not implemented", file=sys.stderr, flush=True)
+        return 2
+    if args.module == "m2":
         if args.m2_command == "rank":
             return _cmd_m2_rank(args)
-        elif args.m2_command == "eval":
+        if args.m2_command == "eval":
             return _cmd_m2_eval(args)
-        print(f"m2 {args.m2_command}: not implemented")
-    elif args.module == "visualize":
+        print(f"error: m2 {args.m2_command}: not implemented", file=sys.stderr, flush=True)
+        return 2
+    if args.module == "visualize":
         return _cmd_visualize(args)
-    return 0
+    return 2
 
 
 if __name__ == "__main__":

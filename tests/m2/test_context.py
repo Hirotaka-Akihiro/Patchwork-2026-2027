@@ -277,3 +277,57 @@ def test_first_node_floor_shifts_multinode_render() -> None:
         "## [1] mod.py#alpha (function at mod.py:1-3)\n"
         "```python\ndef \n# ... [truncated to fit token budget]\n```\n\n"
     )
+
+
+# --- estimate_tokens boundary-value tests (AGENTS.md §6.3) -------------------
+# The token estimator is a deterministic whitespace/symbol regex proxy
+# (``re.findall(r"\w+|[^\w\s]", text)``) — deliberately *not* a BPE/tokenizer,
+# so the assembler stays fully offline with no heavy runtime dependency. These
+# BVA tests pin the estimator's behavior at the numeric and character-width
+# boundaries: the 0 / empty / whitespace floors, and multi-byte (accented +
+# emoji) code points, so a change to the proxy or to the budget clamp is
+# caught. The estimator is a budget *estimate*; the invariant that must hold
+# is ``total_tokens_est <= max_tokens`` in every case, which the assembler
+# enforces by construction.
+
+
+def test_estimate_tokens_zero_and_empty_boundaries() -> None:
+    """Boundary: empty string → 0; whitespace-only → 1 (the ``max(1, ...)`` floor)."""
+    assert estimate_tokens("") == 0
+    assert estimate_tokens("   ") == 1
+    assert estimate_tokens("\t\n") == 1
+
+
+def test_estimate_tokens_word_run_is_single_token() -> None:
+    """A contiguous word-char run (ASCII or accented) is one token each."""
+    # ``café``: c,a,f,é are all word chars → one \w+ run.
+    assert estimate_tokens("café") == 1
+    # Repeated accented letters with no separator stay one run.
+    assert estimate_tokens("ééé") == 1
+    # ASCII word.
+    assert estimate_tokens("hello") == 1
+
+
+def test_estimate_tokens_whitespace_splitted_words() -> None:
+    """Whitespace-delimited words count one token each."""
+    assert estimate_tokens("a b c") == 3
+    assert estimate_tokens("café ☕ café") == 3  # café | ☕ | café
+
+
+def test_estimate_tokens_multibyte_symbols_count_individually() -> None:
+    """Non-word, non-space symbols (e.g. 4-byte emoji) count one token each.
+
+    ``\\w`` in Python 3 is Unicode-aware but matches only letters/digits/
+    underscore; a symbol-other code point such as ☕ (U+2615) or 😀 (U+1F600)
+    falls into ``[^\\w\\s]`` and is counted individually — so multi-byte code
+    points do *not* collapse or inflate the estimate versus a per-code-point
+    reading. This pins the estimator's handling of the highest-width UTF-8
+    characters without ever depending on a real tokenizer.
+    """
+    assert estimate_tokens("😀") == 1
+    assert estimate_tokens("😀😀😀😀😀") == 5
+    # Emoji mixed with words: each emoji is its own symbol token.
+    assert estimate_tokens("a😀b") == 3  # a | 😀 | b
+    # Punctuation and dashes are individual symbol tokens.
+    assert estimate_tokens("---") == 3
+    assert estimate_tokens("a-b") == 3  # a | - | b

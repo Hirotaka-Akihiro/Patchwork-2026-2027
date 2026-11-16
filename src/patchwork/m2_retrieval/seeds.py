@@ -43,9 +43,8 @@ from pathlib import PurePosixPath
 
 from patchwork.m1_graph import Graph
 
-# Closed-class prose terms carrying little localization signal. Pre-registered
-# spec constant, fixed before the E1 gate runs (issue #2 pre-registration,
-# 2026-09-26); frozen -- retuning requires re-registration.
+# Closed-class prose terms carrying little localization signal. Frozen spec
+# constant: retuning requires a fresh E1 pre-registration.
 _STOP_WORDS = frozenset(
     "a an and are as at be been but by can could did do does for from has have if in into is "
     "it its may of on or our should so than that the their then there these they this to was "
@@ -83,9 +82,8 @@ _HELP_CMD_RE = re.compile(r"python\s+-m\s+[\w.]+\.help\b", re.IGNORECASE)
 # Python traceback opener line.
 _TRACEBACK_OPEN_RE = re.compile(r"^\s*Traceback \(most recent call last\):")
 
-# Standard IR field weights across AST node document zones.
-# Pre-registered spec constant, fixed before the E1 gate runs (issue #2
-# pre-registration, 2026-09-26); frozen -- retuning requires re-registration.
+# Standard IR field weights across AST node document zones. Frozen spec
+# constants: retuning requires a fresh E1 pre-registration.
 WEIGHT_NAME = 3.0
 WEIGHT_QUALNAME = 2.0
 WEIGHT_DOCSTRING = 1.0
@@ -95,9 +93,8 @@ TITLE_MULTIPLIER = 1.5
 # BM25F per-field length penalties (Robertson, S., Zaragoza, H., & Taylor, M.
 # (2004), "Simple BM25 extension to multiple weighted fields", Proc. 13th ACM
 # CIKM, pp. 42-49, DOI: 10.1145/1031171.1031181).
-# B_NAME / B_QUAL: pre-registered spec constants, fixed before the E1 gate
-# runs (issue #2 pre-registration, 2026-09-26); frozen -- retuning requires
-# re-registration. Rationale: short identifier zones -- no length penalty.
+# B_NAME / B_QUAL: frozen spec constants (no length penalty on the short
+# identifier zones); retuning requires a fresh E1 pre-registration.
 # B_DOC / B_SOURCE: standard BM25 length-normalization default (Okapi
 # lineage), retained as spec constants for the variable-length prose zones,
 # so a giant node (e.g. a 141-token docstring) is penalized relative to the
@@ -145,9 +142,8 @@ def tokenize(text: str) -> list[str]:
 def _canonical(token: str) -> str:
     """Light identifier-oriented suffix normalization.
 
-    Closed-class suffix-stripping heuristic; pre-registered spec constant,
-    fixed before the E1 gate runs (issue #2 pre-registration, 2026-09-26);
-    frozen -- retuning requires re-registration.
+    Closed-class suffix-stripping heuristic; frozen spec constant, so retuning
+    requires a fresh E1 pre-registration.
     """
     if len(token) > 5 and token.endswith("ing"):
         return token[:-3]

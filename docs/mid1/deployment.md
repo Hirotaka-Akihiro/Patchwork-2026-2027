@@ -16,22 +16,23 @@ or external rendering service is used. Rebuild instructions are in
 
 | | |
 |---|---|
-| **Version** | 0.1 |
-| **Date** | 2026-09-26 |
+| **Version** | 0.2 |
+| **Date** | 2026-11-16 |
 | **Authors** | FYP group (23i-2523, 23i-2538, 23i-2536) |
-| **Status** | DRAFT-for-Mid-1 |
+| **Status** | ACTIVE — synchronized with M3 sandbox & wheel verification |
 
 > Source-of-truth basis: `docs/mid1/srs.md` (FR-7/FR-8, NFR-4),
-> `docs/mid1/sds.md` (v0.1, same date), `pyproject.toml`,
+> `docs/mid1/sds.md` (same date), `pyproject.toml`,
 > `scratch/issues/roadmap.md` (Final-1 / Final-2 gates).
-> This is a *plan* document: what is marked **implemented** exists in the
-> repo today; what is marked **planned/TODO** does not yet.
+> This is an as-is deployment plan: what is marked **Implemented** exists in
+> the repo today; what is marked **Planned** does not yet.
 
 ## 1. Deployment targets
 
 | Target | Gate | Form | Status |
 |---|---|---|---|
-| **pip-installable CLI** | now → Final-2 | `patchwork` console script (hatchling wheel) | **Implemented** (dev install via `uv sync`; wheel build not yet exercised) |
+| **pip-installable CLI** | now → Final-2 | `patchwork` console script (hatchling wheel) | **Implemented** (verified both via `uv sync` and `pip install --no-cache-dir . pytest` inside `patchwork-sandbox:final1`) |
+| **M3 sandbox image** | now → Final-1 / M5 | `patchwork-sandbox:final1` (`src/patchwork/m3_editing/sandbox/Dockerfile`) | **Implemented** (builds `python:3.12-slim` + `git`/`patch` + `patchwork` wheel + `pytest`, `TMPDIR=/tmp`) |
 | **First deployment** | **Final-1** | Docker container running M1–M3 end-to-end on a **held-out SWE-bench-Pro instance** | **Planned** (this is the Final-1 "first deployment attempted" gate) |
 | **MCP server** | Final-2 | MCP tool server exposing `m1 build` / `m2 rank` to LLM coding agents | **Planned** (thin adapter over the same API; SDS §4.3) |
 
@@ -49,14 +50,15 @@ shaped around demo hardware.
   build backend hatchling (`pyproject.toml`).
 - **Entry point**: console script `patchwork = patchwork.cli:app`.
 - **Runtime deps** (pinned in `uv.lock`): `tree-sitter 0.26.0`,
-  `tree-sitter-python 0.25.0`, and `pyvis >= 0.3.2` (used by `patchwork visualize`
+  `tree-sitter-python 0.25.0`, `pyvis 0.3.2` (used by `patchwork visualize`
   to inline the standard OSS `vis-network` interactive graph library for
-  offline, self-contained CPG & retrieval visualization). M2's deterministic
-  PPR is in-repo.
-- **Dev-only deps** (`[project.optional-dependencies] dev`, Form 13
-  disclosure): `libcst >= 1.1.0` (F6 span-translation contract test in
-  `tests/m2/test_f6_contract.py`; becomes a runtime dep when M3 lands),
-  `networkx >= 3.0` and `scipy >= 1.12` (dev-only PPR parity check in
+  offline, self-contained CPG & retrieval visualization), and `libcst 1.9.0`
+  (moved from `[dev]` to runtime `[project.dependencies]` in `pyproject.toml`
+  for M3 node-level editing in `src/patchwork/m3_editing/transform.py`).
+  M2's deterministic PPR stays in-repo.
+- **Dev-only deps** (`[project.optional-dependencies] dev` /
+  `[dependency-groups] dev`, Form 13 disclosure): `networkx >= 3.0` and
+  `scipy >= 1.12` (dev-only PPR parity check in
   `tests/m2/test_networkx_parity.py`), `pyarrow >= 16.0` (parquet reader
   for the evalcorpus corpus loader in `src/patchwork/evalcorpus/`),
   `unidiff >= 1.0` (unified-diff patch parser for evalcorpus), `ruff`,
@@ -72,13 +74,13 @@ shaped around demo hardware.
   uv run patchwork m1 build <source-tree> --out graph.json --report report.json
   ```
 
-- **Offline default (NFR-4)**: `m1 build` and (later) `m2 rank` run with
-  no network access; the full test suite is offline-green (CI runs
-  `uv sync → ruff → pytest` on GitHub Actions, `ci.yml`).
-- **Known gap (honest TODO)**: the package is currently consumed as an
-  editable dev install (`uv sync`). A clean `pip install .` from a fresh
-  clone (wheel build + install into a clean venv) has not been exercised
-  yet — that is part of the Final-1 packaging work.
+- **Offline default (NFR-4)**: `m1 build`, `m2 rank`, and `m3 mutate` run with
+  no network access; the full test suite is offline-green aside from the
+  initial `patchwork-sandbox:final1` image build (`src/patchwork/m3_editing/sandbox/Dockerfile`),
+  after which `run_sandbox` executes containers with `--network none`.
+- **Wheel build status**: non-editable `pip install --no-cache-dir . pytest`
+  plus `patchwork --help` are verified inside the `patchwork-sandbox:final1`
+  Docker build (`src/patchwork/m3_editing/sandbox/Dockerfile`).
 
 ## 3. First deployment — Final-1 (Docker, held-out SWE-bench-Pro instance)
 
@@ -88,20 +90,23 @@ Docker container running the integrated M1–M3 pipeline against one
 M1/M2 development or parity checks), and report what happened, including
 failure.
 
-### 3.1 Container design
+### 3.1 Container design (implemented as M3 sandbox `patchwork-sandbox:final1`)
 
-- **Base image**: python:3.12-slim (planned; pinned in the Dockerfile at
-  Final-1).
-- **Install**: `pip install .` of the `patchwork` wheel (validates the
-  packaging path in §2 inside the container).
-- **Isolation profile**:
-  memory-capped (4 GB), `--network none`, timeout-bounded. This is the
-  same profile the M5 sandbox will use, so the Final-1 deployment doubles
-  as the sandbox design validation.
-- **Flow**: container receives (a) the repo checkout at the instance's
-  base commit, (b) the issue text → runs `m1 build` → `m2 rank` → M3
-  edit + compile gate → emits a candidate patch; the patch is graded by
-  the SWE-bench-Pro harness's Docker-graded test suite.
+- **Base image**: `python:3.12-slim` with `git` and `patch` installed via
+  `apt-get` (`src/patchwork/m3_editing/sandbox/Dockerfile`), `ENV TMPDIR=/tmp`,
+  and `WORKDIR /workspace`.
+- **Install**: `pip install --no-cache-dir . pytest` of the `patchwork` wheel
+  plus `patchwork --help` verification in the Dockerfile.
+- **Isolation profile** (`src/patchwork/m3_editing/sandbox/run.py`):
+  read-only bind mount (`-v <workspace>:/src_ro:ro`) copied into container-local
+  `/tmp/workspace` (preventing host writes and 9p `O_TMPFILE` errors), optional
+  `git apply` / `patch -p1` patch application, `--network none`, `--memory 4g`,
+  `--cpus 2.0`, and 45-minute default timeout (`2700.0` s) with `docker rm -f`
+  container cleanup on timeout.
+- **Planned Final-1 flow**: container receives (a) the held-out repo checkout at
+  the instance's base commit, (b) the issue text → runs `m1 build` → `m2 rank`
+  → `m3 mutate` + compile gate → emits a candidate patch; the patch is graded
+  by the SWE-bench-Pro harness's Docker-graded test suite.
 
 ### 3.2 Environment & configuration
 
@@ -137,11 +142,12 @@ failure.
 
 ## 4. Honest TODOs
 
-1. **Wheel build unverified** — `pip install .` from a clean clone not
-   yet exercised (dev editable install only so far).
-2. **Dockerfile does not exist yet** — the Final-1 container is a plan;
-   the image, its pinning, and the held-out-instance run are all
-   Final-1 work.
+1. **M4 repair loop & M5 harness remain planned** — M3 editing, compile gate,
+   and `patchwork-sandbox:final1` container runner are implemented; the M4
+   3-attempt repair loop and M5 320-rollout factorial driver are next.
+2. **Held-out SWE-bench Pro Final-1 run pending** — the `patchwork-sandbox:final1`
+   Dockerfile and wheel install are built and verified, while the Final-1
+   held-out instance execution itself remains planned.
 3. **MCP server not started** — Final-2; design is a thin adapter (SDS
    §4.3), no new logic.
 4. **Held-out instance selection** — must be chosen from SWE-bench Pro

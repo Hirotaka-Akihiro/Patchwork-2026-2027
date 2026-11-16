@@ -2,13 +2,13 @@
 
 | | |
 |---|---|
-| **Version** | 0.1 |
-| **Date** | 2026-09-26 |
+| **Version** | 0.2 |
+| **Date** | 2026-11-16 |
 | **Authors** | FYP group (23i-2523, 23i-2538, 23i-2536) |
-| **Status** | DRAFT-for-Mid-1 |
+| **Status** | ACTIVE — synchronized with M3 editing & sandbox implementation |
 
-> Source-of-truth basis: `uv.lock` (versions, as of 2026-09-26),
-> `pyproject.toml` (declared deps), `docs/mid1/form13-disclosure.md` (v0.2.0,
+> Source-of-truth basis: `uv.lock` (versions, as of 2026-11-16),
+> `pyproject.toml` (declared deps), `docs/mid1/form13-disclosure.md` (v0.4.0,
 > categories per Handbook C.14), `benchmarks/README.md` (corpora).
 > **Rule (NFR-6):** this register, Form 13, and the AI-usage log are
 > updated in the *same commit* as the work they describe.
@@ -24,24 +24,26 @@
 |---|---|---|---|---|
 | tree-sitter | 0.26.0 | MIT | Support | M1: incremental, error-tolerant parsing of Python sources (read side) |
 | tree-sitter-python | 0.25.0 | MIT | Support | M1: Python grammar for the tree-sitter parser |
-| libcst | *(not yet a dep; lands with M3)* | MIT (a few files dual PSF/Apache-2.0) | Support | M3: node-level source edits + compile gate (write side) |
+| pyvis | 0.3.2 | BSD-3-Clause | Support | CLI visualization (`patchwork visualize`): offline vis-network HTML export |
+| libcst | 1.9.0 | MIT (a few files dual PSF/Apache-2.0) | Support | M3: node-level source edits (`m3_editing/transform.py`) and F6 span contract verification |
 
-> Note (2026-09-29, M2 RRF refactor): **networkx and scipy added as dev-only dependencies** —
+> Note (2026-09-29, M2 RRF refactor; updated 2026-11-16 for M3): **networkx and scipy remain dev-only dependencies** —
 > M2's 4-channel Reciprocal Rank Fusion uses an in-repo power iteration for structural
-> Personalized PageRank (`m2_retrieval/rank.py`) to keep the production wheel lightweight
-> and dependency-free. `networkx` and `scipy` are declared in `[dev]` solely to run
-> automated numerical parity tests (`tests/m2/test_networkx_parity.py`) asserting
-> equivalence within 1e-4 tolerance.
+> Personalized PageRank (`m2_retrieval/rank.py`) to keep the production wheel free of heavy scientific deps.
+> `libcst>=1.1.0` (`1.9.0` locked) moved from `[dev]` to `[project.dependencies]` in `pyproject.toml` with M3.
+> `networkx` and `scipy` remain in `[dev]` solely to run automated numerical parity tests (`tests/m2/test_networkx_parity.py`).
 
-## 2. Dev dependencies (`[dev]` extra; never shipped)
+## 2. Dev dependencies (`[dev]` extra / dependency-group; never shipped)
 
 | Package | Version (uv.lock) | License | Category | Used in |
 |---|---|---|---|---|
-| pytest | 9.1.1 | MIT | Support | test suite (offline, `uv run pytest`) |
+| pytest | 9.1.1 | MIT | Support | test suite (offline, `uv run pytest`, and inside `patchwork-sandbox:final1` test runs) |
 | ruff | 0.16.9 | MIT | Support | lint + format gate in CI |
 | pyright | 1.1.414 | MIT | Support | type-check gate (NFR-6) |
 | networkx | 3.7 | BSD-3-Clause | Support | dev-only reference validation for in-repo PPR (`test_networkx_parity.py`) |
 | scipy | 1.18.1 | BSD-3-Clause | Support | dev-only numerical backend required by `networkx.pagerank` |
+| pyarrow | 26.0.0 | Apache-2.0 | Support | dev-only parquet corpus reader for `src/patchwork/evalcorpus/` |
+| unidiff | 1.0.1 | MIT | Support | dev-only unified-diff parser for `src/patchwork/evalcorpus/` |
 
 ### Transitive (pulled by the above; not directly declared)
 
@@ -59,6 +61,7 @@
 
 | Item | Version / source | License | Category | Used in |
 |---|---|---|---|---|
+| Docker Engine + `python:3.12-slim` | `patchwork-sandbox:final1` (`src/patchwork/m3_editing/sandbox/Dockerfile`, OS packages `git`, `patch`) | Apache-2.0 / PSF / GPLv2 (container OS userland tools only, never bundled in Python wheel) | Support | M3/M5: isolated `--network none`, read-only source mount test execution |
 | SWE-bench Pro harness | `scaleapi/SWE-bench_Pro-os` (MIT) | MIT | Support | M5: evaluation harness + Docker grading |
 | SWE-bench Pro dataset (public split) | HuggingFace `ScaleAI/SWE-bench_Pro` v2.0.0 (fetched 2026-09-26) | *not a standard OSI license for the full set* — public split sourced from GPL repos; held-out/commercial splits not publicly redistributable (see HF card) | Support | M5: stratified N=40 instance sample |
 | Qwen3.8-27B (local vLLM) | local weights, 245K usable context | *(model license — record at M2/M5 when weights are pinned)* | Core-assist | M2–M5: agent-policy inference (the system's *subject*, not a dev tool) |

@@ -70,6 +70,53 @@ def _add_m2(subparsers: argparse._SubParsersAction) -> None:
     eval_cmd.add_argument("--out", type=Path, default=None, help="Write results JSON here")
 
 
+def _add_m3(subparsers: argparse._SubParsersAction) -> None:
+    m3 = subparsers.add_parser("m3", help="Module 3: LibCST editing and compile gate")
+    m3_sub = m3.add_subparsers(dest="m3_command", required=True)
+
+    mut = m3_sub.add_parser(
+        "mutate",
+        help="Rank target symbol from issue text and apply a compile-gated edit",
+    )
+    mut.add_argument("file", type=Path, help="Target Python source file")
+    mut.add_argument("issue_file", type=Path, help="Issue text file (title + body)")
+    mut.add_argument(
+        "--graph", type=Path, required=True, help="Graph JSON file (from m1 build --out)"
+    )
+    mut.add_argument("--op", default="replace_body", help="M3 edit op (default: replace_body)")
+    mut.add_argument("--source", default=None, help="Replacement or inserted source text")
+    mut.add_argument("--old-name", default=None, help="Old identifier name (rebind_attribute)")
+    mut.add_argument(
+        "--new-name",
+        default=None,
+        help="New identifier name or parameter spec (rebind_attribute / update_signature)",
+    )
+    mut.add_argument(
+        "--position",
+        default=None,
+        help="Insert position (before|after|body_start|body_end) or signature part",
+    )
+    mut.add_argument("--index", type=int, default=None, help="Statement index for remove_statement")
+    mut.add_argument(
+        "--node-id",
+        default=None,
+        help="Explicit graph node ID to target instead of M2 ranking",
+    )
+    mut.add_argument(
+        "--top-k",
+        type=_positive_int,
+        default=15,
+        help="Number of ranked nodes to inspect from M2 (default 15; must be > 0)",
+    )
+    mut.add_argument(
+        "--write",
+        action="store_true",
+        default=False,
+        help="Write accepted candidate back to <file>",
+    )
+    mut.add_argument("--out", type=Path, default=None, help="Write mutated source to path")
+
+
 def _add_visualize(subparsers: argparse._SubParsersAction) -> None:
     vis = subparsers.add_parser(
         "visualize",
@@ -114,6 +161,7 @@ def build_parser() -> argparse.ArgumentParser:
     subparsers = parser.add_subparsers(dest="module", required=True)
     _add_m1(subparsers)
     _add_m2(subparsers)
+    _add_m3(subparsers)
     _add_visualize(subparsers)
     return parser
 
@@ -232,6 +280,121 @@ def _cmd_m2_eval(args: argparse.Namespace) -> int:
     return 0
 
 
+def _single_line(text: object) -> str:
+    return " ".join(str(text).splitlines()).strip()
+
+
+def _node_matches_file(span_path: str, file_path: Path, resolved_posix: str) -> bool:
+    rel = span_path.lstrip("./")
+    file_posix = file_path.as_posix().lstrip("./")
+    return rel == file_posix or resolved_posix.endswith(f"/{rel}")
+
+
+def _cmd_m3_mutate(args: argparse.Namespace) -> int:
+    """Apply a single compile-gated M3 edit to a ranked or selected target node."""
+    from patchwork.m2_retrieval import RetrievalError, map_seeds, prepare_retrieval_graph, rank
+    from patchwork.m3_editing import EditInstruction, TransformError, mutate
+
+    file_path: Path = args.file
+    if not file_path.is_file():
+        print(f"error: source file not found: {file_path}", file=sys.stderr, flush=True)
+        return 2
+
+    issue_path: Path = args.issue_file
+    if not issue_path.is_file():
+        print(f"error: issue file not found: {issue_path}", file=sys.stderr, flush=True)
+        return 2
+
+    graph_path: Path = args.graph
+    if not graph_path.is_file():
+        print(f"error: graph file not found: {graph_path}", file=sys.stderr, flush=True)
+        return 2
+
+    graph = _load_graph(graph_path)
+    resolved_posix = file_path.resolve().as_posix()
+
+    if args.node_id is not None:
+        if not graph.has_node(args.node_id):
+            print(
+                f"error: node not found in graph: {args.node_id}",
+                file=sys.stderr,
+                flush=True,
+            )
+            return 2
+        target_node = graph.node(args.node_id)
+        if not _node_matches_file(target_node.span.path, file_path, resolved_posix):
+            print(
+                f"error: node {args.node_id} does not belong to {file_path}",
+                file=sys.stderr,
+                flush=True,
+            )
+            return 2
+    else:
+        try:
+            issue_text = issue_path.read_text(encoding="utf-8")
+            filtered = prepare_retrieval_graph(graph)
+            seed_result = map_seeds(filtered, issue_text)
+            ranked = rank(filtered, seed_result, top_k=args.top_k)
+        except (RetrievalError, GraphError, OSError, UnicodeDecodeError) as exc:
+            print(f"error: ranking failed: {_single_line(exc)}", file=sys.stderr, flush=True)
+            return 2
+
+        matching = [
+            rn
+            for rn in ranked
+            if _node_matches_file(graph.node(rn.node_id).span.path, file_path, resolved_posix)
+        ]
+        if not matching:
+            print(
+                f"error: no ranked node in {file_path} within top-{args.top_k}",
+                file=sys.stderr,
+                flush=True,
+            )
+            return 2
+        target_node = graph.node(matching[0].node_id)
+
+    instruction = EditInstruction(
+        op=args.op,
+        source=args.source,
+        position=args.position,
+        old_name=args.old_name,
+        new_name=args.new_name,
+        index=args.index,
+    )
+    try:
+        result = mutate(file_path, target_node.span, instruction, write=args.write)
+    except (TransformError, OSError, UnicodeDecodeError) as exc:
+        print(f"error: mutation failed: {_single_line(exc)}", file=sys.stderr, flush=True)
+        return 2
+
+    if result.gate_verdict.rejected:
+        reason = _single_line(result.gate_verdict.reason or "compile gate rejected candidate")
+        print(f"error: compile gate rejected edit: {reason}", file=sys.stderr, flush=True)
+        return 2
+
+    if args.out is not None:
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_bytes(result.source.encode("utf-8"))
+
+    ps = result.post_span
+    post_span_str = (
+        f"{ps.path}:{ps.start_line}:{ps.start_col}-{ps.end_line}:{ps.end_col}"
+        if ps is not None
+        else "none"
+    )
+    print(f"target: {target_node.id}")
+    print("gate: accepted")
+    print(f"changed: {str(result.changed).lower()}")
+    print(f"post_span: {post_span_str}")
+    if args.write:
+        print(f"wrote: {file_path}")
+    if args.out is not None:
+        print(f"out: {args.out}")
+    if result.diff:
+        print(result.diff, end="" if result.diff.endswith("\n") else "\n")
+    return 0
+
+
 def _cmd_visualize(args: argparse.Namespace) -> int:
     """Export interactive self-contained visualizer HTML."""
     from patchwork.m2_retrieval import RetrievalError
@@ -289,6 +452,11 @@ def app(argv: list[str] | None = None) -> int:
         if args.m2_command == "eval":
             return _cmd_m2_eval(args)
         print(f"error: m2 {args.m2_command}: not implemented", file=sys.stderr, flush=True)
+        return 2
+    if args.module == "m3":
+        if args.m3_command == "mutate":
+            return _cmd_m3_mutate(args)
+        print(f"error: m3 {args.m3_command}: not implemented", file=sys.stderr, flush=True)
         return 2
     if args.module == "visualize":
         return _cmd_visualize(args)

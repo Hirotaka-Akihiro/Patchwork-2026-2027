@@ -402,6 +402,7 @@ name = "patchwork"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "libcst" },
     { name = "pyvis" },
     { name = "tree-sitter" },
     { name = "tree-sitter-python" },
@@ -409,7 +410,6 @@ dependencies = [
 
 [package.optional-dependencies]
 dev = [
-    { name = "libcst" },
     { name = "networkx" },
     { name = "pyarrow" },
     { name = "pyright" },
@@ -429,7 +429,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "libcst", marker = "extra == 'dev'", specifier = ">=1.1.0" },
+    { name = "libcst", specifier = ">=1.1.0" },
     { name = "networkx", marker = "extra == 'dev'", specifier = ">=3.0" },
     { name = "pyarrow", marker = "extra == 'dev'", specifier = ">=16.0" },
     { name = "pyright", marker = "extra == 'dev'", specifier = ">=1.1" },

@@ -3,7 +3,7 @@
     "file_at_1": 0.7,
     "file_at_10": 0.9,
     "func_at_10": 0.8,
-    "func_mrr": 0.531667,
+    "func_mrr": 0.525,
     "n_issues": 10
   },
   "ci_level": 0.95,
@@ -16,10 +16,10 @@
   },
   "func_mrr_ci": {
     "hi": 0.791667,
-    "lo": 0.275,
+    "lo": 0.258333,
     "n_boot": 1000,
     "n_samples": 10,
-    "point": 0.531667
+    "point": 0.525
   },
   "gate_thresholds": {
     "file_at_1": 0.6666666666666666,
@@ -29,7 +29,7 @@
     "file_at_1": true,
     "func_mrr": true
   },
-  "generated": "2026-09-28T22:50:26Z",
+  "generated": "2026-11-16T11:22:36Z",
   "issues": [
     {
       "expected_files": [
@@ -58,25 +58,25 @@
         {
           "node_id": "src/requests/exceptions.py#JSONDecodeError.__init__",
           "rank": 2,
-          "score": 0.048395
+          "score": 0.047674
         },
         {
           "node_id": "src/requests/exceptions.py#JSONDecodeError.__reduce__",
           "rank": 3,
-          "score": 0.047891
+          "score": 0.047192
         },
         {
           "node_id": "src/requests/models.py#Response.json",
           "rank": 4,
-          "score": 0.045986
+          "score": 0.047154
         },
         {
-          "node_id": "src/requests/exceptions.py#ContentDecodingError",
+          "node_id": "src/requests/utils.py#guess_json_utf",
           "rank": 5,
-          "score": 0.045111
+          "score": 0.045072
         }
       ],
-      "wall_s": 0.023088
+      "wall_s": 0.020843
     },
     {
       "expected_files": [
@@ -123,7 +123,7 @@
           "score": 0.045434
         }
       ],
-      "wall_s": 0.021907
+      "wall_s": 0.024173
     },
     {
       "expected_files": [
@@ -157,7 +157,7 @@
         {
           "node_id": "src/requests/api.py#post",
           "rank": 3,
-          "score": 0.045516
+          "score": 0.045891
         },
         {
           "node_id": "src/requests/utils.py#rewind_body",
@@ -170,7 +170,7 @@
           "score": 0.045445
         }
       ],
-      "wall_s": 0.021979
+      "wall_s": 0.019733
     },
     {
       "expected_files": [
@@ -199,7 +199,7 @@
         {
           "node_id": "src/requests/auth.py#AuthBase",
           "rank": 2,
-          "score": 0.061577
+          "score": 0.061778
         },
         {
           "node_id": "src/requests/auth.py#HTTPDigestAuth",
@@ -217,7 +217,7 @@
           "score": 0.04717
         }
       ],
-      "wall_s": 0.037942
+      "wall_s": 0.0263
     },
     {
       "expected_files": [
@@ -241,12 +241,12 @@
         {
           "node_id": "src/requests/utils.py#get_netrc_auth",
           "rank": 1,
-          "score": 0.06041
+          "score": 0.060027
         },
         {
           "node_id": "src/requests/utils.py#_parse_content_type_header",
           "rank": 2,
-          "score": 0.058094
+          "score": 0.058006
         },
         {
           "node_id": "src/requests/utils.py#get_encoding_from_headers",
@@ -259,12 +259,12 @@
           "score": 0.044568
         },
         {
-          "node_id": "src/requests/utils.py#parse_dict_header",
+          "node_id": "src/requests/utils.py#should_bypass_proxies",
           "rank": 5,
-          "score": 0.044203
+          "score": 0.044017
         }
       ],
-      "wall_s": 0.041696
+      "wall_s": 0.02551
     },
     {
       "expected_files": [
@@ -293,7 +293,7 @@
         {
           "node_id": "src/requests/adapters.py#HTTPAdapter.request_url",
           "rank": 2,
-          "score": 0.043248
+          "score": 0.043659
         },
         {
           "node_id": "src/requests/auth.py#HTTPDigestAuth.build_digest_header",
@@ -303,15 +303,15 @@
         {
           "node_id": "src/requests/adapters.py#HTTPAdapter.get_connection_with_tls_context",
           "rank": 4,
-          "score": 0.042014
+          "score": 0.04221
         },
         {
           "node_id": "src/requests/utils.py#get_auth_from_url",
           "rank": 5,
-          "score": 0.041896
+          "score": 0.041674
         }
       ],
-      "wall_s": 0.045755
+      "wall_s": 0.030545
     },
     {
       "expected_files": [
@@ -326,21 +326,21 @@
         "file_at_1": false,
         "file_at_10": false,
         "func_at_10": false,
-        "func_mrr": 0.066667,
+        "func_mrr": 0.0,
         "issue_id": "3659",
-        "true_fix_rank": 15
+        "true_fix_rank": null
       },
       "title": "URL proxy auth with empty passwords doesn't emit auth header.",
       "top5": [
         {
           "node_id": "src/requests/models.py#Response.raise_for_status",
           "rank": 1,
-          "score": 0.057744
+          "score": 0.057643
         },
         {
           "node_id": "src/requests/auth.py#AuthBase",
           "rank": 2,
-          "score": 0.050311
+          "score": 0.050133
         },
         {
           "node_id": "src/requests/auth.py#HTTPDigestAuth.build_digest_header",
@@ -358,7 +358,7 @@
           "score": 0.045235
         }
       ],
-      "wall_s": 0.040988
+      "wall_s": 0.04175
     },
     {
       "expected_files": [
@@ -382,7 +382,7 @@
         {
           "node_id": "src/requests/models.py#PreparedRequest.prepare_body",
           "rank": 1,
-          "score": 0.046221
+          "score": 0.046411
         },
         {
           "node_id": "src/requests/utils.py#get_encoding_from_headers",
@@ -392,20 +392,20 @@
         {
           "node_id": "src/requests/models.py#PreparedRequest.prepare_content_length",
           "rank": 3,
-          "score": 0.044692
+          "score": 0.044415
         },
         {
           "node_id": "src/requests/models.py#PreparedRequest.prepare_url",
           "rank": 4,
-          "score": 0.043636
+          "score": 0.043837
         },
         {
           "node_id": "src/requests/models.py#PreparedRequest.prepare_headers",
           "rank": 5,
-          "score": 0.04331
+          "score": 0.043039
         }
       ],
-      "wall_s": 0.03723
+      "wall_s": 0.031821
     },
     {
       "expected_files": [
@@ -434,25 +434,25 @@
         {
           "node_id": "src/requests/models.py#Response.iter_content.generate",
           "rank": 2,
-          "score": 0.044765
+          "score": 0.044936
         },
         {
           "node_id": "src/requests/adapters.py#HTTPAdapter.request_url",
           "rank": 3,
-          "score": 0.042246
-        },
-        {
-          "node_id": "src/requests/adapters.py#HTTPAdapter.get_connection",
-          "rank": 4,
-          "score": 0.042072
+          "score": 0.042914
         },
         {
           "node_id": "src/requests/adapters.py#HTTPAdapter.get_connection_with_tls_context",
+          "rank": 4,
+          "score": 0.042127
+        },
+        {
+          "node_id": "src/requests/adapters.py#HTTPAdapter.build_response",
           "rank": 5,
           "score": 0.041932
         }
       ],
-      "wall_s": 0.033941
+      "wall_s": 0.026511
     },
     {
       "expected_files": [
@@ -476,7 +476,7 @@
         {
           "node_id": "src/requests/cookies.py#CookieConflictError",
           "rank": 1,
-          "score": 0.053457
+          "score": 0.053315
         },
         {
           "node_id": "src/requests/cookies.py#RequestsCookieJar.set",
@@ -491,7 +491,7 @@
         {
           "node_id": "src/requests/cookies.py#RequestsCookieJar._find_no_duplicates",
           "rank": 4,
-          "score": 0.045629
+          "score": 0.045863
         },
         {
           "node_id": "src/requests/cookies.py#RequestsCookieJar",
@@ -499,9 +499,9 @@
           "score": 0.045607
         }
       ],
-      "wall_s": 0.032213
+      "wall_s": 0.024822
     }
   ],
   "n_boot": 1000,
-  "total_wall_s": 0.343309
+  "total_wall_s": 0.311862
 }

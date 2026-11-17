@@ -30,8 +30,9 @@ Pipeline (one targeted edit per call; chain further edits via
    rejected candidate never touches the file (FR-4.3: the original is
    preserved) and the result carries the original text with
    ``applied=False``, ``changed=False``, ``post_span=None``.
-6. On acceptance, write the candidate bytes back when ``write=True`` (an
-   in-memory source is never written), then refresh the edited node's F6
+6. On acceptance, write the candidate bytes back atomically when
+   ``write=True`` (temp file + ``os.replace``, so a crash never leaves a
+   partial file; an in-memory source is never written), then refresh the edited node's F6
    span into :attr:`EditResult.post_span` (``None`` when the node was
    removed) so a caller can chain a second ``mutate(...)`` with it
    directly. Definition targets are refreshed by re-parsing the candidate
@@ -43,7 +44,10 @@ Pipeline (one targeted edit per call; chain further edits via
 
 from __future__ import annotations
 
+import ast
 import difflib
+import os
+import tempfile
 import textwrap
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -144,7 +148,8 @@ class EditInstruction:
     * ``"insert_statement"`` — insert ``source`` at ``position``
       (:class:`InsertPosition`): ``before`` / ``after`` the targeted
       statement, or at ``body_start`` / ``body_end`` of the target's body
-      (def/class only).
+      (def/class only). ``body_start`` inserts after the docstring when the
+      body has one, so the docstring stays the first statement.
     * ``"remove_statement"`` — remove a statement: the targeted node
       itself (statement-level targets), or the statement at ``index`` or
       matching ``source`` inside the target's body (def/class targets).
@@ -405,6 +410,26 @@ def _suite_to_block(suite: cst.SimpleStatementSuite) -> cst.IndentedBlock:
             for small in suite.body
         ],
     )
+
+
+def _is_docstring(stmt: cst.BaseStatement, module: cst.Module) -> bool:
+    """Whether ``stmt`` would be a docstring as the first statement of a body.
+
+    The decision is delegated to CPython's own rule (a lone expression
+    statement whose value is a ``str`` constant): the expression's code is
+    parsed with :mod:`ast`, so f-strings and bytes literals are correctly
+    rejected and implicit concatenation of plain strings is accepted.
+    """
+    if not isinstance(stmt, cst.SimpleStatementLine) or len(stmt.body) != 1:
+        return False
+    expr = stmt.body[0]
+    if not isinstance(expr, cst.Expr):
+        return False
+    try:
+        parsed = ast.parse(module.code_for_node(expr.value).strip(), mode="eval")
+    except SyntaxError:
+        return False
+    return isinstance(parsed.body, ast.Constant) and isinstance(parsed.body.value, str)
 
 
 def _body_block(node: DefNode) -> cst.IndentedBlock:
@@ -737,9 +762,12 @@ def _rebuild_node(
         if pos in (InsertPosition.BODY_START, InsertPosition.BODY_END):
             assert isinstance(matched, _DEF_TYPES)
             block = _body_block(matched)
-            new_body = (
-                [*stmts, *block.body] if pos == InsertPosition.BODY_START else [*block.body, *stmts]
-            )
+            if pos == InsertPosition.BODY_END:
+                new_body = [*block.body, *stmts]
+            elif block.body and _is_docstring(block.body[0], module):
+                new_body = [block.body[0], *stmts, *block.body[1:]]
+            else:
+                new_body = [*stmts, *block.body]
             return matched.with_changes(body=block.with_changes(body=new_body)), None
         if pos == InsertPosition.BEFORE:
             if (
@@ -987,6 +1015,37 @@ def _refresh_span(
 
 
 # ---------------------------------------------------------------------------
+# Disk persistence
+# ---------------------------------------------------------------------------
+
+
+def _atomic_write_bytes(path: Path, payload: bytes) -> None:
+    """Write ``payload`` to ``path`` atomically.
+
+    The bytes go to a temporary file in the same directory (same
+    filesystem), are flushed and fsynced, inherit ``path``'s permission
+    bits, and then replace ``path`` with :func:`os.replace` (atomic on POSIX
+    and Windows). A failure at any step removes the temporary file and
+    leaves the original bytes untouched, so a crash can never leave a
+    half-written source file behind. A symlinked ``path`` is resolved first,
+    so the link's target is replaced and the link itself is preserved.
+    """
+    real = path.resolve()
+    fd, tmp_name = tempfile.mkstemp(dir=real.parent, prefix=f".{real.name}.", suffix=".m3tmp")
+    tmp = Path(tmp_name)
+    try:
+        with os.fdopen(fd, "wb") as fh:
+            fh.write(payload)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.chmod(tmp, real.stat().st_mode)
+        os.replace(tmp, real)
+    except BaseException:
+        tmp.unlink(missing_ok=True)
+        raise
+
+
+# ---------------------------------------------------------------------------
 # Public entry point
 # ---------------------------------------------------------------------------
 
@@ -1024,7 +1083,7 @@ def mutate(
     Raises:
         TransformError: malformed instruction (unknown op, bad spec, empty
             snippet, out-of-range index, or a snippet that LibCST cannot
-            parse).
+            parse), or a source that LibCST cannot parse.
         TargetNotFoundError: no (or an ambiguous) node matches the target
             span, or a body-statement match is not found.
         OSError: the target ``Path`` does not exist or is not valid UTF-8.
@@ -1032,14 +1091,22 @@ def mutate(
     if isinstance(source_or_file, Path):
         if not source_or_file.is_file():
             raise OSError(f"source file does not exist: {source_or_file}")
-        raw_text = source_or_file.read_bytes().decode("utf-8")
+        try:
+            raw_text = source_or_file.read_bytes().decode("utf-8")
+        except UnicodeDecodeError as exc:
+            raise OSError(f"source file is not valid UTF-8: {source_or_file}: {exc}") from exc
     else:
         raw_text = source_or_file
 
     has_bom = raw_text.startswith("\ufeff")
     body_text = raw_text[1:] if has_bom else raw_text
 
-    matched, module, pos_map = _locate_target(body_text, target)
+    try:
+        matched, module, pos_map = _locate_target(body_text, target)
+    except cst.ParserSyntaxError as exc:
+        raise TransformError(
+            f"source {target.path!r} is not parseable by LibCST: {exc.message}"
+        ) from exc
     instruction.validate(matched)
 
     rebuilt: SplicedResult | None = None
@@ -1068,7 +1135,7 @@ def mutate(
         payload = candidate_body.encode("utf-8")
         if has_bom:
             payload = b"\xef\xbb\xbf" + payload
-        source_or_file.write_bytes(payload)
+        _atomic_write_bytes(source_or_file, payload)
 
     post_span = _refresh_span(
         candidate_body, target, matched, instruction, module, pos_map, rebuilt, snip_mod

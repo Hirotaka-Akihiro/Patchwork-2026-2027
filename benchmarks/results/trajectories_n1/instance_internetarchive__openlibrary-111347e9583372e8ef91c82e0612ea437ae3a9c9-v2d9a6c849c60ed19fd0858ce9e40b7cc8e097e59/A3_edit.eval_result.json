@@ -1,0 +1,83 @@
+{
+  "arm": "A3_edit",
+  "regime": {
+    "R": 0,
+    "E": 1,
+    "V": 0
+  },
+  "instance_id": "instance_internetarchive__openlibrary-111347e9583372e8ef91c82e0612ea437ae3a9c9-v2d9a6c849c60ed19fd0858ce9e40b7cc8e097e59",
+  "turns": 30,
+  "exit_status": "LimitsExceeded",
+  "prompt_tokens": 1428624,
+  "completion_tokens": 27635,
+  "reasoning_tokens": 0,
+  "total_tokens": 1456259,
+  "agent_wall_s": 1013.594139,
+  "slot_wait_s": 8e-06,
+  "wall_s": 1024.028563,
+  "m1_wall_s": 0.0,
+  "m2_wall_s": 0.0,
+  "r1_context_meta": null,
+  "m3_bridge_telemetry": {
+    "m1_nodes_calls": 0,
+    "m3_mutate_calls": 2,
+    "m3_applied": 2,
+    "m3_changed": 2,
+    "m3_gate_rejections": 0,
+    "m3_transform_errors": 0,
+    "m3_target_not_found": 0,
+    "events": [
+      {
+        "action": "m3_mutate",
+        "rel_path": "openlibrary/catalog/marc/marc_base.py",
+        "target": "openlibrary/catalog/marc/marc_base.py",
+        "resolved_target": "openlibrary/catalog/marc/marc_base.py",
+        "op": "insert_statement",
+        "op_requested": "insert_statement",
+        "normalized_from": null,
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "gate_rejected": false,
+        "error": null,
+        "wall_ms": 74.597
+      },
+      {
+        "action": "m3_mutate",
+        "rel_path": "openlibrary/catalog/marc/marc_binary.py",
+        "target": "openlibrary/catalog/marc/marc_binary.py#MarcBinary",
+        "resolved_target": "openlibrary/catalog/marc/marc_binary.py#MarcBinary",
+        "op": "replace_node",
+        "op_requested": "replace_node",
+        "normalized_from": null,
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "gate_rejected": false,
+        "error": null,
+        "wall_ms": 63.848
+      }
+    ]
+  },
+  "patch_bytes": 6792,
+  "patch_diff": "diff --git a/openlibrary/catalog/marc/marc_base.py b/openlibrary/catalog/marc/marc_base.py\nindex 76057d936..7dd46b010 100644\n--- a/openlibrary/catalog/marc/marc_base.py\n+++ b/openlibrary/catalog/marc/marc_base.py\n@@ -18,6 +18,14 @@ class NoTitle(MarcException):\n     pass\n \n \n+class MarcFieldBase:\n+    \"\"\"\n+    Public base class for MARC field implementations, providing a shared\n+    type/interface for field objects returned by the MARC XML and\n+    MARC Binary parsers.\n+    \"\"\"\n+\n+\n class MarcBase:\n     def read_isbn(self, f):\n         found = []\n@@ -38,3 +46,28 @@ class MarcBase:\n \n     def get_fields(self, tag: str) -> list:\n         return [self.decode_field(f) for f in self.fields.get(tag, [])]\n+\n+    def get_linkage(self, original: str, link: str) -> MarcFieldBase | None:\n+        \"\"\"\n+        Find the alternate-script 880 field linked to the given original field.\n+\n+        :param original str: The original field, e.g. '245'\n+        :param link str: The original field's $6 value, e.g. '880-01' (may be empty)\n+        :rtype: MarcFieldBase | None\n+        :return: The matching 880 field, or None if no matching linkage exists\n+        \"\"\"\n+        for tag, f in self.read_fields(['880']):\n+            f = self.decode_field(f)\n+            values = f.get_subfield_values(['6'])\n+            if not values:\n+                continue\n+            v = values[0]\n+            if not v.startswith(original + '-'):\n+                continue\n+            if link:\n+                # Verify the sequence number matches, e.g. '880-01' <-> '245-01'\n+                seq = link.split('-')[1] if '-' in link else ''\n+                if seq and v.split('-')[1] != seq:\n+                    continue\n+            return f\n+        return None\ndiff --git a/openlibrary/catalog/marc/marc_binary.py b/openlibrary/catalog/marc/marc_binary.py\nindex 5249857f7..4de960b2f 100644\n--- a/openlibrary/catalog/marc/marc_binary.py\n+++ b/openlibrary/catalog/marc/marc_binary.py\n@@ -3,7 +3,7 @@ from unicodedata import normalize\n from typing import Iterator\n \n from openlibrary.catalog.marc import mnemonics\n-from openlibrary.catalog.marc.marc_base import MarcBase, MarcException, BadMARC\n+from openlibrary.catalog.marc.marc_base import MarcBase, MarcException, MarcFieldBase, BadMARC\n \n \n marc8 = MARC8ToUnicode(quiet=True)\n@@ -39,7 +39,7 @@ def handle_wrapped_lines(_iter):\n     assert not cur_lines\n \n \n-class BinaryDataField:\n+class BinaryDataField(MarcFieldBase):\n     def __init__(self, rec, line):\n         \"\"\"\n         :param rec MarcBinary:\n@@ -170,20 +170,6 @@ class MarcBinary(MarcBase):\n             else:\n                 yield tag, BinaryDataField(self, line)\n \n-    def get_linkage(self, original: str, link: str) -> BinaryDataField | None:\n-        \"\"\"\n-        :param original str: The original field e.g. '245'\n-        :param link str: The linkage {original}$6 value e.g. '880-01'\n-        :rtype: BinaryDataField | None\n-        :return: alternate script field (880) corresponding to original or None\n-        \"\"\"\n-        linkages = self.read_fields(['880'])\n-        target = link.replace('880', original)\n-        for tag, f in linkages:\n-            if f.get_subfield_values(['6'])[0].startswith(target):\n-                return f\n-        return None\n-\n     def get_all_tag_lines(self):\n         for line in self.iter_directory():\n             yield (line[:3].decode(), self.get_tag_line(line))\ndiff --git a/openlibrary/catalog/marc/marc_xml.py b/openlibrary/catalog/marc/marc_xml.py\nindex 9dcff9805..da1c7693e 100644\n--- a/openlibrary/catalog/marc/marc_xml.py\n+++ b/openlibrary/catalog/marc/marc_xml.py\n@@ -1,7 +1,7 @@\n from lxml import etree\n from unicodedata import normalize\n \n-from openlibrary.catalog.marc.marc_base import MarcBase, MarcException\n+from openlibrary.catalog.marc.marc_base import MarcBase, MarcException, MarcFieldBase\n \n data_tag = '{http://www.loc.gov/MARC21/slim}datafield'\n control_tag = '{http://www.loc.gov/MARC21/slim}controlfield'\n@@ -33,7 +33,7 @@ def get_text(e: etree._Element) -> str:\n     return norm(e.text) if e.text else ''\n \n \n-class DataField:\n+class DataField(MarcFieldBase):\n     def __init__(self, rec, element: etree._Element) -> None:\n         assert element.tag == data_tag\n         self.element = element\ndiff --git a/openlibrary/catalog/marc/parse.py b/openlibrary/catalog/marc/parse.py\nindex 61cf5f3a0..fc5a312ac 100644\n--- a/openlibrary/catalog/marc/parse.py\n+++ b/openlibrary/catalog/marc/parse.py\n@@ -238,6 +238,9 @@ def read_title(rec):\n     title = alternate = None\n     if '6' in linkages:\n         alternate = rec.get_linkage('245', linkages['6'][0])\n+    elif any(k == '6' for k, v in fields[0].get_subfields(['6'])):\n+        # $6 subfield present but empty: the 880 field's $6 is the linkage\n+        alternate = rec.get_linkage('245', '')\n     # MARC record with 245$a missing:\n     # https://openlibrary.org/show-marc/marc_western_washington_univ/wwu_bibs.mrc_revrev.mrc:516779055:1304\n     if 'a' in contents:\n@@ -358,7 +361,7 @@ def read_publisher(rec):\n     fields = (\n         rec.get_fields('260')\n         or rec.get_fields('264')[:1]\n-        or [rec.get_linkage('260', '880')]\n+        or [f for f in [rec.get_linkage('260', '880')] if f]\n     )\n     if not fields:\n         return\n@@ -414,8 +417,9 @@ def read_author_person(field, tag: str = '100') -> dict | None:\n     for subfield, field_name in subfields:\n         if subfield in contents:\n             author[field_name] = name_from_list(contents[subfield])\n-    if '6' in contents:  # alternate script name exists\n-        if link := field.rec.get_linkage(tag, contents['6'][0]):\n+    if any(k == '6' for k, v in field.get_subfields(['6'])):  # alternate script name exists\n+        link_value = contents['6'][0] if '6' in contents else ''\n+        if link := field.rec.get_linkage(tag, link_value):\n             if alt_name := link.get_subfield_values(['a']):\n                 author['alternate_names'] = [name_from_list(alt_name)]\n     return author\n@@ -739,7 +743,7 @@ def read_edition(rec):\n     edition.update(subjects_for_work(rec))\n \n     try:\n-        edition.update(read_title(rec))\n+        title_data = read_title(rec)\n     except NoTitle:\n         if 'work_titles' in edition:\n             assert len(edition['work_titles']) == 1\n@@ -747,6 +751,13 @@ def read_edition(rec):\n             del edition['work_titles']\n         else:\n             raise\n+    else:\n+        if 'other_titles' in title_data:\n+            # Merge with titles from 246/730/740 rather than replacing them\n+            title_data['other_titles'] = edition.get('other_titles', []) + title_data[\n+                'other_titles'\n+            ]\n+        edition.update(title_data)\n \n     for func in (read_publisher, read_isbn, read_pagination):\n         v = func(rec)\n",
+  "grade": {
+    "resolved": false,
+    "patch_empty": false,
+    "image": "ghcr.io/scaleapi/swe-bench_pro-v2:instance_internetarchive__openlibrary-111347e9583372e8ef91c82e0612ea437ae3a9c9-v2d9a6c849c60ed19fd0858ce9e40b7cc8e097e59",
+    "fail_to_pass_passed": 0,
+    "fail_to_pass_total": 2,
+    "pass_to_pass_passed": 55,
+    "pass_to_pass_total": 57,
+    "sandbox_outcome": {
+      "status": "failed",
+      "pass_count": 56,
+      "fail_count": 5,
+      "failure_summary": "WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.\nChecking patch openlibrary/catalog/marc/tests/test_data/xml_input/nybc200247_marc.xml...\nChecking patch openlibrary/catalog/marc/tests/test_parse.py...\nApplied patch openlibrary/catalog/marc/tests/test_data/xml_input/nybc200247_marc.xml cleanly.\nApplied patch openlibrary/catalog/marc/tests/test_parse.py cleanly.\nResetting test-space to base state (full test-code surface)...\nApplying test patch...\nRequired tests: 59\nPassed tests: 56\nRequired tests that passed: 55\n\nRESULT: FAILED\nMissing tests: ['openlibrary/catalog/marc/tests/test_parse.py::TestParseMARCBinary::test_binary[880_Nihon_no_chasho.mrc]', 'openlibrary/catalog/marc/tests/test_parse.py::TestParseMARCBinary::test_binary[880_alternate_script.mrc]', 'openlibrary/catalog/marc/tests/test_parse.py::TestParseMARC880Linkage::test_binary_880_arabic_french_composes_other_titles', 'openlibrary/catalog/marc/tests/test_parse.py::TestParseMARC880Linkage::test_xml_nybc200247_100_and_245_linkages']\nPATCHWORK_V2_VERIFIER_RC=1",
+      "exit_code": 1,
+      "duration_s": 1.992904,
+      "stdout": "Resetting test-space to base state (full test-code surface)...\nApplying test patch...\nRequired tests: 59\nPassed tests: 56\nRequired tests that passed: 55\n\nRESULT: FAILED\nMissing tests: ['openlibrary/catalog/marc/tests/test_parse.py::TestParseMARCBinary::test_binary[880_Nihon_no_chasho.mrc]', 'openlibrary/catalog/marc/tests/test_parse.py::TestParseMARCBinary::test_binary[880_alternate_script.mrc]', 'openlibrary/catalog/marc/tests/test_parse.py::TestParseMARC880Linkage::test_binary_880_arabic_french_composes_other_titles', 'openlibrary/catalog/marc/tests/test_parse.py::TestParseMARC880Linkage::test_xml_nybc200247_100_and_245_linkages']\nPATCHWORK_V2_VERIFIER_RC=1",
+      "stderr": "WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.\nChecking patch openlibrary/catalog/marc/tests/test_data/xml_input/nybc200247_marc.xml...\nChecking patch openlibrary/catalog/marc/tests/test_parse.py...\nApplied patch openlibrary/catalog/marc/tests/test_data/xml_input/nybc200247_marc.xml cleanly.\nApplied patch openlibrary/catalog/marc/tests/test_parse.py cleanly.\n"
+    }
+  }
+}

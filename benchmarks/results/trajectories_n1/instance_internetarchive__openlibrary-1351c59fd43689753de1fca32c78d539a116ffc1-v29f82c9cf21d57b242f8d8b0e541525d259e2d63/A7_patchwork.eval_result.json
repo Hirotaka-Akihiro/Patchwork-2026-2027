@@ -1,0 +1,148 @@
+{
+  "arm": "A7_patchwork",
+  "regime": {
+    "R": 1,
+    "E": 1,
+    "V": 0
+  },
+  "instance_id": "instance_internetarchive__openlibrary-1351c59fd43689753de1fca32c78d539a116ffc1-v29f82c9cf21d57b242f8d8b0e541525d259e2d63",
+  "turns": 30,
+  "exit_status": "LimitsExceeded",
+  "prompt_tokens": 519667,
+  "completion_tokens": 7832,
+  "reasoning_tokens": 0,
+  "total_tokens": 527499,
+  "agent_wall_s": 171.327269,
+  "slot_wait_s": 6e-06,
+  "wall_s": 187.348738,
+  "m1_wall_s": 14.446209,
+  "m2_wall_s": 0.514782,
+  "r1_context_meta": {
+    "ranked_node_ids": [
+      "openlibrary/catalog/add_book/__init__.py#add_db_name",
+      "openlibrary/accounts/__init__.py#RunAs",
+      "openlibrary/catalog/add_book/__init__.py#find_enriched_match",
+      "openlibrary/catalog/utils/__init__.py#expand_record",
+      "openlibrary/catalog/add_book/__init__.py#validate_record",
+      "openlibrary/catalog/add_book/__init__.py#find_match",
+      "openlibrary/catalog/add_book/__init__.py#update_ia_metadata_for_ol_edition",
+      "openlibrary/catalog/utils/__init__.py#needs_isbn_and_lacks_one",
+      "openlibrary/catalog/add_book/__init__.py#normalize_import_record",
+      "openlibrary/catalog/add_book/__init__.py#load",
+      "openlibrary/catalog/add_book/__init__.py#find_quick_match",
+      "openlibrary/catalog/add_book/__init__.py#editions_matched",
+      "openlibrary/catalog/add_book/__init__.py#load_data",
+      "openlibrary/catalog/add_book/__init__.py#update_edition_with_rec_data",
+      "openlibrary/catalog/add_book/__init__.py#find_matching_work"
+    ],
+    "ranked_files": [
+      "openlibrary/catalog/add_book/__init__.py",
+      "openlibrary/accounts/__init__.py",
+      "openlibrary/catalog/utils/__init__.py"
+    ],
+    "enclosing_classes": [
+      "openlibrary/accounts/__init__.py#RunAs"
+    ],
+    "context_node_ids": [
+      "openlibrary/catalog/add_book/__init__.py#add_db_name",
+      "openlibrary/accounts/__init__.py#RunAs",
+      "openlibrary/catalog/add_book/__init__.py#find_enriched_match",
+      "openlibrary/catalog/utils/__init__.py#expand_record",
+      "openlibrary/catalog/add_book/__init__.py#validate_record",
+      "openlibrary/catalog/add_book/__init__.py#find_match",
+      "openlibrary/catalog/add_book/__init__.py#update_ia_metadata_for_ol_edition",
+      "openlibrary/catalog/utils/__init__.py#needs_isbn_and_lacks_one",
+      "openlibrary/catalog/add_book/__init__.py#normalize_import_record"
+    ],
+    "context_tokens_est": 1981,
+    "header_tokens_est": 284,
+    "total_r1_tokens_est": 2377,
+    "m2_wall_s": 0.514782
+  },
+  "m3_bridge_telemetry": {
+    "m1_nodes_calls": 1,
+    "m3_mutate_calls": 3,
+    "m3_applied": 2,
+    "m3_changed": 2,
+    "m3_gate_rejections": 1,
+    "m3_transform_errors": 0,
+    "m3_target_not_found": 0,
+    "events": [
+      {
+        "action": "m3_mutate",
+        "rel_path": "openlibrary/catalog/utils/__init__.py",
+        "target": "openlibrary/catalog/utils/__init__.py",
+        "resolved_target": "openlibrary/catalog/utils/__init__.py",
+        "op": "insert_statement",
+        "op_requested": "insert_statement",
+        "normalized_from": null,
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "gate_rejected": false,
+        "error": null,
+        "wall_ms": 257.932
+      },
+      {
+        "action": "m3_mutate",
+        "rel_path": "openlibrary/catalog/utils/__init__.py",
+        "target": "openlibrary/catalog/utils/__init__.py#expand_record",
+        "resolved_target": "openlibrary/catalog/utils/__init__.py#expand_record",
+        "op": "insert_statement",
+        "op_requested": "insert_statement",
+        "normalized_from": null,
+        "ok": false,
+        "applied": false,
+        "changed": false,
+        "gate_rejected": true,
+        "error": "openlibrary/catalog/utils/__init__.py: 'return' outside function (__init__.py, line 312) (line 312)",
+        "wall_ms": 102.55
+      },
+      {
+        "action": "m3_mutate",
+        "rel_path": "openlibrary/catalog/utils/__init__.py",
+        "target": "openlibrary/catalog/utils/__init__.py#expand_record",
+        "resolved_target": "openlibrary/catalog/utils/__init__.py#expand_record",
+        "op": "replace_body",
+        "op_requested": "replace_body",
+        "normalized_from": null,
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "gate_rejected": false,
+        "error": null,
+        "wall_ms": 182.297
+      },
+      {
+        "action": "m1_nodes",
+        "rel_path": "openlibrary/catalog/add_book/__init__.py",
+        "ok": true,
+        "node_count": 46,
+        "import_count": 18,
+        "error": null,
+        "wall_ms": 30.16
+      }
+    ]
+  },
+  "patch_bytes": 3483,
+  "patch_diff": "diff --git a/openlibrary/catalog/add_book/__init__.py b/openlibrary/catalog/add_book/__init__.py\nindex 4d9c7cc7b..ab0967234 100644\n--- a/openlibrary/catalog/add_book/__init__.py\n+++ b/openlibrary/catalog/add_book/__init__.py\n@@ -38,6 +38,7 @@ from infogami import config\n from openlibrary import accounts\n from openlibrary.catalog.utils import (\n     EARLIEST_PUBLISH_YEAR_FOR_BOOKSELLERS,\n+    add_db_name,\n     get_publication_year,\n     is_independently_published,\n     is_promise_item,\n@@ -574,7 +575,6 @@ def find_enriched_match(rec, edition_pool):\n     :return: None or the edition key '/books/OL...M' of the best edition match for enriched_rec in edition_pool\n     \"\"\"\n     enriched_rec = expand_record(rec)\n-    add_db_name(enriched_rec)\n \n     seen = set()\n     for edition_keys in edition_pool.values():\n@@ -599,25 +599,6 @@ def find_enriched_match(rec, edition_pool):\n                 return edition_key\n \n \n-def add_db_name(rec: dict) -> None:\n-    \"\"\"\n-    db_name = Author name followed by dates.\n-    adds 'db_name' in place for each author.\n-    \"\"\"\n-    if 'authors' not in rec:\n-        return\n-\n-    for a in rec['authors'] or []:\n-        date = None\n-        if 'date' in a:\n-            assert 'birth_date' not in a\n-            assert 'death_date' not in a\n-            date = a['date']\n-        elif 'birth_date' in a or 'death_date' in a:\n-            date = a.get('birth_date', '') + '-' + a.get('death_date', '')\n-        a['db_name'] = ' '.join([a['name'], date]) if date else a['name']\n-\n-\n def load_data(\n     rec: dict,\n     account_key: str | None = None,\ndiff --git a/openlibrary/catalog/utils/__init__.py b/openlibrary/catalog/utils/__init__.py\nindex 2b8f9ca76..72e881586 100644\n--- a/openlibrary/catalog/utils/__init__.py\n+++ b/openlibrary/catalog/utils/__init__.py\n@@ -5,6 +5,23 @@ import web\n from unicodedata import normalize\n from openlibrary.catalog.merge.merge_marc import build_titles\n import openlibrary.catalog.merge.normalize as merge\n+def add_db_name(rec: dict) -> None:\n+    \"\"\"\n+    db_name = Author name followed by dates.\n+    adds 'db_name' in place for each author.\n+    \"\"\"\n+    if 'authors' not in rec:\n+        return\n+\n+    for a in rec['authors'] or []:\n+        date = None\n+        if 'date' in a:\n+            assert 'birth_date' not in a\n+            assert 'death_date' not in a\n+            date = a['date']\n+        elif 'birth_date' in a or 'death_date' in a:\n+            date = a.get('birth_date', '') + '-' + a.get('death_date', '')\n+        a['db_name'] = ' '.join([a['name'], date]) if date else a['name']\n \n \n EARLIEST_PUBLISH_YEAR_FOR_BOOKSELLERS = 1400\n@@ -292,17 +309,6 @@ def mk_norm(s: str) -> str:\n \n \n def expand_record(rec: dict) -> dict[str, str | list[str]]:\n-    \"\"\"\n-    Returns an expanded representation of an edition dict,\n-    usable for accurate comparisons between existing and new\n-    records.\n-    Called from openlibrary.catalog.add_book.load()\n-\n-    :param dict rec: Import edition representation, requires 'full_title'\n-    :return: An expanded version of an edition dict\n-        more titles, normalized + short\n-        all isbns in \"isbn\": []\n-    \"\"\"\n     rec['full_title'] = rec['title']\n     if subtitle := rec.get('subtitle'):\n         rec['full_title'] += ' ' + subtitle\n@@ -325,6 +331,7 @@ def expand_record(rec: dict) -> dict[str, str | list[str]]:\n     ):\n         if f in rec:\n             expanded_rec[f] = rec[f]\n+    add_db_name(expanded_rec)\n     return expanded_rec\n \n \n",
+  "grade": {
+    "resolved": true,
+    "patch_empty": false,
+    "image": "ghcr.io/scaleapi/swe-bench_pro-v2:instance_internetarchive__openlibrary-1351c59fd43689753de1fca32c78d539a116ffc1-v29f82c9cf21d57b242f8d8b0e541525d259e2d63",
+    "fail_to_pass_passed": 1,
+    "fail_to_pass_total": 1,
+    "pass_to_pass_passed": 16,
+    "pass_to_pass_total": 16,
+    "sandbox_outcome": {
+      "status": "passed",
+      "pass_count": 19,
+      "fail_count": 0,
+      "failure_summary": "",
+      "exit_code": 0,
+      "duration_s": 6.635919,
+      "stdout": "Resetting test-space to base state (full test-code surface)...\nApplying test patch...\nRequired tests: 17\nPassed tests: 19\nRequired tests that passed: 17\n\nRESULT: PASSED\nPATCHWORK_V2_VERIFIER_RC=0",
+      "stderr": "WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.\nChecking patch openlibrary/catalog/add_book/tests/test_add_book.py...\nChecking patch openlibrary/catalog/add_book/tests/test_match.py...\nChecking patch openlibrary/catalog/merge/tests/test_merge_marc.py...\nChecking patch openlibrary/tests/catalog/test_utils.py...\nApplied patch openlibrary/catalog/add_book/tests/test_add_book.py cleanly.\nApplied patch openlibrary/catalog/add_book/tests/test_match.py cleanly.\nApplied patch openlibrary/catalog/merge/tests/test_merge_marc.py cleanly.\nApplied patch openlibrary/tests/catalog/test_utils.py cleanly.\n"
+    }
+  }
+}

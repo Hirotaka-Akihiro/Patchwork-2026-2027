@@ -1,0 +1,43 @@
+{
+  "arm": "A1_react",
+  "regime": {
+    "R": 0,
+    "E": 0,
+    "V": 0
+  },
+  "instance_id": "instance_internetarchive__openlibrary-1351c59fd43689753de1fca32c78d539a116ffc1-v29f82c9cf21d57b242f8d8b0e541525d259e2d63",
+  "turns": 30,
+  "exit_status": "LimitsExceeded",
+  "prompt_tokens": 836577,
+  "completion_tokens": 14491,
+  "reasoning_tokens": 0,
+  "total_tokens": 851068,
+  "agent_wall_s": 251.663816,
+  "slot_wait_s": 5e-06,
+  "wall_s": 259.249475,
+  "m1_wall_s": 0.0,
+  "m2_wall_s": 0.0,
+  "r1_context_meta": null,
+  "m3_bridge_telemetry": null,
+  "patch_bytes": 4855,
+  "patch_diff": "diff --git a/openlibrary/catalog/add_book/__init__.py b/openlibrary/catalog/add_book/__init__.py\nindex 4d9c7cc7b..3ed4be568 100644\n--- a/openlibrary/catalog/add_book/__init__.py\n+++ b/openlibrary/catalog/add_book/__init__.py\n@@ -48,7 +48,7 @@ from openlibrary.catalog.utils import (\n )\n from openlibrary.core import lending\n from openlibrary.plugins.upstream.utils import strip_accents, safeget\n-from openlibrary.catalog.utils import expand_record\n+from openlibrary.catalog.utils import add_db_name, expand_record\n from openlibrary.utils import uniq, dicthash\n from openlibrary.utils.isbn import normalize_isbn\n from openlibrary.utils.lccn import normalize_lccn\n@@ -574,7 +574,6 @@ def find_enriched_match(rec, edition_pool):\n     :return: None or the edition key '/books/OL...M' of the best edition match for enriched_rec in edition_pool\n     \"\"\"\n     enriched_rec = expand_record(rec)\n-    add_db_name(enriched_rec)\n \n     seen = set()\n     for edition_keys in edition_pool.values():\n@@ -599,25 +598,6 @@ def find_enriched_match(rec, edition_pool):\n                 return edition_key\n \n \n-def add_db_name(rec: dict) -> None:\n-    \"\"\"\n-    db_name = Author name followed by dates.\n-    adds 'db_name' in place for each author.\n-    \"\"\"\n-    if 'authors' not in rec:\n-        return\n-\n-    for a in rec['authors'] or []:\n-        date = None\n-        if 'date' in a:\n-            assert 'birth_date' not in a\n-            assert 'death_date' not in a\n-            date = a['date']\n-        elif 'birth_date' in a or 'death_date' in a:\n-            date = a.get('birth_date', '') + '-' + a.get('death_date', '')\n-        a['db_name'] = ' '.join([a['name'], date]) if date else a['name']\n-\n-\n def load_data(\n     rec: dict,\n     account_key: str | None = None,\ndiff --git a/openlibrary/catalog/add_book/match.py b/openlibrary/catalog/add_book/match.py\nindex 3bc62a858..8d0458044 100644\n--- a/openlibrary/catalog/add_book/match.py\n+++ b/openlibrary/catalog/add_book/match.py\n@@ -7,15 +7,6 @@ from openlibrary.catalog.merge.merge_marc import editions_match as threshold_mat\n threshold = 875\n \n \n-def db_name(a):\n-    date = None\n-    if a.birth_date or a.death_date:\n-        date = a.get('birth_date', '') + '-' + a.get('death_date', '')\n-    elif a.date:\n-        date = a.date\n-    return ' '.join([a['name'], date]) if date else a['name']\n-\n-\n @deprecated('Use editions_match(candidate, existing) instead.')\n def try_merge(candidate, edition_key, existing):\n     return editions_match(candidate, existing)\n@@ -59,6 +50,11 @@ def editions_match(candidate, existing):\n                 a = web.ctx.site.get(a.location)\n             if a.type.key == '/type/author':\n                 assert a['name']\n-                rec2['authors'].append({'name': a['name'], 'db_name': db_name(a)})\n+                author = {'name': a['name']}\n+                for k in ('date', 'birth_date', 'death_date'):\n+                    if a.get(k):\n+                        author[k] = a[k]\n+                rec2['authors'].append(author)\n+    # expand_record() adds 'db_name' to each author via add_db_name().\n     e2 = expand_record(rec2)\n     return threshold_match(candidate, e2, threshold)\ndiff --git a/openlibrary/catalog/utils/__init__.py b/openlibrary/catalog/utils/__init__.py\nindex 2b8f9ca76..34e7a03b8 100644\n--- a/openlibrary/catalog/utils/__init__.py\n+++ b/openlibrary/catalog/utils/__init__.py\n@@ -291,6 +291,34 @@ def mk_norm(s: str) -> str:\n     return norm.replace(' ', '')\n \n \n+def add_db_name(rec: dict) -> None:\n+    \"\"\"\n+    db_name = Author name followed by dates.\n+    Adds 'db_name' in place for each author of the record, derived from the\n+    author's name combined with any available date information. If an author\n+    has no date information, db_name is simply the author's name.\n+    Authors that already carry a 'db_name' are left unchanged.\n+\n+    :param dict rec: Edition record with an 'authors' list of author dicts\n+    \"\"\"\n+    if 'authors' not in rec:\n+        return\n+\n+    for a in rec['authors'] or []:\n+        if not isinstance(a, dict) or 'name' not in a:\n+            continue\n+        if 'db_name' in a:\n+            continue\n+        date = None\n+        if 'date' in a:\n+            assert 'birth_date' not in a\n+            assert 'death_date' not in a\n+            date = a['date']\n+        elif 'birth_date' in a or 'death_date' in a:\n+            date = a.get('birth_date', '') + '-' + a.get('death_date', '')\n+        a['db_name'] = ' '.join([a['name'], date]) if date else a['name']\n+\n+\n def expand_record(rec: dict) -> dict[str, str | list[str]]:\n     \"\"\"\n     Returns an expanded representation of an edition dict,\n@@ -325,6 +353,7 @@ def expand_record(rec: dict) -> dict[str, str | list[str]]:\n     ):\n         if f in rec:\n             expanded_rec[f] = rec[f]\n+    add_db_name(expanded_rec)\n     return expanded_rec\n \n \n",
+  "grade": {
+    "resolved": true,
+    "patch_empty": false,
+    "image": "ghcr.io/scaleapi/swe-bench_pro-v2:instance_internetarchive__openlibrary-1351c59fd43689753de1fca32c78d539a116ffc1-v29f82c9cf21d57b242f8d8b0e541525d259e2d63",
+    "fail_to_pass_passed": 1,
+    "fail_to_pass_total": 1,
+    "pass_to_pass_passed": 16,
+    "pass_to_pass_total": 16,
+    "sandbox_outcome": {
+      "status": "passed",
+      "pass_count": 19,
+      "fail_count": 0,
+      "failure_summary": "",
+      "exit_code": 0,
+      "duration_s": 3.638212,
+      "stdout": "Resetting test-space to base state (full test-code surface)...\nApplying test patch...\nRequired tests: 17\nPassed tests: 19\nRequired tests that passed: 17\n\nRESULT: PASSED\nPATCHWORK_V2_VERIFIER_RC=0",
+      "stderr": "WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.\nChecking patch openlibrary/catalog/add_book/tests/test_add_book.py...\nChecking patch openlibrary/catalog/add_book/tests/test_match.py...\nChecking patch openlibrary/catalog/merge/tests/test_merge_marc.py...\nChecking patch openlibrary/tests/catalog/test_utils.py...\nApplied patch openlibrary/catalog/add_book/tests/test_add_book.py cleanly.\nApplied patch openlibrary/catalog/add_book/tests/test_match.py cleanly.\nApplied patch openlibrary/catalog/merge/tests/test_merge_marc.py cleanly.\nApplied patch openlibrary/tests/catalog/test_utils.py cleanly.\n"
+    }
+  }
+}

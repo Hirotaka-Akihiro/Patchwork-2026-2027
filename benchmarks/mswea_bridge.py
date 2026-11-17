@@ -27,15 +27,14 @@ _M3_EDIT_SECTION = """\
 Use `patchwork m3 mutate` for Python source edits so every edit is AST-scoped and compile-checked
 before writing to disk (`sed`/`cat` remain available for non-Python edits if needed).
 
-Principle of Minimal Edit — use the smallest op that fixes the defect, in this order:
-1. `replace_body`: replace only the body statements of one function/method (its `def` line stays).
-2. `insert_statement`: add one statement (`--position before|after|body_start|body_end`).
-3. `update_signature`: change only one `def`'s name/parameters/returns
-   (`--position name|parameters|returns`).
-4. `remove_statement`: delete exactly one statement (`--index N`, from `patchwork m1 nodes`).
-5. `rebind_attribute`: rename one attribute reference (`--old-name X --new-name Y`).
-6. `replace_node`: LAST RESORT — only if modifying an entire top-level class/def structure
-   (rewrites the whole node, uniformly dedented from column 0); never for 1-2 line fixes.
+Available operations:
+1. `replace_body`: replace the body statements of one function/method
+   (target `path/to/file.py#Class.method`).
+2. `insert_statement`: insert statement(s) at `--position before|after|body_start|body_end`.
+3. `update_signature`: change one function's signature (`--position name|parameters|returns`).
+4. `remove_statement`: delete statement at `--index N` (indices from `patchwork m1 nodes`).
+5. `rebind_attribute`: rename attribute reference (`--old-name X --new-name Y`).
+6. `replace_node`: replace an entire AST node (uniformly dedented from column 0).
 
 ```bash
 # List top-level imports and AST node IDs in a Python file
@@ -46,26 +45,21 @@ patchwork m3 mutate path/to/file.py#Class.method --op replace_body <<'EOF'
 return arg + 1
 EOF
 
-# Insert top-level import(s) at module start (or append at body_end)
+# Insert statement(s) at module or body start/end
 patchwork m3 mutate path/to/file.py --op insert_statement --position body_start <<'EOF'
 import os
 EOF
 
-# LAST RESORT: replace an entire top-level class/def AST node (uniformly dedented from column 0)
+# Replace an AST node
 patchwork m3 mutate path/to/file.py#Class.method --op replace_node <<'EOF'
 def method(self, arg):
     return arg + 1
 EOF
 ```
 
-Behavioral invariants — violating these fails exact-value tests:
-* MINIMAL DIFF PRINCIPLE: Make the smallest change that fixes the defect. Never
-  rewrite a whole method or class to change 1-2 lines.
-* NEVER alter numeric semantics (e.g. changing int() truncation to round(), or
-  changing scaling math) unless explicitly specified in the issue.
-* NEVER change message emission count (e.g. splitting one error message into
-  two) unless required.
-* Keep whitespace and indentation exact.
+Tool Usage Notes:
+* Target the most specific AST operation available (e.g. prefer `replace_body` over `replace_node`).
+* Keep edits localized to the targeted AST node to avoid unintended regressions in surrounding code.
 
 """
 

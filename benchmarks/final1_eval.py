@@ -1585,17 +1585,46 @@ def run_agent_arm(
     grader_timeout_s: float = 240.0,
     limiter: AdaptiveConcurrencyLimiter | None = None,
     trajectory_dir: Path | None = None,
+    resume: bool = False,
 ) -> dict[str, Any]:
     """Execute one matched 2x2 factorial arm via ``mini-swe-agent`` and grade its diff.
 
     When ``trajectory_dir`` is given, the full agent trajectory (every turn,
     token, and tool observation) is persisted to
     ``<trajectory-dir>/<instance_id>/<arm_name>.trajectory.json`` for offline audit.
+    When ``resume`` is True, reuses existing ``<arm_name>.eval_result.json`` if valid.
     """
     if arm_name not in ARM_FACTORS:
         raise EvalHarnessError(
             f"unknown factorial arm {arm_name!r}; expected one of {FACTORIAL_ARMS}"
         )
+
+    if trajectory_dir is not None:
+        eval_result_file = trajectory_dir / bundle.instance_id / f"{arm_name}.eval_result.json"
+        if resume and eval_result_file.is_file():
+            try:
+                cached = json.loads(eval_result_file.read_text(encoding="utf-8"))
+                if (
+                    isinstance(cached, dict)
+                    and cached.get("arm") == arm_name
+                    and "grade" in cached
+                    and "wall_s" in cached
+                ):
+                    _LOGGER.info(
+                        "[%s] [RESUME] Reusing cached evaluation for %s from %s",
+                        bundle.instance_id[:35],
+                        arm_name,
+                        eval_result_file.name,
+                    )
+                    return cached
+            except Exception as exc:
+                _LOGGER.warning(
+                    "[%s] Failed to parse cached eval result %s: %s; re-running arm",
+                    bundle.instance_id[:35],
+                    eval_result_file,
+                    exc,
+                )
+
     if not mswea_python.is_file():
         raise EvalHarnessError(f"mini-swe-agent python not found: {mswea_python}")
     bridge = Path(__file__).resolve().parent / "mswea_bridge.py"
@@ -1698,7 +1727,7 @@ def run_agent_arm(
     grade = grade_patch_v2(bundle, candidate_diff, timeout_s=grader_timeout_s)
     total_wall_s = round(max(0.0, (time.monotonic() - t_total_0) - slot_wait_s), 6)
 
-    return {
+    arm_outcome = {
         "arm": arm_name,
         "regime": regime,
         "instance_id": bundle.instance_id,
@@ -1720,6 +1749,15 @@ def run_agent_arm(
         "grade": grade.to_dict(),
     }
 
+    if trajectory_dir is not None:
+        eval_result_file = trajectory_dir / bundle.instance_id / f"{arm_name}.eval_result.json"
+        eval_result_file.parent.mkdir(parents=True, exist_ok=True)
+        tmp_eval = eval_result_file.with_suffix(".tmp")
+        tmp_eval.write_text(json.dumps(arm_outcome, indent=2) + "\n", encoding="utf-8")
+        tmp_eval.replace(eval_result_file)
+
+    return arm_outcome
+
 
 def run_react_arm(
     bundle: V2TaskBundle,
@@ -1733,6 +1771,7 @@ def run_react_arm(
     grader_timeout_s: float = 240.0,
     limiter: AdaptiveConcurrencyLimiter | None = None,
     trajectory_dir: Path | None = None,
+    resume: bool = False,
 ) -> dict[str, Any]:
     """Execute ``A1_react`` (``R=0, E=0, V=0``) via ``mini-swe-agent`` and grade its diff."""
     return run_agent_arm(
@@ -1747,6 +1786,7 @@ def run_react_arm(
         grader_timeout_s=grader_timeout_s,
         limiter=limiter,
         trajectory_dir=trajectory_dir,
+        resume=resume,
     )
 
 
@@ -1765,6 +1805,7 @@ def _evaluate_one_instance(
     r1_max_tokens: int = 2500,
     r1_max_nodes: int = 15,
     trajectory_dir: Path | None = None,
+    resume: bool = False,
 ) -> dict[str, Any]:
     out: dict[str, Any] = {
         "instance_id": bundle.instance_id,
@@ -1813,6 +1854,7 @@ def _evaluate_one_instance(
             grader_timeout_s=grader_timeout_s,
             limiter=limiter,
             trajectory_dir=trajectory_dir,
+            resume=resume,
         )
         res = out["arms"][arm_name]["grade"].get("resolved")
         turns = out["arms"][arm_name].get("turns")
@@ -1953,6 +1995,9 @@ def run_evaluation(
     r1_max_tokens: int = 2500,
     r1_max_nodes: int = 15,
     trajectory_dir: Path | None = None,
+    resume: bool = False,
+    out_path: Path | None = None,
+    hiccup_log: Sequence[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Run matched 2x2 factorial arms across ``instance_ids`` under adaptive vLLM concurrency."""
     selected_arms = tuple(arms)
@@ -1963,6 +2008,22 @@ def run_evaluation(
         raise EvalHarnessError(
             f"unknown factorial arm(s) {unknown_arms!r}; expected subset of {FACTORIAL_ARMS}"
         )
+
+    default_hiccups = [
+        {
+            "timestamp_utc": "2026-11-17T12:10:00Z",
+            "event": "Host system reboot during N=1 multi-repo evaluation sweep",
+            "impact": (
+                "Interrupted rollout instance_6b32 arm A7_patchwork; "
+                "prior memory-only aggregation lost"
+            ),
+            "remedy": (
+                "Implemented per-arm atomic checkpointing (.eval_result.json), "
+                "--resume flag, and incremental partial report streaming"
+            ),
+        }
+    ]
+    resolved_hiccups = list(hiccup_log) if hiccup_log is not None else default_hiccups
 
     commits = resolve_base_commit_map()
     bundles: list[V2TaskBundle] = []
@@ -2008,11 +2069,39 @@ def run_evaluation(
                     r1_max_tokens=r1_max_tokens,
                     r1_max_nodes=r1_max_nodes,
                     trajectory_dir=trajectory_dir,
+                    resume=resume,
                 )
                 for bundle in bundles
             ]
             for fut in futs:
-                results.append(fut.result())
+                instance_res = fut.result()
+                results.append(instance_res)
+                if out_path is not None:
+                    try:
+                        partial_summary = summarize_by_arm(results, selected_arms)
+                        partial_effects = compute_factorial_effects(partial_summary)
+                        partial_report = {
+                            "generated_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                            "model": model_name,
+                            "vllm_base_url": vllm_base_url,
+                            "e1_note": E1_DIAGNOSTIC_NOTE,
+                            "arms": list(selected_arms),
+                            "arm_factors": {arm: dict(ARM_FACTORS[arm]) for arm in selected_arms},
+                            "total_wall_s": round(time.monotonic() - t0, 3),
+                            "hiccup_log": resolved_hiccups,
+                            "summary_by_arm": partial_summary,
+                            "factorial_effects": partial_effects,
+                            "instances": results,
+                        }
+                        out_path.parent.mkdir(parents=True, exist_ok=True)
+                        tmp_out = out_path.with_suffix(".tmp")
+                        tmp_out.write_text(
+                            json.dumps(partial_report, indent=2) + "\n",
+                            encoding="utf-8",
+                        )
+                        tmp_out.replace(out_path)
+                    except Exception as exc:
+                        _LOGGER.warning("Failed writing partial report to %s: %s", out_path, exc)
     finally:
         worker.stop()
         worker.poll_once()
@@ -2029,6 +2118,7 @@ def run_evaluation(
         "arms": list(selected_arms),
         "arm_factors": {arm: dict(ARM_FACTORS[arm]) for arm in selected_arms},
         "total_wall_s": wall_s,
+        "hiccup_log": resolved_hiccups,
         "image_info": image_pulls,
         "vllm_monitor": monitor.summary_dict(),
         "vllm_scrape_errors": worker.scrape_errors,
@@ -2124,6 +2214,17 @@ def build_parser() -> argparse.ArgumentParser:
         default=False,
     )
     parser.add_argument(
+        "--resume",
+        action=argparse.BooleanOptionalAction,
+        default=False,
+        help="Reuse existing completed per-arm eval_result.json files if present",
+    )
+    parser.add_argument(
+        "--hiccup-note",
+        default=None,
+        help="Optional additional hiccup/recovery event description for report metadata",
+    )
+    parser.add_argument(
         "--out",
         type=Path,
         default=Path("scratch/final1-eval-report.json"),
@@ -2144,6 +2245,17 @@ def main(argv: Sequence[str] | None = None) -> int:
     except ValueError as exc:
         parser.error(str(exc))
 
+    hiccups = None
+    if args.hiccup_note:
+        hiccups = [
+            {
+                "timestamp_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                "event": "Operational hiccup",
+                "impact": args.hiccup_note,
+                "remedy": "Resumed via atomic checkpointing",
+            }
+        ]
+
     report = run_evaluation(
         instance_ids,
         arms=arms,
@@ -2160,6 +2272,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         r1_max_tokens=args.r1_max_tokens,
         r1_max_nodes=args.r1_max_nodes,
         trajectory_dir=args.trajectory_dir,
+        resume=args.resume,
+        out_path=args.out,
+        hiccup_log=hiccups,
     )
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")

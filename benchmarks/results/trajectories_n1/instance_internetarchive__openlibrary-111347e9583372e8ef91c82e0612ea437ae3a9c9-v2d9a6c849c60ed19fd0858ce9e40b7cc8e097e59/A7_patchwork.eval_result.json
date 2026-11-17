@@ -1,0 +1,98 @@
+{
+  "arm": "A7_patchwork",
+  "regime": {
+    "R": 1,
+    "E": 1,
+    "V": 0
+  },
+  "instance_id": "instance_internetarchive__openlibrary-111347e9583372e8ef91c82e0612ea437ae3a9c9-v2d9a6c849c60ed19fd0858ce9e40b7cc8e097e59",
+  "turns": 30,
+  "exit_status": "LimitsExceeded",
+  "prompt_tokens": 1338239,
+  "completion_tokens": 20769,
+  "reasoning_tokens": 0,
+  "total_tokens": 1359008,
+  "agent_wall_s": 661.981892,
+  "slot_wait_s": 5e-06,
+  "wall_s": 670.559429,
+  "m1_wall_s": 14.445742,
+  "m2_wall_s": 0.673342,
+  "r1_context_meta": {
+    "ranked_node_ids": [
+      "openlibrary/catalog/marc/fast_parse.py#read_author_person",
+      "openlibrary/catalog/marc/marc_base.py#BadMARC",
+      "openlibrary/catalog/marc/marc_base.py#MarcBase",
+      "openlibrary/catalog/marc/parse.py#read_author_person",
+      "openlibrary/catalog/marc/marc_binary.py#MarcBinary.read_fields",
+      "openlibrary/catalog/marc/parse.py#read_title",
+      "openlibrary/catalog/marc/marc_binary.py#BinaryDataField.get_subfields",
+      "openlibrary/catalog/marc/marc_binary.py#BinaryDataField.get_all_subfields",
+      "openlibrary/catalog/marc/marc_base.py#MarcBase.read_isbn",
+      "openlibrary/catalog/marc/marc_xml.py#DataField.get_subfields",
+      "openlibrary/catalog/marc/marc_binary.py#BinaryDataField",
+      "openlibrary/catalog/marc/marc_base.py#MarcBase.build_fields",
+      "openlibrary/catalog/marc/parse.py#read_edition",
+      "openlibrary/catalog/marc/marc_base.py#MarcBase.get_fields",
+      "openlibrary/catalog/marc/marc_binary.py#BinaryDataField.get_subfield_values"
+    ],
+    "ranked_files": [
+      "openlibrary/catalog/marc/fast_parse.py",
+      "openlibrary/catalog/marc/marc_base.py",
+      "openlibrary/catalog/marc/parse.py",
+      "openlibrary/catalog/marc/marc_binary.py",
+      "openlibrary/catalog/marc/marc_xml.py"
+    ],
+    "enclosing_classes": [
+      "openlibrary/catalog/marc/marc_base.py#BadMARC",
+      "openlibrary/catalog/marc/marc_base.py#MarcBase",
+      "openlibrary/catalog/marc/marc_binary.py#MarcBinary",
+      "openlibrary/catalog/marc/marc_binary.py#BinaryDataField",
+      "openlibrary/catalog/marc/marc_xml.py#DataField"
+    ],
+    "context_node_ids": [
+      "openlibrary/catalog/marc/fast_parse.py#read_author_person",
+      "openlibrary/catalog/marc/marc_base.py#BadMARC",
+      "openlibrary/catalog/marc/marc_base.py#MarcBase",
+      "openlibrary/catalog/marc/parse.py#read_author_person",
+      "openlibrary/catalog/marc/marc_binary.py#MarcBinary.read_fields",
+      "openlibrary/catalog/marc/parse.py#read_title",
+      "openlibrary/catalog/marc/marc_binary.py#BinaryDataField.get_subfields",
+      "openlibrary/catalog/marc/marc_binary.py#BinaryDataField.get_all_subfields"
+    ],
+    "context_tokens_est": 1844,
+    "header_tokens_est": 513,
+    "total_r1_tokens_est": 2469,
+    "m2_wall_s": 0.673342
+  },
+  "m3_bridge_telemetry": {
+    "m1_nodes_calls": 0,
+    "m3_mutate_calls": 0,
+    "m3_applied": 0,
+    "m3_changed": 0,
+    "m3_gate_rejections": 0,
+    "m3_transform_errors": 0,
+    "m3_target_not_found": 0,
+    "events": []
+  },
+  "patch_bytes": 11412,
+  "patch_diff": "diff --git a/openlibrary/catalog/marc/marc_base.py b/openlibrary/catalog/marc/marc_base.py\nindex 76057d936..a1d22adcf 100644\n--- a/openlibrary/catalog/marc/marc_base.py\n+++ b/openlibrary/catalog/marc/marc_base.py\n@@ -2,7 +2,7 @@ import re\n \n re_isbn = re.compile(r'([^ ()]+[\\dX])(?: \\((?:v\\. (\\d+)(?: : )?)?(.*)\\))?')\n # handle ISBN like: 1402563884c$26.95\n-re_isbn_and_price = re.compile(r'^([-\\d]+X?)c\\$[\\d.]+$')\n+re_isbn_and_price = re.compile(r'^([-\\d]+X?)c\\$\\d+\\.\\d+$')\n \n \n class MarcException(Exception):\n@@ -18,6 +18,16 @@ class NoTitle(MarcException):\n     pass\n \n \n+class MarcFieldBase:\n+    \"\"\"\n+    Public base class for MARC field implementations, providing a shared\n+    type/interface for field objects returned by the MARC XML and\n+    MARC Binary parsers (e.g. DataField and BinaryDataField).\n+    \"\"\"\n+\n+    pass\n+\n+\n class MarcBase:\n     def read_isbn(self, f):\n         found = []\n@@ -38,3 +48,18 @@ class MarcBase:\n \n     def get_fields(self, tag: str) -> list:\n         return [self.decode_field(f) for f in self.fields.get(tag, [])]\n+\n+    def get_linkage(self, original: str, link: str) -> MarcFieldBase | None:\n+        \"\"\"\n+        :param original str: The original field e.g. '245'\n+        :param link str: The linkage {original}$6 value e.g. '880-01'\n+        :return: alternate script field (880) corresponding to original or None\n+        \"\"\"\n+        linkages = self.read_fields(['880'])\n+        target = link.replace('880', original) if link else original\n+        for tag, f in linkages:\n+            f = self.decode_field(f)\n+            values = f.get_subfield_values(['6'])\n+            if values and values[0].startswith(target):\n+                return f\n+        return None\ndiff --git a/openlibrary/catalog/marc/marc_binary.py b/openlibrary/catalog/marc/marc_binary.py\nindex 5249857f7..4de960b2f 100644\n--- a/openlibrary/catalog/marc/marc_binary.py\n+++ b/openlibrary/catalog/marc/marc_binary.py\n@@ -3,7 +3,7 @@ from unicodedata import normalize\n from typing import Iterator\n \n from openlibrary.catalog.marc import mnemonics\n-from openlibrary.catalog.marc.marc_base import MarcBase, MarcException, BadMARC\n+from openlibrary.catalog.marc.marc_base import MarcBase, MarcException, MarcFieldBase, BadMARC\n \n \n marc8 = MARC8ToUnicode(quiet=True)\n@@ -39,7 +39,7 @@ def handle_wrapped_lines(_iter):\n     assert not cur_lines\n \n \n-class BinaryDataField:\n+class BinaryDataField(MarcFieldBase):\n     def __init__(self, rec, line):\n         \"\"\"\n         :param rec MarcBinary:\n@@ -170,20 +170,6 @@ class MarcBinary(MarcBase):\n             else:\n                 yield tag, BinaryDataField(self, line)\n \n-    def get_linkage(self, original: str, link: str) -> BinaryDataField | None:\n-        \"\"\"\n-        :param original str: The original field e.g. '245'\n-        :param link str: The linkage {original}$6 value e.g. '880-01'\n-        :rtype: BinaryDataField | None\n-        :return: alternate script field (880) corresponding to original or None\n-        \"\"\"\n-        linkages = self.read_fields(['880'])\n-        target = link.replace('880', original)\n-        for tag, f in linkages:\n-            if f.get_subfield_values(['6'])[0].startswith(target):\n-                return f\n-        return None\n-\n     def get_all_tag_lines(self):\n         for line in self.iter_directory():\n             yield (line[:3].decode(), self.get_tag_line(line))\ndiff --git a/openlibrary/catalog/marc/marc_xml.py b/openlibrary/catalog/marc/marc_xml.py\nindex 9dcff9805..da1c7693e 100644\n--- a/openlibrary/catalog/marc/marc_xml.py\n+++ b/openlibrary/catalog/marc/marc_xml.py\n@@ -1,7 +1,7 @@\n from lxml import etree\n from unicodedata import normalize\n \n-from openlibrary.catalog.marc.marc_base import MarcBase, MarcException\n+from openlibrary.catalog.marc.marc_base import MarcBase, MarcException, MarcFieldBase\n \n data_tag = '{http://www.loc.gov/MARC21/slim}datafield'\n control_tag = '{http://www.loc.gov/MARC21/slim}controlfield'\n@@ -33,7 +33,7 @@ def get_text(e: etree._Element) -> str:\n     return norm(e.text) if e.text else ''\n \n \n-class DataField:\n+class DataField(MarcFieldBase):\n     def __init__(self, rec, element: etree._Element) -> None:\n         assert element.tag == data_tag\n         self.element = element\ndiff --git a/openlibrary/catalog/marc/parse.py b/openlibrary/catalog/marc/parse.py\nindex 61cf5f3a0..d79495607 100644\n--- a/openlibrary/catalog/marc/parse.py\n+++ b/openlibrary/catalog/marc/parse.py\n@@ -236,8 +236,10 @@ def read_title(rec):\n     bnps = [f for f in fields[0].get_subfield_values(['b', 'n', 'p', 's']) if f]\n     ret = {}\n     title = alternate = None\n-    if '6' in linkages:\n-        alternate = rec.get_linkage('245', linkages['6'][0])\n+    if any(k == '6' for k, _ in fields[0].get_subfields(['6'])):\n+        link = fields[0].get_subfield_values(['6'])\n+        if link:\n+            alternate = rec.get_linkage('245', link[0])\n     # MARC record with 245$a missing:\n     # https://openlibrary.org/show-marc/marc_western_washington_univ/wwu_bibs.mrc_revrev.mrc:516779055:1304\n     if 'a' in contents:\n@@ -414,9 +416,10 @@ def read_author_person(field, tag: str = '100') -> dict | None:\n     for subfield, field_name in subfields:\n         if subfield in contents:\n             author[field_name] = name_from_list(contents[subfield])\n-    if '6' in contents:  # alternate script name exists\n-        if link := field.rec.get_linkage(tag, contents['6'][0]):\n-            if alt_name := link.get_subfield_values(['a']):\n+    if any(k == '6' for k, _ in field.get_subfields(['6'])):  # alternate script name exists\n+        link = field.get_subfield_values(['6'])\n+        if link and (linkage := field.rec.get_linkage(tag, link[0])):\n+            if alt_name := linkage.get_subfield_values(['a']):\n                 author['alternate_names'] = [name_from_list(alt_name)]\n     return author\n \n@@ -739,7 +742,12 @@ def read_edition(rec):\n     edition.update(subjects_for_work(rec))\n \n     try:\n-        edition.update(read_title(rec))\n+        title = read_title(rec)\n+        if 'other_titles' in title:\n+            # Append the linked 245 $a title to the other titles\n+            # contributed by 246/730/740 fields rather than replacing them.\n+            title['other_titles'] = edition.get('other_titles', []) + title['other_titles']\n+        edition.update(title)\n     except NoTitle:\n         if 'work_titles' in edition:\n             assert len(edition['work_titles']) == 1\ndiff --git a/openlibrary/catalog/marc/tests/test_data/bin_expect/880_arabic_french_many_linkages.json b/openlibrary/catalog/marc/tests/test_data/bin_expect/880_arabic_french_many_linkages.json\nindex a8e508d3b..8940ce060 100644\n--- a/openlibrary/catalog/marc/tests/test_data/bin_expect/880_arabic_french_many_linkages.json\n+++ b/openlibrary/catalog/marc/tests/test_data/bin_expect/880_arabic_french_many_linkages.json\n@@ -9,6 +9,7 @@\n     \"672263227\"\n   ],\n   \"other_titles\": [\n+    \"Transmission des id\u00e9es et des techniques au Maghreb et en M\u00e9diterran\u00e9e\",\n     \"Intiq\u0101l al-afk\u0101r wa-al-taqn\u012by\u0101t f\u012b al-Magh\u0101rib wa-al-\u02bb\u0101lam al-mutawassi\u1e6d\u012b\"\n   ],\n   \"edition_name\": \"al-\u1e6cab\u02bbah 1.\",\n@@ -23,7 +24,7 @@\n       \"entity_type\": \"person\",\n       \"personal_name\": \"El Moudden, Abderrahmane\",\n       \"alternate_names\": [\n-\t\"\u0645\u0648\u062f\u0646\u060c \u0639\u0628\u062f \u0627\u0644\u0631\u062d\u064a\u0645\"\n+        \"\u0645\u0648\u062f\u0646\u060c \u0639\u0628\u062f \u0627\u0644\u0631\u062d\u064a\u0645\"\n       ]\n     }\n   ],\n@@ -32,6 +33,12 @@\n     \"Gharbi, Mohamed Lazhar\",\n     \"J\u0101mi\u02bbat Mu\u1e25ammad al-Kh\u0101mis. Kull\u012byat al-\u0100d\u0101b wa-al-\u02bbUl\u016bm al-Ins\u0101n\u012byah\"\n   ],\n+  \"subject_times\": [\n+    \"18th century\",\n+    \"20th century\",\n+    \"1516-1830\",\n+    \"Ottoman Empire, 1288-1918\"\n+  ],\n   \"subjects\": [\n     \"Political science\",\n     \"Congresses\",\n@@ -50,12 +57,6 @@\n     \"North Africa\",\n     \"Turkey\"\n   ],\n-  \"subject_times\": [\n-    \"18th century\",\n-    \"20th century\",\n-    \"1516-1830\",\n-    \"Ottoman Empire, 1288-1918\"\n-  ],\n   \"title\": \"\u0627\u0646\u062a\u0642\u0627\u0644 \u0627\u0644\u0623\u0641\u0643\u0627\u0631 \u0648 \u0627\u0644\u062a\u0642\u0646\u064a\u0627\u062a \u0641\u064a \u0627\u0644\u0645\u063a\u0627\u0631\u0628 \u0648 \u0627\u0644\u0639\u0627\u0644\u0645 \u0627\u0644\u0645\u062a\u0648\u0633\u0637\u064a\",\n   \"by_statement\": \"tans\u012bq \u02bbAbd al-Ra\u1e25m\u0101n al-Mawdin, \u02bbAbd al-Ra\u1e25\u012bm Bin\u1e25\u0101ddah, Mu\u1e25ammad al-Azhar al-Gharb\u012b\",\n   \"publishers\": [\n@@ -69,4 +70,4 @@\n   ],\n   \"pagination\": \"247, 16 pages\",\n   \"number_of_pages\": 247\n-}\n+}\n\\ No newline at end of file\ndiff --git a/openlibrary/catalog/marc/tests/test_data/xml_expect/nybc200247.json b/openlibrary/catalog/marc/tests/test_data/xml_expect/nybc200247.json\nindex 2db20b188..a8a8d3b3d 100644\n--- a/openlibrary/catalog/marc/tests/test_data/xml_expect/nybc200247.json\n+++ b/openlibrary/catalog/marc/tests/test_data/xml_expect/nybc200247.json\n@@ -1,60 +1,64 @@\n {\n+  \"publish_date\": \"1961\",\n+  \"publish_country\": \"nyu\",\n+  \"languages\": [\n+    \"yid\"\n+  ],\n+  \"authors\": [\n+    {\n+      \"birth_date\": \"1860\",\n+      \"death_date\": \"1941\",\n+      \"name\": \"Dubnow, Simon\",\n+      \"entity_type\": \"person\",\n+      \"personal_name\": \"Dubnow, Simon\",\n+      \"alternate_names\": [\n+        \"\u05d3\u05d5\u05d1\u05e0\u05d0\u05d5\u05d5, \u05e9\u05de\u05e2\u05d5\u05df\"\n+      ]\n+    }\n+  ],\n   \"other_titles\": [\n     \"Tzum hundertstn geboirntog fun Shimen Dubnow\",\n-    \"Centennial of the historian Shimen Dubnow\"\n+    \"Centennial of the historian Shimen Dubnow\",\n+    \"Tsum hunderts\u1e6dn geboyrn\u1e6dog fun Shimon Dubno\u1e7f\"\n   ],\n-  \"publishers\": [\n-    \"I\u1e33uf\"\n+  \"series\": [\n+    \"Steven Spielberg digital Yiddish library -- no. 00247\"\n   ],\n-  \"pagination\": \"92 p.\",\n+  \"notes\": \"Electronic reproduction. Amherst : National Yiddish Book Center, 1999.\",\n   \"table_of_contents\": [\n     {\n-      \"type\": \"/type/toc_item\",\n-      \"title\": \"Ar\\u1e6di\\u1e33len vegn Shimen Dubnov\"\n+      \"title\": \"Ar\u1e6di\u1e33len vegn Shimen Dubnov\",\n+      \"type\": \"/type/toc_item\"\n     },\n     {\n-      \"type\": \"/type/toc_item\",\n-      \"title\": \"Ophandlungen un ar\\u1e6di\\u1e33len fun Shimen Dubnov\"\n+      \"title\": \"Ophandlungen un ar\u1e6di\u1e33len fun Shimen Dubnov\",\n+      \"type\": \"/type/toc_item\"\n     },\n     {\n-      \"type\": \"/type/toc_item\",\n-      \"title\": \"Briv fun Sh. Dubnov.\"\n+      \"title\": \"Briv fun Sh. Dubnov.\",\n+      \"type\": \"/type/toc_item\"\n     }\n   ],\n-  \"subtitle\": \"zamlung\",\n-  \"title\": \"Tsum hunderts\u1e6dn geboyrn\u1e6dog fun Shimon Dubno\u1e7f\",\n-  \"series\": [\n-    \"Steven Spielberg digital Yiddish library -- no. 00247\"\n+  \"contributions\": [\n+    \"Mayzel, Nachman, 1887-1966\"\n   ],\n-  \"notes\": \"Electronic reproduction. Amherst : National Yiddish Book Center, 1999.\",\n-  \"number_of_pages\": 92,\n-  \"languages\": [\n-    \"yid\"\n+  \"subject_people\": [\n+    \"Simon Dubnow (1860-1941)\"\n   ],\n   \"subjects\": [\n-    \"Philosophy\",\n     \"Jews\",\n-    \"History\"\n-  ],\n-  \"publish_date\": \"1961\",\n-  \"publish_country\": \"nyu\",\n-  \"authors\": [\n-    {\n-      \"birth_date\": \"1860\",\n-      \"personal_name\": \"Dubnow, Simon\",\n-      \"death_date\": \"1941\",\n-      \"name\": \"Dubnow, Simon\",\n-      \"entity_type\": \"person\"\n-    }\n+    \"History\",\n+    \"Philosophy\"\n   ],\n-  \"subject_people\": [\n-    \"Simon Dubnow (1860-1941)\"\n+  \"title\": \"\u05e6\u05d5\u05dd \u05d4\u05d5\u05e0\u05d3\u05e2\u05e8\u05d8\u05e1\u05d8\u05df \u05d2\u05e2\u05d1\u05d5\u05d9\u05e8\u05e0\u05d8\u05d0\u05d2 \u05e4\u05d5\u05df \u05e9\u05de\u05e2\u05d5\u05df \u05d3\u05d5\u05d1\u05e0\u05d0\u05d5\u05d5\",\n+  \"subtitle\": \"zamlung\",\n+  \"by_statement\": \"tsunoyfgesh.tel\u1e6d un reda\u1e33\u1e6dir\u1e6d fun Na\u1e25man Mayzil\",\n+  \"publishers\": [\n+    \"I\u1e33uf\"\n   ],\n   \"publish_places\": [\n-    \"Nyu-Yor\\u1e33\"\n-  ],\n-  \"contributions\": [\n-    \"Mayzel, Nachman, 1887-1966\"\n+    \"Nyu-Yor\u1e33\"\n   ],\n-  \"by_statement\": \"tsunoyfgesh.tel\\u1e6d un reda\\u1e33\\u1e6dir\\u1e6d fun Na\\u1e25man Mayzil\"\n-}\n+  \"pagination\": \"92 p.\",\n+  \"number_of_pages\": 92\n+}\n\\ No newline at end of file\n",
+  "grade": {
+    "resolved": true,
+    "patch_empty": false,
+    "image": "ghcr.io/scaleapi/swe-bench_pro-v2:instance_internetarchive__openlibrary-111347e9583372e8ef91c82e0612ea437ae3a9c9-v2d9a6c849c60ed19fd0858ce9e40b7cc8e097e59",
+    "fail_to_pass_passed": 2,
+    "fail_to_pass_total": 2,
+    "pass_to_pass_passed": 57,
+    "pass_to_pass_total": 57,
+    "sandbox_outcome": {
+      "status": "passed",
+      "pass_count": 59,
+      "fail_count": 2,
+      "failure_summary": "",
+      "exit_code": 0,
+      "duration_s": 2.07664,
+      "stdout": "Resetting test-space to base state (full test-code surface)...\nApplying test patch...\nRequired tests: 59\nPassed tests: 59\nRequired tests that passed: 59\n\nRESULT: PASSED\nPATCHWORK_V2_VERIFIER_RC=0",
+      "stderr": "WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.\nChecking patch openlibrary/catalog/marc/tests/test_data/xml_input/nybc200247_marc.xml...\nChecking patch openlibrary/catalog/marc/tests/test_parse.py...\nApplied patch openlibrary/catalog/marc/tests/test_data/xml_input/nybc200247_marc.xml cleanly.\nApplied patch openlibrary/catalog/marc/tests/test_parse.py cleanly.\n"
+    }
+  }
+}

@@ -1,0 +1,98 @@
+{
+  "arm": "A3_edit",
+  "regime": {
+    "R": 0,
+    "E": 1,
+    "V": 0
+  },
+  "instance_id": "instance_qutebrowser__qutebrowser-6b320dc18662580e1313d2548fdd6231d2a97e6d-v363c8a7e5ccdf6968fc7ab84a2053ac78036691d",
+  "turns": 30,
+  "exit_status": "LimitsExceeded",
+  "prompt_tokens": 376746,
+  "completion_tokens": 17357,
+  "reasoning_tokens": 0,
+  "total_tokens": 394103,
+  "agent_wall_s": 441.461382,
+  "slot_wait_s": 7e-06,
+  "wall_s": 495.497563,
+  "m1_wall_s": 0.0,
+  "m2_wall_s": 0.0,
+  "r1_context_meta": null,
+  "m3_bridge_telemetry": {
+    "m1_nodes_calls": 0,
+    "m3_mutate_calls": 3,
+    "m3_applied": 2,
+    "m3_changed": 2,
+    "m3_gate_rejections": 0,
+    "m3_transform_errors": 1,
+    "m3_target_not_found": 0,
+    "events": [
+      {
+        "action": "m3_mutate",
+        "rel_path": "qutebrowser/config/configtypes.py",
+        "target": "qutebrowser/config/configtypes.py#QtColor._parse_value",
+        "resolved_target": "qutebrowser/config/configtypes.py#QtColor._parse_value",
+        "op": "replace_body",
+        "op_requested": "replace_body",
+        "normalized_from": null,
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "gate_rejected": false,
+        "error": null,
+        "wall_ms": 522.064
+      },
+      {
+        "action": "m3_mutate",
+        "rel_path": "qutebrowser/config/configtypes.py",
+        "target": "qutebrowser/config/configtypes.py#QtColor._parse_value",
+        "resolved_target": "qutebrowser/config/configtypes.py#QtColor._parse_value",
+        "op": "update_signature",
+        "op_requested": "update_signature",
+        "normalized_from": null,
+        "ok": false,
+        "applied": false,
+        "changed": false,
+        "gate_rejected": false,
+        "error": "update_signature parameters requires `new_name`",
+        "wall_ms": 353.108
+      },
+      {
+        "action": "m3_mutate",
+        "rel_path": "qutebrowser/config/configtypes.py",
+        "target": "qutebrowser/config/configtypes.py#QtColor._parse_value",
+        "resolved_target": "qutebrowser/config/configtypes.py#QtColor._parse_value",
+        "op": "update_signature",
+        "op_requested": "update_signature",
+        "normalized_from": null,
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "gate_rejected": false,
+        "error": null,
+        "wall_ms": 474.858
+      }
+    ]
+  },
+  "patch_bytes": 2498,
+  "patch_diff": "diff --git a/qutebrowser/config/configtypes.py b/qutebrowser/config/configtypes.py\nindex 7b5125b1c..0c726c843 100644\n--- a/qutebrowser/config/configtypes.py\n+++ b/qutebrowser/config/configtypes.py\n@@ -1001,18 +1001,22 @@ class QtColor(BaseType):\n     * `hsv(h, s, v)` / `hsva(h, s, v, a)` (values 0-255, hue 0-359)\n     \"\"\"\n \n-    def _parse_value(self, val: str) -> int:\n+    def _parse_value(self, val: str, is_hue: bool = False) -> int:\n         try:\n             return int(val)\n         except ValueError:\n             pass\n \n         mult = 255.0\n-        if val.endswith('%'):\n+        if is_hue:\n+            mult = 359.0\n+        is_pct = val.endswith('%')\n+        if is_pct:\n             val = val[:-1]\n-            mult = 255.0 / 100\n \n         try:\n+            if is_pct:\n+                return int(float(val) * mult / 100)\n             return int(float(val) * mult)\n         except ValueError:\n             raise configexc.ValidationError(val, \"must be a valid color value\")\n@@ -1029,7 +1033,9 @@ class QtColor(BaseType):\n             openparen = value.index('(')\n             kind = value[:openparen]\n             vals = value[openparen+1:-1].split(',')\n-            int_vals = [self._parse_value(v) for v in vals]\n+            is_hsv = kind in ('hsv', 'hsva')\n+            int_vals = [self._parse_value(v, is_hue=is_hsv and i == 0)\n+                        for i, v in enumerate(vals)]\n             if kind == 'rgba' and len(int_vals) == 4:\n                 return QColor.fromRgb(*int_vals)\n             elif kind == 'rgb' and len(int_vals) == 3:\ndiff --git a/tests/unit/config/test_configtypes.py b/tests/unit/config/test_configtypes.py\nindex 7d7021770..a24a7aa80 100644\n--- a/tests/unit/config/test_configtypes.py\n+++ b/tests/unit/config/test_configtypes.py\n@@ -1250,11 +1250,9 @@ class TestQtColor:\n \n         ('rgba(255, 255, 255, 1.0)', QColor.fromRgb(255, 255, 255, 255)),\n \n-        # this should be (36, 25, 25) as hue goes to 359\n-        # however this is consistent with Qt's CSS parser\n-        # https://bugreports.qt.io/browse/QTBUG-70897\n-        ('hsv(10%,10%,10%)', QColor.fromHsv(25, 25, 25)),\n-        ('hsva(10%,20%,30%,40%)', QColor.fromHsv(25, 51, 76, 102)),\n+        ('hsv(10%,10%,10%)', QColor.fromHsv(35, 25, 25)),\n+        ('hsva(10%,20%,30%,40%)', QColor.fromHsv(35, 51, 76, 102)),\n+        ('hsv(100%, 100%, 100%)', QColor.fromHsv(359, 255, 255)),\n     ])\n     def test_valid(self, klass, val, expected):\n         assert klass().to_py(val) == expected\n",
+  "grade": {
+    "resolved": true,
+    "patch_empty": false,
+    "image": "ghcr.io/scaleapi/swe-bench_pro-v2:instance_qutebrowser__qutebrowser-6b320dc18662580e1313d2548fdd6231d2a97e6d-v363c8a7e5ccdf6968fc7ab84a2053ac78036691d",
+    "fail_to_pass_passed": 2,
+    "fail_to_pass_total": 2,
+    "pass_to_pass_passed": 983,
+    "pass_to_pass_total": 983,
+    "sandbox_outcome": {
+      "status": "passed",
+      "pass_count": 985,
+      "fail_count": 61,
+      "failure_summary": "",
+      "exit_code": 0,
+      "duration_s": 48.789922,
+      "stdout": "Resetting test-space to base state (full test-code surface)...\nApplying test patch...\nRequired tests: 985\nPassed tests: 985\nRequired tests that passed: 985\n\nRESULT: PASSED\nPATCHWORK_V2_VERIFIER_RC=0",
+      "stderr": "WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.\nChecking patch tests/unit/config/test_configtypes.py...\nApplied patch tests/unit/config/test_configtypes.py cleanly.\n"
+    }
+  }
+}

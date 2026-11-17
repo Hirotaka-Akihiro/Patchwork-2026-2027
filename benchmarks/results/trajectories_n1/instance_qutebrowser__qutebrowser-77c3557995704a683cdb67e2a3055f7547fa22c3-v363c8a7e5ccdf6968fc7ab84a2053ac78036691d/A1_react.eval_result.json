@@ -1,0 +1,43 @@
+{
+  "arm": "A1_react",
+  "regime": {
+    "R": 0,
+    "E": 0,
+    "V": 0
+  },
+  "instance_id": "instance_qutebrowser__qutebrowser-77c3557995704a683cdb67e2a3055f7547fa22c3-v363c8a7e5ccdf6968fc7ab84a2053ac78036691d",
+  "turns": 23,
+  "exit_status": "Submitted",
+  "prompt_tokens": 426445,
+  "completion_tokens": 15361,
+  "reasoning_tokens": 0,
+  "total_tokens": 441806,
+  "agent_wall_s": 286.591055,
+  "slot_wait_s": 6e-06,
+  "wall_s": 296.333649,
+  "m1_wall_s": 0.0,
+  "m2_wall_s": 0.0,
+  "r1_context_meta": null,
+  "m3_bridge_telemetry": null,
+  "patch_bytes": 6435,
+  "patch_diff": "diff --git a/qutebrowser/config/configutils.py b/qutebrowser/config/configutils.py\nindex 47cac4bff..9987dc3cf 100644\n--- a/qutebrowser/config/configutils.py\n+++ b/qutebrowser/config/configutils.py\n@@ -66,16 +66,8 @@ class Values:\n \n     \"\"\"A collection of values for a single setting.\n \n-    Currently, this is a list and iterates through all possible ScopedValues to\n-    find matching ones.\n-\n-    In the future, it should be possible to optimize this by doing\n-    pre-selection based on hosts, by making this a dict mapping the\n-    non-wildcard part of the host to a list of matching ScopedValues.\n-\n-    That way, when searching for a setting for sub.example.com, we only have to\n-    check 'sub.example.com', 'example.com', '.com' and '' instead of checking\n-    all ScopedValues for the given setting.\n+    The values are stored in a dict mapping the UrlPattern (or None for\n+    global values) to the corresponding ScopedValue.\n \n     Attributes:\n         opt: The Option being customized.\n@@ -85,11 +77,15 @@ class Values:\n                  opt: 'configdata.Option',\n                  values: typing.MutableSequence = None) -> None:\n         self.opt = opt\n-        self._values = values or []\n+        self._vmap = {}\n+        if values:\n+            for v in values:\n+                self.add(v.value, v.pattern)\n \n     def __repr__(self) -> str:\n-        return utils.get_repr(self, opt=self.opt, values=self._values,\n-                              constructor=True)\n+        return ('{}(opt={!r}, vmap=odict_values({}))').format(\n+            utils.qualname(self.__class__), self.opt,\n+            list(self._vmap.values()))\n \n     def __str__(self) -> str:\n         \"\"\"Get the values as human-readable string.\"\"\"\n@@ -97,7 +93,7 @@ class Values:\n             return '{}: <unchanged>'.format(self.opt.name)\n \n         lines = []\n-        for scoped in self._values:\n+        for scoped in self._vmap.values():\n             str_value = self.opt.typ.to_str(scoped.value)\n             if scoped.pattern is None:\n                 lines.append('{} = {}'.format(self.opt.name, str_value))\n@@ -109,14 +105,14 @@ class Values:\n     def __iter__(self) -> typing.Iterator['ScopedValue']:\n         \"\"\"Yield ScopedValue elements.\n \n-        This yields in \"normal\" order, i.e. global and then first-set settings\n-        first.\n+        This yields in \"normal\" order, i.e. global and then first-set\n+        settings first.\n         \"\"\"\n-        yield from self._values\n+        yield from self._vmap.values()\n \n     def __bool__(self) -> bool:\n         \"\"\"Check whether this value is customized.\"\"\"\n-        return bool(self._values)\n+        return bool(self._vmap)\n \n     def _check_pattern_support(\n             self, arg: typing.Optional[urlmatch.UrlPattern]) -> None:\n@@ -126,11 +122,12 @@ class Values:\n \n     def add(self, value: typing.Any,\n             pattern: urlmatch.UrlPattern = None) -> None:\n-        \"\"\"Add a value with the given pattern to the list of values.\"\"\"\n+        \"\"\"Add a value with the given pattern to the list of values.\n+\n+        If a value for the same pattern was already set, it's replaced.\n+        \"\"\"\n         self._check_pattern_support(pattern)\n-        self.remove(pattern)\n-        scoped = ScopedValue(value, pattern)\n-        self._values.append(scoped)\n+        self._vmap[pattern] = ScopedValue(value, pattern)\n \n     def remove(self, pattern: urlmatch.UrlPattern = None) -> bool:\n         \"\"\"Remove the value with the given pattern.\n@@ -139,19 +136,19 @@ class Values:\n         If no matching pattern was found, False is returned.\n         \"\"\"\n         self._check_pattern_support(pattern)\n-        old_len = len(self._values)\n-        self._values = [v for v in self._values if v.pattern != pattern]\n-        return old_len != len(self._values)\n+        if pattern in self._vmap:\n+            del self._vmap[pattern]\n+            return True\n+        return False\n \n     def clear(self) -> None:\n         \"\"\"Clear all customization for this value.\"\"\"\n-        self._values = []\n+        self._vmap = {}\n \n-    def _get_fallback(self, fallback: typing.Any) -> typing.Any:\n+    def _get_fallback(self, fallback: bool) -> typing.Any:\n         \"\"\"Get the fallback global/default value.\"\"\"\n-        for scoped in self._values:\n-            if scoped.pattern is None:\n-                return scoped.value\n+        if None in self._vmap:\n+            return self._vmap[None].value\n \n         if fallback:\n             return self.opt.default\n@@ -169,7 +166,7 @@ class Values:\n         \"\"\"\n         self._check_pattern_support(url)\n         if url is not None:\n-            for scoped in reversed(self._values):\n+            for scoped in reversed(self._vmap.values()):\n                 if scoped.pattern is not None and scoped.pattern.matches(url):\n                     return scoped.value\n \n@@ -191,9 +188,8 @@ class Values:\n         \"\"\"\n         self._check_pattern_support(pattern)\n         if pattern is not None:\n-            for scoped in reversed(self._values):\n-                if scoped.pattern == pattern:\n-                    return scoped.value\n+            if pattern in self._vmap:\n+                return self._vmap[pattern].value\n \n             if not fallback:\n                 return UNSET\ndiff --git a/tests/unit/config/test_configutils.py b/tests/unit/config/test_configutils.py\nindex e8a7bfb38..3cebeadac 100644\n--- a/tests/unit/config/test_configutils.py\n+++ b/tests/unit/config/test_configutils.py\n@@ -66,10 +66,10 @@ def empty_values(opt):\n \n def test_repr(opt, values):\n     expected = (\"qutebrowser.config.configutils.Values(opt={!r}, \"\n-                \"values=[ScopedValue(value='global value', pattern=None), \"\n-                \"ScopedValue(value='example value', pattern=qutebrowser.utils.\"\n-                \"urlmatch.UrlPattern(pattern='*://www.example.com/'))])\"\n-                .format(opt))\n+                \"vmap=odict_values([ScopedValue(value='global value', \"\n+                \"pattern=None), ScopedValue(value='example value', \"\n+                \"pattern=qutebrowser.utils.urlmatch.UrlPattern(pattern=\"\n+                \"'*://www.example.com/'))]))\".format(opt))\n     assert repr(values) == expected\n \n \n@@ -91,7 +91,7 @@ def test_bool(values, empty_values):\n \n \n def test_iter(values):\n-    assert list(iter(values)) == list(iter(values._values))\n+    assert list(iter(values)) == list(iter(values._vmap.values()))\n \n \n def test_add_existing(values):\n",
+  "grade": {
+    "resolved": true,
+    "patch_empty": false,
+    "image": "ghcr.io/scaleapi/swe-bench_pro-v2:instance_qutebrowser__qutebrowser-77c3557995704a683cdb67e2a3055f7547fa22c3-v363c8a7e5ccdf6968fc7ab84a2053ac78036691d",
+    "fail_to_pass_passed": 2,
+    "fail_to_pass_total": 2,
+    "pass_to_pass_passed": 26,
+    "pass_to_pass_total": 26,
+    "sandbox_outcome": {
+      "status": "passed",
+      "pass_count": 28,
+      "fail_count": 0,
+      "failure_summary": "",
+      "exit_code": 0,
+      "duration_s": 4.442242,
+      "stdout": "Resetting test-space to base state (full test-code surface)...\nApplying test patch...\nRequired tests: 28\nPassed tests: 28\nRequired tests that passed: 28\n\nRESULT: PASSED\nPATCHWORK_V2_VERIFIER_RC=0",
+      "stderr": "WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.\nChecking patch tests/unit/config/test_configutils.py...\nApplied patch tests/unit/config/test_configutils.py cleanly.\n"
+    }
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "arm": "A1_react",
+  "regime": {
+    "R": 0,
+    "E": 0,
+    "V": 0
+  },
+  "instance_id": "instance_internetarchive__openlibrary-111347e9583372e8ef91c82e0612ea437ae3a9c9-v2d9a6c849c60ed19fd0858ce9e40b7cc8e097e59",
+  "turns": 30,
+  "exit_status": "LimitsExceeded",
+  "prompt_tokens": 1293947,
+  "completion_tokens": 23100,
+  "reasoning_tokens": 0,
+  "total_tokens": 1317047,
+  "agent_wall_s": 349.358164,
+  "slot_wait_s": 6e-06,
+  "wall_s": 352.47429,
+  "m1_wall_s": 0.0,
+  "m2_wall_s": 0.0,
+  "r1_context_meta": null,
+  "m3_bridge_telemetry": null,
+  "patch_bytes": 0,
+  "patch_diff": "",
+  "grade": {
+    "resolved": false,
+    "patch_empty": true,
+    "image": "ghcr.io/scaleapi/swe-bench_pro-v2:instance_internetarchive__openlibrary-111347e9583372e8ef91c82e0612ea437ae3a9c9-v2d9a6c849c60ed19fd0858ce9e40b7cc8e097e59",
+    "fail_to_pass_passed": 0,
+    "fail_to_pass_total": 2,
+    "pass_to_pass_passed": 0,
+    "pass_to_pass_total": 57,
+    "sandbox_outcome": {
+      "status": "failed",
+      "pass_count": 0,
+      "fail_count": 0,
+      "failure_summary": "empty_patch: no candidate diff to grade; skipped container run",
+      "exit_code": null,
+      "duration_s": 0.0,
+      "stdout": "",
+      "stderr": ""
+    }
+  }
+}

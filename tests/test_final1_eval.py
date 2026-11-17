@@ -684,3 +684,63 @@ def test_factorial_summary_effects_math() -> None:
     assert both_effects["metrics"]["resolve_rate"]["delta_E"] is None
     assert both_effects["metrics"]["resolve_rate"]["delta_RE"] is None
     assert both_effects["metrics"]["resolve_rate"]["joint_A7_minus_A1"] == pytest.approx(1.0)
+
+
+def test_run_agent_arm_resume_checkpointing(tmp_path: Path) -> None:
+    """Verify that run_agent_arm reuses valid cached eval_result.json on resume."""
+    instance_id = "test_inst_123"
+    arm_name = "A1_react"
+    traj_dir = tmp_path / "trajectories"
+    inst_dir = traj_dir / instance_id
+    inst_dir.mkdir(parents=True)
+
+    cached_data = {
+        "arm": arm_name,
+        "regime": {"R": 0, "E": 0, "V": 0},
+        "instance_id": instance_id,
+        "turns": 12,
+        "exit_status": "Submitted",
+        "prompt_tokens": 1000,
+        "completion_tokens": 200,
+        "reasoning_tokens": 50,
+        "total_tokens": 1200,
+        "agent_wall_s": 42.0,
+        "slot_wait_s": 0.0,
+        "wall_s": 45.0,
+        "m1_wall_s": 0.0,
+        "m2_wall_s": 0.0,
+        "r1_context_meta": None,
+        "m3_bridge_telemetry": None,
+        "patch_bytes": 100,
+        "patch_diff": "diff --git a/x b/x\n",
+        "grade": {"resolved": True, "sandbox_outcome": {"status": "passed"}},
+    }
+    (inst_dir / f"{arm_name}.eval_result.json").write_text(
+        json.dumps(cached_data), encoding="utf-8"
+    )
+
+    bundle = V2TaskBundle(
+        instance_id=instance_id,
+        base_commit="abc1234",
+        image="ghcr.io/scaleapi/swe-bench_pro-v2:test",
+        instruction_md="instruction",
+        pr_description="desc",
+        workspace_dir=tmp_path / "workspace",
+        tests_dir=tmp_path / "tests",
+        fail_to_pass=("test_f2p",),
+        pass_to_pass=(),
+        selected_test_files=(),
+    )
+
+    # When resume=True, should return cached_data without calling mswea_python or failing
+    res = run_agent_arm(
+        bundle,
+        arm_name=arm_name,
+        mswea_python=Path("/nonexistent/python"),
+        trajectory_dir=traj_dir,
+        resume=True,
+    )
+    assert res["arm"] == arm_name
+    assert res["turns"] == 12
+    assert res["grade"]["resolved"] is True
+    assert res["wall_s"] == 45.0

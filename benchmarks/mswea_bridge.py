@@ -63,8 +63,38 @@ Tool Usage Notes:
 
 """
 
+_M3_INVISIBLE_EDIT_SECTION = """\
+### Edit Python files with Patchwork guarded edit:
 
-def build_m3_instance_template(base_template: str) -> str:
+Use `patchwork edit` for editing Python files. Every edit is checked in-memory by Python's
+syntax compiler before touching disk; edits with syntax errors are rejected with diagnostics.
+
+Usage:
+```bash
+# In-line string replacement (old string must be unique in file)
+patchwork edit path/to/file.py --old "old_code" --new "new_code"
+
+# Multiline replacement via heredocs/files (recommended for indented or multi-line blocks)
+cat <<'EOF' > /tmp/old.py
+    def target(self):
+        return 1
+EOF
+cat <<'EOF' > /tmp/new.py
+    def target(self):
+        return 2
+EOF
+patchwork edit path/to/file.py --old @/tmp/old.py --new @/tmp/new.py
+```
+
+Tool Usage Notes:
+* Include sufficient unique surrounding lines in `--old` so the match is unambiguous.
+* Maintain exact whitespace and indentation matching the surrounding module.
+* Syntax and indentation are compiler-verified; invalid edits are rejected for adjustment.
+
+"""
+
+
+def build_m3_instance_template(base_template: str, *, mode: str = "visible") -> str:
     """Replace only the ``### Edit files with sed:`` section in ``mini.yaml``."""
     start_marker = "### Edit files with sed:"
     end_marker = "### View file content:"
@@ -76,7 +106,9 @@ def build_m3_instance_template(base_template: str) -> str:
         end_idx = base_template.index(end_marker, start_idx)
     except ValueError as exc:
         raise ValueError(f"missing expected marker {end_marker!r} in instance_template") from exc
-    return base_template[:start_idx] + _M3_EDIT_SECTION + base_template[end_idx:]
+
+    edit_section = _M3_INVISIBLE_EDIT_SECTION if mode == "invisible" else _M3_EDIT_SECTION
+    return base_template[:start_idx] + edit_section + base_template[end_idx:]
 
 
 def _extract_token_usage(messages: Sequence[dict[str, Any]]) -> tuple[int, int, int]:
@@ -177,9 +209,10 @@ def run_bridge(args: argparse.Namespace) -> dict[str, Any]:
         agent_cfg["output_path"] = args.trajectory_out
 
     enable_m3 = bool(getattr(args, "enable_m3", False))
+    m3_mode = str(getattr(args, "m3_mode", "visible") or "visible")
     if enable_m3:
         agent_cfg["instance_template"] = build_m3_instance_template(
-            str(agent_cfg.get("instance_template") or "")
+            str(agent_cfg.get("instance_template") or ""), mode=m3_mode
         )
 
     env_cfg = dict(config.get("environment") or {})
@@ -360,6 +393,12 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--max-tokens", type=int, default=32768)
     parser.add_argument("--reasoning-effort", default="medium")
     parser.add_argument("--enable-m3", action="store_true", default=False)
+    parser.add_argument(
+        "--m3-mode",
+        choices=["visible", "invisible", "none"],
+        default="visible",
+        help="M3 tool interface: visible AST surgery or invisible compile gate",
+    )
     return parser
 
 

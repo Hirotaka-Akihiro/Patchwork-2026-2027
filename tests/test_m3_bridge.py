@@ -17,6 +17,7 @@ import pytest
 from benchmarks.m3_bridge import (
     CONTAINER_CLI_SCRIPT,
     PatchworkM3Worker,
+    apply_m3_invisible_edit,
     apply_m3_mutation,
     list_file_nodes,
     write_container_cli,
@@ -797,3 +798,65 @@ def test_mswea_bridge_e0_vs_e1_matched_wiring(
     assert telemetry["m3_mutate_calls"] == 1
     assert telemetry["m3_applied"] == 1
     assert telemetry["m3_changed"] == 1
+
+
+def test_apply_m3_invisible_edit_castor_gate() -> None:
+    src = "def add(x: int, y: int) -> int:\n    return x + y\n"
+
+    # 1. Clean in-memory edit passes compile gate
+    res_ok = apply_m3_invisible_edit(
+        "math_utils.py",
+        src,
+        old_str="return x + y",
+        new_str="return (x + y) * 2",
+    )
+    assert res_ok["ok"] is True
+    assert res_ok["gate_rejected"] is False
+    assert res_ok["changed"] is True
+    assert "return (x + y) * 2" in str(res_ok["modified_source"])
+    assert "+    return (x + y) * 2" in res_ok["diff"]
+
+    # 2. In-memory edit with syntax error is rejected by compile gate (zero disk write)
+    res_bad = apply_m3_invisible_edit(
+        "math_utils.py",
+        src,
+        old_str="return x + y",
+        new_str="return (x +",
+    )
+    assert res_bad["ok"] is False
+    assert res_bad["gate_rejected"] is True
+    assert res_bad["modified_source"] is None
+    assert "SyntaxValidationError" in res_bad["error"]
+
+    # 3. Target not found
+    res_miss = apply_m3_invisible_edit(
+        "math_utils.py",
+        src,
+        old_str="non_existent_symbol",
+        new_str="anything",
+    )
+    assert res_miss["ok"] is False
+    assert res_miss["error_kind"] == "target_not_found"
+
+    # 4. Ambiguous target (occurs multiple times, replace_all=False)
+    repeat_src = "val = 1\nval = 1\n"
+    res_ambig = apply_m3_invisible_edit(
+        "constants.py",
+        repeat_src,
+        old_str="val = 1",
+        new_str="val = 2",
+        replace_all=False,
+    )
+    assert res_ambig["ok"] is False
+    assert res_ambig["error_kind"] == "ambiguous_target"
+
+    # 5. Replace all succeeds
+    res_all = apply_m3_invisible_edit(
+        "constants.py",
+        repeat_src,
+        old_str="val = 1",
+        new_str="val = 2",
+        replace_all=True,
+    )
+    assert res_all["ok"] is True
+    assert str(res_all["modified_source"]) == "val = 2\nval = 2\n"

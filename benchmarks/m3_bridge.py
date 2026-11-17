@@ -296,10 +296,11 @@ def _cmd_m3_mutate(args: argparse.Namespace) -> int:
             e_l = post_span.get("end_line")
             e_c = post_span.get("end_col")
             parts.append(f"post_span={rel_path}:{s_l}:{s_c}-{e_l}:{e_c}")
+        # Compact status line only: the full unified diff is intentionally NOT
+        # printed to stdout because mini-swe-agent re-sends every observation on
+        # each subsequent turn, and the diff dominated the A7 prompt bloat.
+        # The agent can inspect the file with standard file viewing if needed.
         print(" ".join(parts))
-        diff = resp.get("diff") or ""
-        if diff:
-            print(diff, end="" if diff.endswith("\n") else "\n")
         return int(resp.get("exit_code") or 0)
 
     if gate_rejected:

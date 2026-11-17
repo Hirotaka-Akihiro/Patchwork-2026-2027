@@ -8,7 +8,7 @@ instances through the shared ``mini-swe-agent`` ReAct container harness
 * ``A1_react`` (``R=0, E=0, V=0``): baseline ReAct agent inside an isolated
   ``--network none`` container.
 * ``A5_context`` (``R=1, E=0, V=0``): identical ReAct harness augmented with
-  the bounded (``<= 3500`` token) M1+M2 structural context block, file imports,
+  the bounded (``<= 2500`` token) M1+M2 structural context block, file imports,
   and enclosing class member spans.
 * ``A3_edit`` (``R=0, E=1, V=0``): identical ReAct harness with ``--enable-m3``
   exposing M3 LibCST AST node surgery + compile-gate verification.
@@ -80,6 +80,7 @@ DEFAULT_MSWEA_PYTHON = Path("/tmp/mswea-venv/bin/python")
 DEFAULT_V2_TASKS_DIR = Path("data/swe-bench-pro/v2-tasks")
 DEFAULT_WORKSPACES_DIR = Path("data/swe-bench-pro/workspaces")
 DEFAULT_SWEBENCH_RAW = Path("data/swe-bench-pro/raw/v1-test-00000-of-00001.parquet")
+DEFAULT_TRAJECTORY_DIR = Path("benchmarks/results/trajectories")
 SWEBENCH_V2_RAW_BASE = "https://raw.githubusercontent.com/scaleapi/SWE-bench_Pro-os/main/v2/tasks"
 SWEBENCH_V2_IMAGE_PREFIX = "ghcr.io/scaleapi/swe-bench_pro-v2"
 
@@ -1528,8 +1529,15 @@ def _build_agent_cmd(
     command_timeout_s: int,
     reasoning_effort: str,
     enable_m3: bool,
+    trajectory_out: Path | None = None,
 ) -> list[str]:
-    """Construct the ``benchmarks/mswea_bridge.py`` CLI command for any factorial arm."""
+    """Construct the ``benchmarks/mswea_bridge.py`` CLI command for any factorial arm.
+
+    When ``trajectory_out`` is given, every turn, token, and tool observation of
+    the arm is persisted to ``<trajectory-dir>/<instance_id>/<arm_name>.trajectory.json``
+    by mini-swe-agent (``--trajectory-out`` → ``agent_cfg["output_path"]``) for
+    offline audit.
+    """
     cmd = [
         str(mswea_python),
         str(bridge),
@@ -1550,6 +1558,8 @@ def _build_agent_cmd(
         "--reasoning-effort",
         reasoning_effort,
     ]
+    if trajectory_out is not None:
+        cmd.extend(["--trajectory-out", str(trajectory_out)])
     if enable_m3:
         cmd.append("--enable-m3")
     return cmd
@@ -1563,7 +1573,7 @@ def run_agent_arm(
     r1_context_meta: dict[str, Any] | None = None,
     m1_wall_s: float = 0.0,
     m2_wall_s: float = 0.0,
-    r1_max_tokens: int = 3500,
+    r1_max_tokens: int = 2500,
     r1_max_nodes: int = 15,
     vllm_base_url: str = DEFAULT_VLLM_BASE_URL,
     model_name: str = DEFAULT_MODEL_NAME,
@@ -1573,8 +1583,14 @@ def run_agent_arm(
     reasoning_effort: str = "medium",
     grader_timeout_s: float = 240.0,
     limiter: AdaptiveConcurrencyLimiter | None = None,
+    trajectory_dir: Path | None = None,
 ) -> dict[str, Any]:
-    """Execute one matched 2x2 factorial arm via ``mini-swe-agent`` and grade its diff."""
+    """Execute one matched 2x2 factorial arm via ``mini-swe-agent`` and grade its diff.
+
+    When ``trajectory_dir`` is given, the full agent trajectory (every turn,
+    token, and tool observation) is persisted to
+    ``<trajectory-dir>/<instance_id>/<arm_name>.trajectory.json`` for offline audit.
+    """
     if arm_name not in ARM_FACTORS:
         raise EvalHarnessError(
             f"unknown factorial arm {arm_name!r}; expected one of {FACTORIAL_ARMS}"
@@ -1622,6 +1638,14 @@ def run_agent_arm(
         inst_file.write_text(instruction_text, encoding="utf-8")
         out_json = td_path / "arm_result.json"
 
+        trajectory_file = (
+            (trajectory_dir / bundle.instance_id / f"{arm_name}.trajectory.json")
+            if trajectory_dir is not None
+            else None
+        )
+        if trajectory_file is not None:
+            trajectory_file.parent.mkdir(parents=True, exist_ok=True)
+
         cmd = _build_agent_cmd(
             mswea_python=mswea_python,
             bridge=bridge,
@@ -1634,6 +1658,7 @@ def run_agent_arm(
             command_timeout_s=command_timeout_s,
             reasoning_effort=reasoning_effort,
             enable_m3=is_e1,
+            trajectory_out=trajectory_file,
         )
         env = dict(os.environ)
         env["MSWEA_COST_TRACKING"] = "ignore_errors"
@@ -1706,6 +1731,7 @@ def run_react_arm(
     reasoning_effort: str = "medium",
     grader_timeout_s: float = 240.0,
     limiter: AdaptiveConcurrencyLimiter | None = None,
+    trajectory_dir: Path | None = None,
 ) -> dict[str, Any]:
     """Execute ``A1_react`` (``R=0, E=0, V=0``) via ``mini-swe-agent`` and grade its diff."""
     return run_agent_arm(
@@ -1719,6 +1745,7 @@ def run_react_arm(
         reasoning_effort=reasoning_effort,
         grader_timeout_s=grader_timeout_s,
         limiter=limiter,
+        trajectory_dir=trajectory_dir,
     )
 
 
@@ -1734,8 +1761,9 @@ def _evaluate_one_instance(
     reasoning_effort: str,
     grader_timeout_s: float,
     limiter: AdaptiveConcurrencyLimiter,
-    r1_max_tokens: int = 3500,
+    r1_max_tokens: int = 2500,
     r1_max_nodes: int = 15,
+    trajectory_dir: Path | None = None,
 ) -> dict[str, Any]:
     out: dict[str, Any] = {
         "instance_id": bundle.instance_id,
@@ -1783,6 +1811,7 @@ def _evaluate_one_instance(
             reasoning_effort=reasoning_effort,
             grader_timeout_s=grader_timeout_s,
             limiter=limiter,
+            trajectory_dir=trajectory_dir,
         )
         res = out["arms"][arm_name]["grade"].get("resolved")
         turns = out["arms"][arm_name].get("turns")
@@ -1920,8 +1949,9 @@ def run_evaluation(
     verify_container: bool = False,
     sample_interval_s: float = 2.0,
     monitor_patience: int = 2,
-    r1_max_tokens: int = 3500,
+    r1_max_tokens: int = 2500,
     r1_max_nodes: int = 15,
+    trajectory_dir: Path | None = None,
 ) -> dict[str, Any]:
     """Run matched 2x2 factorial arms across ``instance_ids`` under adaptive vLLM concurrency."""
     selected_arms = tuple(arms)
@@ -1976,6 +2006,7 @@ def run_evaluation(
                     limiter=limiter,
                     r1_max_tokens=r1_max_tokens,
                     r1_max_nodes=r1_max_nodes,
+                    trajectory_dir=trajectory_dir,
                 )
                 for bundle in bundles
             ]
@@ -2068,8 +2099,17 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--command-timeout", type=int, default=60)
     parser.add_argument("--reasoning-effort", default="medium")
     parser.add_argument("--grader-timeout-s", type=float, default=240.0)
-    parser.add_argument("--r1-max-tokens", type=int, default=3500)
+    parser.add_argument("--r1-max-tokens", type=int, default=2500)
     parser.add_argument("--r1-max-nodes", type=int, default=15)
+    parser.add_argument(
+        "--trajectory-dir",
+        type=Path,
+        default=DEFAULT_TRAJECTORY_DIR,
+        help=(
+            "Directory to persist per-arm mini-swe-agent trajectories "
+            "(`<dir>/<instance_id>/<arm_name>.trajectory.json`) for offline audit"
+        ),
+    )
     parser.add_argument(
         "--verify-patchwork-container",
         action=argparse.BooleanOptionalAction,
@@ -2111,6 +2151,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         verify_container=args.verify_patchwork_container,
         r1_max_tokens=args.r1_max_tokens,
         r1_max_nodes=args.r1_max_nodes,
+        trajectory_dir=args.trajectory_dir,
     )
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")

@@ -1,0 +1,114 @@
+{
+  "arm": "A3_invisible",
+  "regime": {
+    "R": 0,
+    "E": 1,
+    "V": 0,
+    "mode": "invisible"
+  },
+  "instance_id": "instance_qutebrowser__qutebrowser-6b320dc18662580e1313d2548fdd6231d2a97e6d-v363c8a7e5ccdf6968fc7ab84a2053ac78036691d",
+  "turns": 30,
+  "exit_status": "LimitsExceeded",
+  "prompt_tokens": 508862,
+  "completion_tokens": 9955,
+  "reasoning_tokens": 5623,
+  "total_tokens": 518817,
+  "agent_wall_s": 317.349191,
+  "slot_wait_s": 5e-06,
+  "wall_s": 375.185981,
+  "m1_wall_s": 0.0,
+  "m2_wall_s": 0.0,
+  "r1_context_meta": null,
+  "m3_bridge_telemetry": {
+    "m1_nodes_calls": 0,
+    "m3_mutate_calls": 0,
+    "m3_applied": 0,
+    "m3_changed": 0,
+    "m3_gate_rejections": 0,
+    "m3_transform_errors": 0,
+    "m3_target_not_found": 0,
+    "m3_edit_calls": 5,
+    "m3_edit_applied": 5,
+    "m3_edit_changed": 5,
+    "m3_edit_gate_rejections": 0,
+    "m3_edit_errors": 0,
+    "events": [
+      {
+        "action": "m3_edit",
+        "rel_path": "qutebrowser/config/configtypes.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "gate_rejected": false,
+        "error": null,
+        "error_kind": null,
+        "wall_ms": 18.384
+      },
+      {
+        "action": "m3_edit",
+        "rel_path": "qutebrowser/config/configtypes.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "gate_rejected": false,
+        "error": null,
+        "error_kind": null,
+        "wall_ms": 14.89
+      },
+      {
+        "action": "m3_edit",
+        "rel_path": "tests/unit/config/test_configtypes.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "gate_rejected": false,
+        "error": null,
+        "error_kind": null,
+        "wall_ms": 22.062
+      },
+      {
+        "action": "m3_edit",
+        "rel_path": "qutebrowser/config/configtypes.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "gate_rejected": false,
+        "error": null,
+        "error_kind": null,
+        "wall_ms": 14.759
+      },
+      {
+        "action": "m3_edit",
+        "rel_path": "tests/unit/config/test_configtypes.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "gate_rejected": false,
+        "error": null,
+        "error_kind": null,
+        "wall_ms": 19.409
+      }
+    ]
+  },
+  "patch_bytes": 2619,
+  "patch_diff": "diff --git a/qutebrowser/config/configtypes.py b/qutebrowser/config/configtypes.py\nindex 7b5125b1c..ca7a2307e 100644\n--- a/qutebrowser/config/configtypes.py\n+++ b/qutebrowser/config/configtypes.py\n@@ -1001,7 +1001,7 @@ class QtColor(BaseType):\n     * `hsv(h, s, v)` / `hsva(h, s, v, a)` (values 0-255, hue 0-359)\n     \"\"\"\n \n-    def _parse_value(self, val: str) -> int:\n+    def _parse_value(self, val: str, is_hue: bool = False) -> int:\n         try:\n             return int(val)\n         except ValueError:\n@@ -1010,10 +1010,13 @@ class QtColor(BaseType):\n         mult = 255.0\n         if val.endswith('%'):\n             val = val[:-1]\n-            mult = 255.0 / 100\n+            if is_hue:\n+                mult = 359.0 / 100\n+            else:\n+                mult = 255.0 / 100\n \n         try:\n-            return int(float(val) * mult)\n+            return int(round(float(val) * mult))\n         except ValueError:\n             raise configexc.ValidationError(val, \"must be a valid color value\")\n \n@@ -1029,7 +1032,11 @@ class QtColor(BaseType):\n             openparen = value.index('(')\n             kind = value[:openparen]\n             vals = value[openparen+1:-1].split(',')\n-            int_vals = [self._parse_value(v) for v in vals]\n+            if kind in ('hsv', 'hsva'):\n+                int_vals = [self._parse_value(v, is_hue=True) for v in vals[:1]]\n+                int_vals += [self._parse_value(v) for v in vals[1:]]\n+            else:\n+                int_vals = [self._parse_value(v) for v in vals]\n             if kind == 'rgba' and len(int_vals) == 4:\n                 return QColor.fromRgb(*int_vals)\n             elif kind == 'rgb' and len(int_vals) == 3:\ndiff --git a/tests/unit/config/test_configtypes.py b/tests/unit/config/test_configtypes.py\nindex 7d7021770..fb2b2c3e3 100644\n--- a/tests/unit/config/test_configtypes.py\n+++ b/tests/unit/config/test_configtypes.py\n@@ -1250,11 +1250,9 @@ class TestQtColor:\n \n         ('rgba(255, 255, 255, 1.0)', QColor.fromRgb(255, 255, 255, 255)),\n \n-        # this should be (36, 25, 25) as hue goes to 359\n-        # however this is consistent with Qt's CSS parser\n-        # https://bugreports.qt.io/browse/QTBUG-70897\n-        ('hsv(10%,10%,10%)', QColor.fromHsv(25, 25, 25)),\n-        ('hsva(10%,20%,30%,40%)', QColor.fromHsv(25, 51, 76, 102)),\n+        ('hsv(10%,10%,10%)', QColor.fromHsv(36, 25, 25)),\n+        ('hsva(10%,20%,30%,40%)', QColor.fromHsv(36, 51, 76, 102)),\n+        ('hsv(100%, 100%, 100%)', QColor.fromHsv(359, 255, 255)),\n     ])\n     def test_valid(self, klass, val, expected):\n         assert klass().to_py(val) == expected\n",
+  "grade": {
+    "resolved": false,
+    "patch_empty": false,
+    "image": "ghcr.io/scaleapi/swe-bench_pro-v2:instance_qutebrowser__qutebrowser-6b320dc18662580e1313d2548fdd6231d2a97e6d-v363c8a7e5ccdf6968fc7ab84a2053ac78036691d",
+    "fail_to_pass_passed": 0,
+    "fail_to_pass_total": 2,
+    "pass_to_pass_passed": 983,
+    "pass_to_pass_total": 983,
+    "sandbox_outcome": {
+      "status": "failed",
+      "pass_count": 983,
+      "fail_count": 63,
+      "failure_summary": "WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.\nChecking patch tests/unit/config/test_configtypes.py...\nApplied patch tests/unit/config/test_configtypes.py cleanly.\nResetting test-space to base state (full test-code surface)...\nApplying test patch...\nRequired tests: 985\nPassed tests: 983\nRequired tests that passed: 983\n\nRESULT: FAILED\nMissing tests: ['tests/unit/config/test_configtypes.py::TestQtColor::test_valid[hsva(10%,20%,30%,40%)-expected9]', 'tests/unit/config/test_configtypes.py::TestQtColor::test_valid[hsv(10%,10%,10%)-expected8]']\nPATCHWORK_V2_VERIFIER_RC=1",
+      "exit_code": 1,
+      "duration_s": 33.371847,
+      "stdout": "Resetting test-space to base state (full test-code surface)...\nApplying test patch...\nRequired tests: 985\nPassed tests: 983\nRequired tests that passed: 983\n\nRESULT: FAILED\nMissing tests: ['tests/unit/config/test_configtypes.py::TestQtColor::test_valid[hsva(10%,20%,30%,40%)-expected9]', 'tests/unit/config/test_configtypes.py::TestQtColor::test_valid[hsv(10%,10%,10%)-expected8]']\nPATCHWORK_V2_VERIFIER_RC=1",
+      "stderr": "WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.\nChecking patch tests/unit/config/test_configtypes.py...\nApplied patch tests/unit/config/test_configtypes.py cleanly.\n"
+    }
+  }
+}

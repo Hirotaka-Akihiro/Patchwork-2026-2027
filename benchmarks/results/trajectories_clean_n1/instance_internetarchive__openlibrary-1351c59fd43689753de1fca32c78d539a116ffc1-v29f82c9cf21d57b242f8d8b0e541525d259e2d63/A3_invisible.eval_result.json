@@ -1,0 +1,180 @@
+{
+  "arm": "A3_invisible",
+  "regime": {
+    "R": 0,
+    "E": 1,
+    "V": 0,
+    "mode": "invisible"
+  },
+  "instance_id": "instance_internetarchive__openlibrary-1351c59fd43689753de1fca32c78d539a116ffc1-v29f82c9cf21d57b242f8d8b0e541525d259e2d63",
+  "turns": 29,
+  "exit_status": "Submitted",
+  "prompt_tokens": 843237,
+  "completion_tokens": 14623,
+  "reasoning_tokens": 8816,
+  "total_tokens": 857860,
+  "agent_wall_s": 242.71253,
+  "slot_wait_s": 4e-06,
+  "wall_s": 271.327838,
+  "m1_wall_s": 0.0,
+  "m2_wall_s": 0.0,
+  "r1_context_meta": null,
+  "m3_bridge_telemetry": {
+    "m1_nodes_calls": 0,
+    "m3_mutate_calls": 0,
+    "m3_applied": 0,
+    "m3_changed": 0,
+    "m3_gate_rejections": 0,
+    "m3_transform_errors": 0,
+    "m3_target_not_found": 0,
+    "m3_edit_calls": 11,
+    "m3_edit_applied": 11,
+    "m3_edit_changed": 11,
+    "m3_edit_gate_rejections": 0,
+    "m3_edit_errors": 0,
+    "events": [
+      {
+        "action": "m3_edit",
+        "rel_path": "openlibrary/catalog/utils/__init__.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "gate_rejected": false,
+        "error": null,
+        "error_kind": null,
+        "wall_ms": 4.314
+      },
+      {
+        "action": "m3_edit",
+        "rel_path": "openlibrary/catalog/utils/__init__.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "gate_rejected": false,
+        "error": null,
+        "error_kind": null,
+        "wall_ms": 3.744
+      },
+      {
+        "action": "m3_edit",
+        "rel_path": "openlibrary/catalog/add_book/__init__.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "gate_rejected": false,
+        "error": null,
+        "error_kind": null,
+        "wall_ms": 7.737
+      },
+      {
+        "action": "m3_edit",
+        "rel_path": "openlibrary/catalog/add_book/__init__.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "gate_rejected": false,
+        "error": null,
+        "error_kind": null,
+        "wall_ms": 7.938
+      },
+      {
+        "action": "m3_edit",
+        "rel_path": "openlibrary/catalog/add_book/__init__.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "gate_rejected": false,
+        "error": null,
+        "error_kind": null,
+        "wall_ms": 7.423
+      },
+      {
+        "action": "m3_edit",
+        "rel_path": "openlibrary/catalog/add_book/match.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "gate_rejected": false,
+        "error": null,
+        "error_kind": null,
+        "wall_ms": 0.552
+      },
+      {
+        "action": "m3_edit",
+        "rel_path": "openlibrary/catalog/add_book/match.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "gate_rejected": false,
+        "error": null,
+        "error_kind": null,
+        "wall_ms": 0.676
+      },
+      {
+        "action": "m3_edit",
+        "rel_path": "openlibrary/catalog/utils/__init__.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "gate_rejected": false,
+        "error": null,
+        "error_kind": null,
+        "wall_ms": 3.572
+      },
+      {
+        "action": "m3_edit",
+        "rel_path": "openlibrary/catalog/utils/__init__.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "gate_rejected": false,
+        "error": null,
+        "error_kind": null,
+        "wall_ms": 3.787
+      },
+      {
+        "action": "m3_edit",
+        "rel_path": "openlibrary/catalog/utils/__init__.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "gate_rejected": false,
+        "error": null,
+        "error_kind": null,
+        "wall_ms": 3.756
+      },
+      {
+        "action": "m3_edit",
+        "rel_path": "openlibrary/catalog/utils/__init__.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "gate_rejected": false,
+        "error": null,
+        "error_kind": null,
+        "wall_ms": 3.775
+      }
+    ]
+  },
+  "patch_bytes": 4653,
+  "patch_diff": "diff --git a/openlibrary/catalog/add_book/__init__.py b/openlibrary/catalog/add_book/__init__.py\nindex 4d9c7cc7b..3ed4be568 100644\n--- a/openlibrary/catalog/add_book/__init__.py\n+++ b/openlibrary/catalog/add_book/__init__.py\n@@ -48,7 +48,7 @@ from openlibrary.catalog.utils import (\n )\n from openlibrary.core import lending\n from openlibrary.plugins.upstream.utils import strip_accents, safeget\n-from openlibrary.catalog.utils import expand_record\n+from openlibrary.catalog.utils import add_db_name, expand_record\n from openlibrary.utils import uniq, dicthash\n from openlibrary.utils.isbn import normalize_isbn\n from openlibrary.utils.lccn import normalize_lccn\n@@ -574,7 +574,6 @@ def find_enriched_match(rec, edition_pool):\n     :return: None or the edition key '/books/OL...M' of the best edition match for enriched_rec in edition_pool\n     \"\"\"\n     enriched_rec = expand_record(rec)\n-    add_db_name(enriched_rec)\n \n     seen = set()\n     for edition_keys in edition_pool.values():\n@@ -599,25 +598,6 @@ def find_enriched_match(rec, edition_pool):\n                 return edition_key\n \n \n-def add_db_name(rec: dict) -> None:\n-    \"\"\"\n-    db_name = Author name followed by dates.\n-    adds 'db_name' in place for each author.\n-    \"\"\"\n-    if 'authors' not in rec:\n-        return\n-\n-    for a in rec['authors'] or []:\n-        date = None\n-        if 'date' in a:\n-            assert 'birth_date' not in a\n-            assert 'death_date' not in a\n-            date = a['date']\n-        elif 'birth_date' in a or 'death_date' in a:\n-            date = a.get('birth_date', '') + '-' + a.get('death_date', '')\n-        a['db_name'] = ' '.join([a['name'], date]) if date else a['name']\n-\n-\n def load_data(\n     rec: dict,\n     account_key: str | None = None,\ndiff --git a/openlibrary/catalog/add_book/match.py b/openlibrary/catalog/add_book/match.py\nindex 3bc62a858..4ee256236 100644\n--- a/openlibrary/catalog/add_book/match.py\n+++ b/openlibrary/catalog/add_book/match.py\n@@ -7,15 +7,6 @@ from openlibrary.catalog.merge.merge_marc import editions_match as threshold_mat\n threshold = 875\n \n \n-def db_name(a):\n-    date = None\n-    if a.birth_date or a.death_date:\n-        date = a.get('birth_date', '') + '-' + a.get('death_date', '')\n-    elif a.date:\n-        date = a.date\n-    return ' '.join([a['name'], date]) if date else a['name']\n-\n-\n @deprecated('Use editions_match(candidate, existing) instead.')\n def try_merge(candidate, edition_key, existing):\n     return editions_match(candidate, existing)\n@@ -59,6 +50,12 @@ def editions_match(candidate, existing):\n                 a = web.ctx.site.get(a.location)\n             if a.type.key == '/type/author':\n                 assert a['name']\n-                rec2['authors'].append({'name': a['name'], 'db_name': db_name(a)})\n+                author = {'name': a['name']}\n+                if a.birth_date or a.death_date:\n+                    author['birth_date'] = a.birth_date\n+                    author['death_date'] = a.death_date\n+                elif a.date:\n+                    author['date'] = a.date\n+                rec2['authors'].append(author)\n     e2 = expand_record(rec2)\n     return threshold_match(candidate, e2, threshold)\ndiff --git a/openlibrary/catalog/utils/__init__.py b/openlibrary/catalog/utils/__init__.py\nindex 2b8f9ca76..e8b912a28 100644\n--- a/openlibrary/catalog/utils/__init__.py\n+++ b/openlibrary/catalog/utils/__init__.py\n@@ -291,6 +291,31 @@ def mk_norm(s: str) -> str:\n     return norm.replace(' ', '')\n \n \n+def add_db_name(rec: dict) -> None:\n+    \"\"\"\n+    db_name = Author name followed by dates.\n+    Adds 'db_name' in place for each author that does not already\n+    have one, derived from the author's name and any available\n+    date information.\n+    \"\"\"\n+    if 'authors' not in rec:\n+        return\n+\n+    for a in rec['authors'] or []:\n+        if not isinstance(a, dict):\n+            continue\n+        if 'db_name' in a:\n+            continue\n+        date = None\n+        if 'date' in a:\n+            assert 'birth_date' not in a\n+            assert 'death_date' not in a\n+            date = a['date']\n+        elif 'birth_date' in a or 'death_date' in a:\n+            date = a.get('birth_date', '') + '-' + a.get('death_date', '')\n+        a['db_name'] = ' '.join([a['name'], date]) if date else a['name']\n+\n+\n def expand_record(rec: dict) -> dict[str, str | list[str]]:\n     \"\"\"\n     Returns an expanded representation of an edition dict,\n@@ -325,6 +350,7 @@ def expand_record(rec: dict) -> dict[str, str | list[str]]:\n     ):\n         if f in rec:\n             expanded_rec[f] = rec[f]\n+    add_db_name(expanded_rec)\n     return expanded_rec\n \n \n",
+  "grade": {
+    "resolved": true,
+    "patch_empty": false,
+    "image": "ghcr.io/scaleapi/swe-bench_pro-v2:instance_internetarchive__openlibrary-1351c59fd43689753de1fca32c78d539a116ffc1-v29f82c9cf21d57b242f8d8b0e541525d259e2d63",
+    "fail_to_pass_passed": 1,
+    "fail_to_pass_total": 1,
+    "pass_to_pass_passed": 16,
+    "pass_to_pass_total": 16,
+    "sandbox_outcome": {
+      "status": "passed",
+      "pass_count": 19,
+      "fail_count": 0,
+      "failure_summary": "",
+      "exit_code": 0,
+      "duration_s": 3.411506,
+      "stdout": "Resetting test-space to base state (full test-code surface)...\nApplying test patch...\nRequired tests: 17\nPassed tests: 19\nRequired tests that passed: 17\n\nRESULT: PASSED\nPATCHWORK_V2_VERIFIER_RC=0",
+      "stderr": "WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.\nChecking patch openlibrary/catalog/add_book/tests/test_add_book.py...\nChecking patch openlibrary/catalog/add_book/tests/test_match.py...\nChecking patch openlibrary/catalog/merge/tests/test_merge_marc.py...\nChecking patch openlibrary/tests/catalog/test_utils.py...\nApplied patch openlibrary/catalog/add_book/tests/test_add_book.py cleanly.\nApplied patch openlibrary/catalog/add_book/tests/test_match.py cleanly.\nApplied patch openlibrary/catalog/merge/tests/test_merge_marc.py cleanly.\nApplied patch openlibrary/tests/catalog/test_utils.py cleanly.\n"
+    }
+  }
+}

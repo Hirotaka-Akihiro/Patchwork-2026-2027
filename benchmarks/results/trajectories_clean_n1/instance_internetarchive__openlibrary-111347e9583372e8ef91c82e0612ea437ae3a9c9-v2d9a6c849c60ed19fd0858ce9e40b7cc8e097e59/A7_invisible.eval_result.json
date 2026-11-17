@@ -1,0 +1,182 @@
+{
+  "arm": "A7_invisible",
+  "regime": {
+    "R": 1,
+    "E": 1,
+    "V": 0,
+    "mode": "invisible"
+  },
+  "instance_id": "instance_internetarchive__openlibrary-111347e9583372e8ef91c82e0612ea437ae3a9c9-v2d9a6c849c60ed19fd0858ce9e40b7cc8e097e59",
+  "turns": 20,
+  "exit_status": "TimeExceeded",
+  "prompt_tokens": 588629,
+  "completion_tokens": 12521,
+  "reasoning_tokens": 8845,
+  "total_tokens": 601150,
+  "agent_wall_s": 1203.021568,
+  "slot_wait_s": 6e-06,
+  "wall_s": 1230.927474,
+  "m1_wall_s": 13.072291,
+  "m2_wall_s": 0.463704,
+  "r1_context_meta": {
+    "ranked_node_ids": [
+      "openlibrary/catalog/marc/fast_parse.py#read_author_person",
+      "openlibrary/catalog/marc/marc_base.py#BadMARC",
+      "openlibrary/catalog/marc/marc_base.py#MarcBase",
+      "openlibrary/catalog/marc/parse.py#read_author_person",
+      "openlibrary/catalog/marc/marc_binary.py#MarcBinary.read_fields",
+      "openlibrary/catalog/marc/parse.py#read_title",
+      "openlibrary/catalog/marc/marc_binary.py#BinaryDataField.get_subfields",
+      "openlibrary/catalog/marc/marc_binary.py#BinaryDataField.get_all_subfields",
+      "openlibrary/catalog/marc/marc_base.py#MarcBase.read_isbn",
+      "openlibrary/catalog/marc/marc_xml.py#DataField.get_subfields",
+      "openlibrary/catalog/marc/marc_binary.py#BinaryDataField",
+      "openlibrary/catalog/marc/marc_base.py#MarcBase.build_fields",
+      "openlibrary/catalog/marc/parse.py#read_edition",
+      "openlibrary/catalog/marc/marc_base.py#MarcBase.get_fields",
+      "openlibrary/catalog/marc/marc_binary.py#BinaryDataField.get_subfield_values"
+    ],
+    "ranked_files": [
+      "openlibrary/catalog/marc/fast_parse.py",
+      "openlibrary/catalog/marc/marc_base.py",
+      "openlibrary/catalog/marc/parse.py",
+      "openlibrary/catalog/marc/marc_binary.py",
+      "openlibrary/catalog/marc/marc_xml.py"
+    ],
+    "enclosing_classes": [
+      "openlibrary/catalog/marc/marc_base.py#BadMARC",
+      "openlibrary/catalog/marc/marc_base.py#MarcBase",
+      "openlibrary/catalog/marc/marc_binary.py#MarcBinary",
+      "openlibrary/catalog/marc/marc_binary.py#BinaryDataField",
+      "openlibrary/catalog/marc/marc_xml.py#DataField"
+    ],
+    "context_node_ids": [
+      "openlibrary/catalog/marc/fast_parse.py#read_author_person",
+      "openlibrary/catalog/marc/marc_base.py#BadMARC",
+      "openlibrary/catalog/marc/marc_base.py#MarcBase",
+      "openlibrary/catalog/marc/parse.py#read_author_person",
+      "openlibrary/catalog/marc/marc_binary.py#MarcBinary.read_fields",
+      "openlibrary/catalog/marc/parse.py#read_title",
+      "openlibrary/catalog/marc/marc_binary.py#BinaryDataField.get_subfields",
+      "openlibrary/catalog/marc/marc_binary.py#BinaryDataField.get_all_subfields"
+    ],
+    "context_tokens_est": 1844,
+    "header_tokens_est": 513,
+    "total_r1_tokens_est": 2469,
+    "m2_wall_s": 0.463704
+  },
+  "m3_bridge_telemetry": {
+    "m1_nodes_calls": 0,
+    "m3_mutate_calls": 0,
+    "m3_applied": 0,
+    "m3_changed": 0,
+    "m3_gate_rejections": 0,
+    "m3_transform_errors": 0,
+    "m3_target_not_found": 0,
+    "m3_edit_calls": 7,
+    "m3_edit_applied": 7,
+    "m3_edit_changed": 7,
+    "m3_edit_gate_rejections": 0,
+    "m3_edit_errors": 0,
+    "events": [
+      {
+        "action": "m3_edit",
+        "rel_path": "openlibrary/catalog/marc/marc_base.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "gate_rejected": false,
+        "error": null,
+        "error_kind": null,
+        "wall_ms": 0.736
+      },
+      {
+        "action": "m3_edit",
+        "rel_path": "openlibrary/catalog/marc/marc_base.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "gate_rejected": false,
+        "error": null,
+        "error_kind": null,
+        "wall_ms": 0.743
+      },
+      {
+        "action": "m3_edit",
+        "rel_path": "openlibrary/catalog/marc/marc_binary.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "gate_rejected": false,
+        "error": null,
+        "error_kind": null,
+        "wall_ms": 2.372
+      },
+      {
+        "action": "m3_edit",
+        "rel_path": "openlibrary/catalog/marc/marc_binary.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "gate_rejected": false,
+        "error": null,
+        "error_kind": null,
+        "wall_ms": 2.165
+      },
+      {
+        "action": "m3_edit",
+        "rel_path": "openlibrary/catalog/marc/marc_binary.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "gate_rejected": false,
+        "error": null,
+        "error_kind": null,
+        "wall_ms": 2.19
+      },
+      {
+        "action": "m3_edit",
+        "rel_path": "openlibrary/catalog/marc/marc_xml.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "gate_rejected": false,
+        "error": null,
+        "error_kind": null,
+        "wall_ms": 1.583
+      },
+      {
+        "action": "m3_edit",
+        "rel_path": "openlibrary/catalog/marc/marc_xml.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "gate_rejected": false,
+        "error": null,
+        "error_kind": null,
+        "wall_ms": 2.122
+      }
+    ]
+  },
+  "patch_bytes": 4198,
+  "patch_diff": "diff --git a/openlibrary/catalog/marc/marc_base.py b/openlibrary/catalog/marc/marc_base.py\nindex 76057d936..23fe00c19 100644\n--- a/openlibrary/catalog/marc/marc_base.py\n+++ b/openlibrary/catalog/marc/marc_base.py\n@@ -18,6 +18,15 @@ class NoTitle(MarcException):\n     pass\n \n \n+class MarcFieldBase:\n+    \"\"\"\n+    Base class for MARC field implementations (MARC XML and MARC Binary).\n+\n+    Provides a shared type/interface for the field objects returned by the\n+    MARC XML and MARC Binary parsers.\n+    \"\"\"\n+\n+\n class MarcBase:\n     def read_isbn(self, f):\n         found = []\n@@ -38,3 +47,23 @@ class MarcBase:\n \n     def get_fields(self, tag: str) -> list:\n         return [self.decode_field(f) for f in self.fields.get(tag, [])]\n+\n+    def get_linkage(self, original: str, link: str) -> MarcFieldBase | None:\n+        \"\"\"\n+        Find the linked alternate-script 880 field for a given original MARC\n+        field and $6 linkage value.\n+\n+        :param original str: The original field e.g. '245'\n+        :param link str: The $6 linkage value of the original field e.g. '880-01'\n+            (may be empty, in which case the 880 field's own $6 is matched\n+            against the original tag)\n+        :return: The matching linked 880 field, or None if no matching\n+            alternate-script linkage exists\n+        \"\"\"\n+        target = link.replace('880', original) if '880' in link else original\n+        for tag, f in self.read_fields(['880']):\n+            f = self.decode_field(f)\n+            values = f.get_subfield_values(['6'])\n+            if values and values[0].startswith(target):\n+                return f\n+        return None\ndiff --git a/openlibrary/catalog/marc/marc_binary.py b/openlibrary/catalog/marc/marc_binary.py\nindex 5249857f7..af1de0f8e 100644\n--- a/openlibrary/catalog/marc/marc_binary.py\n+++ b/openlibrary/catalog/marc/marc_binary.py\n@@ -3,7 +3,12 @@ from unicodedata import normalize\n from typing import Iterator\n \n from openlibrary.catalog.marc import mnemonics\n-from openlibrary.catalog.marc.marc_base import MarcBase, MarcException, BadMARC\n+from openlibrary.catalog.marc.marc_base import (\n+    MarcBase,\n+    MarcException,\n+    MarcFieldBase,\n+    BadMARC,\n+)\n \n \n marc8 = MARC8ToUnicode(quiet=True)\n@@ -39,7 +44,7 @@ def handle_wrapped_lines(_iter):\n     assert not cur_lines\n \n \n-class BinaryDataField:\n+class BinaryDataField(MarcFieldBase):\n     def __init__(self, rec, line):\n         \"\"\"\n         :param rec MarcBinary:\n@@ -170,20 +175,6 @@ class MarcBinary(MarcBase):\n             else:\n                 yield tag, BinaryDataField(self, line)\n \n-    def get_linkage(self, original: str, link: str) -> BinaryDataField | None:\n-        \"\"\"\n-        :param original str: The original field e.g. '245'\n-        :param link str: The linkage {original}$6 value e.g. '880-01'\n-        :rtype: BinaryDataField | None\n-        :return: alternate script field (880) corresponding to original or None\n-        \"\"\"\n-        linkages = self.read_fields(['880'])\n-        target = link.replace('880', original)\n-        for tag, f in linkages:\n-            if f.get_subfield_values(['6'])[0].startswith(target):\n-                return f\n-        return None\n-\n     def get_all_tag_lines(self):\n         for line in self.iter_directory():\n             yield (line[:3].decode(), self.get_tag_line(line))\ndiff --git a/openlibrary/catalog/marc/marc_xml.py b/openlibrary/catalog/marc/marc_xml.py\nindex 9dcff9805..da1c7693e 100644\n--- a/openlibrary/catalog/marc/marc_xml.py\n+++ b/openlibrary/catalog/marc/marc_xml.py\n@@ -1,7 +1,7 @@\n from lxml import etree\n from unicodedata import normalize\n \n-from openlibrary.catalog.marc.marc_base import MarcBase, MarcException\n+from openlibrary.catalog.marc.marc_base import MarcBase, MarcException, MarcFieldBase\n \n data_tag = '{http://www.loc.gov/MARC21/slim}datafield'\n control_tag = '{http://www.loc.gov/MARC21/slim}controlfield'\n@@ -33,7 +33,7 @@ def get_text(e: etree._Element) -> str:\n     return norm(e.text) if e.text else ''\n \n \n-class DataField:\n+class DataField(MarcFieldBase):\n     def __init__(self, rec, element: etree._Element) -> None:\n         assert element.tag == data_tag\n         self.element = element\n",
+  "grade": {
+    "resolved": false,
+    "patch_empty": false,
+    "image": "ghcr.io/scaleapi/swe-bench_pro-v2:instance_internetarchive__openlibrary-111347e9583372e8ef91c82e0612ea437ae3a9c9-v2d9a6c849c60ed19fd0858ce9e40b7cc8e097e59",
+    "fail_to_pass_passed": 0,
+    "fail_to_pass_total": 2,
+    "pass_to_pass_passed": 57,
+    "pass_to_pass_total": 57,
+    "sandbox_outcome": {
+      "status": "failed",
+      "pass_count": 58,
+      "fail_count": 3,
+      "failure_summary": "WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.\nChecking patch openlibrary/catalog/marc/tests/test_data/xml_input/nybc200247_marc.xml...\nChecking patch openlibrary/catalog/marc/tests/test_parse.py...\nApplied patch openlibrary/catalog/marc/tests/test_data/xml_input/nybc200247_marc.xml cleanly.\nApplied patch openlibrary/catalog/marc/tests/test_parse.py cleanly.\nResetting test-space to base state (full test-code surface)...\nApplying test patch...\nRequired tests: 59\nPassed tests: 58\nRequired tests that passed: 57\n\nRESULT: FAILED\nMissing tests: ['openlibrary/catalog/marc/tests/test_parse.py::TestParseMARC880Linkage::test_xml_nybc200247_100_and_245_linkages', 'openlibrary/catalog/marc/tests/test_parse.py::TestParseMARC880Linkage::test_binary_880_arabic_french_composes_other_titles']\nPATCHWORK_V2_VERIFIER_RC=1",
+      "exit_code": 1,
+      "duration_s": 2.017148,
+      "stdout": "Resetting test-space to base state (full test-code surface)...\nApplying test patch...\nRequired tests: 59\nPassed tests: 58\nRequired tests that passed: 57\n\nRESULT: FAILED\nMissing tests: ['openlibrary/catalog/marc/tests/test_parse.py::TestParseMARC880Linkage::test_xml_nybc200247_100_and_245_linkages', 'openlibrary/catalog/marc/tests/test_parse.py::TestParseMARC880Linkage::test_binary_880_arabic_french_composes_other_titles']\nPATCHWORK_V2_VERIFIER_RC=1",
+      "stderr": "WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.\nChecking patch openlibrary/catalog/marc/tests/test_data/xml_input/nybc200247_marc.xml...\nChecking patch openlibrary/catalog/marc/tests/test_parse.py...\nApplied patch openlibrary/catalog/marc/tests/test_data/xml_input/nybc200247_marc.xml cleanly.\nApplied patch openlibrary/catalog/marc/tests/test_parse.py cleanly.\n"
+    }
+  }
+}

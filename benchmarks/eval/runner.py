@@ -22,7 +22,6 @@ from benchmarks.eval.bundle import (
     resolve_base_commit_map,
 )
 from benchmarks.eval.factorial import (
-    ARM_FACTORS,
     EXTENDED_ARM_FACTORS,
     FACTORIAL_ARMS,
     build_evaluation_report,
@@ -93,9 +92,8 @@ def run_agent_arm(
 ) -> dict[str, Any]:
     """Execute one matched 2x2 factorial arm via ``mini-swe-agent`` and grade its diff."""
     if arm_name not in EXTENDED_ARM_FACTORS:
-        raise EvalHarnessError(
-            f"unknown factorial arm {arm_name!r}; expected one of {tuple(EXTENDED_ARM_FACTORS.keys())}"
-        )
+        valid_arms = tuple(EXTENDED_ARM_FACTORS.keys())
+        raise EvalHarnessError(f"unknown factorial arm {arm_name!r}; expected one of {valid_arms}")
 
     if trajectory_dir is not None:
         eval_result_file = trajectory_dir / bundle.instance_id / f"{arm_name}.eval_result.json"
@@ -401,8 +399,9 @@ def run_evaluation(
         raise EvalHarnessError("at least one factorial arm must be selected")
     unknown_arms = [arm for arm in selected_arms if arm not in EXTENDED_ARM_FACTORS]
     if unknown_arms:
+        valid_arms = tuple(EXTENDED_ARM_FACTORS.keys())
         raise EvalHarnessError(
-            f"unknown factorial arm(s) {unknown_arms!r}; expected subset of {tuple(EXTENDED_ARM_FACTORS.keys())}"
+            f"unknown factorial arm(s) {unknown_arms!r}; expected subset of {valid_arms}"
         )
 
     default_hiccups = [

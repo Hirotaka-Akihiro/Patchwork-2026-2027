@@ -3,14 +3,12 @@
 from __future__ import annotations
 
 import argparse
-from collections.abc import Sequence
 import json
 import logging
-from pathlib import Path
 import subprocess
 import time
-
-from patchwork.m3_editing import is_docker_available
+from collections.abc import Sequence
+from pathlib import Path
 
 from benchmarks.eval.bundle import (
     DEFAULT_SWEBENCH_RAW,
@@ -70,6 +68,7 @@ from benchmarks.eval.vllm import (
     call_vllm_chat,
     compose_instruction_for_arm,
 )
+from patchwork.m3_editing import is_docker_available
 
 # Backwards compatibility alias
 _resolve_arms_arg = resolve_arms_arg

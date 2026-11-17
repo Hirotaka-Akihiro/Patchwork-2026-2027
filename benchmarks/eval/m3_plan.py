@@ -10,9 +10,10 @@ import shutil
 import subprocess
 import tempfile
 import time
+import uuid
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
-import uuid
 
 from benchmarks.eval.bundle import V2TaskBundle
 from patchwork.m1_graph import Graph, Node, build_graph

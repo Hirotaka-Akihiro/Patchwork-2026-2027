@@ -738,9 +738,17 @@ class AdaptiveConcurrencyMonitor:
                                 and sample.kv_cache_usage_perc >= self.kv_low_threshold
                             ):
                                 backoff_reason = "prefix_cache_thrashing"
+                            # Generation stall: non-streaming /v1/chat/completions clients
+                            # (mini-swe-agent) only increment vllm:generation_tokens_total
+                            # when a request completes, so mid-flight 2s scrapes read
+                            # 0.0 tok/s even when the engine is healthy. Suppress the
+                            # trigger the same way as capacity queueing: live APC with
+                            # low KV usage means the "stall" is a non-streaming artifact,
+                            # not saturation.
                             elif (
                                 is_generating
                                 and tok_per_s < self.min_tok_per_s
+                                and kv_pressure_or_no_apc
                                 and (sample.num_requests_running >= 2.0 or self._ladder_idx == 0)
                             ):
                                 backoff_reason = "generation_stall"

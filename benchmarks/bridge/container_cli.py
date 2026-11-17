@@ -21,7 +21,7 @@ import uuid
 
 _DEFAULT_TIMEOUT_S = 60.0
 _POLL_INTERVAL_S = 0.005
-_CONTAINER_PREFIXES = ("/app/", "/testbed/", "/tmp/workspace/")
+_SOURCE_REQUIRED_OPS = ("replace_node", "replace_body", "insert_statement")
 
 
 def _bridge_dir() -> Path:
@@ -55,17 +55,23 @@ def _resolve_repo_rel(raw_file: str, repo_root: Path) -> tuple[Path, str]:
     else:
         file_path = Path(os.path.abspath(str(file_path)))
 
+    try:
+        rel_resolved = file_path.resolve().relative_to(repo_root.resolve())
+        resolved_posix = rel_resolved.as_posix()
+    except ValueError as exc:
+        raise ValueError(
+            f"target path {raw_file!r} is outside repo root {str(repo_root)!r}"
+        ) from exc
+
     root_abs = Path(os.path.abspath(str(repo_root)))
     rel = os.path.relpath(str(file_path), str(root_abs))
     if rel.startswith("..") or os.path.isabs(rel):
-        try:
-            rel_resolved = file_path.resolve().relative_to(repo_root.resolve())
-            rel = rel_resolved.as_posix()
-        except ValueError as exc:
-            raise ValueError(
-                f"target path {raw_file!r} is outside repo root {str(repo_root)!r}"
-            ) from exc
-    rel_posix = rel.replace(os.sep, "/").lstrip("./")
+        rel_posix = resolved_posix
+    else:
+        rel_posix = rel.replace(os.sep, "/")
+    while rel_posix.startswith("./"):
+        rel_posix = rel_posix[2:]
+    rel_posix = rel_posix.lstrip("/")
     if not rel_posix or rel_posix == "." or rel_posix.startswith(".."):
         raise ValueError(f"invalid repo-relative target path: {raw_file!r}")
     return file_path, rel_posix
@@ -83,6 +89,10 @@ def _send_rpc(bridge: Path, payload: dict) -> dict:
     resp_path = bridge / f"resp_{req_id}.json"
 
     req_tmp.write_text(json.dumps(payload), encoding="utf-8")
+    try:
+        os.chmod(req_tmp, 0o644)
+    except OSError:
+        pass
     os.replace(req_tmp, req_path)
 
     deadline = time.monotonic() + _rpc_timeout()
@@ -104,20 +114,49 @@ def _send_rpc(bridge: Path, payload: dict) -> dict:
 
 
 def _atomic_write_bytes(target_path: Path, data: bytes) -> None:
-    mode = stat.S_IMODE(target_path.stat().st_mode)
-    tmp_path = target_path.with_name(f".{target_path.name}.pw.{uuid.uuid4().hex[:8]}.tmp")
-    tmp_path.write_bytes(data)
-    os.chmod(tmp_path, mode)
-    os.replace(tmp_path, target_path)
+    resolved = target_path.resolve()
+    mode = stat.S_IMODE(resolved.stat().st_mode)
+    tmp_path = resolved.with_name(f".{resolved.name}.pw.{uuid.uuid4().hex[:8]}.tmp")
+    try:
+        fd = os.open(tmp_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, mode)
+        try:
+            with os.fdopen(fd, "wb") as fh:
+                fh.write(data)
+                fh.flush()
+                os.fsync(fh.fileno())
+        except BaseException:
+            raise
+        os.chmod(tmp_path, mode)
+        os.replace(tmp_path, resolved)
+    finally:
+        try:
+            if tmp_path.exists():
+                tmp_path.unlink()
+        except OSError:
+            pass
 
 
-def _resolve_source_arg(raw_source: str | None, op: str) -> str | None:
+def _resolve_source_arg(
+    raw_source: str | None,
+    op: str,
+    *,
+    allow_implicit_stdin: bool = True,
+) -> str | None:
     if raw_source == "-":
         return sys.stdin.read()
     if raw_source is not None:
+        if raw_source.startswith("@") and "\\n" not in raw_source:
+            ref = raw_source[1:]
+            ref_path = Path(ref)
+            if ref_path.is_file():
+                return ref_path.read_text(encoding="utf-8")
+            if raw_source.startswith(("@/", "@./", "@../")) or "/" in raw_source:
+                raise FileNotFoundError(f"source file not found: {ref}")
         return raw_source
-    if not sys.stdin.isatty():
-        return sys.stdin.read()
+    if allow_implicit_stdin and not sys.stdin.isatty():
+        stdin_text = sys.stdin.read()
+        if stdin_text != "" or op in _SOURCE_REQUIRED_OPS:
+            return stdin_text
     return None
 
 
@@ -194,7 +233,14 @@ def _cmd_m3_mutate(args: argparse.Namespace) -> int:
         return 2
 
     normalized_target = f"{rel_path}#{sym}" if sym is not None else rel_path
-    source = _resolve_source_arg(args.source, args.op)
+    try:
+        if getattr(args, "source_file", None) is not None:
+            source = Path(args.source_file).read_text(encoding="utf-8")
+        else:
+            source = _resolve_source_arg(args.source, args.op)
+    except OSError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
     src_bytes = file_path.read_bytes()
     src_b64 = base64.b64encode(src_bytes).decode("ascii")
 
@@ -234,14 +280,18 @@ def _cmd_m3_mutate(args: argparse.Namespace) -> int:
         print(f"M3_ERROR target={resolved} op={eff_op} error={err}", file=sys.stderr)
         return int(resp.get("exit_code") or 2)
 
-    if bool(args.write):
+    if bool(args.write) and resp.get("applied") and resp.get("changed") and not gate_rejected:
         mod_b64 = resp.get("modified_b64")
-        if mod_b64:
-            _atomic_write_bytes(file_path, base64.b64decode(mod_b64))
+        if isinstance(mod_b64, str) and mod_b64:
+            try:
+                _atomic_write_bytes(file_path, base64.b64decode(mod_b64))
+            except OSError as exc:
+                print(f"error: failed writing mutated file {file_path}: {exc}", file=sys.stderr)
+                return 2
     parts = [
         "M3_APPLIED",
-        f"target={resp.get('resolved_target') or args.target}",
-        f"op={resp.get('op') or args.op}",
+        f"target={resolved}",
+        f"op={eff_op}",
         f"changed={resp.get('changed')}",
     ]
     norm_from = resp.get("normalized_from")
@@ -268,10 +318,26 @@ def _cmd_m3_edit(args: argparse.Namespace) -> int:
         print(f"error: file not found: {args.file}", file=sys.stderr)
         return 2
 
-    old_str = _resolve_source_arg(args.old, "edit")
-    new_str = _resolve_source_arg(args.new, "edit")
+    if args.old == "-" and args.new == "-":
+        print("error: --old and --new cannot both read from stdin ('-')", file=sys.stderr)
+        return 2
+
+    try:
+        if getattr(args, "old_file", None) is not None:
+            old_str: str | None = Path(args.old_file).read_text(encoding="utf-8")
+        else:
+            old_str = _resolve_source_arg(args.old, "edit", allow_implicit_stdin=False)
+
+        if getattr(args, "new_file", None) is not None:
+            new_str: str | None = Path(args.new_file).read_text(encoding="utf-8")
+        else:
+            new_str = _resolve_source_arg(args.new, "edit", allow_implicit_stdin=False)
+    except OSError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+
     if old_str is None:
-        print("error: --old is required", file=sys.stderr)
+        print("error: --old or --old-file is required", file=sys.stderr)
         return 2
     if new_str is None:
         new_str = ""
@@ -300,8 +366,12 @@ def _cmd_m3_edit(args: argparse.Namespace) -> int:
         return int(resp.get("exit_code") or 1)
 
     mod_b64 = resp.get("modified_b64")
-    if mod_b64:
-        _atomic_write_bytes(file_path, base64.b64decode(mod_b64))
+    if isinstance(mod_b64, str) and mod_b64:
+        try:
+            _atomic_write_bytes(file_path, base64.b64decode(mod_b64))
+        except OSError as exc:
+            print(f"error: failed writing edited file {file_path}: {exc}", file=sys.stderr)
+            return 2
     print(f"M3_EDIT_APPLIED target={rel_path} changed={resp.get('changed')}")
     return 0
 
@@ -321,16 +391,19 @@ def main(argv=None) -> int:
     mutate.add_argument("target")
     mutate.add_argument("--op", required=True)
     mutate.add_argument("--source", default=None)
+    mutate.add_argument("--source-file", dest="source_file", default=None)
     mutate.add_argument("--position", default=None)
     mutate.add_argument("--old-name", dest="old_name", default=None)
     mutate.add_argument("--new-name", dest="new_name", default=None)
     mutate.add_argument("--index", type=int, default=None)
-    mutate.add_argument("--write", action="store_true", default=True)
+    mutate.add_argument("--write", action=argparse.BooleanOptionalAction, default=True)
 
     edit_parser = sub.add_parser("edit")
     edit_parser.add_argument("file")
-    edit_parser.add_argument("--old", required=True)
+    edit_parser.add_argument("--old", default=None)
+    edit_parser.add_argument("--old-file", dest="old_file", default=None)
     edit_parser.add_argument("--new", default="")
+    edit_parser.add_argument("--new-file", dest="new_file", default=None)
     edit_parser.add_argument("--all", dest="replace_all", action="store_true", default=False)
 
     args = parser.parse_args(argv)

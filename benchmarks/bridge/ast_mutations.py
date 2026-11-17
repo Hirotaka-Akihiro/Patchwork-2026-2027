@@ -320,7 +320,29 @@ def apply_m3_invisible_edit(
     has_bom = source_text.startswith("\ufeff")
     body_text = source_text[1:] if has_bom else source_text
 
-    if old_str not in body_text:
+    if old_str == "":
+        return {
+            "ok": False,
+            "exit_code": 1,
+            "rel_path": norm_rel,
+            "applied": False,
+            "changed": False,
+            "gate_rejected": False,
+            "error": "--old string cannot be empty",
+            "error_kind": "invalid_target",
+            "modified_source": None,
+            "diff": "",
+        }
+
+    eff_old = old_str
+    eff_new = new_str
+    if eff_old not in body_text and "\r\n" in body_text and "\r\n" not in eff_old:
+        crlf_old = eff_old.replace("\n", "\r\n")
+        if crlf_old in body_text:
+            eff_old = crlf_old
+            eff_new = eff_new.replace("\r\n", "\n").replace("\n", "\r\n")
+
+    if eff_old not in body_text:
         return {
             "ok": False,
             "exit_code": 1,
@@ -334,7 +356,7 @@ def apply_m3_invisible_edit(
             "diff": "",
         }
 
-    count = body_text.count(old_str)
+    count = body_text.count(eff_old)
     if not replace_all and count > 1:
         return {
             "ok": False,
@@ -353,9 +375,9 @@ def apply_m3_invisible_edit(
         }
 
     candidate_body = (
-        body_text.replace(old_str, new_str)
+        body_text.replace(eff_old, eff_new)
         if replace_all
-        else body_text.replace(old_str, new_str, 1)
+        else body_text.replace(eff_old, eff_new, 1)
     )
     changed = candidate_body != body_text
 

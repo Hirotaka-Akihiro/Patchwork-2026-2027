@@ -161,7 +161,8 @@ def ensure_v2_task_bundle(
     base_commit = commits.get(instance_id)
     if not base_commit:
         raise EvalHarnessError(f"instance_id not found in parquet: {instance_id}")
-    repo_slug = instance_id.removeprefix("instance_").split("-")[0]
+    stripped = instance_id.removeprefix("instance_")
+    repo_slug = stripped.rsplit("-", 2)[0] if stripped.count("-") >= 2 else stripped.split("-")[0]
     workspace_dir = resolve_cached_workspace(workspaces_dir, base_commit, repo_slug=repo_slug)
 
     task_dir = tasks_root / instance_id

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Mapping, Sequence
 from typing import Any
 
@@ -184,14 +185,24 @@ def build_evaluation_report(
     import time
 
     summary = summarize_by_arm(results, selected_arms)
-    effects = compute_factorial_effects(summary)
+    edit_arm = (
+        "A3_invisible"
+        if ("A3_invisible" in selected_arms and "A3_edit" not in selected_arms)
+        else "A3_edit"
+    )
+    joint_arm = (
+        "A7_invisible"
+        if ("A7_invisible" in selected_arms and "A7_patchwork" not in selected_arms)
+        else "A7_patchwork"
+    )
+    effects = compute_factorial_effects(summary, edit_arm=edit_arm, joint_arm=joint_arm)
     report: dict[str, Any] = {
         "generated_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "model": model_name,
         "vllm_base_url": vllm_base_url,
         "e1_note": e1_note,
         "arms": list(selected_arms),
-        "arm_factors": {arm: dict(ARM_FACTORS[arm]) for arm in selected_arms},
+        "arm_factors": {arm: dict(EXTENDED_ARM_FACTORS[arm]) for arm in selected_arms},
         "total_wall_s": round(total_wall_s, 3),
         "hiccup_log": list(hiccup_log),
         "summary_by_arm": summary,
@@ -206,3 +217,46 @@ def build_evaluation_report(
     if container_smoke is not None:
         report["container_deployment_smoke"] = container_smoke
     return report
+
+
+def write_atomic_json(path: Any, payload: dict[str, Any]) -> None:
+    """Write JSON report atomically via sibling temp file."""
+    from pathlib import Path
+
+    dest = Path(path)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    tmp_out = dest.with_suffix(".tmp")
+    tmp_out.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    tmp_out.replace(dest)
+
+
+def load_valid_cached_arm(
+    trajectory_dir: Any,
+    instance_id: str,
+    arm_name: str,
+) -> dict[str, Any] | None:
+    """Return cached per-arm eval payload if valid and from a real Docker grading run."""
+    from pathlib import Path
+
+    if trajectory_dir is None:
+        return None
+    eval_result_file = Path(trajectory_dir) / instance_id / f"{arm_name}.eval_result.json"
+    if not eval_result_file.is_file():
+        return None
+    try:
+        cached = json.loads(eval_result_file.read_text(encoding="utf-8"))
+        if not isinstance(cached, dict):
+            return None
+        grade = cached.get("grade")
+        if (
+            cached.get("arm") == arm_name
+            and cached.get("instance_id") == instance_id
+            and cached.get("regime") == EXTENDED_ARM_FACTORS[arm_name]
+            and isinstance(grade, dict)
+            and "wall_s" in cached
+            and (grade.get("sandbox_outcome") or {}).get("status") != "unavailable"
+        ):
+            return cached
+    except Exception:
+        return None
+    return None

@@ -16,12 +16,17 @@ from patchwork.m3_editing import InsertPosition, compile_gate
 
 
 def is_docstring_stmt(stmt: cst.BaseStatement) -> bool:
-    return (
-        isinstance(stmt, cst.SimpleStatementLine)
-        and len(stmt.body) == 1
-        and isinstance(stmt.body[0], cst.Expr)
-        and isinstance(stmt.body[0].value, (cst.SimpleString, cst.ConcatenatedString))
-    )
+    if not isinstance(stmt, cst.SimpleStatementLine) or len(stmt.body) != 1:
+        return False
+    expr = stmt.body[0]
+    if not isinstance(expr, cst.Expr):
+        return False
+    try:
+        code = cst.Module([]).code_for_node(expr.value).strip()
+        parsed = ast.parse(code, mode="eval")
+    except SyntaxError:
+        return False
+    return isinstance(parsed.body, ast.Constant) and isinstance(parsed.body.value, str)
 
 
 def is_future_import_stmt(stmt: cst.BaseStatement) -> bool:

@@ -744,3 +744,44 @@ def test_run_agent_arm_resume_checkpointing(tmp_path: Path) -> None:
     assert res["turns"] == 12
     assert res["grade"]["resolved"] is True
     assert res["wall_s"] == 45.0
+
+
+def test_build_evaluation_report_supports_invisible_arms() -> None:
+    from benchmarks.eval.factorial import build_evaluation_report
+
+    def _row(resolved: bool, tokens: int, wall: float, turns: int) -> dict[str, object]:
+        return {
+            "prompt_tokens": tokens - 100,
+            "completion_tokens": 100,
+            "total_tokens": tokens,
+            "wall_s": wall,
+            "turns": turns,
+            "grade": {"resolved": resolved, "sandbox_outcome": {"status": "passed"}},
+        }
+
+    selected = ("A1_react", "A5_context", "A3_invisible", "A7_invisible")
+    results = [
+        {
+            "instance_id": "inst-1",
+            "arms": {
+                "A1_react": _row(False, 5000, 30.0, 20),
+                "A5_context": _row(True, 4000, 25.0, 15),
+                "A3_invisible": _row(True, 3500, 20.0, 12),
+                "A7_invisible": _row(True, 3000, 15.0, 10),
+            },
+        }
+    ]
+    report = build_evaluation_report(
+        model_name="qwen3.8-27b",
+        vllm_base_url="http://127.0.0.1:18020/v1",
+        e1_note="note",
+        selected_arms=selected,
+        total_wall_s=90.0,
+        hiccup_log=[],
+        results=results,
+    )
+    assert set(report["arm_factors"].keys()) == set(selected)
+    assert report["arm_factors"]["A3_invisible"]["mode"] == "invisible"
+    assert report["factorial_effects"]["complete_2x2"] is True
+    assert report["factorial_effects"]["arms_present"] == list(selected)
+    assert report["factorial_effects"]["metrics"]["resolve_rate"]["delta_E"] == pytest.approx(0.5)

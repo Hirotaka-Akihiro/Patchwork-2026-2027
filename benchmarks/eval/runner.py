@@ -25,6 +25,8 @@ from benchmarks.eval.factorial import (
     EXTENDED_ARM_FACTORS,
     FACTORIAL_ARMS,
     build_evaluation_report,
+    load_valid_cached_arm,
+    write_atomic_json,
 )
 from benchmarks.eval.grader import grade_patch_v2
 from benchmarks.eval.m3_plan import verify_patchwork_container
@@ -95,31 +97,15 @@ def run_agent_arm(
         valid_arms = tuple(EXTENDED_ARM_FACTORS.keys())
         raise EvalHarnessError(f"unknown factorial arm {arm_name!r}; expected one of {valid_arms}")
 
-    if trajectory_dir is not None:
-        eval_result_file = trajectory_dir / bundle.instance_id / f"{arm_name}.eval_result.json"
-        if resume and eval_result_file.is_file():
-            try:
-                cached = json.loads(eval_result_file.read_text(encoding="utf-8"))
-                if (
-                    isinstance(cached, dict)
-                    and cached.get("arm") == arm_name
-                    and "grade" in cached
-                    and "wall_s" in cached
-                ):
-                    _LOGGER.info(
-                        "[%s] [RESUME] Reusing cached evaluation for %s from %s",
-                        bundle.instance_id[:35],
-                        arm_name,
-                        eval_result_file.name,
-                    )
-                    return cached
-            except Exception as exc:
-                _LOGGER.warning(
-                    "[%s] Failed to parse cached eval result %s: %s; re-running arm",
-                    bundle.instance_id[:35],
-                    eval_result_file,
-                    exc,
-                )
+    if resume:
+        cached = load_valid_cached_arm(trajectory_dir, bundle.instance_id, arm_name)
+        if cached is not None:
+            _LOGGER.info(
+                "[%s] [RESUME] Reusing cached evaluation for %s",
+                bundle.instance_id[:35],
+                arm_name,
+            )
+            return cached
 
     if not mswea_python.is_file():
         raise EvalHarnessError(f"mini-swe-agent python not found: {mswea_python}")
@@ -190,7 +176,8 @@ def run_agent_arm(
         )
         env = dict(os.environ)
         env["MSWEA_COST_TRACKING"] = "ignore_errors"
-        env["TMPDIR"] = "/tmp"
+        if os.name == "posix":
+            env["TMPDIR"] = "/tmp"
 
         def _invoke() -> subprocess.CompletedProcess[str]:
             return _get_subprocess().run(
@@ -315,7 +302,13 @@ def _evaluate_one_instance(
     }
     short_id = bundle.instance_id[:35]
 
-    needs_r1 = any(EXTENDED_ARM_FACTORS[arm]["R"] == 1 for arm in arms)
+    needs_r1 = any(
+        EXTENDED_ARM_FACTORS[arm]["R"] == 1
+        and not (
+            resume and load_valid_cached_arm(trajectory_dir, bundle.instance_id, arm) is not None
+        )
+        for arm in arms
+    )
     r1_block: str | None = None
     r1_meta: dict[str, Any] | None = None
     m1_wall_s = 0.0
@@ -445,10 +438,11 @@ def run_evaluation(
     t0 = time.monotonic()
     worker.start()
     results: list[dict[str, Any]] = []
+    order_idx = {b.instance_id: i for i, b in enumerate(bundles)}
     try:
         max_workers = min(len(bundles), ladder[0]) or 1
         with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as pool:
-            futs = [
+            futs = {
                 pool.submit(
                     _evaluate_one_instance,
                     bundle,
@@ -465,15 +459,15 @@ def run_evaluation(
                     r1_max_nodes=r1_max_nodes,
                     trajectory_dir=trajectory_dir,
                     resume=resume,
-                )
+                ): bundle.instance_id
                 for bundle in bundles
-            ]
-            for fut in futs:
-                instance_res = fut.result()
-                results.append(instance_res)
+            }
+            for fut in concurrent.futures.as_completed(futs):
+                results.append(fut.result())
+                results.sort(key=lambda r: order_idx.get(str(r.get("instance_id")), 0))
                 if out_path is not None:
                     try:
-                        partial_report = build_evaluation_report(
+                        partial = build_evaluation_report(
                             model_name=model_name,
                             vllm_base_url=vllm_base_url,
                             e1_note=E1_DIAGNOSTIC_NOTE,
@@ -482,13 +476,7 @@ def run_evaluation(
                             hiccup_log=resolved_hiccups,
                             results=results,
                         )
-                        out_path.parent.mkdir(parents=True, exist_ok=True)
-                        tmp_out = out_path.with_suffix(".tmp")
-                        tmp_out.write_text(
-                            json.dumps(partial_report, indent=2) + "\n",
-                            encoding="utf-8",
-                        )
-                        tmp_out.replace(out_path)
+                        write_atomic_json(out_path, partial)
                     except Exception as exc:
                         _LOGGER.warning("Failed writing partial report to %s: %s", out_path, exc)
     finally:

@@ -15,9 +15,7 @@ from typing import Any
 
 from benchmarks.eval.bundle import V2TaskBundle
 from patchwork.m3_editing import (
-    DEFAULT_SANDBOX_IMAGE,
     SandboxOutcome,
-    ensure_sandbox_image,
     is_docker_available,
 )
 from patchwork.m3_editing.sandbox.run import classify_outcome, parse_pytest_counts
@@ -216,7 +214,7 @@ def grade_patch_v2(
             pass_to_pass_passed=0,
             pass_to_pass_total=len(bundle.pass_to_pass),
             image=bundle.image,
-            patch_empty=True,
+            patch_empty=not bool(patch_text.strip()),
         )
 
     docker_bin = shutil.which("docker") or "docker"
@@ -343,98 +341,3 @@ def grade_patch_v2(
                 timed_out=True,
                 timeout_s=timeout_s,
             )
-
-
-def verify_patchwork_container(
-    bundle: V2TaskBundle,
-    *,
-    sample_edit: dict[str, Any] | None = None,
-    image: str = DEFAULT_SANDBOX_IMAGE,
-    memory_limit: str = "4g",
-    cpus: float = 2.0,
-    timeout_s: float = 180.0,
-) -> dict[str, Any]:
-    """Verify M1 -> M2 -> M3 CLI execution inside ``patchwork-sandbox:final1`` (``#21``)."""
-    available, detail = is_docker_available()
-    if not available:
-        return {"status": "unavailable", "detail": detail}
-    ok_img, img_msg = ensure_sandbox_image(image)
-    if not ok_img:
-        return {"status": "unavailable", "detail": img_msg}
-
-    docker_bin = shutil.which("docker") or "docker"
-    cname = f"patchwork-cli-{uuid.uuid4().hex[:12]}"
-
-    with tempfile.TemporaryDirectory(prefix="pw-cli-sbx-") as td:
-        io_dir = Path(td)
-        (io_dir / "issue.txt").write_text(bundle.pr_description + "\n", encoding="utf-8")
-        from benchmarks.eval.m3_plan import build_container_m3_command
-
-        m3_cmd = build_container_m3_command(sample_edit, io_dir=io_dir)
-
-        container_script = (
-            "set -eu\n"
-            "rm -rf /tmp/workspace\n"
-            "mkdir -p /tmp/workspace\n"
-            "cp -a /src_ro/. /tmp/workspace/\n"
-            "echo '=== STEP 1: M1 ==='\n"
-            "patchwork m1 build /tmp/workspace --out /tmp/graph.json --report /tmp/report.json\n"
-            "echo '=== STEP 2: M2 ==='\n"
-            "patchwork m2 rank /issue_ro/issue.txt --graph /tmp/graph.json --top-k 15\n"
-            "echo '=== STEP 3: M3 ==='\n"
-            f"{m3_cmd}\n"
-        )
-        cmd = [
-            docker_bin,
-            "run",
-            "--rm",
-            "--name",
-            cname,
-            "--network",
-            "none",
-            "--memory",
-            memory_limit,
-            "--cpus",
-            str(cpus),
-            "-e",
-            "TMPDIR=/tmp",
-            "-v",
-            f"{bundle.workspace_dir.resolve()}:/src_ro:ro",
-            "-v",
-            f"{io_dir.resolve()}:/issue_ro:ro",
-            image,
-            "/bin/sh",
-            "-c",
-            container_script,
-        ]
-        t0 = time.monotonic()
-        try:
-            proc = subprocess.run(
-                cmd,
-                capture_output=True,
-                text=True,
-                timeout=timeout_s,
-                check=False,
-            )
-        except subprocess.TimeoutExpired:
-            subprocess.run([docker_bin, "rm", "-f", cname], capture_output=True, check=False)
-            return {"status": "timeout", "image": image, "wall_s": round(time.monotonic() - t0, 3)}
-
-        wall_s = round(time.monotonic() - t0, 3)
-        img_insp = subprocess.run(
-            [docker_bin, "image", "inspect", image, "--format", "{{.Size}}"],
-            capture_output=True,
-            text=True,
-            timeout=15.0,
-            check=False,
-        )
-        size_bytes = int(img_insp.stdout.strip()) if img_insp.stdout.strip().isdigit() else None
-        return {
-            "status": "passed" if proc.returncode == 0 else "failed",
-            "exit_code": proc.returncode,
-            "image": image,
-            "image_size_bytes": size_bytes,
-            "wall_s": wall_s,
-            "stdout": proc.stdout[-4000:],
-            "stderr": proc.stderr[-2000:],
-        }

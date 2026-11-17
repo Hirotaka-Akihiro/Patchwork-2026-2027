@@ -28,9 +28,12 @@ from benchmarks.eval.bundle import (
     parse_test_list,
     resolve_base_commit_map,
     resolve_cached_workspace,
+    resolve_instance_arg,
 )
 from benchmarks.eval.factorial import (
+    ALL_EVAL_ARMS,
     ARM_FACTORS,
+    EXTENDED_ARM_FACTORS,
     FACTORIAL_ARMS,
     compute_factorial_effects,
     resolve_arms_arg,
@@ -70,10 +73,12 @@ from benchmarks.eval.vllm import (
 )
 from patchwork.m3_editing import is_docker_available
 
-# Backwards compatibility alias
+# Backwards compatibility aliases
 _resolve_arms_arg = resolve_arms_arg
+_resolve_instance_arg = resolve_instance_arg
 
 __all__ = [
+    "ALL_EVAL_ARMS",
     "ARM_FACTORS",
     "DEFAULT_METRICS_URL",
     "DEFAULT_MODEL_NAME",
@@ -84,6 +89,7 @@ __all__ = [
     "DEFAULT_VLLM_BASE_URL",
     "DEFAULT_WORKSPACES_DIR",
     "E1_DIAGNOSTIC_NOTE",
+    "EXTENDED_ARM_FACTORS",
     "EvalHarnessError",
     "FACTORIAL_ARMS",
     "HELD_OUT_QUTEBROWSER_EVAL_10",
@@ -127,29 +133,6 @@ __all__ = [
 ]
 
 
-def _resolve_instance_arg(spec: str) -> list[str]:
-    cleaned = spec.strip()
-    if cleaned == "smoke1":
-        return [HELD_OUT_QUTEBROWSER_SMOKE_5[0]]
-    if cleaned == "smoke5":
-        return list(HELD_OUT_QUTEBROWSER_SMOKE_5)
-    if cleaned == "extra5":
-        return list(HELD_OUT_QUTEBROWSER_EXTRA_5)
-    if cleaned == "eval10":
-        return list(HELD_OUT_QUTEBROWSER_EVAL_10)
-    if cleaned in ("mr_smoke", "mr-smoke"):
-        return [
-            HELD_OUT_QUTEBROWSER_SMOKE_5[0],
-            HELD_OUT_QUTEBROWSER_SMOKE_5[1],
-            "instance_internetarchive__openlibrary-111347e9583372e8ef91c82e0612ea437ae3a9c9-v2d9a6c849c60ed19fd0858ce9e40b7cc8e097e59",
-            "instance_internetarchive__openlibrary-1351c59fd43689753de1fca32c78d539a116ffc1-v29f82c9cf21d57b242f8d8b0e541525d259e2d63",
-        ]
-    parts = [part.strip() for part in cleaned.split(",") if part.strip()]
-    if not parts:
-        raise ValueError("instance selection cannot be empty")
-    return parts
-
-
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -163,8 +146,8 @@ def build_parser() -> argparse.ArgumentParser:
         "--arms",
         default="all",
         help=(
-            "Evaluation arms: 'all' (4 factorial arms), 'both', 'm3_compare', "
-            "or comma-separated subset of FACTORIAL_ARMS"
+            "Evaluation arms: 'all', 'both', 'both_invisible', 'm3_compare', 'all6', "
+            "or comma-separated subset of ALL_EVAL_ARMS"
         ),
     )
     parser.add_argument("--concurrency", type=int, default=1)

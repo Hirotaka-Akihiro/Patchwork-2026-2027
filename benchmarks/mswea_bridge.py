@@ -31,9 +31,10 @@ Available operations:
 1. `replace_body`: replace the body statements of one function/method
    (target `path/to/file.py#Class.method`).
 2. `insert_statement`: insert statement(s) at `--position before|after|body_start|body_end`.
-3. `update_signature`: change one function's signature (`--position name|parameters|returns`).
-4. `remove_statement`: delete statement at `--index N` (indices from `patchwork m1 nodes`).
-5. `rebind_attribute`: rename attribute reference (`--old-name X --new-name Y`).
+3. `update_signature`: change one function's signature
+   (`--position name|returns --source VAL`, or `--position parameters --new-name "p1, p2"`).
+4. `remove_statement`: delete statement at `--index N` (0-based body index) or `--source "stmt"`.
+5. `rebind_attribute`: rename symbol/attribute reference (`--old-name X --new-name Y`).
 6. `replace_node`: replace an entire AST node (uniformly dedented from column 0).
 
 ```bash
@@ -66,13 +67,14 @@ Tool Usage Notes:
 _M3_INVISIBLE_EDIT_SECTION = """\
 ### Edit Python files with Patchwork guarded edit:
 
-Use `patchwork edit` for editing Python files. Every edit is checked in-memory by Python's
-syntax compiler before touching disk; edits with syntax errors are rejected with diagnostics.
+Use `patchwork edit` for Python source edits (`sed`/`cat` remain available for non-Python edits
+if needed). Every edit is checked in-memory by Python's syntax compiler before touching disk;
+edits with syntax errors are rejected with diagnostics.
 
 Usage:
 ```bash
-# In-line string replacement (old string must be unique in file)
-patchwork edit path/to/file.py --old "old_code" --new "new_code"
+# In-line string replacement (old string must be unique in file unless --all is passed)
+patchwork edit path/to/file.py --old "old_code" --new "new_code" [--all]
 
 # Multiline replacement via heredocs/files (recommended for indented or multi-line blocks)
 cat <<'EOF' > /tmp/old.py
@@ -87,7 +89,7 @@ patchwork edit path/to/file.py --old @/tmp/old.py --new @/tmp/new.py
 ```
 
 Tool Usage Notes:
-* Include sufficient unique surrounding lines in `--old` so the match is unambiguous.
+* Include enough unique surrounding lines in `--old` to avoid ambiguity (or pass `--all`).
 * Maintain exact whitespace and indentation matching the surrounding module.
 * Syntax and indentation are compiler-verified; invalid edits are rejected for adjustment.
 
@@ -96,6 +98,8 @@ Tool Usage Notes:
 
 def build_m3_instance_template(base_template: str, *, mode: str = "visible") -> str:
     """Replace only the ``### Edit files with sed:`` section in ``mini.yaml``."""
+    if mode == "none":
+        return base_template
     start_marker = "### Edit files with sed:"
     end_marker = "### View file content:"
     try:
@@ -113,8 +117,15 @@ def build_m3_instance_template(base_template: str, *, mode: str = "visible") -> 
 
 def _extract_token_usage(messages: Sequence[dict[str, Any]]) -> tuple[int, int, int]:
     """Sum exact prompt, completion, and total tokens from LiteLLM response payloads."""
+    prompt_total, completion_total, _reasoning_total, grand_total = _extract_token_details(messages)
+    return prompt_total, completion_total, grand_total
+
+
+def _extract_token_details(messages: Sequence[dict[str, Any]]) -> tuple[int, int, int, int]:
+    """Sum prompt, completion, reasoning, and total tokens from LiteLLM response payloads."""
     prompt_total = 0
     completion_total = 0
+    reasoning_total = 0
     grand_total = 0
     seen_ids: set[str] = set()
 
@@ -135,8 +146,11 @@ def _extract_token_usage(messages: Sequence[dict[str, Any]]) -> tuple[int, int, 
             continue
         prompt_total += int(usage.get("prompt_tokens") or 0)
         completion_total += int(usage.get("completion_tokens") or 0)
+        comp_details = usage.get("completion_tokens_details") or {}
+        if isinstance(comp_details, dict):
+            reasoning_total += int(comp_details.get("reasoning_tokens") or 0)
         grand_total += int(usage.get("total_tokens") or 0)
-    return prompt_total, completion_total, grand_total
+    return prompt_total, completion_total, reasoning_total, grand_total
 
 
 def _wait_for_worker_ready(
@@ -208,8 +222,8 @@ def run_bridge(args: argparse.Namespace) -> dict[str, Any]:
     if args.trajectory_out is not None:
         agent_cfg["output_path"] = args.trajectory_out
 
-    enable_m3 = bool(getattr(args, "enable_m3", False))
     m3_mode = str(getattr(args, "m3_mode", "visible") or "visible")
+    enable_m3 = bool(getattr(args, "enable_m3", False)) and (m3_mode != "none")
     if enable_m3:
         agent_cfg["instance_template"] = build_m3_instance_template(
             str(agent_cfg.get("instance_template") or ""), mode=m3_mode
@@ -313,7 +327,10 @@ def run_bridge(args: argparse.Namespace) -> dict[str, Any]:
         probe = env.execute(
             {"command": "cd /app 2>/dev/null || cd /testbed 2>/dev/null || cd /; pwd"}
         )
-        repo_cwd = (probe.get("output") or "/app").strip().splitlines()[-1].strip() or "/app"
+        probe_lines = (probe.get("output") or "").strip().splitlines()
+        repo_cwd = probe_lines[-1].strip() if probe_lines else "/app"
+        if not repo_cwd.startswith("/"):
+            repo_cwd = "/app"
         env.config.cwd = repo_cwd
 
         if enable_m3:
@@ -344,14 +361,17 @@ def run_bridge(args: argparse.Namespace) -> dict[str, Any]:
                     "find . -name '__pycache__' -type d -prune -exec rm -rf {} + "
                     "2>/dev/null || true; "
                     "find . -name '*.pyc' -delete 2>/dev/null || true; "
+                    "find . -name '*.pw.*.tmp' -delete 2>/dev/null || true; "
                     "rm -rf .pytest_cache 2>/dev/null || true; "
                     "git add -A >/dev/null 2>&1 || true; "
-                    "git diff --cached"
+                    "git --no-pager diff --cached"
                 )
             }
         )
         patch_diff = str(diff_out.get("output") or "")
-        prompt_tok, completion_tok, total_tok = _extract_token_usage(agent.messages)
+        prompt_tok, completion_tok, reasoning_tok, total_tok = _extract_token_details(
+            agent.messages
+        )
 
         if enable_m3:
             m3_telemetry = _shutdown_m3_worker(worker_proc, bridge_dir)
@@ -362,6 +382,7 @@ def run_bridge(args: argparse.Namespace) -> dict[str, Any]:
             "turns": int(agent.n_calls),
             "prompt_tokens": prompt_tok,
             "completion_tokens": completion_tok,
+            "reasoning_tokens": reasoning_tok,
             "total_tokens": total_tok,
             "agent_wall_s": agent_wall_s,
             "repo_cwd": repo_cwd,

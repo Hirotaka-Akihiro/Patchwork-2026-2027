@@ -78,12 +78,32 @@ class PatchworkM3Worker:
         t0 = time.monotonic()
         try:
             payload = json.loads(req_path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError) as exc:
+            if not isinstance(payload, dict):
+                raise ValueError("RPC request payload must be a JSON object")
+        except (OSError, json.JSONDecodeError, ValueError) as exc:
             resp = {"ok": False, "exit_code": 2, "error": f"malformed RPC request: {exc}"}
             _atomic_write_json(self.bridge_dir / f"resp_{req_id}.json", resp)
             req_path.unlink(missing_ok=True)
             return
 
+        try:
+            resp = self._dispatch_request(payload, t0)
+        except Exception as exc:
+            logger.exception("Unhandled error servicing RPC %s", req_id)
+            resp = {
+                "ok": False,
+                "exit_code": 2,
+                "applied": False,
+                "changed": False,
+                "gate_rejected": False,
+                "error": f"internal worker error: {exc}",
+                "error_kind": "internal_error",
+            }
+
+        _atomic_write_json(self.bridge_dir / f"resp_{req_id}.json", resp)
+        req_path.unlink(missing_ok=True)
+
+    def _dispatch_request(self, payload: dict[str, Any], t0: float) -> dict[str, Any]:
         action = payload.get("action")
         if action == "m1_nodes":
             rel_path = str(payload.get("rel_path") or "")
@@ -169,32 +189,49 @@ class PatchworkM3Worker:
                     "changed": bool(resp.get("changed")),
                     "gate_rejected": bool(resp.get("gate_rejected")),
                     "error": resp.get("error"),
+                    "error_kind": resp.get("error_kind"),
                     "wall_ms": round((time.monotonic() - t0) * 1000.0, 3),
                 }
             )
         elif action == "m3_edit":
             rel_path = str(payload.get("rel_path") or "")
-            try:
-                src_bytes = base64.b64decode(str(payload.get("source_b64") or ""))
-                source_text = src_bytes.decode("utf-8")
-            except (ValueError, UnicodeDecodeError) as exc:
+            raw_old = payload.get("old_str")
+            raw_new = payload.get("new_str")
+            bad_types = not isinstance(raw_old, str) or (
+                raw_new is not None and not isinstance(raw_new, str)
+            )
+            if bad_types:
                 resp = {
                     "ok": False,
                     "exit_code": 2,
                     "applied": False,
                     "changed": False,
                     "gate_rejected": False,
-                    "error": f"invalid source encoding: {exc}",
-                    "error_kind": "invalid_encoding",
+                    "error": "old_str and new_str must be strings",
+                    "error_kind": "invalid_target",
                 }
             else:
-                resp = apply_m3_invisible_edit(
-                    rel_path,
-                    source_text,
-                    old_str=str(payload.get("old_str") or ""),
-                    new_str=str(payload.get("new_str") or ""),
-                    replace_all=bool(payload.get("replace_all")),
-                )
+                try:
+                    src_bytes = base64.b64decode(str(payload.get("source_b64") or ""))
+                    source_text = src_bytes.decode("utf-8")
+                except (ValueError, UnicodeDecodeError) as exc:
+                    resp = {
+                        "ok": False,
+                        "exit_code": 2,
+                        "applied": False,
+                        "changed": False,
+                        "gate_rejected": False,
+                        "error": f"invalid source encoding: {exc}",
+                        "error_kind": "invalid_encoding",
+                    }
+                else:
+                    resp = apply_m3_invisible_edit(
+                        rel_path,
+                        source_text,
+                        old_str=raw_old,
+                        new_str=raw_new or "",
+                        replace_all=bool(payload.get("replace_all")),
+                    )
 
             self.m3_edit_calls += 1
             if resp.get("applied"):
@@ -223,14 +260,14 @@ class PatchworkM3Worker:
                     "changed": bool(resp.get("changed")),
                     "gate_rejected": bool(resp.get("gate_rejected")),
                     "error": resp.get("error"),
+                    "error_kind": resp.get("error_kind"),
                     "wall_ms": round((time.monotonic() - t0) * 1000.0, 3),
                 }
             )
         else:
             resp = {"ok": False, "exit_code": 2, "error": f"unknown action: {action!r}"}
 
-        _atomic_write_json(self.bridge_dir / f"resp_{req_id}.json", resp)
-        req_path.unlink(missing_ok=True)
+        return resp
 
     def serve_forever(self) -> dict[str, Any]:
         """Run the file-RPC poll loop until ``shutdown`` sentinel or ``stop_event``."""

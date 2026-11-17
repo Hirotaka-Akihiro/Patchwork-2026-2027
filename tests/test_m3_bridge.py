@@ -860,3 +860,118 @@ def test_apply_m3_invisible_edit_castor_gate() -> None:
     )
     assert res_all["ok"] is True
     assert str(res_all["modified_source"]) == "val = 2\nval = 2\n"
+
+    # 6. Empty old_str is rejected safely (never inserts between every char)
+    res_empty = apply_m3_invisible_edit(
+        "constants.py",
+        repeat_src,
+        old_str="",
+        new_str="x",
+        replace_all=True,
+    )
+    assert res_empty["ok"] is False
+    assert res_empty["error_kind"] == "invalid_target"
+
+    # 7. CRLF file edited with LF snippet preserves CRLF
+    crlf_src = "def f():\r\n    return 1\r\n"
+    res_crlf = apply_m3_invisible_edit(
+        "win.py",
+        crlf_src,
+        old_str="def f():\n    return 1",
+        new_str="def f():\n    return 2",
+    )
+    assert res_crlf["ok"] is True
+    assert str(res_crlf["modified_source"]) == "def f():\r\n    return 2\r\n"
+
+
+def test_patchwork_edit_cli_at_file_decorator_and_dotdir(tmp_path: Path) -> None:
+    bridge_dir = tmp_path / "pw"
+    repo_dir = tmp_path / "repo"
+    dot_dir = repo_dir / ".github"
+    dot_dir.mkdir(parents=True)
+
+    target_file = dot_dir / "check.py"
+    target_file.write_text(
+        "class Helper:\n    @staticmethod\n    def run():\n        return 1\n",
+        encoding="utf-8",
+    )
+    old_tmp = tmp_path / "old.py"
+    new_tmp = tmp_path / "new.py"
+    old_tmp.write_text("    def run():\n        return 1\n", encoding="utf-8")
+    new_tmp.write_text("    def run():\n        return 42\n", encoding="utf-8")
+
+    cli_path = tmp_path / "bin" / "patchwork"
+    write_container_cli(cli_path)
+
+    worker = PatchworkM3Worker(bridge_dir)
+    thread = threading.Thread(target=worker.serve_forever, daemon=True)
+    thread.start()
+    try:
+        ready_path = bridge_dir / "worker.ready"
+        for _ in range(500):
+            if ready_path.is_file():
+                break
+            threading.Event().wait(0.01)
+        assert ready_path.is_file()
+
+        env = dict(os.environ)
+        env["PATCHWORK_BRIDGE_DIR"] = str(bridge_dir)
+        env["PATCHWORK_REPO_ROOT"] = str(repo_dir)
+
+        def _run_cli(args: list[str]) -> subprocess.CompletedProcess[str]:
+            return subprocess.run(
+                [sys.executable, str(cli_path), *args],
+                cwd=str(repo_dir),
+                env=env,
+                stdin=subprocess.DEVNULL,
+                capture_output=True,
+                text=True,
+                timeout=15.0,
+                check=False,
+            )
+
+        # 1. @file indirection on a dotdir file (.github/check.py)
+        r_at = _run_cli(
+            [
+                "edit",
+                ".github/check.py",
+                "--old",
+                f"@{old_tmp}",
+                "--new",
+                f"@{new_tmp}",
+            ]
+        )
+        assert r_at.returncode == 0, r_at.stderr
+        assert "M3_EDIT_APPLIED target=.github/check.py" in r_at.stdout
+        assert "return 42" in target_file.read_text(encoding="utf-8")
+
+        # 2. Python @decorator literal in --old works without treating @staticmethod as a file
+        r_dec = _run_cli(
+            [
+                "edit",
+                ".github/check.py",
+                "--old",
+                "@staticmethod\n    def run():",
+                "--new",
+                "@classmethod\n    def run(cls):",
+            ]
+        )
+        assert r_dec.returncode == 0, r_dec.stderr
+        assert "@classmethod\n    def run(cls):" in target_file.read_text(encoding="utf-8")
+
+        # 3. Missing @/path raises FileNotFoundError cleanly instead of target_not_found
+        r_missing_at = _run_cli(
+            [
+                "edit",
+                ".github/check.py",
+                "--old",
+                "@/tmp/definitely_missing_12345.py",
+                "--new",
+                "x",
+            ]
+        )
+        assert r_missing_at.returncode == 2
+        assert "source file not found" in r_missing_at.stderr
+    finally:
+        (bridge_dir / "shutdown").write_text("stop\n", encoding="utf-8")
+        thread.join(timeout=5.0)

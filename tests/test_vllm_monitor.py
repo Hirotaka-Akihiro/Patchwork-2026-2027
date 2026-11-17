@@ -608,6 +608,160 @@ def test_capacity_queueing_triggers_backoff() -> None:
     assert monitor.backoff_events[0].reason == "capacity_queueing"
 
 
+def test_transient_low_kv_waiting_with_apc_does_not_false_backoff() -> None:
+    """1-step chunked-prefill waiting at low KV usage under live APC does not false-backoff.
+
+    When APC is active (prefix_cache_queries_total > 0) and KV usage is below
+    kv_low_threshold, capacity-queue waiting is treated as transient and must not
+    trigger capacity_queueing backoff. Once KV usage reaches the threshold, the
+    same waiting profile triggers backoff cleanly.
+    """
+    limiter = AdaptiveConcurrencyLimiter(initial_limit=4)
+    monitor = AdaptiveConcurrencyMonitor(
+        ladder=(4, 2, 1),
+        min_tok_per_s=100.0,
+        kv_low_threshold=0.60,
+        patience=1,
+        limiter=limiter,
+    )
+    monitor.record_sample(
+        VllmMetricsSample(
+            timestamp_s=0.0,
+            generation_tokens_total=0.0,
+            num_requests_running=4.0,
+            num_requests_waiting=0.0,
+            kv_cache_usage_perc=0.19,
+            prefix_cache_queries_total=1000.0,
+            prefix_cache_hits_total=900.0,
+        )
+    )
+
+    # Low KV (0.19 < 0.60) with live APC: transient waiting must not back off.
+    s1 = monitor.record_sample(
+        VllmMetricsSample(
+            timestamp_s=2.0,
+            generation_tokens_total=300.0,
+            num_requests_running=4.0,
+            num_requests_waiting=1.0,
+            num_requests_waiting_capacity=1.0,
+            kv_cache_usage_perc=0.19,
+            prefix_cache_queries_total=2000.0,
+            prefix_cache_hits_total=1700.0,
+        )
+    )
+    assert s1.concurrency_limit == 4
+    assert monitor.current_concurrency == 4
+    assert limiter.limit == 4
+    assert len(monitor.backoff_events) == 0
+
+    # Same waiting profile at KV 0.65 (>= 0.60) triggers capacity_queueing cleanly.
+    s2 = monitor.record_sample(
+        VllmMetricsSample(
+            timestamp_s=4.0,
+            generation_tokens_total=600.0,
+            num_requests_running=4.0,
+            num_requests_waiting=1.0,
+            num_requests_waiting_capacity=1.0,
+            kv_cache_usage_perc=0.65,
+            prefix_cache_queries_total=3000.0,
+            prefix_cache_hits_total=2500.0,
+        )
+    )
+    assert s2.concurrency_limit == 2
+    assert monitor.current_concurrency == 2
+    assert limiter.limit == 2
+    assert len(monitor.backoff_events) == 1
+    assert monitor.backoff_events[0].reason == "capacity_queueing"
+
+
+def test_non_streaming_mid_flight_stall_suppressed_with_live_apc_low_kv() -> None:
+    """Mid-flight 0.0 tok/s non-streaming samples must not false-trigger generation_stall.
+
+    mini-swe-agent sends non-streaming /v1/chat/completions requests, so
+    vllm:generation_tokens_total only increments when a request completes; a
+    2-second mid-turn scrape reads 0.0 tok/s even when the engine is healthy.
+    With live APC (prefix_cache_queries_total > 0) and low KV usage, the
+    generation_stall trigger must be suppressed. The same 0.0 tok/s sample at
+    high KV (or with APC absent) still triggers generation_stall backoff.
+    """
+    limiter = AdaptiveConcurrencyLimiter(initial_limit=4)
+    monitor = AdaptiveConcurrencyMonitor(
+        ladder=(4, 2, 1),
+        min_tok_per_s=100.0,
+        kv_low_threshold=0.60,
+        patience=1,
+        limiter=limiter,
+    )
+    monitor.record_sample(
+        VllmMetricsSample(
+            timestamp_s=0.0,
+            generation_tokens_total=0.0,
+            num_requests_running=4.0,
+            num_requests_waiting=0.0,
+            kv_cache_usage_perc=0.19,
+            prefix_cache_queries_total=1000.0,
+            prefix_cache_hits_total=900.0,
+        )
+    )
+
+    # Low KV (0.19 < 0.60) + live APC: mid-flight 0.0 tok/s must not back off.
+    s1 = monitor.record_sample(
+        VllmMetricsSample(
+            timestamp_s=2.0,
+            generation_tokens_total=0.0,  # non-streaming request still in flight
+            num_requests_running=4.0,
+            num_requests_waiting=0.0,
+            kv_cache_usage_perc=0.19,
+            prefix_cache_queries_total=2000.0,
+            prefix_cache_hits_total=1900.0,  # 95% hit rate, no thrashing
+        )
+    )
+    assert s1.tok_per_s == pytest.approx(0.0)
+    assert s1.is_generating is True
+    assert monitor.current_concurrency == 4
+    assert limiter.limit == 4
+    assert len(monitor.backoff_events) == 0
+
+    # Same 0.0 tok/s sample at KV 0.65 (>= 0.60) triggers generation_stall.
+    s2 = monitor.record_sample(
+        VllmMetricsSample(
+            timestamp_s=4.0,
+            generation_tokens_total=0.0,
+            num_requests_running=4.0,
+            num_requests_waiting=0.0,
+            kv_cache_usage_perc=0.65,
+            prefix_cache_queries_total=3000.0,
+            prefix_cache_hits_total=2850.0,  # 95% hit rate, no thrashing
+        )
+    )
+    assert s2.tok_per_s == pytest.approx(0.0)
+    assert s2.concurrency_limit == 2
+    assert monitor.current_concurrency == 2
+    assert limiter.limit == 2
+    assert len(monitor.backoff_events) == 1
+    assert monitor.backoff_events[0].reason == "generation_stall"
+
+
+def test_generation_still_stalls_without_apc_at_low_kv() -> None:
+    """Without APC (prefix_cache_queries_total == 0.0), 0.0 tok/s is a real stall."""
+    limiter = AdaptiveConcurrencyLimiter(initial_limit=4)
+    monitor = AdaptiveConcurrencyMonitor(
+        ladder=(4, 2, 1),
+        min_tok_per_s=100.0,
+        kv_low_threshold=0.60,
+        patience=1,
+        limiter=limiter,
+    )
+    monitor.record_sample(VllmMetricsSample(0.0, 0.0, 4.0, 0.0, 0.19))
+    s1 = monitor.record_sample(VllmMetricsSample(2.0, 0.0, 4.0, 0.0, 0.19))
+    assert s1.tok_per_s == pytest.approx(0.0)
+    assert s1.concurrency_limit == 2
+    assert monitor.current_concurrency == 2
+    assert limiter.limit == 2
+    assert len(monitor.backoff_events) == 1
+    assert monitor.backoff_events[0].reason == "generation_stall"
+
+
 def test_adaptive_limiter_notifies_waiting_threads_on_limit_increase() -> None:
     """AdaptiveConcurrencyLimiter.set_limit unblocks waiting threads when limit increases."""
     limiter = AdaptiveConcurrencyLimiter(initial_limit=1)

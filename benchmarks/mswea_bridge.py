@@ -1,9 +1,10 @@
 """Standalone mini-swe-agent bridge executed inside ``/tmp/mswea-venv``.
 
-Runs ``A1_react`` (``R=0, E=0, V=0``) using ``mini-swe-agent`` with
-``DockerEnvironment`` (``--network none``, ``--memory 4g``) against a local
-OpenAI-compatible vLLM endpoint, keeping Patchwork's production wheel free of
-``litellm`` / ``minisweagent`` dependencies.
+Runs ``mini-swe-agent`` with ``DockerEnvironment`` (``--network none``,
+``--memory 4g``) against a local OpenAI-compatible vLLM endpoint in either
+baseline ``E=0`` mode (``sed``/``cat`` editing) or ``E=1`` mode (Patchwork
+M1+M3 AST-scoped compile-gated editing over a host ``/pw`` RPC bridge), keeping
+Patchwork's production wheel free of ``litellm`` / ``minisweagent`` dependencies.
 """
 
 from __future__ import annotations
@@ -11,10 +12,56 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import shutil
+import subprocess
+import tempfile
 import time
+import uuid
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
+
+_M3_EDIT_SECTION = """\
+### Edit Python AST nodes with Patchwork M3:
+
+Use `patchwork m3 mutate` for Python source edits so every edit is AST-scoped and compile-checked
+before writing to disk (`sed`/`cat` remain available for non-Python edits if needed).
+
+```bash
+# List top-level imports and AST node IDs in a Python file
+patchwork m1 nodes path/to/file.py
+
+# Replace a function, method, or class AST node (uniformly dedented from column 0)
+patchwork m3 mutate path/to/file.py#Class.method --op replace_node <<'EOF'
+def method(self, arg):
+    return arg + 1
+EOF
+
+# Insert top-level import(s) at module start (or append at body_end)
+patchwork m3 mutate path/to/file.py --op insert_statement --position body_start <<'EOF'
+import os
+EOF
+
+# Other ops: --op replace_body | insert_statement (--position before|after|body_start|body_end) |
+#   remove_statement | update_signature | rebind_attribute (--old-name X --new-name Y)
+```
+
+"""
+
+
+def build_m3_instance_template(base_template: str) -> str:
+    """Replace only the ``### Edit files with sed:`` section in ``mini.yaml``."""
+    start_marker = "### Edit files with sed:"
+    end_marker = "### View file content:"
+    try:
+        start_idx = base_template.index(start_marker)
+    except ValueError as exc:
+        raise ValueError(f"missing expected marker {start_marker!r} in instance_template") from exc
+    try:
+        end_idx = base_template.index(end_marker, start_idx)
+    except ValueError as exc:
+        raise ValueError(f"missing expected marker {end_marker!r} in instance_template") from exc
+    return base_template[:start_idx] + _M3_EDIT_SECTION + base_template[end_idx:]
 
 
 def _extract_token_usage(messages: Sequence[dict[str, Any]]) -> tuple[int, int, int]:
@@ -45,6 +92,57 @@ def _extract_token_usage(messages: Sequence[dict[str, Any]]) -> tuple[int, int, 
     return prompt_total, completion_total, grand_total
 
 
+def _wait_for_worker_ready(
+    worker_proc: subprocess.Popen[str],
+    bridge_dir: Path,
+    *,
+    timeout_s: float = 10.0,
+) -> None:
+    """Block until ``worker.ready`` appears or fail fast if the worker exits early."""
+    ready_path = bridge_dir / "worker.ready"
+    deadline = time.monotonic() + timeout_s
+    while time.monotonic() < deadline:
+        if ready_path.is_file():
+            return
+        if worker_proc.poll() is not None:
+            err_log = bridge_dir / "worker.stderr.log"
+            err_text = (
+                err_log.read_text(encoding="utf-8", errors="replace") if err_log.is_file() else ""
+            )
+            raise RuntimeError(
+                f"M3 bridge worker exited early (rc={worker_proc.returncode}): {err_text.strip()}"
+            )
+        time.sleep(0.01)
+    raise RuntimeError(f"M3 bridge worker did not become ready within {timeout_s:.1f}s")
+
+
+def _shutdown_m3_worker(
+    worker_proc: subprocess.Popen[str] | None,
+    bridge_dir: Path | None,
+) -> dict[str, Any] | None:
+    """Signal worker shutdown, await clean exit, and load ``telemetry.json``."""
+    if bridge_dir is None:
+        return None
+    if worker_proc is not None:
+        try:
+            (bridge_dir / "shutdown").write_text("1\n", encoding="utf-8")
+        except OSError:
+            pass
+        try:
+            worker_proc.wait(timeout=10.0)
+        except subprocess.TimeoutExpired:
+            worker_proc.terminate()
+            try:
+                worker_proc.wait(timeout=5.0)
+            except subprocess.TimeoutExpired:
+                worker_proc.kill()
+                worker_proc.wait(timeout=5.0)
+    telemetry_path = bridge_dir / "telemetry.json"
+    if telemetry_path.is_file():
+        return dict(json.loads(telemetry_path.read_text(encoding="utf-8")))
+    return None
+
+
 def run_bridge(args: argparse.Namespace) -> dict[str, Any]:
     os.environ["MSWEA_COST_TRACKING"] = "ignore_errors"
 
@@ -62,6 +160,12 @@ def run_bridge(args: argparse.Namespace) -> dict[str, Any]:
     agent_cfg["wall_time_limit_seconds"] = args.wall_time_limit
     if args.trajectory_out is not None:
         agent_cfg["output_path"] = args.trajectory_out
+
+    enable_m3 = bool(getattr(args, "enable_m3", False))
+    if enable_m3:
+        agent_cfg["instance_template"] = build_m3_instance_template(
+            str(agent_cfg.get("instance_template") or "")
+        )
 
     env_cfg = dict(config.get("environment") or {})
     env_vars = dict(env_cfg.get("env") or {})
@@ -90,20 +194,96 @@ def run_bridge(args: argparse.Namespace) -> dict[str, Any]:
 
     instruction = args.instruction_file.read_text(encoding="utf-8")
 
-    env = DockerEnvironment(
-        image=args.image,
-        cwd="/",
-        env=env_vars,
-        timeout=args.command_timeout,
-        run_args=["--rm", "--network", "none", "--memory", "4g", "--cpus", "2"],
-    )
-    t0 = time.monotonic()
+    bridge_dir: Path | None = None
+    worker_proc: subprocess.Popen[str] | None = None
+    stderr_log_fh: Any = None
+    env: Any = None
+    m3_telemetry: dict[str, Any] | None = None
+    run_args = ["--rm", "--network", "none", "--memory", "4g", "--cpus", "2"]
+
     try:
+        if enable_m3:
+            repo_root = Path(__file__).resolve().parents[1]
+            venv_python = repo_root / ".venv" / "bin" / "python"
+            if not venv_python.is_file():
+                raise FileNotFoundError(f"Patchwork venv python not found: {venv_python}")
+
+            bridge_parent = Path("/tmp") if Path("/tmp").is_dir() else Path(tempfile.gettempdir())
+            bridge_dir = bridge_parent / f"pw-bridge-{uuid.uuid4().hex}"
+            bridge_dir.mkdir(parents=True, exist_ok=True)
+            try:
+                os.chmod(bridge_dir, 0o777)
+            except OSError:
+                pass
+
+            stderr_log_fh = (bridge_dir / "worker.stderr.log").open("w", encoding="utf-8")
+            worker_proc = subprocess.Popen(
+                [
+                    str(venv_python),
+                    "-m",
+                    "benchmarks.m3_bridge",
+                    "serve",
+                    "--bridge-dir",
+                    str(bridge_dir),
+                ],
+                cwd=str(repo_root),
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=stderr_log_fh,
+                text=True,
+            )
+            _wait_for_worker_ready(worker_proc, bridge_dir, timeout_s=10.0)
+
+            subprocess.run(
+                [
+                    str(venv_python),
+                    "-m",
+                    "benchmarks.m3_bridge",
+                    "write-cli",
+                    "--out",
+                    str(bridge_dir / "patchwork"),
+                ],
+                cwd=str(repo_root),
+                check=True,
+                capture_output=True,
+                text=True,
+                timeout=30.0,
+            )
+
+            run_args.extend(["-v", f"{bridge_dir}:/pw"])
+            env_vars["PATCHWORK_BRIDGE_DIR"] = "/pw"
+            env_vars["PATCHWORK_REPO_ROOT"] = "/app"
+
+        env = DockerEnvironment(
+            image=args.image,
+            cwd="/",
+            env=env_vars,
+            timeout=args.command_timeout,
+            run_args=run_args,
+        )
+        t0 = time.monotonic()
         probe = env.execute(
             {"command": "cd /app 2>/dev/null || cd /testbed 2>/dev/null || cd /; pwd"}
         )
         repo_cwd = (probe.get("output") or "/app").strip().splitlines()[-1].strip() or "/app"
         env.config.cwd = repo_cwd
+
+        if enable_m3:
+            env.config.env["PATCHWORK_BRIDGE_DIR"] = "/pw"
+            env.config.env["PATCHWORK_REPO_ROOT"] = repo_cwd
+            install_res = env.execute(
+                {
+                    "command": (
+                        "cp /pw/patchwork /usr/local/bin/patchwork "
+                        "&& chmod 755 /usr/local/bin/patchwork"
+                    )
+                }
+            )
+            if int(install_res.get("returncode", -1)) != 0:
+                raise RuntimeError(
+                    "failed to install /usr/local/bin/patchwork inside container: "
+                    f"{install_res.get('output') or install_res}"
+                )
 
         model = LitellmModel(**model_cfg)
         agent = DefaultAgent(model, env, **agent_cfg)
@@ -124,6 +304,11 @@ def run_bridge(args: argparse.Namespace) -> dict[str, Any]:
         )
         patch_diff = str(diff_out.get("output") or "")
         prompt_tok, completion_tok, total_tok = _extract_token_usage(agent.messages)
+
+        if enable_m3:
+            m3_telemetry = _shutdown_m3_worker(worker_proc, bridge_dir)
+            worker_proc = None
+
         return {
             "exit_status": result.get("exit_status"),
             "turns": int(agent.n_calls),
@@ -133,9 +318,17 @@ def run_bridge(args: argparse.Namespace) -> dict[str, Any]:
             "agent_wall_s": agent_wall_s,
             "repo_cwd": repo_cwd,
             "patch_diff": patch_diff,
+            "m3_bridge_telemetry": m3_telemetry,
         }
     finally:
-        env.cleanup()
+        if env is not None:
+            env.cleanup()
+        if worker_proc is not None:
+            _shutdown_m3_worker(worker_proc, bridge_dir)
+        if stderr_log_fh is not None:
+            stderr_log_fh.close()
+        if bridge_dir is not None:
+            shutil.rmtree(bridge_dir, ignore_errors=True)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -151,6 +344,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--wall-time-limit", type=int, default=1200)
     parser.add_argument("--max-tokens", type=int, default=32768)
     parser.add_argument("--reasoning-effort", default="medium")
+    parser.add_argument("--enable-m3", action="store_true", default=False)
     return parser
 
 

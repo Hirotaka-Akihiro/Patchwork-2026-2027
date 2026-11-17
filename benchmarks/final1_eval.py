@@ -1,17 +1,21 @@
-"""Matched Final-1 live evaluation harness (A1_react vs A_patchwork_m3) and V2 grader.
+"""Matched 2x2 factorial evaluation harness (R in {0,1} x E in {0,1}, V=0) and V2 grader.
 
-Evaluates two matched arms on held-out V2-clean SWE-bench Pro ``qutebrowser``
-instances against a live vLLM endpoint (``qwen3.8-27b``):
+Evaluates all four matched arms on held-out V2-clean SWE-bench Pro ``qutebrowser``
+instances through the shared ``mini-swe-agent`` ReAct container harness
+(``benchmarks/mswea_bridge.py``), differing only in the modular factor toggles
+``R`` (M1/M2 structural context) and ``E`` (M3 LibCST edit tool):
 
-* ``A1_react`` (``R=0, E=0, V=0``): naive ReAct baseline running
-  ``mini-swe-agent`` inside an isolated ``--network none`` instance container.
-* ``A_patchwork_m3`` (``R=1, E=1, V=0``): Patchwork M1 ``build_graph`` ->
-  M2 ``prepare_retrieval_graph`` / ``map_seeds`` / ``rank`` /
-  ``assemble_context`` -> single-shot structured edit emission -> M3 LibCST
-  ``mutate`` with pre-write ``compile_gate`` (single-shot, zero M4 traceback
-  retries).
+* ``A1_react`` (``R=0, E=0, V=0``): baseline ReAct agent inside an isolated
+  ``--network none`` container.
+* ``A5_context`` (``R=1, E=0, V=0``): identical ReAct harness augmented with
+  the bounded (``<= 3500`` token) M1+M2 structural context block, file imports,
+  and enclosing class member spans.
+* ``A3_edit`` (``R=0, E=1, V=0``): identical ReAct harness with ``--enable-m3``
+  exposing M3 LibCST AST node surgery + compile-gate verification.
+* ``A7_patchwork`` (``R=1, E=1, V=0``): both M1+M2 structural context (``R=1``)
+  and M3 LibCST editing (``E=1``) active simultaneously.
 
-Both arms are graded identically inside pristine ``ghcr.io/scaleapi/swe-bench_pro-v2``
+All arms are graded identically inside pristine ``ghcr.io/scaleapi/swe-bench_pro-v2``
 containers using the official V2 ``test_patch.patch``, ``run_script.sh``,
 ``parser.py``, and ``config.json`` (``fail_to_pass`` + ``pass_to_pass``),
 returning structured :class:`~patchwork.m3_editing.SandboxOutcome` records.
@@ -35,7 +39,7 @@ import time
 import urllib.error
 import urllib.request
 import uuid
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -48,8 +52,16 @@ from benchmarks.vllm_monitor import (
     AdaptiveConcurrencyMonitor,
     VllmMonitorWorker,
 )
-from patchwork.m1_graph import Graph, Node, build_graph
-from patchwork.m2_retrieval import assemble_context, map_seeds, prepare_retrieval_graph, rank
+from patchwork.m1_graph import EdgeKind, Graph, Node, NodeKind, build_graph
+from patchwork.m2_retrieval import (
+    RankedNode,
+    RetrievalError,
+    assemble_context,
+    map_seeds,
+    prepare_retrieval_graph,
+    rank,
+)
+from patchwork.m2_retrieval.context import estimate_tokens
 from patchwork.m3_editing import (
     DEFAULT_SANDBOX_IMAGE,
     EditInstruction,
@@ -71,6 +83,19 @@ DEFAULT_SWEBENCH_RAW = Path("data/swe-bench-pro/raw/v1-test-00000-of-00001.parqu
 SWEBENCH_V2_RAW_BASE = "https://raw.githubusercontent.com/scaleapi/SWE-bench_Pro-os/main/v2/tasks"
 SWEBENCH_V2_IMAGE_PREFIX = "ghcr.io/scaleapi/swe-bench_pro-v2"
 
+FACTORIAL_ARMS: tuple[str, ...] = (
+    "A1_react",
+    "A5_context",
+    "A3_edit",
+    "A7_patchwork",
+)
+ARM_FACTORS: dict[str, dict[str, int]] = {
+    "A1_react": {"R": 0, "E": 0, "V": 0},
+    "A5_context": {"R": 1, "E": 0, "V": 0},
+    "A3_edit": {"R": 0, "E": 1, "V": 0},
+    "A7_patchwork": {"R": 1, "E": 1, "V": 0},
+}
+
 # Five deterministic V2-clean held-out qutebrowser instances with pre-cached
 # base-commit workspaces under data/swe-bench-pro/workspaces/.
 HELD_OUT_QUTEBROWSER_SMOKE_5: tuple[str, ...] = (
@@ -79,6 +104,16 @@ HELD_OUT_QUTEBROWSER_SMOKE_5: tuple[str, ...] = (
     "instance_qutebrowser__qutebrowser-9ed748effa8f3bcd804612d9291da017b514e12f-v363c8a7e5ccdf6968fc7ab84a2053ac78036691d",
     "instance_qutebrowser__qutebrowser-2dd8966fdcf11972062c540b7a787e4d0de8d372-v363c8a7e5ccdf6968fc7ab84a2053ac78036691d",
     "instance_qutebrowser__qutebrowser-0b621cb0ce2b54d3f93d8d41d8ff4257888a87e5-v2ef375ac784985212b1805e1d0431dc8f1b3c171",
+)
+HELD_OUT_QUTEBROWSER_EXTRA_5: tuple[str, ...] = (
+    "instance_qutebrowser__qutebrowser-1af602b258b97aaba69d2585ed499d95e2303ac2-v2ef375ac784985212b1805e1d0431dc8f1b3c171",
+    "instance_qutebrowser__qutebrowser-305e7c96d5e2fdb3b248b27dfb21042fb2b7e0b8-v2ef375ac784985212b1805e1d0431dc8f1b3c171",
+    "instance_qutebrowser__qutebrowser-35168ade46184d7e5b91dfa04ca42fe2abd82717-v363c8a7e5ccdf6968fc7ab84a2053ac78036691d",
+    "instance_qutebrowser__qutebrowser-36ade4bba504eb96f05d32ceab9972df7eb17bcc-v2ef375ac784985212b1805e1d0431dc8f1b3c171",
+    "instance_qutebrowser__qutebrowser-5fdc83e5da6222fe61163395baaad7ae57fa2cb4-v363c8a7e5ccdf6968fc7ab84a2053ac78036691d",
+)
+HELD_OUT_QUTEBROWSER_EVAL_10: tuple[str, ...] = (
+    HELD_OUT_QUTEBROWSER_SMOKE_5 + HELD_OUT_QUTEBROWSER_EXTRA_5
 )
 
 E1_DIAGNOSTIC_NOTE = (
@@ -474,6 +509,21 @@ def grade_patch_v2(
     timeout_s: float = 240.0,
 ) -> V2GradeResult:
     """Grade a candidate unified diff inside the pristine SWE-bench Pro V2 container."""
+    if not patch_text.strip():
+        return V2GradeResult(
+            resolved=False,
+            sandbox_outcome=SandboxOutcome(
+                status="failed",
+                failure_summary="empty_patch: no candidate diff to grade; skipped container run",
+            ),
+            fail_to_pass_passed=0,
+            fail_to_pass_total=len(bundle.fail_to_pass),
+            pass_to_pass_passed=0,
+            pass_to_pass_total=len(bundle.pass_to_pass),
+            image=bundle.image,
+            patch_empty=True,
+        )
+
     available, detail = is_docker_available()
     if not available:
         outcome = SandboxOutcome(status="unavailable", failure_summary=detail)
@@ -485,7 +535,7 @@ def grade_patch_v2(
             pass_to_pass_passed=0,
             pass_to_pass_total=len(bundle.pass_to_pass),
             image=bundle.image,
-            patch_empty=not patch_text.strip(),
+            patch_empty=True,
         )
 
     docker_bin = shutil.which("docker") or "docker"
@@ -1125,9 +1175,396 @@ def run_patchwork_m3_arm(
     }
 
 
-def run_react_arm(
+_MAX_HEADER_FILES = 8
+_MAX_IMPORTS_PER_FILE = 25
+_MAX_HEADER_CLASSES = 8
+_MAX_MEMBERS_PER_CLASS = 40
+
+
+def _max_fitting_prefix(text: str, budget: int) -> int:
+    """Return the largest prefix length ``k`` with ``estimate_tokens(text[:k]) <= budget``."""
+    if budget <= 0 or not text:
+        return 0
+    lo, hi = 0, len(text)
+    best = 0
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        if estimate_tokens(text[:mid]) <= budget:
+            best = mid
+            lo = mid + 1
+        else:
+            hi = mid - 1
+    return best
+
+
+def _extract_file_imports(file_path: Path) -> list[str]:
+    """Extract canonical top-level import statements from ``file_path`` via ``ast.parse``."""
+    if not file_path.is_file():
+        return []
+    try:
+        source_text = file_path.read_text(encoding="utf-8", errors="replace")
+        tree = ast.parse(source_text, filename=str(file_path))
+    except (OSError, SyntaxError, ValueError):
+        return []
+    return [
+        ast.unparse(stmt) for stmt in tree.body if isinstance(stmt, (ast.Import, ast.ImportFrom))
+    ]
+
+
+def _collect_ranked_files_and_classes(
+    filtered: Graph,
+    graph: Graph,
+    ranked: Sequence[RankedNode],
+    max_nodes: int,
+) -> tuple[list[str], list[str]]:
+    """Collect unique file paths and enclosing class IDs in descending retrieval rank order."""
+    filtered_nodes = {node.id: node for node in filtered.nodes()}
+    graph_nodes = {node.id: node for node in graph.nodes()}
+
+    ranked_files: list[str] = []
+    seen_files: set[str] = set()
+    enclosing_classes: list[str] = []
+    seen_classes: set[str] = set()
+
+    for r_node in ranked[:max_nodes]:
+        g_node = filtered_nodes.get(r_node.node_id) or graph_nodes.get(r_node.node_id)
+        if g_node is None:
+            continue
+        rel_path = g_node.span.path
+        if rel_path not in seen_files:
+            seen_files.add(rel_path)
+            ranked_files.append(rel_path)
+
+        if "#" not in g_node.id:
+            continue
+        path_part, qualname = g_node.id.split("#", 1)
+        if g_node.kind == NodeKind.CLASS:
+            if g_node.id not in seen_classes:
+                seen_classes.add(g_node.id)
+                enclosing_classes.append(g_node.id)
+        elif g_node.kind == NodeKind.FUNCTION and "." in qualname:
+            parts = qualname.split(".")
+            for i in range(len(parts) - 1, 0, -1):
+                cand_id = f"{path_part}#{'.'.join(parts[:i])}"
+                cand_node = filtered_nodes.get(cand_id) or graph_nodes.get(cand_id)
+                if cand_node is not None and cand_node.kind == NodeKind.CLASS:
+                    if cand_id not in seen_classes:
+                        seen_classes.add(cand_id)
+                        enclosing_classes.append(cand_id)
+                    break
+
+    return ranked_files, enclosing_classes
+
+
+def _collect_class_members(filtered: Graph, graph: Graph, class_id: str) -> list[Node]:
+    """Return direct member nodes of ``class_id`` sorted by source start line."""
+    members: list[Node] = []
+    seen_ids: set[str] = set()
+
+    for edge in filtered.edges():
+        if edge.kind == EdgeKind.CONTAINS and edge.src == class_id and edge.dst not in seen_ids:
+            seen_ids.add(edge.dst)
+            members.append(filtered.node(edge.dst))
+
+    if not members:
+        for edge in graph.edges():
+            if edge.kind == EdgeKind.CONTAINS and edge.src == class_id and edge.dst not in seen_ids:
+                dst_node = graph.node(edge.dst)
+                if dst_node.kind in (NodeKind.FUNCTION, NodeKind.CLASS):
+                    seen_ids.add(edge.dst)
+                    members.append(dst_node)
+
+    if not members:
+        prefix = f"{class_id}."
+        for node in filtered.nodes():
+            if node.id.startswith(prefix) and "." not in node.id[len(prefix) :]:
+                members.append(node)
+
+    members.sort(key=lambda n: (n.span.start_line, n.span.end_line, n.id))
+    return members
+
+
+def _select_lines_within_budget(lines: Sequence[str], token_budget: int) -> list[str]:
+    selected: list[str] = []
+    for line in lines:
+        candidate = "\n".join([*selected, line])
+        if estimate_tokens(candidate) <= token_budget:
+            selected.append(line)
+        else:
+            break
+    return selected
+
+
+def _build_r1_header_section(
+    workspace_dir: Path,
+    filtered: Graph,
+    graph: Graph,
+    ranked_files: Sequence[str],
+    enclosing_class_ids: Sequence[str],
+    ranked_ids: set[str],
+    *,
+    header_token_cap: int,
+) -> str:
+    """Build a compact File Imports & Enclosing Class Member Index within ``header_token_cap``."""
+    if header_token_cap <= 0:
+        return ""
+
+    import_lines: list[str] = []
+    for rel_path in ranked_files[:_MAX_HEADER_FILES]:
+        imps = _extract_file_imports(workspace_dir / rel_path)
+        if not imps:
+            continue
+        shown = imps[:_MAX_IMPORTS_PER_FILE]
+        rendered = "; ".join(shown)
+        if len(imps) > _MAX_IMPORTS_PER_FILE:
+            rendered += f"; ... (+{len(imps) - _MAX_IMPORTS_PER_FILE} more)"
+        import_lines.append(f"- {rel_path}: {rendered}")
+
+    filtered_nodes = {node.id: node for node in filtered.nodes()}
+    graph_nodes = {node.id: node for node in graph.nodes()}
+    class_lines: list[str] = []
+    for class_id in enclosing_class_ids[:_MAX_HEADER_CLASSES]:
+        members = _collect_class_members(filtered, graph, class_id)
+        if not members:
+            continue
+        class_node = filtered_nodes.get(class_id) or graph_nodes.get(class_id)
+        class_qual = class_id.split("#", 1)[-1]
+        if len(members) > _MAX_MEMBERS_PER_CLASS:
+            priority_ids = {
+                m.id for m in members if m.id in ranked_ids or m.id.rsplit(".", 1)[-1] == "__init__"
+            }
+            kept: list[Node] = []
+            for m in members:
+                if m.id in priority_ids:
+                    kept.append(m)
+            for m in members:
+                if len(kept) >= _MAX_MEMBERS_PER_CLASS:
+                    break
+                if m.id not in priority_ids:
+                    kept.append(m)
+            kept.sort(key=lambda n: (n.span.start_line, n.span.end_line, n.id))
+            extra_count = len(members) - len(kept)
+        else:
+            kept = members
+            extra_count = 0
+
+        member_spans: list[str] = []
+        prefix = f"{class_qual}."
+        for m in kept:
+            m_qual = m.id.split("#", 1)[-1]
+            short_m = m_qual[len(prefix) :] if m_qual.startswith(prefix) else m_qual.split(".")[-1]
+            member_spans.append(f"{short_m}[{m.span.start_line}-{m.span.end_line}]")
+        if extra_count > 0:
+            member_spans.append(f"... (+{extra_count} more)")
+
+        span_suffix = (
+            f" [{class_node.span.start_line}-{class_node.span.end_line}]"
+            if class_node is not None
+            else ""
+        )
+        class_lines.append(f"- {class_id}{span_suffix}: {', '.join(member_spans)}")
+
+    if not import_lines and not class_lines:
+        return ""
+
+    heading = "### File Imports & Class Member Index\n"
+    imp_heading = "Imports:\n"
+    cls_heading = "Class Members:\n"
+    scaffold_tokens = estimate_tokens(
+        heading + (imp_heading if import_lines else "") + (cls_heading if class_lines else "")
+    )
+    body_budget = max(0, header_token_cap - scaffold_tokens)
+    if body_budget <= 0:
+        return ""
+
+    cls_raw_tokens = estimate_tokens("\n".join(class_lines)) if class_lines else 0
+    imp_budget = (
+        max(0, body_budget - min(body_budget // 2, cls_raw_tokens)) if class_lines else body_budget
+    )
+    selected_imports = _select_lines_within_budget(import_lines, imp_budget)
+    used_imp_tokens = estimate_tokens("\n".join(selected_imports)) if selected_imports else 0
+    cls_budget = max(0, body_budget - used_imp_tokens)
+    selected_classes = _select_lines_within_budget(class_lines, cls_budget)
+
+    parts: list[str] = [heading]
+    if selected_imports:
+        parts.append(imp_heading + "\n".join(selected_imports) + "\n")
+    if selected_classes:
+        if selected_imports:
+            parts.append("\n")
+        parts.append(cls_heading + "\n".join(selected_classes) + "\n")
+    if not selected_imports and not selected_classes:
+        return ""
+    return "".join(parts).rstrip()
+
+
+def _compose_r1_block(open_tag: str, header_section: str, code_text: str, close_tag: str) -> str:
+    parts: list[str] = [open_tag]
+    if header_section:
+        parts.append(header_section.rstrip() + "\n\n")
+    if code_text:
+        parts.append(code_text.rstrip())
+    parts.append(close_tag)
+    return "".join(parts)
+
+
+def build_r1_structural_context_block(
+    workspace_dir: Path,
+    graph: Graph,
+    pr_description: str,
+    *,
+    max_tokens: int = 3500,
+    max_nodes: int = 15,
+) -> tuple[str, dict[str, Any]]:
+    """Build a bounded (``<= max_tokens``) M1+M2 structural context block for ``R=1`` arms."""
+    t_m2_0 = time.monotonic()
+    filtered = prepare_retrieval_graph(graph)
+    seeds = map_seeds(filtered, pr_description)
+    try:
+        ranked = rank(filtered, seeds, top_k=max_nodes)
+    except RetrievalError as exc:
+        _LOGGER.warning("M2 rank returned no candidates: %s", exc)
+        ranked = []
+
+    ranked_files, enclosing_classes = _collect_ranked_files_and_classes(
+        filtered, graph, ranked, max_nodes
+    )
+    ranked_ids = {r.node_id for r in ranked[:max_nodes]}
+
+    open_tag = (
+        f'<m1_m2_structural_context token_budget="{max_tokens}" max_nodes="{max_nodes}">\n'
+        "The code context below was pre-ranked statically from `/app` by Patchwork M1 "
+        "(Tree-sitter code property graph) and M2 (BM25F + Personalized PageRank + "
+        "Reciprocal Rank Fusion), paired with top-level file imports and enclosing class "
+        "member line spans, to help reduce exploratory `grep`/`find` steps.\n"
+        "Note: These ranked candidates are advisory retrieval hints only; inspect or edit "
+        "any file or symbol in `/app` as needed to solve the issue.\n\n"
+    )
+    close_tag = "\n</m1_m2_structural_context>"
+
+    wrapper_base_tokens = estimate_tokens(open_tag + close_tag)
+    header_token_cap = min(
+        1000,
+        max_tokens // 3 if max_tokens >= 300 else max_tokens // 2,
+        max(0, (max_tokens - wrapper_base_tokens) // 2),
+    )
+    header_section = _build_r1_header_section(
+        workspace_dir,
+        filtered,
+        graph,
+        ranked_files,
+        enclosing_classes,
+        ranked_ids,
+        header_token_cap=header_token_cap,
+    )
+
+    wrapper_plus_header = _compose_r1_block(open_tag, header_section, "", close_tag)
+    overhead_tokens = estimate_tokens(wrapper_plus_header)
+    code_budget = max(1, max_tokens - overhead_tokens) if max_tokens > 0 else 0
+    ctx = (
+        assemble_context(filtered, ranked, max_tokens=code_budget, max_nodes=max_nodes)
+        if code_budget > 0
+        else assemble_context(filtered, [], max_tokens=0, max_nodes=max_nodes)
+    )
+    full_block = _compose_r1_block(open_tag, header_section, ctx.rendered_text, close_tag)
+
+    while estimate_tokens(full_block) > max_tokens and code_budget > 1:
+        overshoot = estimate_tokens(full_block) - max_tokens
+        code_budget = max(1, code_budget - max(1, overshoot))
+        ctx = assemble_context(filtered, ranked, max_tokens=code_budget, max_nodes=max_nodes)
+        full_block = _compose_r1_block(open_tag, header_section, ctx.rendered_text, close_tag)
+
+    included_nodes = [n.node_id for n in ctx.nodes]
+    included_code_tokens = ctx.total_tokens_est
+
+    if estimate_tokens(full_block) > max_tokens:
+        included_nodes = []
+        included_code_tokens = 0
+        full_block = _compose_r1_block(open_tag, header_section, "", close_tag)
+        if estimate_tokens(full_block) > max_tokens:
+            header_section = ""
+            full_block = _compose_r1_block(open_tag, "", "", close_tag)
+        if estimate_tokens(full_block) > max_tokens:
+            full_block = full_block[: _max_fitting_prefix(full_block, max_tokens)]
+
+    total_r1_tokens_est = estimate_tokens(full_block)
+    assert total_r1_tokens_est <= max_tokens
+    m2_wall_s = round(time.monotonic() - t_m2_0, 6)
+
+    meta: dict[str, Any] = {
+        "ranked_node_ids": [r.node_id for r in ranked],
+        "ranked_files": ranked_files,
+        "enclosing_classes": enclosing_classes,
+        "context_node_ids": included_nodes,
+        "context_tokens_est": included_code_tokens,
+        "header_tokens_est": estimate_tokens(header_section),
+        "total_r1_tokens_est": total_r1_tokens_est,
+        "m2_wall_s": m2_wall_s,
+    }
+    return full_block, meta
+
+
+def compose_instruction_for_arm(
+    base_instruction_md: str,
+    *,
+    r1_context_block: str | None,
+) -> str:
+    """Append the ``R=1`` structural context block verbatim when provided."""
+    if not r1_context_block:
+        return base_instruction_md
+    return f"{base_instruction_md}\n\n{r1_context_block}\n"
+
+
+def _build_agent_cmd(
+    *,
+    mswea_python: Path,
+    bridge: Path,
+    image: str,
+    instruction_file: Path,
+    out_json: Path,
+    vllm_base_url: str,
+    model_name: str,
+    step_limit: int,
+    command_timeout_s: int,
+    reasoning_effort: str,
+    enable_m3: bool,
+) -> list[str]:
+    """Construct the ``benchmarks/mswea_bridge.py`` CLI command for any factorial arm."""
+    cmd = [
+        str(mswea_python),
+        str(bridge),
+        "--image",
+        image,
+        "--instruction-file",
+        str(instruction_file),
+        "--out",
+        str(out_json),
+        "--vllm-base-url",
+        vllm_base_url,
+        "--model",
+        model_name,
+        "--step-limit",
+        str(step_limit),
+        "--command-timeout",
+        str(command_timeout_s),
+        "--reasoning-effort",
+        reasoning_effort,
+    ]
+    if enable_m3:
+        cmd.append("--enable-m3")
+    return cmd
+
+
+def run_agent_arm(
     bundle: V2TaskBundle,
     *,
+    arm_name: str,
+    r1_context_block: str | None = None,
+    r1_context_meta: dict[str, Any] | None = None,
+    m1_wall_s: float = 0.0,
+    m2_wall_s: float = 0.0,
+    r1_max_tokens: int = 3500,
+    r1_max_nodes: int = 15,
     vllm_base_url: str = DEFAULT_VLLM_BASE_URL,
     model_name: str = DEFAULT_MODEL_NAME,
     mswea_python: Path = DEFAULT_MSWEA_PYTHON,
@@ -1137,40 +1574,67 @@ def run_react_arm(
     grader_timeout_s: float = 240.0,
     limiter: AdaptiveConcurrencyLimiter | None = None,
 ) -> dict[str, Any]:
-    """Execute ``A1_react`` (``R=0, E=0, V=0``) via ``mini-swe-agent`` and grade its diff."""
+    """Execute one matched 2x2 factorial arm via ``mini-swe-agent`` and grade its diff."""
+    if arm_name not in ARM_FACTORS:
+        raise EvalHarnessError(
+            f"unknown factorial arm {arm_name!r}; expected one of {FACTORIAL_ARMS}"
+        )
     if not mswea_python.is_file():
         raise EvalHarnessError(f"mini-swe-agent python not found: {mswea_python}")
     bridge = Path(__file__).resolve().parent / "mswea_bridge.py"
     if not bridge.is_file():
         raise EvalHarnessError(f"mswea_bridge.py not found: {bridge}")
 
+    regime = dict(ARM_FACTORS[arm_name])
+    is_r1 = regime["R"] == 1
+    is_e1 = regime["E"] == 1
+
     t_total_0 = time.monotonic()
-    with tempfile.TemporaryDirectory(prefix="pw-react-") as td:
+
+    resolved_r1_block = r1_context_block if is_r1 else None
+    resolved_r1_meta = dict(r1_context_meta) if (is_r1 and r1_context_meta is not None) else None
+    resolved_m1_wall_s = m1_wall_s if is_r1 else 0.0
+    resolved_m2_wall_s = m2_wall_s if is_r1 else 0.0
+
+    if is_r1 and resolved_r1_block is None:
+        t_m1_0 = time.monotonic()
+        graph = build_graph(bundle.workspace_dir)
+        resolved_m1_wall_s = round(time.monotonic() - t_m1_0, 6)
+        resolved_r1_block, resolved_r1_meta = build_r1_structural_context_block(
+            bundle.workspace_dir,
+            graph,
+            bundle.pr_description,
+            max_tokens=r1_max_tokens,
+            max_nodes=r1_max_nodes,
+        )
+        resolved_m2_wall_s = float(resolved_r1_meta.get("m2_wall_s") or 0.0)
+    elif is_r1 and resolved_r1_meta is not None and resolved_m2_wall_s == 0.0:
+        resolved_m2_wall_s = float(resolved_r1_meta.get("m2_wall_s") or 0.0)
+
+    instruction_text = compose_instruction_for_arm(
+        bundle.instruction_md,
+        r1_context_block=resolved_r1_block,
+    )
+
+    with tempfile.TemporaryDirectory(prefix=f"pw-{arm_name.lower()}-") as td:
         td_path = Path(td)
         inst_file = td_path / "instruction.md"
-        inst_file.write_text(bundle.instruction_md, encoding="utf-8")
-        out_json = td_path / "react_result.json"
+        inst_file.write_text(instruction_text, encoding="utf-8")
+        out_json = td_path / "arm_result.json"
 
-        cmd = [
-            str(mswea_python),
-            str(bridge),
-            "--image",
-            bundle.image,
-            "--instruction-file",
-            str(inst_file),
-            "--out",
-            str(out_json),
-            "--vllm-base-url",
-            vllm_base_url,
-            "--model",
-            model_name,
-            "--step-limit",
-            str(step_limit),
-            "--command-timeout",
-            str(command_timeout_s),
-            "--reasoning-effort",
-            reasoning_effort,
-        ]
+        cmd = _build_agent_cmd(
+            mswea_python=mswea_python,
+            bridge=bridge,
+            image=bundle.image,
+            instruction_file=inst_file,
+            out_json=out_json,
+            vllm_base_url=vllm_base_url,
+            model_name=model_name,
+            step_limit=step_limit,
+            command_timeout_s=command_timeout_s,
+            reasoning_effort=reasoning_effort,
+            enable_m3=is_e1,
+        )
         env = dict(os.environ)
         env["MSWEA_COST_TRACKING"] = "ignore_errors"
         env["TMPDIR"] = "/tmp"
@@ -1199,7 +1663,9 @@ def run_react_arm(
 
         if proc.returncode != 0 or not out_json.is_file():
             err = (proc.stderr or proc.stdout or f"rc={proc.returncode}").strip()
-            raise EvalHarnessError(f"A1_react bridge failed ({bundle.instance_id}): {err[-1500:]}")
+            raise EvalHarnessError(
+                f"{arm_name} bridge failed ({bundle.instance_id}): {err[-1500:]}"
+            )
         bridge_data = json.loads(out_json.read_text(encoding="utf-8"))
 
     candidate_diff = str(bridge_data.get("patch_diff") or "")
@@ -1207,21 +1673,53 @@ def run_react_arm(
     total_wall_s = round(max(0.0, (time.monotonic() - t_total_0) - slot_wait_s), 6)
 
     return {
-        "arm": "A1_react",
-        "regime": {"R": 0, "E": 0, "V": 0},
+        "arm": arm_name,
+        "regime": regime,
         "instance_id": bundle.instance_id,
         "turns": int(bridge_data.get("turns") or 0),
         "exit_status": bridge_data.get("exit_status"),
         "prompt_tokens": int(bridge_data.get("prompt_tokens") or 0),
         "completion_tokens": int(bridge_data.get("completion_tokens") or 0),
+        "reasoning_tokens": int(bridge_data.get("reasoning_tokens") or 0),
         "total_tokens": int(bridge_data.get("total_tokens") or 0),
         "agent_wall_s": float(bridge_data.get("agent_wall_s") or 0.0),
         "slot_wait_s": slot_wait_s,
         "wall_s": total_wall_s,
+        "m1_wall_s": resolved_m1_wall_s,
+        "m2_wall_s": resolved_m2_wall_s,
+        "r1_context_meta": resolved_r1_meta,
+        "m3_bridge_telemetry": bridge_data.get("m3_bridge_telemetry") if is_e1 else None,
         "patch_bytes": len(candidate_diff.encode("utf-8")),
         "patch_diff": candidate_diff,
         "grade": grade.to_dict(),
     }
+
+
+def run_react_arm(
+    bundle: V2TaskBundle,
+    *,
+    vllm_base_url: str = DEFAULT_VLLM_BASE_URL,
+    model_name: str = DEFAULT_MODEL_NAME,
+    mswea_python: Path = DEFAULT_MSWEA_PYTHON,
+    step_limit: int = 30,
+    command_timeout_s: int = 60,
+    reasoning_effort: str = "medium",
+    grader_timeout_s: float = 240.0,
+    limiter: AdaptiveConcurrencyLimiter | None = None,
+) -> dict[str, Any]:
+    """Execute ``A1_react`` (``R=0, E=0, V=0``) via ``mini-swe-agent`` and grade its diff."""
+    return run_agent_arm(
+        bundle,
+        arm_name="A1_react",
+        vllm_base_url=vllm_base_url,
+        model_name=model_name,
+        mswea_python=mswea_python,
+        step_limit=step_limit,
+        command_timeout_s=command_timeout_s,
+        reasoning_effort=reasoning_effort,
+        grader_timeout_s=grader_timeout_s,
+        limiter=limiter,
+    )
 
 
 def _evaluate_one_instance(
@@ -1232,10 +1730,12 @@ def _evaluate_one_instance(
     model_name: str,
     mswea_python: Path,
     react_step_limit: int,
+    command_timeout_s: int = 60,
     reasoning_effort: str,
     grader_timeout_s: float,
-    verify_container: bool,
     limiter: AdaptiveConcurrencyLimiter,
+    r1_max_tokens: int = 3500,
+    r1_max_nodes: int = 15,
 ) -> dict[str, Any]:
     out: dict[str, Any] = {
         "instance_id": bundle.instance_id,
@@ -1244,69 +1744,195 @@ def _evaluate_one_instance(
         "arms": {},
     }
     short_id = bundle.instance_id[:35]
-    if "A1_react" in arms:
-        _LOGGER.info("[%s] >>> Starting A1_react arm...", short_id)
-        out["arms"]["A1_react"] = run_react_arm(
+
+    needs_r1 = any(ARM_FACTORS[arm]["R"] == 1 for arm in arms)
+    r1_block: str | None = None
+    r1_meta: dict[str, Any] | None = None
+    m1_wall_s = 0.0
+    m2_wall_s = 0.0
+    if needs_r1:
+        t_m1_0 = time.monotonic()
+        graph = build_graph(bundle.workspace_dir)
+        m1_wall_s = round(time.monotonic() - t_m1_0, 6)
+        r1_block, r1_meta = build_r1_structural_context_block(
+            bundle.workspace_dir,
+            graph,
+            bundle.pr_description,
+            max_tokens=r1_max_tokens,
+            max_nodes=r1_max_nodes,
+        )
+        m2_wall_s = float(r1_meta.get("m2_wall_s") or 0.0)
+
+    for arm_name in arms:
+        _LOGGER.info("[%s] >>> Starting %s arm...", short_id, arm_name)
+        is_r1 = ARM_FACTORS[arm_name]["R"] == 1
+        out["arms"][arm_name] = run_agent_arm(
             bundle,
+            arm_name=arm_name,
+            r1_context_block=r1_block if is_r1 else None,
+            r1_context_meta=r1_meta if is_r1 else None,
+            m1_wall_s=m1_wall_s if is_r1 else 0.0,
+            m2_wall_s=m2_wall_s if is_r1 else 0.0,
+            r1_max_tokens=r1_max_tokens,
+            r1_max_nodes=r1_max_nodes,
             vllm_base_url=vllm_base_url,
             model_name=model_name,
             mswea_python=mswea_python,
             step_limit=react_step_limit,
+            command_timeout_s=command_timeout_s,
             reasoning_effort=reasoning_effort,
             grader_timeout_s=grader_timeout_s,
             limiter=limiter,
         )
-        res = out["arms"]["A1_react"]["grade"].get("resolved")
-        turns = out["arms"]["A1_react"].get("turns")
-        toks = out["arms"]["A1_react"].get("total_tokens")
+        res = out["arms"][arm_name]["grade"].get("resolved")
+        turns = out["arms"][arm_name].get("turns")
+        toks = out["arms"][arm_name].get("total_tokens")
         _LOGGER.info(
-            "[%s] <<< A1_react finished: resolved=%s, turns=%s, tokens=%s",
+            "[%s] <<< %s finished: resolved=%s, turns=%s, tokens=%s",
             short_id,
+            arm_name,
             res,
             turns,
-            toks,
-        )
-    if "A_patchwork_m3" in arms:
-        _LOGGER.info("[%s] >>> Starting A_patchwork_m3 arm...", short_id)
-        out["arms"]["A_patchwork_m3"] = run_patchwork_m3_arm(
-            bundle,
-            vllm_base_url=vllm_base_url,
-            model_name=model_name,
-            reasoning_effort=reasoning_effort,
-            grader_timeout_s=grader_timeout_s,
-            verify_container=verify_container,
-            limiter=limiter,
-        )
-        res = out["arms"]["A_patchwork_m3"]["grade"].get("resolved")
-        applied = out["arms"]["A_patchwork_m3"].get("edits_applied")
-        toks = out["arms"]["A_patchwork_m3"].get("total_tokens")
-        _LOGGER.info(
-            "[%s] <<< A_patchwork_m3 finished: resolved=%s, edits_applied=%s, tokens=%s",
-            short_id,
-            res,
-            applied,
             toks,
         )
     return out
 
 
+def summarize_by_arm(
+    results: Sequence[Mapping[str, Any]],
+    arms: Sequence[str],
+) -> dict[str, dict[str, Any]]:
+    """Aggregate per-arm resolve rate, token usage, wall time, and turn counts."""
+    summary_by_arm: dict[str, dict[str, Any]] = {}
+    for arm_name in arms:
+        arm_rows = [r["arms"][arm_name] for r in results if arm_name in r["arms"]]
+        n = len(arm_rows)
+        n_resolved = sum(1 for row in arm_rows if row["grade"]["resolved"])
+        total_tokens = sum(int(row["total_tokens"]) for row in arm_rows)
+        summary_by_arm[arm_name] = {
+            "n_instances": n,
+            "resolved_count": n_resolved,
+            "resolve_rate": round(n_resolved / n, 4) if n else 0.0,
+            "total_prompt_tokens": sum(int(row["prompt_tokens"]) for row in arm_rows),
+            "total_completion_tokens": sum(int(row["completion_tokens"]) for row in arm_rows),
+            "total_tokens": total_tokens,
+            "mean_tokens": round(total_tokens / n, 3) if n else 0.0,
+            "mean_wall_s": round(sum(float(row["wall_s"]) for row in arm_rows) / n, 3)
+            if n
+            else 0.0,
+            "mean_turns": round(sum(int(row["turns"]) for row in arm_rows) / n, 3) if n else 0.0,
+        }
+    return summary_by_arm
+
+
+def compute_factorial_effects(
+    summary_by_arm: Mapping[str, Mapping[str, Any]],
+) -> dict[str, Any]:
+    """Compute Montgomery 2x2 factorial main effects (``delta_R``, ``delta_E``) and ``delta_RE``.
+
+    Follows Montgomery (*Design and Analysis of Experiments*, 10th ed., Ch. 6)
+    for ``2^2`` factorials over cell means ``y_{R,E}``:
+
+    * ``delta_R = 0.5 * ((y_{1,0} - y_{0,0}) + (y_{1,1} - y_{0,1}))``
+    * ``delta_E = 0.5 * ((y_{0,1} - y_{0,0}) + (y_{1,1} - y_{1,0}))``
+    * ``delta_RE = 0.5 * ((y_{1,1} - y_{0,1}) - (y_{1,0} - y_{0,0}))``
+    * ``did_RE = (y_{1,1} - y_{0,1}) - (y_{1,0} - y_{0,0})``
+
+    When only a subset of matched pairs is present, computes available within-level
+    contrasts and leaves unidentifiable terms as ``None``.
+    """
+    active = {
+        arm: summary_by_arm[arm]
+        for arm in FACTORIAL_ARMS
+        if arm in summary_by_arm and int(summary_by_arm[arm].get("n_instances", 0)) > 0
+    }
+    metrics_out: dict[str, dict[str, float | None]] = {}
+    metric_keys = ("resolve_rate", "total_tokens", "mean_tokens", "mean_turns", "mean_wall_s")
+    for key in metric_keys:
+        vals = {arm: float(row.get(key, 0.0)) for arm, row in active.items()}
+        r_at_e0 = (
+            round(vals["A5_context"] - vals["A1_react"], 6)
+            if "A5_context" in vals and "A1_react" in vals
+            else None
+        )
+        r_at_e1 = (
+            round(vals["A7_patchwork"] - vals["A3_edit"], 6)
+            if "A7_patchwork" in vals and "A3_edit" in vals
+            else None
+        )
+        e_at_r0 = (
+            round(vals["A3_edit"] - vals["A1_react"], 6)
+            if "A3_edit" in vals and "A1_react" in vals
+            else None
+        )
+        e_at_r1 = (
+            round(vals["A7_patchwork"] - vals["A5_context"], 6)
+            if "A7_patchwork" in vals and "A5_context" in vals
+            else None
+        )
+
+        r_pairs = [d for d in (r_at_e0, r_at_e1) if d is not None]
+        e_pairs = [d for d in (e_at_r0, e_at_r1) if d is not None]
+        delta_r = round(sum(r_pairs) / len(r_pairs), 6) if r_pairs else None
+        delta_e = round(sum(e_pairs) / len(e_pairs), 6) if e_pairs else None
+        did_re = (
+            round(r_at_e1 - r_at_e0, 6) if (r_at_e0 is not None and r_at_e1 is not None) else None
+        )
+        delta_re = round(0.5 * did_re, 6) if did_re is not None else None
+        joint_a7_vs_a1 = (
+            round(vals["A7_patchwork"] - vals["A1_react"], 6)
+            if "A7_patchwork" in vals and "A1_react" in vals
+            else None
+        )
+
+        metrics_out[key] = {
+            "delta_R": delta_r,
+            "delta_E": delta_e,
+            "delta_RE": delta_re,
+            "did_RE": did_re,
+            "simple_R_at_E0": r_at_e0,
+            "simple_R_at_E1": r_at_e1,
+            "simple_E_at_R0": e_at_r0,
+            "simple_E_at_R1": e_at_r1,
+            "joint_A7_minus_A1": joint_a7_vs_a1,
+        }
+
+    return {
+        "complete_2x2": len(active) == len(FACTORIAL_ARMS),
+        "arms_present": [arm for arm in FACTORIAL_ARMS if arm in active],
+        "metrics": metrics_out,
+    }
+
+
 def run_evaluation(
     instance_ids: Sequence[str],
     *,
-    arms: Sequence[str] = ("A1_react", "A_patchwork_m3"),
+    arms: Sequence[str] = FACTORIAL_ARMS,
     initial_concurrency: int = 4,
     vllm_base_url: str = DEFAULT_VLLM_BASE_URL,
     metrics_url: str = DEFAULT_METRICS_URL,
     model_name: str = DEFAULT_MODEL_NAME,
     mswea_python: Path = DEFAULT_MSWEA_PYTHON,
     react_step_limit: int = 30,
+    command_timeout_s: int = 60,
     reasoning_effort: str = "medium",
     grader_timeout_s: float = 240.0,
-    verify_container: bool = True,
+    verify_container: bool = False,
     sample_interval_s: float = 2.0,
     monitor_patience: int = 2,
+    r1_max_tokens: int = 3500,
+    r1_max_nodes: int = 15,
 ) -> dict[str, Any]:
-    """Run matched arms across ``instance_ids`` under the adaptive vLLM throughput policy."""
+    """Run matched 2x2 factorial arms across ``instance_ids`` under adaptive vLLM concurrency."""
+    selected_arms = tuple(arms)
+    if not selected_arms:
+        raise EvalHarnessError("at least one factorial arm must be selected")
+    unknown_arms = [arm for arm in selected_arms if arm not in ARM_FACTORS]
+    if unknown_arms:
+        raise EvalHarnessError(
+            f"unknown factorial arm(s) {unknown_arms!r}; expected subset of {FACTORIAL_ARMS}"
+        )
+
     commits = resolve_base_commit_map()
     bundles: list[V2TaskBundle] = []
     image_pulls: list[dict[str, Any]] = []
@@ -1314,6 +1940,10 @@ def run_evaluation(
         bundle = ensure_v2_task_bundle(iid, base_commit_map=commits)
         bundles.append(bundle)
         image_pulls.append(ensure_v2_image(bundle.image))
+
+    container_smoke: dict[str, Any] | None = None
+    if verify_container and bundles:
+        container_smoke = verify_patchwork_container(bundles[0])
 
     ladder = tuple(c for c in (4, 2, 1) if c <= initial_concurrency) or (1,)
     limiter = AdaptiveConcurrencyLimiter(initial_limit=ladder[0])
@@ -1335,15 +1965,17 @@ def run_evaluation(
                 pool.submit(
                     _evaluate_one_instance,
                     bundle,
-                    arms=arms,
+                    arms=selected_arms,
                     vllm_base_url=vllm_base_url,
                     model_name=model_name,
                     mswea_python=mswea_python,
                     react_step_limit=react_step_limit,
+                    command_timeout_s=command_timeout_s,
                     reasoning_effort=reasoning_effort,
                     grader_timeout_s=grader_timeout_s,
-                    verify_container=verify_container,
                     limiter=limiter,
+                    r1_max_tokens=r1_max_tokens,
+                    r1_max_nodes=r1_max_nodes,
                 )
                 for bundle in bundles
             ]
@@ -1354,43 +1986,60 @@ def run_evaluation(
         worker.poll_once()
 
     wall_s = round(time.monotonic() - t0, 3)
+    summary_by_arm = summarize_by_arm(results, selected_arms)
+    factorial_effects = compute_factorial_effects(summary_by_arm)
 
-    summary_by_arm: dict[str, dict[str, Any]] = {}
-    for arm_name in arms:
-        arm_rows = [r["arms"][arm_name] for r in results if arm_name in r["arms"]]
-        n = len(arm_rows)
-        n_resolved = sum(1 for row in arm_rows if row["grade"]["resolved"])
-        summary_by_arm[arm_name] = {
-            "n_instances": n,
-            "resolved_count": n_resolved,
-            "resolve_rate": round(n_resolved / n, 4) if n else 0.0,
-            "total_prompt_tokens": sum(row["prompt_tokens"] for row in arm_rows),
-            "total_completion_tokens": sum(row["completion_tokens"] for row in arm_rows),
-            "total_tokens": sum(row["total_tokens"] for row in arm_rows),
-            "mean_wall_s": round(sum(row["wall_s"] for row in arm_rows) / n, 3) if n else 0.0,
-            "mean_turns": round(sum(row["turns"] for row in arm_rows) / n, 3) if n else 0.0,
-        }
-
-    return {
+    report: dict[str, Any] = {
         "generated_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "model": model_name,
         "vllm_base_url": vllm_base_url,
         "e1_note": E1_DIAGNOSTIC_NOTE,
+        "arms": list(selected_arms),
+        "arm_factors": {arm: dict(ARM_FACTORS[arm]) for arm in selected_arms},
         "total_wall_s": wall_s,
         "image_info": image_pulls,
         "vllm_monitor": monitor.summary_dict(),
         "vllm_scrape_errors": worker.scrape_errors,
         "summary_by_arm": summary_by_arm,
+        "factorial_effects": factorial_effects,
         "instances": results,
     }
+    if container_smoke is not None:
+        report["container_deployment_smoke"] = container_smoke
+    return report
 
 
 def _resolve_instance_arg(spec: str) -> list[str]:
-    if spec == "smoke1":
+    cleaned = spec.strip()
+    if cleaned == "smoke1":
         return [HELD_OUT_QUTEBROWSER_SMOKE_5[0]]
-    if spec == "smoke5":
+    if cleaned == "smoke5":
         return list(HELD_OUT_QUTEBROWSER_SMOKE_5)
-    return [part.strip() for part in spec.split(",") if part.strip()]
+    if cleaned == "extra5":
+        return list(HELD_OUT_QUTEBROWSER_EXTRA_5)
+    if cleaned == "eval10":
+        return list(HELD_OUT_QUTEBROWSER_EVAL_10)
+    parts = [part.strip() for part in cleaned.split(",") if part.strip()]
+    if not parts:
+        raise ValueError("instance selection cannot be empty")
+    return parts
+
+
+def _resolve_arms_arg(spec: str) -> tuple[str, ...]:
+    cleaned = spec.strip()
+    if cleaned == "all":
+        return FACTORIAL_ARMS
+    if cleaned == "both":
+        return ("A1_react", "A7_patchwork")
+    parts = [part.strip() for part in cleaned.split(",") if part.strip()]
+    if not parts:
+        raise ValueError("arm selection cannot be empty")
+    invalid = [part for part in parts if part not in ARM_FACTORS]
+    if invalid:
+        raise ValueError(
+            f"unknown arm(s) {invalid!r}; valid arms: {', '.join(FACTORIAL_ARMS)}, 'all', 'both'"
+        )
+    return tuple(dict.fromkeys(parts))
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -1398,13 +2047,17 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--instances",
         default="smoke1",
-        help="'smoke1', 'smoke5', or comma-separated V2 qutebrowser instance_ids",
+        help=(
+            "'smoke1', 'smoke5', 'extra5', 'eval10', or comma-separated V2 qutebrowser instance_ids"
+        ),
     )
     parser.add_argument(
         "--arms",
-        default="both",
-        choices=("both", "A1_react", "A_patchwork_m3"),
-        help="Evaluation arms to execute",
+        default="all",
+        help=(
+            "Evaluation arms: 'all' (4 factorial arms), 'both' (A1_react,A7_patchwork), "
+            "or comma-separated subset of FACTORIAL_ARMS"
+        ),
     )
     parser.add_argument("--concurrency", type=int, default=4)
     parser.add_argument("--vllm-base-url", default=DEFAULT_VLLM_BASE_URL)
@@ -1412,12 +2065,15 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--model", default=DEFAULT_MODEL_NAME)
     parser.add_argument("--mswea-python", type=Path, default=DEFAULT_MSWEA_PYTHON)
     parser.add_argument("--react-step-limit", type=int, default=30)
+    parser.add_argument("--command-timeout", type=int, default=60)
     parser.add_argument("--reasoning-effort", default="medium")
     parser.add_argument("--grader-timeout-s", type=float, default=240.0)
+    parser.add_argument("--r1-max-tokens", type=int, default=3500)
+    parser.add_argument("--r1-max-nodes", type=int, default=15)
     parser.add_argument(
         "--verify-patchwork-container",
         action=argparse.BooleanOptionalAction,
-        default=True,
+        default=False,
     )
     parser.add_argument(
         "--out",
@@ -1432,9 +2088,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         level=logging.INFO,
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
     )
-    args = build_parser().parse_args(argv)
-    instance_ids = _resolve_instance_arg(args.instances)
-    arms = ("A1_react", "A_patchwork_m3") if args.arms == "both" else (args.arms,)
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    try:
+        instance_ids = _resolve_instance_arg(args.instances)
+        arms = _resolve_arms_arg(args.arms)
+    except ValueError as exc:
+        parser.error(str(exc))
 
     report = run_evaluation(
         instance_ids,
@@ -1445,13 +2105,17 @@ def main(argv: Sequence[str] | None = None) -> int:
         model_name=args.model,
         mswea_python=args.mswea_python,
         react_step_limit=args.react_step_limit,
+        command_timeout_s=args.command_timeout,
         reasoning_effort=args.reasoning_effort,
         grader_timeout_s=args.grader_timeout_s,
         verify_container=args.verify_patchwork_container,
+        r1_max_tokens=args.r1_max_tokens,
+        r1_max_nodes=args.r1_max_nodes,
     )
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report["summary_by_arm"], indent=2))
+    print(json.dumps(report["factorial_effects"], indent=2))
     print(f"Wrote report: {args.out}")
     return 0
 

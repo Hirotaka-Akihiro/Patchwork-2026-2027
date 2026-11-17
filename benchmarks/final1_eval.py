@@ -311,7 +311,8 @@ def ensure_v2_task_bundle(
     base_commit = commits.get(instance_id)
     if not base_commit:
         raise EvalHarnessError(f"instance_id not found in parquet: {instance_id}")
-    workspace_dir = resolve_cached_workspace(workspaces_dir, base_commit)
+    repo_slug = instance_id.removeprefix("instance_").split("-")[0]
+    workspace_dir = resolve_cached_workspace(workspaces_dir, base_commit, repo_slug=repo_slug)
 
     task_dir = tasks_root / instance_id
     tests_dir = task_dir / "tests"
@@ -2050,6 +2051,13 @@ def _resolve_instance_arg(spec: str) -> list[str]:
         return list(HELD_OUT_QUTEBROWSER_EXTRA_5)
     if cleaned == "eval10":
         return list(HELD_OUT_QUTEBROWSER_EVAL_10)
+    if cleaned in ("mr_smoke", "mr-smoke"):
+        return [
+            HELD_OUT_QUTEBROWSER_SMOKE_5[0],
+            HELD_OUT_QUTEBROWSER_SMOKE_5[1],
+            "instance_internetarchive__openlibrary-111347e9583372e8ef91c82e0612ea437ae3a9c9-v2d9a6c849c60ed19fd0858ce9e40b7cc8e097e59",
+            "instance_internetarchive__openlibrary-1351c59fd43689753de1fca32c78d539a116ffc1-v29f82c9cf21d57b242f8d8b0e541525d259e2d63",
+        ]
     parts = [part.strip() for part in cleaned.split(",") if part.strip()]
     if not parts:
         raise ValueError("instance selection cannot be empty")

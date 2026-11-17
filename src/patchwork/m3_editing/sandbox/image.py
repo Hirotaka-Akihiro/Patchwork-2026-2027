@@ -27,6 +27,8 @@ def is_docker_available(timeout_s: float = 10.0) -> tuple[bool, str]:
             [docker_bin, "info", "--format", "{{.ServerVersion}}"],
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=timeout_s,
             check=False,
         )
@@ -57,6 +59,8 @@ def ensure_sandbox_image(
             [docker_bin, "image", "inspect", tag],
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=15.0,
             check=False,
         )
@@ -75,6 +79,8 @@ def ensure_sandbox_image(
             [docker_bin, "build", "-f", str(dockerfile), "-t", tag, str(root)],
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=timeout_s,
             check=False,
         )

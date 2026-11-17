@@ -201,7 +201,7 @@ def _graph_defs(sample: str) -> dict[str, Node]:
     """Build an M1 graph for ``sample`` (written to a temp ``sample.py``) and
     return the class/function nodes keyed by qualname."""
     with tempfile.TemporaryDirectory(prefix="f6-") as root:
-        (Path(root) / "sample.py").write_text(sample, encoding="utf-8")
+        (Path(root) / "sample.py").write_text(sample, encoding="utf-8", newline="")
         graph = build_graph(Path(root))
     out: dict[str, Node] = {}
     for node in graph.nodes():  # type: ignore[union-attr]
@@ -213,7 +213,7 @@ def _graph_defs(sample: str) -> dict[str, Node]:
 @pytest.fixture(scope="module")
 def sample_root(tmp_path_factory: pytest.TempPathFactory) -> Path:
     root = tmp_path_factory.mktemp("f6")
-    (root / "sample.py").write_text(SAMPLE, encoding="utf-8")
+    (root / "sample.py").write_text(SAMPLE, encoding="utf-8", newline="")
     return root
 
 

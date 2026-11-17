@@ -299,6 +299,8 @@ def run_sandbox(
             input=patch_input,
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=timeout_s,
             check=False,
         )
@@ -308,6 +310,8 @@ def run_sandbox(
             [docker_bin, "rm", "-f", container_name],
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=10.0,
             check=False,
         )

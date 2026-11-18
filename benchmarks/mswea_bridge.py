@@ -128,6 +128,7 @@ DUAL_TOOL_INSTANCE_TEMPLATE = """\
   not pollute the repository `git diff`.
 - Do NOT modify existing test suites, packaging metadata, or CI/config files unless specifically
   required by the issue.
+- Do not leave edits in `git stash` or unapplied patches; keep intended fixes in the working tree.
 
 ## Recommended Workflow
 
@@ -640,10 +641,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--trajectory-out", type=Path, default=None)
     parser.add_argument("--vllm-base-url", default="http://127.0.0.1:18020/v1")
     parser.add_argument("--model", default="qwen3.8-27b")
-    parser.add_argument("--step-limit", type=int, default=30)
+    parser.add_argument("--step-limit", type=int, default=45)
     parser.add_argument("--command-timeout", type=int, default=60)
-    parser.add_argument("--wall-time-limit", type=int, default=1200)
-    parser.add_argument("--max-tokens", type=int, default=32768)
+    parser.add_argument("--wall-time-limit", type=int, default=1800)
+    parser.add_argument("--max-tokens", type=int, default=16384)
     parser.add_argument("--reasoning-effort", default="medium")
     parser.add_argument(
         "--editor-mode",

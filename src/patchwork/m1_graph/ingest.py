@@ -47,10 +47,14 @@ def _is_skipped(rel: Path) -> bool:
 
 
 def iter_source_files(root: Path) -> list[Path]:
-    """All files under ``root`` with a registered language extension."""
+    """All regular files under ``root`` with a registered language extension."""
     out: list[Path] = []
     for p in sorted(root.rglob("*")):
-        if not p.is_file() or _is_skipped(p.relative_to(root)):
+        try:
+            is_reg = p.is_file()
+        except OSError:
+            continue
+        if not is_reg or _is_skipped(p.relative_to(root)):
             continue
         if language_for_extension(p.suffix) is None:
             continue
@@ -74,7 +78,11 @@ def ingest(root: Path) -> IngestResult:
     result = IngestResult()
     for p in iter_source_files(root):
         rel = p.relative_to(root).as_posix()
-        decoded = read_text_tolerant(p)
+        try:
+            decoded = read_text_tolerant(p)
+        except OSError:
+            result.skipped.append(SkippedFile(rel, "unreadable"))
+            continue
         if decoded is None:
             result.skipped.append(SkippedFile(rel, "undecodable"))
             continue

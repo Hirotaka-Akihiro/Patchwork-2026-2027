@@ -134,6 +134,36 @@ def test_ingest_tolerates_bad_encoding(tmp_path) -> None:
     assert result.read_text("ok.py") == "x = 1\n"
 
 
+def test_ingest_skips_inaccessible_stat_and_read_oserror(tmp_path, monkeypatch) -> None:
+    from pathlib import Path
+
+    (tmp_path / "good.py").write_text("x = 1\n", encoding="utf-8")
+    bad_stat = tmp_path / "lxss_link.py"
+    bad_stat.write_text("y = 2\n", encoding="utf-8")
+    bad_read = tmp_path / "unreadable.py"
+    bad_read.write_text("z = 3\n", encoding="utf-8")
+
+    orig_is_file = Path.is_file
+    orig_read_bytes = Path.read_bytes
+
+    def _fake_is_file(self: Path) -> bool:
+        if self.name == "lxss_link.py":
+            raise OSError("WinError 1920 inaccessible reparse point")
+        return orig_is_file(self)
+
+    def _fake_read_bytes(self: Path) -> bytes:
+        if self.name == "unreadable.py":
+            raise PermissionError("access denied")
+        return orig_read_bytes(self)
+
+    monkeypatch.setattr(Path, "is_file", _fake_is_file)
+    monkeypatch.setattr(Path, "read_bytes", _fake_read_bytes)
+
+    result = ingest(tmp_path)
+    assert [f.path for f in result.files] == ["good.py"]
+    assert [(s.path, s.reason) for s in result.skipped] == [("unreadable.py", "unreadable")]
+
+
 def test_f6_col_to_byte_multibyte_and_bounds() -> None:
     text = "# café!\nx = 1\n"
     assert col_to_byte(text, 1, 6, "m.py") == len("# café".encode())

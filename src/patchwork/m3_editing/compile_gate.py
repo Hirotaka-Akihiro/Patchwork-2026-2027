@@ -115,7 +115,7 @@ def compile_gate(text: str, filename: str = "<candidate>") -> GateVerdict:
     try:
         ast.parse(text, filename=filename)
         compile(text, filename, "exec")
-    except (SyntaxError, IndentationError, ValueError) as exc:
+    except (SyntaxError, IndentationError, ValueError, RecursionError) as exc:
         err = _extract(exc)
         location = "" if err.line is None else f" (line {err.line})"
         reason = f"{filename}: {err.reason}{location}"

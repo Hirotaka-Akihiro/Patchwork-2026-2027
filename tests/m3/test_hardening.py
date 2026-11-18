@@ -227,3 +227,50 @@ def test_run_sandbox_decodes_docker_io_as_utf8(
     assert outcome.status == "passed"
     assert seen.get("encoding") == "utf-8"
     assert seen.get("errors") == "replace"
+
+
+def test_mutate_does_not_write_if_post_refresh_fails(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from patchwork.m3_editing import transform
+
+    target = tmp_path / "mod.py"
+    original = b"def f():\n    return 1\n"
+    target.write_bytes(original)
+    span = _def_span(original.decode(), "mod.py", "f")
+
+    def _boom(*_args: Any, **_kwargs: Any) -> None:
+        raise cst.ParserSyntaxError(
+            "simulated refresh failure", lines=[""], raw_line=1, raw_column=0
+        )
+
+    monkeypatch.setattr(transform, "_refresh_span", _boom)
+    with pytest.raises(TransformError, match="not parseable by LibCST"):
+        mutate(target, span, EditInstruction(op="replace_body", source="return 2"), write=True)
+
+    assert target.read_bytes() == original
+
+
+def test_replace_node_with_header_comment_and_decorator_refreshes_span() -> None:
+    src = "@dec\ndef f():\n    return 1\n"
+    span = _def_span(src, "mod.py", "f")
+    res = mutate(
+        src,
+        span,
+        EditInstruction(
+            op="replace_node", source="# leading comment\n@dec\ndef f():\n    return 2\n"
+        ),
+    )
+    assert res.post_span is not None
+    assert res.post_span.start_line == 3
+
+
+def test_update_signature_rejects_ambiguous_fields_without_position() -> None:
+    src = "def f(x: int) -> int:\n    return x\n"
+    span = _def_span(src, "mod.py", "f")
+    with pytest.raises(TransformError, match="explicit `position`"):
+        mutate(
+            src,
+            span,
+            EditInstruction(op="update_signature", new_name="x: str", source="str"),
+        )

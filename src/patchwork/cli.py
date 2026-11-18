@@ -116,6 +116,53 @@ def _add_m3(subparsers: argparse._SubParsersAction) -> None:
     )
     mut.add_argument("--out", type=Path, default=None, help="Write mutated source to path")
 
+    edit_cmd = m3_sub.add_parser(
+        "edit",
+        help="Apply a structure-backed str_replace_editor command (view|create|str_replace|insert)",
+    )
+    edit_cmd.add_argument("path", help="Target file or directory path")
+    edit_cmd.add_argument(
+        "--command",
+        required=True,
+        choices=("view", "create", "str_replace", "insert"),
+        help="Editor subcommand",
+    )
+    edit_cmd.add_argument(
+        "--root",
+        type=Path,
+        default=Path("."),
+        help="Workspace root directory (default: current directory)",
+    )
+    edit_cmd.add_argument(
+        "--mode",
+        choices=("structured", "literal"),
+        default="structured",
+        help="Editing backend mode (default: structured)",
+    )
+    edit_cmd.add_argument("--old-file", type=Path, default=None, help="File with old_str")
+    edit_cmd.add_argument("--new-file", type=Path, default=None, help="File with new_str")
+    edit_cmd.add_argument(
+        "--file-text-file", type=Path, default=None, help="File with file_text for create"
+    )
+    edit_cmd.add_argument("--old-str", default=None, help="Literal old_str for str_replace")
+    edit_cmd.add_argument("--new-str", default=None, help="Replacement or inserted text")
+    edit_cmd.add_argument("--file-text", default=None, help="Initial file contents for create")
+    edit_cmd.add_argument("--insert-line", type=int, default=None, help="0-based line for insert")
+    edit_cmd.add_argument(
+        "--view-range",
+        type=int,
+        nargs=2,
+        default=None,
+        metavar=("START", "END"),
+        help="1-based inclusive [start, end] line range for view (-1 for EOF)",
+    )
+    edit_cmd.add_argument(
+        "--no-write",
+        action="store_true",
+        default=False,
+        help="Validate and print output without writing to disk",
+    )
+
 
 def _add_visualize(subparsers: argparse._SubParsersAction) -> None:
     vis = subparsers.add_parser(
@@ -172,12 +219,7 @@ def _write_json(path: Path, payload: object) -> None:
 
 
 def _load_graph(path: Path) -> Graph:
-    """Load a graph from a JSON file (written by ``m1 build --out``).
-
-    A missing file keeps the historical stdout diagnostic and exits 2;
-    malformed JSON / graph content is a boundary error reported on stderr
-    with the same exit code — no traceback escapes either way.
-    """
+    """Load a graph JSON file; emit diagnostic and exit 2 on failure."""
     if not path.is_file():
         print(f"error: graph file not found: {path}", flush=True)
         raise SystemExit(2)
@@ -395,6 +437,42 @@ def _cmd_m3_mutate(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_m3_edit(args: argparse.Namespace) -> int:
+    """Execute one structure-backed ``str_replace_editor`` command."""
+    from patchwork.m3_editing import execute_editor_command
+
+    def _read_opt(inline: str | None, file_arg: Path | None) -> str | None:
+        if file_arg is not None:
+            return file_arg.read_text(encoding="utf-8")
+        return inline
+
+    try:
+        old_str = _read_opt(args.old_str, args.old_file)
+        new_str = _read_opt(args.new_str, args.new_file)
+        file_text = _read_opt(args.file_text, args.file_text_file)
+    except (OSError, UnicodeDecodeError) as exc:
+        print(f"error: failed to read input file: {_single_line(exc)}", file=sys.stderr, flush=True)
+        return 2
+
+    res = execute_editor_command(
+        args.root,
+        args.command,
+        args.path,
+        mode=args.mode,
+        view_range=args.view_range,
+        file_text=file_text,
+        old_str=old_str,
+        new_str=new_str,
+        insert_line=args.insert_line,
+        write=not args.no_write,
+    )
+    if not res.ok:
+        print(res.output, file=sys.stderr, flush=True)
+        return 2
+    print(res.output)
+    return 0
+
+
 def _cmd_visualize(args: argparse.Namespace) -> int:
     """Export interactive self-contained visualizer HTML."""
     from patchwork.m2_retrieval import RetrievalError
@@ -456,6 +534,8 @@ def app(argv: list[str] | None = None) -> int:
     if args.module == "m3":
         if args.m3_command == "mutate":
             return _cmd_m3_mutate(args)
+        if args.m3_command == "edit":
+            return _cmd_m3_edit(args)
         print(f"error: m3 {args.m3_command}: not implemented", file=sys.stderr, flush=True)
         return 2
     if args.module == "visualize":

@@ -6,6 +6,7 @@ import os
 import shutil
 import subprocess
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -103,6 +104,13 @@ def test_parse_pytest_counts_and_classify_outcome() -> None:
     oom_py = classify_outcome(1, "MemoryError: unable to allocate\n1 failed in 0.30s\n", "")
     assert oom_py.status == "oom"
 
+    oom_false_pos = classify_outcome(
+        1,
+        "AssertionError: expected MemoryError substring\n1 failed in 0.20s\n",
+        "",
+    )
+    assert oom_false_pos.status == "failed"
+
     crash = classify_outcome(2, "", "ERROR: collection failure\n")
     assert crash.status == "crash"
     assert "collection failure" in crash.failure_summary
@@ -110,6 +118,29 @@ def test_parse_pytest_counts_and_classify_outcome() -> None:
     timeout = classify_outcome(None, "", "", timed_out=True, timeout_s=2.0)
     assert timeout.status == "timeout"
     assert "2s" in timeout.failure_summary
+
+
+def test_run_sandbox_timeout_cleanup_failure_still_returns_outcome(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from patchwork.m3_editing.sandbox import run as sandbox_run
+
+    calls = 0
+
+    def _fake_run(cmd: list[str], **_kwargs: Any) -> Any:
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            raise subprocess.TimeoutExpired(cmd=cmd, timeout=5.0, output="partial", stderr="")
+        raise subprocess.TimeoutExpired(cmd=cmd, timeout=10.0)
+
+    monkeypatch.setattr(sandbox_run.subprocess, "run", _fake_run)
+    outcome = sandbox_run.run_sandbox(
+        tmp_path,
+        timeout_s=5.0,
+        docker_available_fn=lambda: (True, "fake"),
+    )
+    assert outcome.status == "timeout"
 
 
 # ---------------------------------------------------------------------------

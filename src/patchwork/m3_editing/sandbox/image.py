@@ -52,7 +52,8 @@ def ensure_sandbox_image(
         return False, detail
 
     docker_bin = shutil.which("docker")
-    assert docker_bin is not None
+    if docker_bin is None:
+        return False, "docker CLI not found in PATH"
 
     try:
         inspect_proc = subprocess.run(

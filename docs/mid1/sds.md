@@ -1,6 +1,6 @@
 # Patchwork Software Design Specification
 
-Revised 18 November 2026. Scope: implemented M1/M2 (with C3 MRO and injectable token counters), M3 (invisible structure-backed `str_replace_editor` backend, LibCST transforms, compile gate, Dockerized test sandbox), and sequential `bash` + `str_replace_editor` 2x2 factorial evaluation harness (`benchmarks/`), with M4/full N=40 M5 planned.
+Revised 19 November 2026. Scope: implemented M1/M2 (with C3 MRO and injectable token counters), M3 (invisible structure-backed `str_replace_editor` backend, LibCST transforms, compile gate, Dockerized test sandbox), and sequential `bash` + `str_replace_editor` 2x2 factorial evaluation harness (`dual-tool-v2`, `benchmarks/`), with M4/full N=40 M5 planned.
 Requirements are in `srs.md`; task state belongs to live GitHub Issues.
 
 ## Implemented Components
@@ -51,7 +51,7 @@ The report's bibliography/verification register records the existing algorithm r
 The estimator counts regex word-like units and individual non-whitespace symbols, not a model tokenizer.
 Fitting blocks retain source/framing. An oversized first block may be text-prefix-truncated and marked; later oversized blocks are skipped. A fallback is itself clamped.
 The estimate stays within nonnegative integer limits; invalid negative budgets are not uniformly rejected. Truncated Python is not guaranteed syntactically valid.
-Decoding/syntax errors are reported/skipped. Tested missing paths exit 2. Empty seeds, malformed JSON, and other errors are not universally contained by the CLI.
+Decoding, syntax, and stat/read `OSError` failures (including inaccessible host symlinks/reparse points) are reported as skipped files (`SkippedFile`) without halting ingestion. Tested missing paths exit 2. Empty seeds, malformed JSON, and other errors are not universally contained by the CLI.
 
 ## Evaluation Contracts
 
@@ -66,7 +66,7 @@ Current context fix inclusion is 8/10, so FR-3 is partial. Current graph counts/
 Every candidate passes `compile_gate` (independent CPython `ast.parse` + `compile(..., "exec")`) before any disk write; rejected candidates leave disk bytes untouched and return `applied=False`, `changed=False`. Accepted transforms refresh `EditResult.post_span` via the M1 tree-sitter span extractor (`refresh_definition_span`) or LibCST `PositionProvider`.
 `run_sandbox` executes candidate patches in `patchwork-sandbox:final1` (`python:3.12-slim` with `git`, `patch`, and the `patchwork` wheel + `pytest`) mounting the host workspace read-only at `/src_ro:ro`, copying into container-local `/tmp/workspace` (with `TMPDIR=/tmp` to avoid 9p `O_TMPFILE` errors), disabling networking (`--network none`), bounding memory/CPU/timeout, and returning structured `SandboxOutcome` classifications (`passed`, `failed`, `timeout`, `oom`, `crash`, `unavailable`).
 
-In the `benchmarks/` factorial evaluation harness, both `E=0` and `E=1` arms expose identical tool schemas (`bash` + `str_replace_editor`), identical prompts with zero `patchwork` branding, and identical host RPC transport (`benchmarks/bridge/worker.py` <-> `/pw/editor_client.py`), varying only the `literal` vs `structured` backend flag. Sequential vLLM `/tokenize` exact token counting and Prometheus `/metrics` before/after snapshots replace heuristic character estimates and concurrent schedulers.
+In the `benchmarks/` factorial evaluation harness (`BRIDGE_CONTRACT_VERSION = "dual-tool-v2"`, `step_limit=45`, `wall_time_limit=1800` s, `max_tokens=16384`), both `E=0` and `E=1` arms expose identical tool schemas (`bash` + `str_replace_editor`), identical prompts with zero `patchwork` branding, and identical host RPC transport (`benchmarks/bridge/worker.py` <-> `/pw/editor_client.py`), varying only the `literal` vs `structured` backend flag. Sequential vLLM `/tokenize` exact token counting and Prometheus `/metrics` before/after snapshots replace heuristic character estimates and concurrent schedulers. Across 12 cached SWE-bench Pro V2 instances × 4 arms (48 sequential rollouts on `qwen3.8-27b`, `benchmarks/results/final1_dual_tool_factorial.json`), all four arms resolved 11/12 (0.9167) with zero `str_replace_editor` errors or structural/compile-gate rejections (`A7_patchwork` lowest reasoning/completion tokens and fastest mean wall time at 240.159 s vs `A3_edit` 352.393 s).
 
 ## Planned Agent Architecture
 

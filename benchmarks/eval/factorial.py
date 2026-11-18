@@ -8,7 +8,7 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-BRIDGE_CONTRACT_VERSION = "dual-tool-v1"
+BRIDGE_CONTRACT_VERSION = "dual-tool-v2"
 
 FACTORIAL_ARMS: tuple[str, ...] = (
     "A1_react",

@@ -107,10 +107,13 @@ failure.
 - **Sequential Final-1 flow (`benchmarks/final1_eval.py`)**: for `R=1` arms,
   builds M1+M2 neutral `<repository_context>` using vLLM `/tokenize` token counts
   (with offline `estimate_tokens` fallback); launches `DualToolEnvironment`
-  (`bash` + `str_replace_editor` over host `/pw` RPC worker `EditWorker`) in
+  (`bash` + `str_replace_editor` over host `/pw` RPC worker `EditWorker`) under
+  `dual-tool-v2` (`step_limit=45`, `wall_time_limit=1800` s, `max_tokens=16384`) in
   `mode="literal"` (`E=0`) or `mode="structured"` (`E=1`) and grades patches
   via `grade_patch_v2` against official SWE-bench Pro V2 Docker images. Before
-  and after sequential rollouts, captures vLLM Prometheus `/metrics` deltas.
+  and after sequential rollouts, captures vLLM Prometheus `/metrics` deltas;
+  12-instance × 4-arm (48-rollout) results are recorded in
+  `benchmarks/results/final1_dual_tool_factorial.json`.
 
 ### 3.2 Environment & configuration
 
@@ -149,9 +152,10 @@ failure.
 1. **M4 repair loop & M5 harness remain planned** — M3 editing, compile gate,
    and `patchwork-sandbox:final1` container runner are implemented; the M4
    3-attempt repair loop and M5 320-rollout factorial driver are next.
-2. **Held-out SWE-bench Pro Final-1 run pending** — the `patchwork-sandbox:final1`
-   Dockerfile and wheel install are built and verified, while the Final-1
-   held-out instance execution itself remains planned.
+2. **Full N=40 M5 factorial sweep pending** — the 12-instance × 4-arm
+   (48-rollout) sequential dual-tool baseline is recorded in
+   `benchmarks/results/final1_dual_tool_factorial.json`; scaling to the full
+   40-instance × 8-arm study with M4 repair remains planned.
 3. **MCP server not started** — Final-2; design is a thin adapter (SDS
    §4.3), no new logic.
 4. **Held-out instance selection** — must be chosen from SWE-bench Pro

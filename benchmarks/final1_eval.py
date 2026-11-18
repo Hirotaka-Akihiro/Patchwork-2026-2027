@@ -39,7 +39,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--metrics-url", default=DEFAULT_METRICS_URL)
     parser.add_argument("--model", default=DEFAULT_MODEL_NAME)
     parser.add_argument("--python", type=Path, default=DEFAULT_PYTHON)
-    parser.add_argument("--react-step-limit", type=int, default=30)
+    parser.add_argument("--react-step-limit", type=int, default=45)
     parser.add_argument("--command-timeout", type=int, default=60)
     parser.add_argument("--reasoning-effort", default="medium")
     parser.add_argument("--grader-timeout-s", type=float, default=240.0)

@@ -66,7 +66,7 @@ def run_agent_arm(
     vllm_base_url: str = DEFAULT_VLLM_BASE_URL,
     model_name: str = DEFAULT_MODEL_NAME,
     python_exe: Path = DEFAULT_PYTHON,
-    step_limit: int = 30,
+    step_limit: int = 45,
     command_timeout_s: int = 60,
     reasoning_effort: str = "medium",
     grader_timeout_s: float = 240.0,
@@ -167,13 +167,18 @@ def run_agent_arm(
             editor_mode=editor_mode,
             trajectory_out=trajectory_file,
         )
+        repo_root = str(bridge.resolve().parents[1])
         env = dict(os.environ)
         env["MSWEA_COST_TRACKING"] = "ignore_errors"
+        env["PYTHONPATH"] = (
+            f"{repo_root}{os.pathsep}{env['PYTHONPATH']}" if env.get("PYTHONPATH") else repo_root
+        )
         if os.name == "posix":
             env["TMPDIR"] = "/tmp"
 
         proc = subprocess.run(
             cmd,
+            cwd=repo_root,
             env=env,
             capture_output=True,
             text=True,
@@ -226,7 +231,7 @@ def run_react_arm(
     vllm_base_url: str = DEFAULT_VLLM_BASE_URL,
     model_name: str = DEFAULT_MODEL_NAME,
     python_exe: Path = DEFAULT_PYTHON,
-    step_limit: int = 30,
+    step_limit: int = 45,
     command_timeout_s: int = 60,
     reasoning_effort: str = "medium",
     grader_timeout_s: float = 240.0,
@@ -352,7 +357,7 @@ def run_evaluation(
     metrics_url: str = DEFAULT_METRICS_URL,
     model_name: str = DEFAULT_MODEL_NAME,
     python_exe: Path = DEFAULT_PYTHON,
-    react_step_limit: int = 30,
+    react_step_limit: int = 45,
     command_timeout_s: int = 60,
     reasoning_effort: str = "medium",
     grader_timeout_s: float = 240.0,

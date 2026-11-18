@@ -1,686 +1,494 @@
-"""Unit tests for Final-1 matched 2x2 factorial evaluation harness and V2 grader."""
+"""Tests for the modular evaluation harness (bundle, vLLM, R=1 context, grader, runner)."""
 
 from __future__ import annotations
 
 import json
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import patch
+from typing import Any
 
+import pyarrow as pa  # type: ignore[import-untyped]
+import pyarrow.parquet as pq  # type: ignore[import-untyped]
 import pytest
-from benchmarks.final1_eval import (
+from benchmarks.eval import (
     ARM_FACTORS,
     FACTORIAL_ARMS,
-    HELD_OUT_QUTEBROWSER_EVAL_10,
-    HELD_OUT_QUTEBROWSER_EXTRA_5,
-    HELD_OUT_QUTEBROWSER_SMOKE_5,
-    V2GradeResult,
+    EvalHarnessError,
     V2TaskBundle,
-    _build_agent_cmd,
-    _evaluate_one_instance,
-    _resolve_arms_arg,
-    _resolve_instance_arg,
-    apply_edit_plan_with_m3,
     build_r1_structural_context_block,
-    compose_instruction_for_arm,
     compute_factorial_effects,
-    extract_edit_plan,
-    extract_pr_description,
+    compute_metrics_delta,
+    count_vllm_tokens,
+    ensure_v2_task_bundle,
     grade_patch_v2,
+    load_valid_cached_arm,
+    make_arm_cache_config,
+    make_vllm_token_counter,
+    parse_prometheus_totals,
     parse_test_list,
     parse_v2_grader_output,
-    run_agent_arm,
-    run_react_arm,
+    resolve_arms_arg,
+    resolve_cached_workspace,
+    resolve_instance_arg,
+    run_evaluation,
+    scrape_vllm_metrics,
     summarize_by_arm,
+    vllm_root_url,
 )
-from benchmarks.vllm_monitor import AdaptiveConcurrencyLimiter
+from benchmarks.eval import runner as runner_mod
 
 from patchwork.m1_graph import build_graph
-from patchwork.m2_retrieval.context import estimate_tokens
-from patchwork.m3_editing import SandboxOutcome
 
 
-def test_extract_pr_description_and_parse_test_list() -> None:
-    md = (
-        "A code repository is available in `/app`.\n\n"
-        "<pr_description>\n# Bug Title\nDetails here.\n</pr_description>\n\n"
-        "Constraints: work independently."
-    )
-    assert extract_pr_description(md) == "# Bug Title\nDetails here."
-    assert extract_pr_description("Plain body") == "Plain body"
+def _start_mock_vllm_server(metrics_payload: str) -> tuple[ThreadingHTTPServer, str, list[str]]:
+    seen_paths: list[str] = []
 
-    assert parse_test_list('["a::b", "c::d"]') == ("a::b", "c::d")
-    assert parse_test_list("['x::y', 'z::w']") == ("x::y", "z::w")
-    assert parse_test_list("") == ()
-    assert len(HELD_OUT_QUTEBROWSER_SMOKE_5) == 5
+    class _Handler(BaseHTTPRequestHandler):
+        def do_POST(self) -> None:
+            seen_paths.append(f"POST {self.path}")
+            length = int(self.headers.get("Content-Length") or "0")
+            body = json.loads(self.rfile.read(length).decode("utf-8"))
+            if self.path == "/tokenize":
+                words = str(body.get("prompt") or "").split()
+                resp = json.dumps({"count": len(words), "tokens": list(range(len(words)))}).encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(resp)
+                return
+            self.send_response(404)
+            self.end_headers()
+
+        def do_GET(self) -> None:
+            seen_paths.append(f"GET {self.path}")
+            if self.path == "/metrics":
+                data = metrics_payload.encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "text/plain")
+                self.end_headers()
+                self.wfile.write(data)
+                return
+            self.send_response(404)
+            self.end_headers()
+
+        def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
+            return
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), _Handler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    host = server.server_address[0]
+    port = server.server_port
+    return server, f"http://{host}:{port}/v1", seen_paths
 
 
-def test_extract_edit_plan_strips_think_and_fences() -> None:
-    raw = (
-        "<think>Let me analyze the bug carefully.</think>\n"
-        "Here is the plan:\n"
-        "```json\n"
-        '{"edits": [{"node_id": "app.py#add", "op": "replace_body", "source": "return a - b"}]}\n'
-        "```\n"
-    )
-    edits = extract_edit_plan(raw)
-    assert len(edits) == 1
-    assert edits[0]["node_id"] == "app.py#add"
-    assert edits[0]["op"] == "replace_body"
+class TestPresetsAndBundle:
+    def test_instance_and_arm_presets(self) -> None:
+        assert len(resolve_instance_arg("smoke1")) == 1
+        assert len(resolve_instance_arg("smoke5")) == 5
+        assert len(resolve_instance_arg("eval10")) == 10
+        assert len(resolve_instance_arg("mr-smoke")) == 4
+        assert resolve_instance_arg("a, b") == ["a", "b"]
+        with pytest.raises(ValueError):
+            resolve_instance_arg(" , ")
 
-    with pytest.raises(ValueError):
-        extract_edit_plan("no json here")
+        assert resolve_arms_arg("all") == FACTORIAL_ARMS
+        assert resolve_arms_arg("both") == ("A1_react", "A7_patchwork")
+        assert ARM_FACTORS["A1_react"]["editor_mode"] == "literal"
+        assert ARM_FACTORS["A3_edit"]["editor_mode"] == "structured"
+        with pytest.raises(ValueError):
+            resolve_arms_arg("A3_invisible")
+
+    def test_parse_test_list_and_workspace_bundle(self, tmp_path: Path) -> None:
+        assert parse_test_list('["tests/test_a.py::test_x"]') == ("tests/test_a.py::test_x",)
+        assert parse_test_list("['tests/test_b.py::test_y']") == ("tests/test_b.py::test_y",)
+        assert parse_test_list("") == ()
+
+        iid = "instance_org__repo-deadbeef-v1"
+        ws_root = tmp_path / "ws"
+        commit_dir = ws_root / "org__repo" / "deadbeef"
+        repo_dir = commit_dir / "repo"
+        repo_dir.mkdir(parents=True)
+        with pytest.raises(EvalHarnessError, match=r"\.patchwork-ready"):
+            resolve_cached_workspace(ws_root, "deadbeef", repo_slug="org__repo")
+        (commit_dir / ".patchwork-ready").write_text("ok\n", encoding="utf-8")
+        assert resolve_cached_workspace(ws_root, "deadbeef", repo_slug="org__repo") == repo_dir
+
+        pq_path = tmp_path / "data.parquet"
+        pq.write_table(
+            pa.table({"instance_id": [iid], "base_commit": ["deadbeef"]}),
+            pq_path,
+        )
+        tasks_root = tmp_path / "tasks"
+        tests_dir = tasks_root / iid / "tests"
+        tests_dir.mkdir(parents=True)
+        (tasks_root / iid / "instruction.md").write_text(
+            "<pr_description>\nFix crash in foo\n</pr_description>", encoding="utf-8"
+        )
+        (tests_dir / "config.json").write_text(
+            json.dumps({"fail_to_pass": ["t1"], "pass_to_pass": ["t2"]}),
+            encoding="utf-8",
+        )
+        for fname in ("test_patch.patch", "run_script.sh", "parser.py", "test.sh"):
+            (tests_dir / fname).write_text("", encoding="utf-8")
+
+        bundle = ensure_v2_task_bundle(
+            iid, tasks_root=tasks_root, workspaces_dir=ws_root, parquet_path=pq_path
+        )
+        assert bundle.pr_description == "Fix crash in foo"
+        assert bundle.fail_to_pass == ("t1",)
+        assert bundle.pass_to_pass == ("t2",)
 
 
-def test_apply_edit_plan_with_m3_chains_and_compile_gates(tmp_path: Path) -> None:
-    mod = tmp_path / "calc.py"
-    mod.write_text(
-        "def first(x: int) -> int:\n"
-        "    return x + 1\n"
-        "\n"
-        "def second(x: int) -> int:\n"
-        "    return x + 2\n",
-        encoding="utf-8",
-    )
-    graph = build_graph(tmp_path)
+class TestVllmTokenizeAndMetrics:
+    def test_tokenize_root_url_memoization_and_offline_fallback(self) -> None:
+        assert vllm_root_url("http://127.0.0.1:18020/v1") == "http://127.0.0.1:18020"
+        assert vllm_root_url("http://127.0.0.1:18020/") == "http://127.0.0.1:18020"
 
-    edits = [
-        {
-            "node_id": "calc.py#first",
-            "op": "replace_body",
-            "source": "y = x * 2\nreturn y + 1",
-        },
-        {
-            "node_id": "calc.py#second",
-            "op": "replace_body",
-            "source": "return x + 20",
-        },
-        {
-            "node_id": "calc.py#second",
-            "op": "replace_body",
-            "source": "def broken(:",
-        },
-        {
-            "node_id": "calc.py#missing_fn",
-            "op": "replace_body",
-            "source": "return 0",
-        },
-    ]
-    outcomes, touched = apply_edit_plan_with_m3(tmp_path, graph, edits)
-    assert [o["status"] for o in outcomes] == [
-        "applied",
-        "applied",
-        "transform_error",
-        "unknown_node_id",
-    ]
-    assert touched == ["calc.py", "calc.py"]
-    updated = mod.read_text(encoding="utf-8")
-    assert "return y + 1" in updated
-    assert "return x + 20" in updated
+        prom_text = (
+            "# HELP vllm:prompt_tokens_total Prompt tokens\n"
+            'vllm:prompt_tokens_total{model_name="q"} 120.0\n'
+            'vllm:generation_tokens_total{model_name="q"} 45.0\n'
+            'vllm:prefix_cache_hits_total{model_name="q"} 60.0\n'
+            'vllm:prefix_cache_queries_total{model_name="q"} 100.0\n'
+            'vllm:num_preemptions_total{model_name="q"} 1.0\n'
+            'vllm:kv_cache_usage_perc{model_name="q"} 0.25\n'
+        )
+        server, base_url, seen = _start_mock_vllm_server(prom_text)
+        try:
+            assert count_vllm_tokens("alpha beta gamma", vllm_base_url=base_url) == 3
+            assert "POST /tokenize" in seen
 
-    # Verify compile_gate rejection preserves file bytes (V=0 single-shot).
-    bad_sig = [
-        {
-            "node_id": "calc.py#first",
-            "op": "update_signature",
-            "position": "name",
-            "source": "return",
+            counter, stats = make_vllm_token_counter(vllm_base_url=base_url)
+            assert counter("one two") == 2
+            assert counter("one two") == 2
+            assert stats["backend"] == "vllm_tokenize"
+            assert stats["remote_calls"] == 1
+            assert stats["cache_hits"] == 1
+
+            after_snap = scrape_vllm_metrics("", vllm_base_url=base_url)
+            assert after_snap is not None
+            before_snap = parse_prometheus_totals(
+                'vllm:prompt_tokens_total{model_name="q"} 20.0\n'
+                'vllm:generation_tokens_total{model_name="q"} 5.0\n'
+                'vllm:prefix_cache_hits_total{model_name="q"} 10.0\n'
+                'vllm:prefix_cache_queries_total{model_name="q"} 20.0\n'
+                'vllm:num_preemptions_total{model_name="q"} 0.0\n'
+            )
+            delta = compute_metrics_delta(before_snap, after_snap)
+            assert delta is not None
+            assert delta["prompt_tokens"] == 100
+            assert delta["generation_tokens"] == 40
+            assert delta["prefix_cache_hits"] == 50
+            assert delta["prefix_cache_queries"] == 80
+            assert delta["prefix_cache_hit_rate"] == 0.625
+            assert delta["preemptions"] == 1
+        finally:
+            server.shutdown()
+            server.server_close()
+
+        # Unreachable endpoint falls back cleanly
+        offline_counter, offline_stats = make_vllm_token_counter(
+            vllm_base_url="http://127.0.0.1:9/v1"
+        )
+        assert offline_counter("hello world") > 0
+        assert offline_stats["backend"] == "heuristic_fallback"
+        assert offline_stats["fallbacks"] == 1
+        assert scrape_vllm_metrics("http://127.0.0.1:9/metrics") is None
+
+
+class TestNeutralR1ContextAndGrader:
+    def test_r1_context_is_neutral_and_obeys_budget(self, tmp_path: Path) -> None:
+        ws = tmp_path / "repo"
+        ws.mkdir()
+        (ws / "calc.py").write_text(
+            "import math\n\nclass Calculator:\n    def add(self, a, b):\n        return a + b\n",
+            encoding="utf-8",
+        )
+        graph = build_graph(ws)
+        block, meta = build_r1_structural_context_block(
+            ws,
+            graph,
+            "Calculator.add returns wrong result",
+            max_tokens=120,
+            max_nodes=5,
+            token_counter=lambda s: len(s.split()),
+        )
+        assert block.startswith("<repository_context ")
+        assert block.endswith("</repository_context>")
+        assert "patchwork" not in block.lower()
+        assert "bm25f" not in block.lower()
+        assert meta["total_r1_tokens"] <= 120
+
+    def test_grader_strict_f2p_and_p2p_contract(self) -> None:
+        payload = json.dumps(
+            {"tests": [{"name": "t1", "status": "PASSED"}, {"name": "t2", "status": "PASSED"}]}
+        )
+        out = f"PW_V2_VERIFIER_RC=0\nPW_V2_OUTPUT_JSON_START\n{payload}\nPW_V2_OUTPUT_JSON_END\n"
+        ok = parse_v2_grader_output(
+            0,
+            out,
+            "",
+            duration_s=1.2,
+            fail_to_pass=("t1",),
+            pass_to_pass=("t2",),
+            image="img:1",
+            patch_empty=False,
+        )
+        assert ok.resolved is True
+
+        # Timeout or missing pass_to_pass must NOT mark resolved
+        bad_timeout = parse_v2_grader_output(
+            0,
+            out,
+            "",
+            duration_s=10.0,
+            fail_to_pass=("t1",),
+            pass_to_pass=("t2",),
+            image="img:1",
+            patch_empty=False,
+            timed_out=True,
+            timeout_s=10.0,
+        )
+        assert bad_timeout.resolved is False
+
+        bad_f2p_empty = parse_v2_grader_output(
+            0,
+            out,
+            "",
+            duration_s=1.0,
+            fail_to_pass=(),
+            pass_to_pass=("t2",),
+            image="img:1",
+            patch_empty=False,
+        )
+        assert bad_f2p_empty.resolved is False
+
+        partial = json.dumps(
+            {"tests": [{"name": "t1", "status": "PASSED"}, {"name": "t2", "status": "FAILED"}]}
+        )
+        out_p2p_fail = (
+            f"PW_V2_VERIFIER_RC=1\nPW_V2_OUTPUT_JSON_START\n{partial}\nPW_V2_OUTPUT_JSON_END\n"
+        )
+        assert (
+            parse_v2_grader_output(
+                1,
+                out_p2p_fail,
+                "",
+                duration_s=1.0,
+                fail_to_pass=("t1",),
+                pass_to_pass=("t2",),
+                image="img:1",
+                patch_empty=False,
+            ).resolved
+            is False
+        )
+
+
+class TestFactorialEffectsCheckpointAndRunner:
+    def test_montgomery_factorial_and_checkpoint_invalidation(self, tmp_path: Path) -> None:
+        summary = {
+            "A1_react": {
+                "n_instances": 2,
+                "resolve_rate": 0.0,
+                "total_tokens": 1000,
+                "mean_tokens": 500,
+                "mean_turns": 10,
+                "mean_wall_s": 20,
+            },
+            "A5_context": {
+                "n_instances": 2,
+                "resolve_rate": 0.5,
+                "total_tokens": 800,
+                "mean_tokens": 400,
+                "mean_turns": 8,
+                "mean_wall_s": 16,
+            },
+            "A3_edit": {
+                "n_instances": 2,
+                "resolve_rate": 0.5,
+                "total_tokens": 900,
+                "mean_tokens": 450,
+                "mean_turns": 9,
+                "mean_wall_s": 18,
+            },
+            "A7_patchwork": {
+                "n_instances": 2,
+                "resolve_rate": 1.0,
+                "total_tokens": 600,
+                "mean_tokens": 300,
+                "mean_turns": 6,
+                "mean_wall_s": 12,
+            },
         }
-    ]
-    outcomes2, _ = apply_edit_plan_with_m3(tmp_path, build_graph(tmp_path), bad_sig)
-    assert outcomes2[0]["status"] == "gate_rejected"
-    assert outcomes2[0]["gate_verdict"]["rejected"] is True
-    assert mod.read_text(encoding="utf-8") == updated
+        fx = compute_factorial_effects(summary)
+        assert fx["complete_2x2"] is True
+        rr = fx["metrics"]["resolve_rate"]
+        assert rr["delta_R"] == 0.5
+        assert rr["delta_E"] == 0.5
+        assert rr["did_RE"] == 0.0
+
+        cfg_a = make_arm_cache_config(
+            model_name="m1",
+            step_limit=30,
+            reasoning_effort="medium",
+            r1_max_tokens=2500,
+            r1_max_nodes=15,
+        )
+        cfg_b = make_arm_cache_config(
+            model_name="m2",
+            step_limit=30,
+            reasoning_effort="medium",
+            r1_max_tokens=2500,
+            r1_max_nodes=15,
+        )
+        tdir = tmp_path / "traj"
+        ep = tdir / "iid-1" / "A1_react.eval_result.json"
+        ep.parent.mkdir(parents=True)
+        ep.write_text(
+            json.dumps(
+                {
+                    "arm": "A1_react",
+                    "instance_id": "iid-1",
+                    "regime": ARM_FACTORS["A1_react"],
+                    "cache_config": cfg_a,
+                    "wall_s": 1.0,
+                    "grade": {"resolved": True, "sandbox_outcome": {"status": "passed"}},
+                }
+            ),
+            encoding="utf-8",
+        )
+        assert load_valid_cached_arm(tdir, "iid-1", "A1_react", expected_config=cfg_a) is not None
+        assert load_valid_cached_arm(tdir, "iid-1", "A1_react", expected_config=cfg_b) is None
+
+    def test_run_evaluation_sequential_with_vllm_telemetry(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        ws = tmp_path / "repo"
+        ws.mkdir()
+        (ws / "foo.py").write_text("def x():\n    return 1\n", encoding="utf-8")
+        tests_dir = tmp_path / "tests"
+        tests_dir.mkdir()
+        bundle = V2TaskBundle(
+            instance_id="instance_org__repo-1-v1",
+            base_commit="1",
+            image="img:1",
+            instruction_md="Fix x",
+            pr_description="Fix x",
+            workspace_dir=ws,
+            tests_dir=tests_dir,
+            fail_to_pass=("t1",),
+            pass_to_pass=(),
+            selected_test_files=(),
+        )
+
+        monkeypatch.setattr(
+            runner_mod, "resolve_base_commit_map", lambda *a, **k: {bundle.instance_id: "1"}
+        )
+        monkeypatch.setattr(runner_mod, "ensure_v2_task_bundle", lambda *a, **k: bundle)
+        monkeypatch.setattr(
+            runner_mod,
+            "ensure_v2_image",
+            lambda img: {"image": img, "pulled": False, "pull_wall_s": 0.0, "size_bytes": 123},
+        )
+        monkeypatch.setattr(runner_mod, "DEFAULT_PYTHON", Path(runner_mod.sys.executable))
+
+        seen_modes: list[str] = []
+
+        def fake_subproc_run(cmd: list[str], **kwargs: Any) -> SimpleNamespace:
+            out_idx = cmd.index("--out") + 1
+            mode_idx = cmd.index("--editor-mode") + 1
+            mode = cmd[mode_idx]
+            seen_modes.append(mode)
+            Path(cmd[out_idx]).write_text(
+                json.dumps(
+                    {
+                        "exit_status": "Submitted",
+                        "editor_mode": mode,
+                        "turns": 3,
+                        "prompt_tokens": 200,
+                        "completion_tokens": 50,
+                        "reasoning_tokens": 20,
+                        "total_tokens": 250,
+                        "agent_wall_s": 1.0,
+                        "patch_diff": "diff --git a/foo.py b/foo.py\n",
+                        "editor_telemetry": {
+                            "edit_calls": 2,
+                            "compile_gate_rejections": 1 if mode == "structured" else 0,
+                        },
+                    }
+                ),
+                encoding="utf-8",
+            )
+            return SimpleNamespace(returncode=0, stdout="", stderr="")
+
+        monkeypatch.setattr(runner_mod.subprocess, "run", fake_subproc_run)
+        monkeypatch.setattr(
+            runner_mod,
+            "grade_patch_v2",
+            lambda b, diff, timeout_s=240.0: grade_patch_v2_ok(b.image),
+        )
+
+        server, base_url, _ = _start_mock_vllm_server(
+            'vllm:prompt_tokens_total{m="x"} 500\nvllm:generation_tokens_total{m="x"} 100\n'
+        )
+        try:
+            out_report = tmp_path / "report.json"
+            report = run_evaluation(
+                [bundle.instance_id],
+                arms=("A1_react", "A7_patchwork"),
+                vllm_base_url=base_url,
+                metrics_url=f"{vllm_root_url(base_url)}/metrics",
+                python_exe=Path(runner_mod.sys.executable),
+                trajectory_dir=tmp_path / "traj",
+                out_path=out_report,
+            )
+        finally:
+            server.shutdown()
+            server.server_close()
+
+        assert seen_modes == ["literal", "structured"]
+        assert report["tokenizer_stats"]["backend"] == "vllm_tokenize"
+        assert report["vllm_metrics_delta"] is not None
+        assert (
+            summarize_by_arm(report["instances"], ("A7_patchwork",))["A7_patchwork"][
+                "editor_telemetry_totals"
+            ]["compile_gate_rejections"]
+            == 1
+        )
+        assert out_report.is_file()
 
 
-def test_parse_v2_grader_output_maps_to_sandbox_outcome() -> None:
-    f2p = ("tests/unit/test_a.py::test_fix",)
-    p2p = ("tests/unit/test_a.py::test_keep",)
-
-    passed_stdout = (
-        "PATCHWORK_V2_VERIFIER_RC=0\n"
-        "PATCHWORK_V2_OUTPUT_JSON_START\n"
-        '{"tests": [{"name": "tests/unit/test_a.py::test_fix", "status": "PASSED"}, '
-        '{"name": "tests/unit/test_a.py::test_keep", "status": "PASSED"}]}\n'
-        "PATCHWORK_V2_OUTPUT_JSON_END\n"
-    )
-    res_ok = parse_v2_grader_output(
+def grade_patch_v2_ok(image: str) -> Any:
+    payload = json.dumps({"tests": [{"name": "t1", "status": "PASSED"}]})
+    return parse_v2_grader_output(
         0,
-        passed_stdout,
+        f"PW_V2_VERIFIER_RC=0\nPW_V2_OUTPUT_JSON_START\n{payload}\nPW_V2_OUTPUT_JSON_END\n",
         "",
-        duration_s=3.5,
-        fail_to_pass=f2p,
-        pass_to_pass=p2p,
-        image="ghcr.io/scaleapi/swe-bench_pro-v2:demo",
+        duration_s=0.1,
+        fail_to_pass=("t1",),
+        pass_to_pass=(),
+        image=image,
         patch_empty=False,
     )
-    assert res_ok.resolved is True
-    assert res_ok.sandbox_outcome.status == "passed"
-    assert res_ok.fail_to_pass_passed == 1
-    assert res_ok.pass_to_pass_passed == 1
-
-    failed_stdout = (
-        "PATCHWORK_V2_VERIFIER_RC=1\n"
-        "PATCHWORK_V2_OUTPUT_JSON_START\n"
-        '{"tests": [{"name": "tests/unit/test_a.py::test_fix", "status": "FAILED"}, '
-        '{"name": "tests/unit/test_a.py::test_keep", "status": "PASSED"}]}\n'
-        "PATCHWORK_V2_OUTPUT_JSON_END\n"
-    )
-    res_fail = parse_v2_grader_output(
-        1,
-        failed_stdout,
-        "",
-        duration_s=2.0,
-        fail_to_pass=f2p,
-        pass_to_pass=p2p,
-        image="ghcr.io/scaleapi/swe-bench_pro-v2:demo",
-        patch_empty=False,
-    )
-    assert res_fail.resolved is False
-    assert res_fail.sandbox_outcome.status == "failed"
-    assert res_fail.fail_to_pass_passed == 0
-    assert res_fail.pass_to_pass_passed == 1
-
-    res_timeout = parse_v2_grader_output(
-        None,
-        "",
-        "",
-        duration_s=240.0,
-        fail_to_pass=f2p,
-        pass_to_pass=p2p,
-        image="ghcr.io/scaleapi/swe-bench_pro-v2:demo",
-        patch_empty=True,
-        timed_out=True,
-        timeout_s=240.0,
-    )
-    assert res_timeout.resolved is False
-    assert res_timeout.sandbox_outcome.status == "timeout"
-
-    res_apply_err = parse_v2_grader_output(
-        125,
-        "",
-        "error: patch failed",
-        duration_s=0.4,
-        fail_to_pass=f2p,
-        pass_to_pass=p2p,
-        image="ghcr.io/scaleapi/swe-bench_pro-v2:demo",
-        patch_empty=False,
-    )
-    assert res_apply_err.resolved is False
-    assert res_apply_err.sandbox_outcome.status == "crash"
 
 
-def test_grade_patch_v2_short_circuits_empty_patch_without_docker() -> None:
-    ws = Path("/nonexistent-workspace")
+# Ensure grade_patch_v2 itself rejects empty patch without Docker call
+def test_grade_patch_v2_empty_patch(tmp_path: Path) -> None:
     bundle = V2TaskBundle(
-        instance_id="inst-2",
-        base_commit="deadbeef",
-        image="ghcr.io/scaleapi/swe-bench_pro-v2:inst-2",
-        instruction_md="base",
-        pr_description="desc",
-        workspace_dir=ws,
-        tests_dir=Path("/nonexistent-tests"),
-        fail_to_pass=("t::a", "t::b"),
-        pass_to_pass=("t::c",),
-        selected_test_files=(),
-    )
-
-    for empty_patch in ("", "   \n\t  \n"):
-        with (
-            patch("benchmarks.final1_eval.is_docker_available") as fake_docker,
-            patch("benchmarks.final1_eval.subprocess.run") as fake_subprocess,
-        ):
-            fake_docker.assert_not_called()
-            fake_subprocess.assert_not_called()
-            result = grade_patch_v2(bundle, empty_patch, timeout_s=240.0)
-
-            assert result.resolved is False
-            assert result.patch_empty is True
-            assert result.image == bundle.image
-            assert result.fail_to_pass_passed == 0
-            assert result.fail_to_pass_total == 2
-            assert result.pass_to_pass_passed == 0
-            assert result.pass_to_pass_total == 1
-            assert result.sandbox_outcome.status == "failed"
-            assert result.sandbox_outcome.duration_s == 0.0
-            assert "empty_patch" in result.sandbox_outcome.failure_summary
-            # Still no Docker or subprocess calls after the return path.
-            fake_docker.assert_not_called()
-            fake_subprocess.assert_not_called()
-
-
-def test_workspace_diff_and_boolean_index_rejected(tmp_path: Path) -> None:
-    from benchmarks.final1_eval import _compute_workspace_diff
-
-    orig = tmp_path / "orig"
-    mod = tmp_path / "mod"
-    orig.mkdir()
-    mod.mkdir()
-    (orig / "a.py").write_text("def f():\n    return 1\n", encoding="utf-8")
-    (mod / "a.py").write_text("def f():\n    return 2\n", encoding="utf-8")
-
-    diff = _compute_workspace_diff(orig, mod, ["a.py"])
-    assert "diff --git a/a.py b/a.py" in diff
-    assert "-    return 1" in diff
-    assert "+    return 2" in diff
-    assert _compute_workspace_diff(orig, orig, ["a.py"]) == ""
-
-    g = build_graph(orig)
-    outcomes, touched = apply_edit_plan_with_m3(
-        orig,
-        g,
-        [{"node_id": "a.py#f", "op": "remove_statement", "index": True}],
-    )
-    assert touched == []
-    assert outcomes[0]["status"] == "transform_error"
-    assert "index must be an int" in str(outcomes[0]["error"])
-
-
-def test_build_container_m3_command_quotes_source_from_file(tmp_path: Path) -> None:
-    from benchmarks.final1_eval import build_container_m3_command
-
-    cmd = build_container_m3_command(
-        {
-            "node_id": "pkg/mod.py#Cls.fn",
-            "op": "replace_body",
-            "source": "return self._vmap\n",
-        },
-        io_dir=tmp_path,
-    )
-    assert '"$(cat /issue_ro/source.txt)"' in cmd
-    assert "__PW_SOURCE_FILE_REF__" not in cmd
-    assert (tmp_path / "source.txt").read_text(encoding="utf-8") == "return self._vmap\n"
-
-
-def test_r1_context_block_respects_3500_token_cap_and_includes_imports_and_siblings(
-    tmp_path: Path,
-) -> None:
-    pkg = tmp_path / "pkg"
-    pkg.mkdir()
-    (pkg / "__init__.py").write_text("", encoding="utf-8")
-    (pkg / "patterns.py").write_text(
-        "from typing import Optional\n\n"
-        "class UrlPattern:\n"
-        "    def __init__(self, raw: str) -> None:\n"
-        "        self.raw = raw\n\n"
-        "    def matches(self, url: str) -> bool:\n"
-        "        return self.raw in url\n",
-        encoding="utf-8",
-    )
-    (pkg / "values.py").write_text(
-        "import collections\n"
-        "from pkg.patterns import UrlPattern\n\n"
-        "class Values:\n"
-        "    def __init__(self) -> None:\n"
-        "        self._items = []\n"
-        "        self._hidden = {}\n\n"
-        "    def __repr__(self) -> str:\n"
-        "        return f'<Values items={self._items!r}>'\n\n"
-        "    def clear(self) -> None:\n"
-        "        self._items.clear()\n"
-        "        self._hidden.clear()\n\n"
-        "    def add(self, value: object, pattern: UrlPattern) -> None:\n"
-        "        self._items.append((value, pattern))\n\n"
-        "    def get_for_pattern(self, pattern: UrlPattern) -> object:\n"
-        "        for value, pat in self._items:\n"
-        "            if pat == pattern:\n"
-        "                return value\n"
-        "        return None\n",
-        encoding="utf-8",
-    )
-
-    graph = build_graph(tmp_path)
-    issue = (
-        "Values.get_for_pattern and Values.__repr__ are inconsistent when UrlPattern "
-        "entries are added via Values.add."
-    )
-    block, meta = build_r1_structural_context_block(
-        tmp_path,
-        graph,
-        issue,
-        max_tokens=3500,
-        max_nodes=15,
-    )
-
-    assert '<m1_m2_structural_context token_budget="3500" max_nodes="15">' in block
-    assert "</m1_m2_structural_context>" in block
-    assert estimate_tokens(block) <= 3500
-    assert meta["total_r1_tokens_est"] == estimate_tokens(block)
-    assert meta["total_r1_tokens_est"] <= 3500
-    assert meta["ranked_node_ids"]
-    assert "pkg/values.py" in meta["ranked_files"]
-    assert "import collections" in block
-    assert "from pkg.patterns import UrlPattern" in block
-    # Sibling methods not directly ranked/targeted still appear with line spans.
-    assert "__init__[" in block
-    assert "clear[" in block
-    # Zero leakage of answers, test patches, or arm flags.
-    for forbidden in ("gold_patch", "test_patch", "--enable-m3", "SOLUTION"):
-        assert forbidden not in block
-
-    # Tight top-k limit: clear() is omitted from code bodies yet remains visible in index.
-    tight_block, tight_meta = build_r1_structural_context_block(
-        tmp_path,
-        graph,
-        "Values.get_for_pattern fails on UrlPattern",
-        max_tokens=500,
-        max_nodes=2,
-    )
-    assert estimate_tokens(tight_block) <= 500
-    assert tight_meta["total_r1_tokens_est"] <= 500
-    assert "pkg/values.py#Values.clear" not in tight_meta["context_node_ids"]
-    assert "clear[" in tight_block
-    assert "__init__[" in tight_block
-
-    # Extreme tiny budget clamp invariant.
-    tiny_block, tiny_meta = build_r1_structural_context_block(
-        tmp_path, graph, issue, max_tokens=80, max_nodes=5
-    )
-    assert estimate_tokens(tiny_block) <= 80
-    assert tiny_meta["total_r1_tokens_est"] <= 80
-
-
-def test_factorial_arm_config_and_prompt_parity(tmp_path: Path) -> None:
-    assert FACTORIAL_ARMS == ("A1_react", "A5_context", "A3_edit", "A7_patchwork")
-    assert ARM_FACTORS == {
-        "A1_react": {"R": 0, "E": 0, "V": 0},
-        "A5_context": {"R": 1, "E": 0, "V": 0},
-        "A3_edit": {"R": 0, "E": 1, "V": 0},
-        "A7_patchwork": {"R": 1, "E": 1, "V": 0},
-    }
-    assert len(HELD_OUT_QUTEBROWSER_EXTRA_5) == 5
-    assert len(HELD_OUT_QUTEBROWSER_EVAL_10) == 10
-    assert len(set(HELD_OUT_QUTEBROWSER_EVAL_10)) == 10
-
-    assert _resolve_instance_arg("smoke1") == [HELD_OUT_QUTEBROWSER_SMOKE_5[0]]
-    assert _resolve_instance_arg("smoke5") == list(HELD_OUT_QUTEBROWSER_SMOKE_5)
-    assert _resolve_instance_arg("extra5") == list(HELD_OUT_QUTEBROWSER_EXTRA_5)
-    assert _resolve_instance_arg("eval10") == list(HELD_OUT_QUTEBROWSER_EVAL_10)
-    assert _resolve_instance_arg("a, b") == ["a", "b"]
-
-    assert _resolve_arms_arg("all") == FACTORIAL_ARMS
-    assert _resolve_arms_arg("both") == ("A1_react", "A7_patchwork")
-    assert _resolve_arms_arg("A5_context") == ("A5_context",)
-    assert _resolve_arms_arg("A3_edit, A7_patchwork, A3_edit") == ("A3_edit", "A7_patchwork")
-    with pytest.raises(ValueError):
-        _resolve_arms_arg("A_unknown")
-
-    base_md = "Fix the bug in /app.\n\n<pr_description>\nBroken.\n</pr_description>"
-    r1_block = "<m1_m2_structural_context>\nhint\n</m1_m2_structural_context>"
-    assert compose_instruction_for_arm(base_md, r1_context_block=None) == base_md
-    assert (
-        compose_instruction_for_arm(base_md, r1_context_block=r1_block)
-        == f"{base_md}\n\n{r1_block}\n"
-    )
-
-    cmd_e0 = _build_agent_cmd(
-        mswea_python=Path("/tmp/python"),
-        bridge=Path("/tmp/mswea_bridge.py"),
+        instance_id="id",
+        base_commit="1",
         image="img:1",
-        instruction_file=Path("/tmp/inst.md"),
-        out_json=Path("/tmp/out.json"),
-        vllm_base_url="http://127.0.0.1:18020/v1",
-        model_name="qwen3.8-27b",
-        step_limit=30,
-        command_timeout_s=60,
-        reasoning_effort="medium",
-        enable_m3=False,
-    )
-    cmd_e1 = _build_agent_cmd(
-        mswea_python=Path("/tmp/python"),
-        bridge=Path("/tmp/mswea_bridge.py"),
-        image="img:1",
-        instruction_file=Path("/tmp/inst.md"),
-        out_json=Path("/tmp/out.json"),
-        vllm_base_url="http://127.0.0.1:18020/v1",
-        model_name="qwen3.8-27b",
-        step_limit=30,
-        command_timeout_s=60,
-        reasoning_effort="medium",
-        enable_m3=True,
-    )
-    for flag in (
-        "--image",
-        "--instruction-file",
-        "--out",
-        "--vllm-base-url",
-        "--model",
-        "--step-limit",
-        "--command-timeout",
-        "--reasoning-effort",
-    ):
-        assert flag in cmd_e0
-        assert flag in cmd_e1
-    assert "--enable-m3" not in cmd_e0
-    assert cmd_e1[-1] == "--enable-m3"
-
-    # End-to-end parity check for _evaluate_one_instance & run_react_arm without Docker/vLLM.
-    ws = tmp_path / "repo"
-    ws.mkdir()
-    (ws / "app.py").write_text("def target_fn():\n    return 1\n", encoding="utf-8")
-    fake_python = tmp_path / "fake_py"
-    fake_python.write_text("#!/bin/sh\n", encoding="utf-8")
-    bundle = V2TaskBundle(
-        instance_id="inst-1",
-        base_commit="deadbeef",
-        image="ghcr.io/scaleapi/swe-bench_pro-v2:inst-1",
-        instruction_md=base_md,
-        pr_description="target_fn returns wrong value",
-        workspace_dir=ws,
+        instruction_md="",
+        pr_description="",
+        workspace_dir=tmp_path,
         tests_dir=tmp_path,
-        fail_to_pass=("t::a",),
+        fail_to_pass=("t1",),
         pass_to_pass=(),
         selected_test_files=(),
     )
-
-    observed_cmds: list[list[str]] = []
-    observed_prompts: list[str] = []
-
-    def fake_subprocess_run(cmd: list[str], **_kwargs: object) -> SimpleNamespace:
-        observed_cmds.append(list(cmd))
-        inst_path = Path(cmd[cmd.index("--instruction-file") + 1])
-        out_path = Path(cmd[cmd.index("--out") + 1])
-        observed_prompts.append(inst_path.read_text(encoding="utf-8"))
-        has_m3 = "--enable-m3" in cmd
-        payload = {
-            "turns": 4 if has_m3 else 6,
-            "exit_status": "Submitted",
-            "prompt_tokens": 1000,
-            "completion_tokens": 200,
-            "reasoning_tokens": 50,
-            "total_tokens": 1200,
-            "agent_wall_s": 2.5,
-            "patch_diff": "diff --git a/app.py b/app.py\n",
-            "m3_bridge_telemetry": {"applied": 1} if has_m3 else None,
-        }
-        out_path.write_text(json.dumps(payload), encoding="utf-8")
-        return SimpleNamespace(returncode=0, stdout="", stderr="")
-
-    fake_grade = V2GradeResult(
-        resolved=True,
-        sandbox_outcome=SandboxOutcome(status="passed", pass_count=1, fail_count=0),
-        fail_to_pass_passed=1,
-        fail_to_pass_total=1,
-        pass_to_pass_passed=0,
-        pass_to_pass_total=0,
-        image=bundle.image,
-        patch_empty=False,
-    )
-
-    with (
-        patch("benchmarks.final1_eval.subprocess.run", side_effect=fake_subprocess_run),
-        patch("benchmarks.final1_eval.grade_patch_v2", return_value=fake_grade),
-        patch(
-            "benchmarks.final1_eval.build_r1_structural_context_block",
-            wraps=build_r1_structural_context_block,
-        ) as spy_r1,
-    ):
-        res = _evaluate_one_instance(
-            bundle,
-            arms=FACTORIAL_ARMS,
-            vllm_base_url="http://127.0.0.1:18020/v1",
-            model_name="qwen3.8-27b",
-            mswea_python=fake_python,
-            react_step_limit=10,
-            command_timeout_s=30,
-            reasoning_effort="medium",
-            grader_timeout_s=60.0,
-            limiter=AdaptiveConcurrencyLimiter(initial_limit=2),
-        )
-        # R=1 context block is computed ONCE per instance and shared across A5 & A7.
-        assert spy_r1.call_count == 1
-
-        react_only = run_react_arm(
-            bundle,
-            mswea_python=fake_python,
-            limiter=AdaptiveConcurrencyLimiter(initial_limit=1),
-        )
-        assert react_only["arm"] == "A1_react"
-        assert react_only["regime"] == {"R": 0, "E": 0, "V": 0}
-
-        # Direct R=1 invocation without precomputed context builds it on demand.
-        a5_direct = run_agent_arm(
-            bundle,
-            arm_name="A5_context",
-            mswea_python=fake_python,
-            limiter=AdaptiveConcurrencyLimiter(initial_limit=1),
-        )
-        assert a5_direct["arm"] == "A5_context"
-        assert a5_direct["r1_context_meta"] is not None
-        assert spy_r1.call_count == 2
-
-    with pytest.raises(Exception, match="unknown factorial arm"):
-        run_agent_arm(bundle, arm_name="A_bogus", mswea_python=fake_python)
-
-    assert len(observed_cmds) == 6
-    for idx, arm_name in enumerate(FACTORIAL_ARMS):
-        arm_rec = res["arms"][arm_name]
-        assert arm_rec["arm"] == arm_name
-        assert arm_rec["regime"] == ARM_FACTORS[arm_name]
-        assert arm_rec["reasoning_tokens"] == 50
-        is_r1 = ARM_FACTORS[arm_name]["R"] == 1
-        is_e1 = ARM_FACTORS[arm_name]["E"] == 1
-        assert ("--enable-m3" in observed_cmds[idx]) is is_e1
-        assert ("<m1_m2_structural_context" in observed_prompts[idx]) is is_r1
-        if is_r1:
-            assert arm_rec["r1_context_meta"] is not None
-            assert arm_rec["m1_wall_s"] >= 0.0
-        else:
-            assert arm_rec["r1_context_meta"] is None
-            assert arm_rec["m1_wall_s"] == 0.0
-            assert arm_rec["m2_wall_s"] == 0.0
-        if is_e1:
-            assert arm_rec["m3_bridge_telemetry"] == {"applied": 1}
-        else:
-            assert arm_rec["m3_bridge_telemetry"] is None
-
-
-def test_factorial_summary_effects_math() -> None:
-    def _row(
-        resolved: bool, prompt: int, comp: int, wall_s: float, turns: int
-    ) -> dict[str, object]:
-        return {
-            "prompt_tokens": prompt,
-            "completion_tokens": comp,
-            "total_tokens": prompt + comp,
-            "wall_s": wall_s,
-            "turns": turns,
-            "grade": {"resolved": resolved},
-        }
-
-    # 4 instances per arm with non-zero R x E interaction:
-    # A1_react (0,0): 0/4 = 0.00, mean_tokens = 10000, mean_turns = 20, mean_wall = 100
-    # A5_context (1,0): 1/4 = 0.25, mean_tokens = 7000, mean_turns = 14, mean_wall = 70
-    # A3_edit (0,1): 1/4 = 0.25, mean_tokens = 8000, mean_turns = 16, mean_wall = 80
-    # A7_patchwork (1,1): 4/4 = 1.00, mean_tokens = 4000, mean_turns = 8, mean_wall = 40
-    results = [
-        {
-            "arms": {
-                "A1_react": _row(False, 8000, 2000, 100.0, 20),
-                "A5_context": _row(True, 6000, 1000, 70.0, 14),
-                "A3_edit": _row(True, 6500, 1500, 80.0, 16),
-                "A7_patchwork": _row(True, 3500, 500, 40.0, 8),
-            }
-        },
-        {
-            "arms": {
-                "A1_react": _row(False, 8000, 2000, 100.0, 20),
-                "A5_context": _row(False, 6000, 1000, 70.0, 14),
-                "A3_edit": _row(False, 6500, 1500, 80.0, 16),
-                "A7_patchwork": _row(True, 3500, 500, 40.0, 8),
-            }
-        },
-        {
-            "arms": {
-                "A1_react": _row(False, 8000, 2000, 100.0, 20),
-                "A5_context": _row(False, 6000, 1000, 70.0, 14),
-                "A3_edit": _row(False, 6500, 1500, 80.0, 16),
-                "A7_patchwork": _row(True, 3500, 500, 40.0, 8),
-            }
-        },
-        {
-            "arms": {
-                "A1_react": _row(False, 8000, 2000, 100.0, 20),
-                "A5_context": _row(False, 6000, 1000, 70.0, 14),
-                "A3_edit": _row(False, 6500, 1500, 80.0, 16),
-                "A7_patchwork": _row(True, 3500, 500, 40.0, 8),
-            }
-        },
-    ]
-
-    summary = summarize_by_arm(results, FACTORIAL_ARMS)
-    assert summary["A1_react"]["resolved_count"] == 0
-    assert summary["A1_react"]["resolve_rate"] == 0.0
-    assert summary["A1_react"]["mean_tokens"] == 10000.0
-    assert summary["A5_context"]["resolve_rate"] == 0.25
-    assert summary["A3_edit"]["resolve_rate"] == 0.25
-    assert summary["A7_patchwork"]["resolve_rate"] == 1.0
-    assert summary["A7_patchwork"]["total_tokens"] == 16000
-    assert summary["A7_patchwork"]["mean_tokens"] == 4000.0
-
-    effects = compute_factorial_effects(summary)
-    assert effects["complete_2x2"] is True
-    assert effects["arms_present"] == list(FACTORIAL_ARMS)
-
-    rr = effects["metrics"]["resolve_rate"]
-    assert rr["simple_R_at_E0"] == pytest.approx(0.25)
-    assert rr["simple_R_at_E1"] == pytest.approx(0.75)
-    assert rr["delta_R"] == pytest.approx(0.5)
-    assert rr["delta_E"] == pytest.approx(0.5)
-    assert rr["did_RE"] == pytest.approx(0.5)
-    assert rr["delta_RE"] == pytest.approx(0.25)
-
-    mt = effects["metrics"]["mean_tokens"]
-    assert mt["simple_R_at_E0"] == pytest.approx(-3000.0)
-    assert mt["simple_R_at_E1"] == pytest.approx(-4000.0)
-    assert mt["delta_R"] == pytest.approx(-3500.0)
-    assert mt["delta_E"] == pytest.approx(-2500.0)
-    assert mt["did_RE"] == pytest.approx(-1000.0)
-    assert mt["delta_RE"] == pytest.approx(-500.0)
-
-    tt = effects["metrics"]["total_tokens"]
-    assert tt["delta_R"] == pytest.approx(-14000.0)
-    assert tt["delta_E"] == pytest.approx(-10000.0)
-    assert tt["delta_RE"] == pytest.approx(-2000.0)
-
-    turns = effects["metrics"]["mean_turns"]
-    assert turns["delta_R"] == pytest.approx(-7.0)
-    assert turns["delta_E"] == pytest.approx(-5.0)
-    assert turns["delta_RE"] == pytest.approx(-1.0)
-
-    # Partial subset: only A1_react + A5_context -> delta_R is identifiable, delta_E/delta_RE None.
-    partial_summary = summarize_by_arm(results, ("A1_react", "A5_context"))
-    partial_effects = compute_factorial_effects(partial_summary)
-    assert partial_effects["complete_2x2"] is False
-    assert partial_effects["metrics"]["resolve_rate"]["delta_R"] == pytest.approx(0.25)
-    assert partial_effects["metrics"]["resolve_rate"]["delta_E"] is None
-    assert partial_effects["metrics"]["resolve_rate"]["delta_RE"] is None
-
-    # Joint-only subset ("both": A1_react + A7_patchwork): no pure main effect or interaction.
-    both_summary = summarize_by_arm(results, ("A1_react", "A7_patchwork"))
-    both_effects = compute_factorial_effects(both_summary)
-    assert both_effects["complete_2x2"] is False
-    assert both_effects["metrics"]["resolve_rate"]["delta_R"] is None
-    assert both_effects["metrics"]["resolve_rate"]["delta_E"] is None
-    assert both_effects["metrics"]["resolve_rate"]["delta_RE"] is None
-    assert both_effects["metrics"]["resolve_rate"]["joint_A7_minus_A1"] == pytest.approx(1.0)
+    res = grade_patch_v2(bundle, "   \n")
+    assert res.resolved is False
+    assert res.patch_empty is True

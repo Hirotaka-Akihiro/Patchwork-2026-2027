@@ -23,6 +23,7 @@ dev = [
     "pyarrow>=16.0",
     "pyvis>=0.3.2",
     "unidiff>=1.0",
+    "mini-swe-agent>=2.4.0",
 ]
 
 [project.scripts]

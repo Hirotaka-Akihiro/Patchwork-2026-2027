@@ -167,13 +167,18 @@ def run_agent_arm(
             editor_mode=editor_mode,
             trajectory_out=trajectory_file,
         )
+        repo_root = str(bridge.resolve().parents[1])
         env = dict(os.environ)
         env["MSWEA_COST_TRACKING"] = "ignore_errors"
+        env["PYTHONPATH"] = (
+            f"{repo_root}{os.pathsep}{env['PYTHONPATH']}" if env.get("PYTHONPATH") else repo_root
+        )
         if os.name == "posix":
             env["TMPDIR"] = "/tmp"
 
         proc = subprocess.run(
             cmd,
+            cwd=repo_root,
             env=env,
             capture_output=True,
             text=True,

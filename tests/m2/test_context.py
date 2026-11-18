@@ -136,6 +136,28 @@ def test_first_node_alone_exceeds_budget_is_truncated() -> None:
     assert "[truncated to fit token budget]" in ctx.rendered_text
 
 
+def test_assemble_context_respects_custom_token_counter() -> None:
+    """Custom ``token_counter`` (e.g., live vLLM /tokenize) governs budget enforcement."""
+    g = Graph()
+    g.add_node(
+        Node(
+            "mod.py#a", NodeKind.FUNCTION, _span("mod.py", 1, 2), source="def a():\n    return 1\n"
+        )
+    )
+    g.add_node(
+        Node(
+            "mod.py#b", NodeKind.FUNCTION, _span("mod.py", 3, 4), source="def b():\n    return 2\n"
+        )
+    )
+    ranked = rank(g, {"mod.py#a": 2.0, "mod.py#b": 1.0})
+    # Count characters instead of regex words to prove custom counter drives packing.
+    ctx = assemble_context(g, ranked, max_tokens=120, token_counter=len)
+    assert ctx.total_tokens_est == len(ctx.rendered_text)
+    assert ctx.total_tokens_est <= 120
+    assert len(ctx.nodes) == 1
+    assert ctx.nodes[0].node_id == "mod.py#a"
+
+
 def test_estimate_tokens_empty_string() -> None:
     """Boundary: the empty string estimates to exactly 0 tokens."""
     assert estimate_tokens("") == 0

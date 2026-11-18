@@ -153,14 +153,13 @@ def prepare_retrieval_graph(graph: Graph) -> Graph:
 
 
 def _is_test_path(path: str, test_dirs: tuple[str, ...] = ("tests", "test")) -> bool:
-    """Return True if ``path`` (repo-relative, posix) has a test-directory component.
+    """Return True if ``path`` has a test-directory component.
 
-    A node is considered a test-tree node when any of its path components
-    equals one of ``test_dirs`` (default ``("tests", "test")``). Matching on
-    whole components (not substrings) avoids false positives such as
-    ``src/requests/testutils.py`` or a module named ``testify``.
+    Normalizes path separators (POSIX/Windows) and matches whole components
+    against ``test_dirs`` to avoid false positives such as
+    ``src/requests/testutils.py`` or ``testify``.
     """
-    parts = path.split("/")
+    parts = path.replace("\\", "/").split("/")
     return any(part in test_dirs for part in parts)
 
 

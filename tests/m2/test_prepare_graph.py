@@ -99,6 +99,13 @@ def test_drops_test_tree_nodes() -> None:
     assert "tests/testserver/server.py#Server" not in ids
 
 
+def test_is_test_path_handles_windows_separators() -> None:
+    from patchwork.m2_retrieval.eval import _is_test_path
+
+    assert _is_test_path(r"tests\test_app.py")
+    assert not _is_test_path(r"src\requests\testutils.py")
+
+
 def test_drops_module_and_external() -> None:
     g = prepare_retrieval_graph(build_prepare_graph())
     ids = {n.id for n in g.nodes()}

@@ -1,6 +1,6 @@
 # Patchwork Software Requirements Specification
 
-Version: 0.5; revised 18 November 2026. Status: technical draft; human acceptance pending.
+Version: 0.6; revised 19 November 2026. Status: technical draft; human acceptance pending.
 
 ## Scope
 
@@ -15,7 +15,7 @@ Must = mandatory; Should = committed target. Report Chapter 4 contains matching 
 
 | ID | Required behavior | Priority | Current evidence/status |
 |---|---|---|---|
-| FR-1.1 | Discover Python source; report and skip decoding/syntax failures | Must | Ingest/builder fixtures pass |
+| FR-1.1 | Discover Python source; report and skip decoding/syntax/inaccessible-file failures | Must | Ingest/builder fixtures pass, including stat/read `OSError` and inaccessible symlink skips (`tests/m1/test_graph.py`) |
 | FR-1.2 | Extract module/class/function/field records with unique IDs and locations | Must | Module/external locations are placeholders; Unicode translation unverified |
 | FR-1.3 | Record contains/defines/imports/calls; validate endpoints; deduplicate structural edges | Must | Graph and merge tests pass |
 | FR-1.4 | Record resolved/ambiguous/unresolved calls; preserve ambiguous candidates | Must | Implemented (`_c3_mro`, `_resolve_base_class`, `_methods_of`); builder, C3 MRO, and graph tests pass |
@@ -35,8 +35,8 @@ Must = mandatory; Should = committed target. Report Chapter 4 contains matching 
 | FR-5.2 | Stop on success or after at most three repair attempts | Should | Planned M4 |
 | FR-5.3 | Record attempt outcomes/failure tags/tokens/turns | Should | Planned M4 |
 | FR-6.1 | Independently toggle retrieval/editing/repair in factorial configurations | Must | Partial: sequential 2x2 `(R, E)` dual-tool harness implemented in `benchmarks/eval/`; full M5 V-factor planned |
-| FR-6.2 | Run benchmark issues in isolated containers under matched budgets | Must | Sequential SWE-bench Pro V2 Docker harness + host RPC bridge (`benchmarks/bridge/`, `benchmarks/mswea_bridge.py`) verified in unit/bridge tests; N=40 study planned |
-| FR-6.3 | Persist configuration/outcomes/resource use for planned rollouts | Must | JSON/checkpoint persistence + vLLM `/metrics` deltas implemented in `benchmarks/eval/`; SQLite DB planned M5 |
+| FR-6.2 | Run benchmark issues in isolated containers under matched budgets | Must | Sequential SWE-bench Pro V2 Docker harness + host RPC bridge (`dual-tool-v2`, `step_limit=45`, `max_tokens=16384`) verified on 12 instances × 4 arms = 48 rollouts (`11/12` per arm); full N=40 study planned |
+| FR-6.3 | Persist configuration/outcomes/resource use for planned rollouts | Must | JSON/checkpoint persistence + exact vLLM `/tokenize` & `/metrics` deltas recorded (`benchmarks/results/final1_dual_tool_factorial.json`); SQLite DB planned M5 |
 | FR-7 | Unified CLI, help/version, exports, clear input errors | Must | Implemented (`m1 build`, `m2 rank`, `m2 eval`, `m3 mutate`, `m3 edit`, `visualize`); error containment and round-trip tests pass (`tests/test_cli_errors.py`, `tests/m3/test_cli_mutate.py`) |
 | FR-8 | Installable package, locked dependencies, automated checks | Should | Locked checks (`ruff`, `pyright`, `pytest`) and clean wheel installation (`pip install . pytest`, `patchwork --help`) verified inside `patchwork-sandbox:final1` |
 
@@ -46,7 +46,7 @@ Must = mandatory; Should = committed target. Report Chapter 4 contains matching 
 |---|---|---|
 | NFR-1 | Single graph build <1 s per reference corpus | Mixed timings; current Requests 1.128 s, earlier 1.55 s and sub-second records; not consistently established |
 | NFR-2 | Support at least 9658 nodes / 41720 edges / 419 files | Recorded qutebrowser acceptance scale; no claim beyond measured scale |
-| NFR-3 | Report/skip malformed source without losing valid files | Decoding/syntax fixtures pass; arbitrary permission/I/O errors not universally contained |
+| NFR-3 | Report/skip malformed source without losing valid files | Decoding/syntax/stat-and-read `OSError` fixtures pass (`tests/m1/test_graph.py`); not all host/OS I/O fault modes exhausted |
 | NFR-4 | Local static analysis/retrieval without inference API; protect source exports | Implemented local pipeline and M3 `--network none` read-only mount sandbox (`tests/m3/test_sandbox.py`); M5 rollout harness planned |
 | NFR-5 | E1 estimates with 95% File@1/MRR intervals, 1000 resamples | Reproduced; held-out descriptive metrics remain separate |
 | NFR-6 | Clean lint/format/type/tests and current disclosures | Current quality artifact; signatures and ownership confirmation pending |

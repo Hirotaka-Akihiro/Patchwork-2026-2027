@@ -16,10 +16,10 @@ or external rendering service is used. Rebuild instructions are in
 
 | | |
 |---|---|
-| **Version** | 0.2 |
-| **Date** | 2026-11-16 |
+| **Version** | 0.3 |
+| **Date** | 2026-11-18 |
 | **Authors** | FYP group (23i-2523, 23i-2538, 23i-2536) |
-| **Status** | ACTIVE — synchronized with M3 sandbox & wheel verification |
+| **Status** | ACTIVE — synchronized with M3 `editor.py` & sequential evaluation harness |
 
 > Source-of-truth basis: `docs/mid1/srs.md` (FR-7/FR-8, NFR-4),
 > `docs/mid1/sds.md` (same date), `pyproject.toml`,
@@ -56,25 +56,26 @@ shaped around demo hardware.
   (moved from `[dev]` to runtime `[project.dependencies]` in `pyproject.toml`
   for M3 node-level editing in `src/patchwork/m3_editing/transform.py`).
   M2's deterministic PPR stays in-repo.
-- **Dev-only deps** (`[project.optional-dependencies] dev` /
-  `[dependency-groups] dev`, Form 13 disclosure): `networkx >= 3.0` and
+- **Dev-only deps** (`[project.optional-dependencies] dev`,
+  Form 13 disclosure): `networkx >= 3.0` and
   `scipy >= 1.12` (dev-only PPR parity check in
   `tests/m2/test_networkx_parity.py`), `pyarrow >= 16.0` (parquet reader
-  for the evalcorpus corpus loader in `src/patchwork/evalcorpus/`),
-  `unidiff >= 1.0` (unified-diff patch parser for evalcorpus), `ruff`,
-  `pyright`, `pytest`. None of these ship in the production wheel —
-  evalcorpus is an eval-only extra, not a runtime dependency of the
-  shipped M1–M3 pipeline.
+  for `src/patchwork/evalcorpus/` and `benchmarks/eval/`),
+  `unidiff >= 1.0` (unified-diff patch parser for evalcorpus),
+  `mini-swe-agent >= 2.4.0` (eval-only dual-tool agent loop in `benchmarks/mswea_bridge.py`),
+  `ruff`, `pyright`, `pytest`. None of these ship in the production wheel —
+  evalcorpus and evaluation harness deps are eval-only extras, not runtime
+  dependencies of the shipped M1–M3 pipeline.
 - **Install & run**:
 
   ```bash
-  git clone <repo> && cd Patchwork-2026-2027
+  git clone https://github.com/Hirotaka-Akihiro/Patchwork-2026-2027 && cd Patchwork-2026-2027
   uv sync                      # or: pip install .
   uv run patchwork --version
   uv run patchwork m1 build <source-tree> --out graph.json --report report.json
   ```
 
-- **Offline default (NFR-4)**: `m1 build`, `m2 rank`, and `m3 mutate` run with
+- **Offline default (NFR-4)**: `m1 build`, `m2 rank`, `m3 mutate`, and `m3 edit` run with
   no network access; the full test suite is offline-green aside from the
   initial `patchwork-sandbox:final1` image build (`src/patchwork/m3_editing/sandbox/Dockerfile`),
   after which `run_sandbox` executes containers with `--network none`.
@@ -103,10 +104,13 @@ failure.
   `git apply` / `patch -p1` patch application, `--network none`, `--memory 4g`,
   `--cpus 2.0`, and 45-minute default timeout (`2700.0` s) with `docker rm -f`
   container cleanup on timeout.
-- **Planned Final-1 flow**: container receives (a) the held-out repo checkout at
-  the instance's base commit, (b) the issue text → runs `m1 build` → `m2 rank`
-  → `m3 mutate` + compile gate → emits a candidate patch; the patch is graded
-  by the SWE-bench-Pro harness's Docker-graded test suite.
+- **Sequential Final-1 flow (`benchmarks/final1_eval.py`)**: for `R=1` arms,
+  builds M1+M2 neutral `<repository_context>` using vLLM `/tokenize` token counts
+  (with offline `estimate_tokens` fallback); launches `DualToolEnvironment`
+  (`bash` + `str_replace_editor` over host `/pw` RPC worker `EditWorker`) in
+  `mode="literal"` (`E=0`) or `mode="structured"` (`E=1`) and grades patches
+  via `grade_patch_v2` against official SWE-bench Pro V2 Docker images. Before
+  and after sequential rollouts, captures vLLM Prometheus `/metrics` deltas.
 
 ### 3.2 Environment & configuration
 

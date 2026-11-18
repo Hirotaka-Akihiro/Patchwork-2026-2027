@@ -1,7 +1,7 @@
 """Build-time bibliography identifier validator (Crossref + arXiv export API).
 
-This is a *minimal, honest* BibTeX reader for the specific shape of
-``docs/mid1/report/references/references.bib`` — it is NOT a general BibTeX
+This is a *minimal, honest* BibTeX reader for validating ``title``, ``doi``, and
+``eprint`` fields — it is NOT a general BibTeX
 parser. It extracts, per entry, the key, ``title``, ``doi`` and ``eprint``
 (arXiv id) fields. It is brace-aware enough to keep nested ``{...}`` groups
 inside a value intact (e.g. ``{B}ugsInPy``-style case protection), and it

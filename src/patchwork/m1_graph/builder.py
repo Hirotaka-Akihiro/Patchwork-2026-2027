@@ -1,59 +1,17 @@
-"""M1: scope-aware graph builder with call resolution.
+"""M1: scope-aware code property graph builder with C3 MRO call resolution.
 
-``build_graph(root)`` ingests a source tree, parses each file with
-tree-sitter-python, and emits a :class:`~patchwork.m1_graph.graph.Graph` of
-module / class / function / field nodes plus ``contains`` / ``defines`` /
-``imports`` / ``calls`` edges.
+``build_graph(root)`` ingests Python source files via tree-sitter-python and
+emits a deterministic :class:`~patchwork.m1_graph.graph.Graph` of module, class,
+function, and field nodes linked by ``contains``, ``defines``, ``imports``, and
+``calls`` edges.
 
-Call resolution is scope-aware. For every call the builder walks a lexical
-scope chain (local nested function -> enclosing function -> enclosing class
-via a repo-local MRO-lite -> module level -> import bindings -> repo-global)
-and classifies the edge as ``resolved`` (exactly one repo target),
-``ambiguous`` (several repo candidates, kept in ``candidates``), or
-``unresolved`` (external / builtin, mapped to a synthetic ``<external>`` node).
-No call edge is ever dropped.
-
-Files that fail to parse are reported in the build report and never raise.
-
-Conditional redefinition / merge-on-collision policy
-----------------------------------------------------
-A single module can legitimately define the same ``(path, qualname)`` more
-than once — Python name-rebinding means only the *last* definition is the
-runtime-visible binding, yet every definition contributes real code that the
-graph should reflect. The two forms seen in real codebases are:
-
-* an explicit redefinition (``if sys.platform`` / ``try``-``except`` import
-  shims, an unconditional shadow) and
-* a ``@property`` with its ``@<name>.setter`` (getter + setter share the
-  qualname of the property).
-
-The builder treats every such case *uniformly* for functions and classes:
-
-* The **first** definition creates the node.
-* A **later** definition of the same ``(path, qualname)`` does **not** create
-  a second node (that would violate the ``Graph.add_node`` unique-id
-  invariant). Instead it **merges into** the existing node: the node's span,
-  docstring and source are updated to the later (runtime-visible) definition
-  (via :meth:`Graph.update_node`, a re-bind — not a second ``add_node``).
-
-Edge semantics of the merge: the structural ``contains`` / ``defines`` edges
-are a set-valued relation, so re-emitting them from a merged definition is a
-no-op (the parent still contains / defines the child exactly once). The
-``calls`` / ``imports`` edges are kept as a multiset — the call sites of both
-the earlier and later definitions are both recorded (a genuine union), since
-both definitions are part of the module's source.
-
-This makes the build **deterministic by visit order**: a second definition
-always wins for the span/source, and the structural-edge set is
-order-independent (two identical definitions yield the same graph as one).
-The ``Graph.add_node`` duplicate-id contract is left untouched — collisions
-are resolved in the *builder* before ``add_node`` is ever called with a
-duplicated id.
-
-``@overload`` stubs (both the bare ``@overload`` and the qualified
-``@typing.overload``) are *type-checking declarations*, not runtime
-definitions: they are skipped entirely (not merged), so the surviving node is
-the real implementation.
+Call resolution walks the lexical scope chain (nested function -> enclosing
+function -> enclosing class via C3 MRO [Barrett et al., OOPSLA 1996,
+DOI: 10.1145/236337.236343] -> module scope -> import bindings -> repo-global
+-> ``<external>``) and records every call edge with ``resolved``,
+``ambiguous``, or ``unresolved`` status. Repeated same-qualname definitions
+(conditional shims or ``@property``/setter pairs) merge onto one node id;
+``@overload`` stubs and unparseable files are skipped fail-soft.
 """
 
 from __future__ import annotations
@@ -674,40 +632,29 @@ class _Builder:
         key = resolution.value
         self.report.resolution[key] = self.report.resolution.get(key, 0) + 1
 
-    def _mro(self, class_id: str, info: _ModuleInfo) -> list[str]:
-        seen: set[str] = set()
-        order: list[str] = []
-
-        def walk(cid: str) -> None:
-            if cid in seen:
-                return
-            seen.add(cid)
-            order.append(cid)
-            for base in info.class_bases.get(cid, []):
-                bid = self._find_class(base, info)
-                if bid is not None:
-                    walk(bid)
-
-        walk(class_id)
-        return order
-
-    # -- cross-module helpers (PyCG field-type resolution) ------------------
+    # -- C3 superclass linearization & cross-module resolution ---------------
     def _module_of(self, class_id: str) -> _ModuleInfo | None:
-        """The ``_ModuleInfo`` owning ``class_id`` (derived from its path prefix)."""
+        """Return the owning ``_ModuleInfo`` for ``class_id``."""
         path = class_id.split("#", 1)[0]
         return self.modules.get(path)
 
-    def _global_bases(self, class_id: str) -> list[str]:
+    def _methods_of(self, class_id: str) -> dict[str, str]:
         info = self._module_of(class_id)
-        return info.class_bases.get(class_id, []) if info is not None else []
+        return info.class_methods.get(class_id, {}) if info is not None else {}
+
+    def _find_class_in_module(self, module: str | None, symbol: str) -> str | None:
+        if module is None:
+            return None
+        path = self.module_index.get(module)
+        if path is None:
+            return None
+        other = self.modules.get(path)
+        if other is None:
+            return None
+        return other.classes.get(symbol) or other.classes.get(symbol.rsplit(".", 1)[-1])
 
     def _class_id_global(self, name: str) -> str | None:
-        """Resolve a bare type symbol to a class node id, across the whole repo.
-
-        Prefers the repo-global class index (top-level classes are registered
-        there in ``_handle_class``); falls back to scanning each module's local
-        ``classes`` map for a symbol that is not top-level in its module.
-        """
+        """Resolve a bare type symbol across the repo (top-level index first)."""
         if name in self._class_index:
             return self._class_index[name]
         for info in self.modules.values():
@@ -717,36 +664,98 @@ class _Builder:
 
     def _resolve_type(self, name: str, info: _ModuleInfo) -> str | None:
         """Resolve a field's target type symbol to a class node id (in-module first)."""
-        if name in info.classes:
-            return info.classes[name]
-        return self._class_id_global(name)
+        return self._resolve_base_class(name, info)
 
-    def _methods_of(self, class_id: str) -> dict[str, str]:
-        info = self._module_of(class_id)
-        return info.class_methods.get(class_id, {}) if info is not None else {}
+    def _resolve_base_class(self, base_expr: str, owner: _ModuleInfo) -> str | None:
+        """Resolve a class base expression relative to ``owner`` module."""
+        if "." not in base_expr:
+            if base_expr in owner.classes:
+                return owner.classes[base_expr]
+            for imp in owner.imports:
+                if not imp.is_module and imp.local_name == base_expr and imp.symbol is not None:
+                    target = self._find_class_in_module(imp.module, imp.symbol)
+                    if target is not None:
+                        return target
+            return self._class_id_global(base_expr)
 
-    def _mro_global(self, class_id: str) -> list[str]:
-        """Cross-module MRO: walk bases resolving them across the whole repo."""
-        seen: set[str] = set()
-        order: list[str] = []
+        mod_part, sym = base_expr.rsplit(".", 1)
+        for imp in owner.imports:
+            if not imp.is_module or imp.module is None:
+                continue
+            if imp.local_name == mod_part or imp.module == mod_part:
+                target = self._find_class_in_module(imp.module, sym)
+                if target is not None:
+                    return target
+            elif mod_part.startswith(f"{imp.local_name}.") and mod_part in self.module_index:
+                target = self._find_class_in_module(mod_part, sym)
+                if target is not None:
+                    return target
+        # Support nested local class references like Outer.Inner.
+        nested_id = f"{owner.path}#{base_expr}"
+        if self.graph.has_node(nested_id):
+            return nested_id
+        return None
 
-        def walk(cid: str) -> None:
-            if cid in seen:
-                return
-            seen.add(cid)
-            order.append(cid)
-            for base in self._global_bases(cid):
-                bid = self._class_id_global(base)
-                if bid is not None:
-                    walk(bid)
+    @staticmethod
+    def _c3_merge(sequences: list[list[str]]) -> list[str] | None:
+        """Merge parent MRO lists using Barrett et al. (OOPSLA 1996) C3 ordering."""
+        seqs = [list(seq) for seq in sequences if seq]
+        out: list[str] = []
+        while seqs:
+            candidate: str | None = None
+            for seq in seqs:
+                head = seq[0]
+                if not any(head in other[1:] for other in seqs):
+                    candidate = head
+                    break
+            if candidate is None:
+                return None
+            out.append(candidate)
+            next_seqs: list[list[str]] = []
+            for seq in seqs:
+                trimmed = [item for item in seq if item != candidate]
+                if trimmed:
+                    next_seqs.append(trimmed)
+            seqs = next_seqs
+        return out
 
-        walk(class_id)
-        return order
+    def _c3_mro(self, class_id: str, visiting: frozenset[str] = frozenset()) -> list[str]:
+        """Compute repo-local C3 superclass linearization for ``class_id``.
 
-    def _find_class(self, name: str, info: _ModuleInfo) -> str | None:
-        if name in info.classes:
-            return info.classes[name]
-        return self._class_index.get(name)
+        External/unresolved bases are omitted and active inheritance cycles or
+        inconsistent static hierarchies fall back gracefully to left-to-right
+        order so graph construction never fails.
+        """
+        if class_id in visiting:
+            return []
+        owner = self._module_of(class_id)
+        if owner is None:
+            return [class_id]
+
+        next_visiting = visiting | {class_id}
+        parent_ids: list[str] = []
+        for base_expr in owner.class_bases.get(class_id, []):
+            bid = self._resolve_base_class(base_expr, owner)
+            if bid is not None and bid not in parent_ids:
+                parent_ids.append(bid)
+
+        if not parent_ids:
+            return [class_id]
+
+        parent_mros = [self._c3_mro(bid, next_visiting) for bid in parent_ids]
+        merged = self._c3_merge([*parent_mros, parent_ids])
+        if merged is not None:
+            return [class_id, *merged]
+
+        # Graceful left-to-right fallback for static C3-inconsistent hierarchies.
+        seen = {class_id}
+        fallback = [class_id]
+        for seq in [*parent_mros, parent_ids]:
+            for cid in seq:
+                if cid not in seen:
+                    seen.add(cid)
+                    fallback.append(cid)
+        return fallback
 
     def _resolve_bare(
         self, name: str, ctx: _Ctx, info: _ModuleInfo
@@ -758,11 +767,12 @@ class _Builder:
             if name in nested:
                 return self._resolved(nested[name])
             fid = info.func_parent.get(fid)
-        # 2. enclosing class (MRO-lite)
+        # 2. enclosing class via C3 MRO
         if ctx.class_id is not None:
-            for cid in self._mro(ctx.class_id, info):
-                if name in info.class_methods.get(cid, {}):
-                    return self._resolved(info.class_methods[cid][name])
+            for cid in self._c3_mro(ctx.class_id):
+                methods = self._methods_of(cid)
+                if name in methods:
+                    return self._resolved(methods[name])
         # 3. module-level function
         if name in info.funcs:
             return self._resolved(info.funcs[name])
@@ -786,14 +796,12 @@ class _Builder:
     ) -> tuple[CallResolution, str, tuple[str, ...]]:
         if base in ("self", "cls"):
             if ctx.class_id is not None:
-                for cid in self._mro(ctx.class_id, info):
-                    if attr in info.class_methods.get(cid, {}):
-                        return self._resolved(info.class_methods[cid][attr])
+                for cid in self._c3_mro(ctx.class_id):
+                    methods = self._methods_of(cid)
+                    if attr in methods:
+                        return self._resolved(methods[attr])
             return self._unresolved(attr)
-        # PyCG field-type resolution: a chained call ``self.<field>.<method>()``
-        # (or ``cls.<field>.<method>()``) is resolved by looking up the type of
-        # the ``self.<field>`` assignment and walking that target class's MRO,
-        # instead of mapping the call to ``<external>``.
+        # PyCG field-type resolution (Salis et al., ICSE 2021).
         if ctx.class_id is not None:
             field = self._field_of_base(base)
             if field is not None:
@@ -809,11 +817,7 @@ class _Builder:
 
     @staticmethod
     def _field_of_base(base: str) -> str | None:
-        """Return ``<field>`` if ``base`` is a simple ``self.<field>``/``cls.<field>``.
-
-        Only single-segment fields are recognised (a deeper chain such as
-        ``self.a.b`` has no single recorded type symbol and yields ``None``).
-        """
+        """Return ``<field>`` if ``base`` is a simple ``self.<field>``/``cls.<field>``."""
         for prefix in ("self.", "cls."):
             if base.startswith(prefix):
                 field = base[len(prefix) :]
@@ -824,13 +828,7 @@ class _Builder:
     def _resolve_field_method(
         self, class_id: str, field: str, attr: str, info: _ModuleInfo
     ) -> tuple[CallResolution, str, tuple[str, ...]] | None:
-        """Resolve ``self.<field>.<method>()`` via the recorded field type.
-
-        ``class_id`` is the enclosing class of the call site (from ``ctx``).
-        Returns ``None`` when the field's type cannot be resolved to a repo
-        class or the method is not found, so the caller falls through to the
-        import / external path (every call edge always keeps a status).
-        """
+        """Resolve ``self.<field>.<method>()`` via recorded field type and C3 MRO."""
         types = info.class_field_types.get(class_id, {})
         target_symbol = types.get(field)
         if target_symbol is None:
@@ -838,7 +836,7 @@ class _Builder:
         target_class = self._resolve_type(target_symbol, info)
         if target_class is None:
             return None
-        for cid in self._mro_global(target_class):
+        for cid in self._c3_mro(target_class):
             methods = self._methods_of(cid)
             if attr in methods:
                 return self._resolved(methods[attr])
@@ -968,3 +966,60 @@ def parse_functions(
             out.append((node.id, node.span.start_line, node.span.end_line))
     out.sort()
     return tuple(out)
+
+
+def extract_definition_spans(
+    module_path: str,
+    source: str,
+) -> tuple[tuple[str, NodeKind, Span], ...]:
+    """Return ``(node_id, kind, span)`` for functions and classes in ``source``.
+
+    Strips a leading UTF-8 BOM if present, skips ``@overload`` stubs, and
+    returns an empty tuple if tree-sitter reports a parse error.
+    """
+    clean_text = source.lstrip("\ufeff")
+    builder = _Builder(Path("/"))
+    module_name = _Builder._path_to_module_name(module_path)
+    builder.path_to_module[module_path] = module_name
+    builder.module_index.setdefault(module_name, module_path)
+    if not builder._build_module(module_path, clean_text):
+        return ()
+    out = [
+        (node.id, node.kind, node.span)
+        for node in builder.graph.nodes()
+        if node.kind in (NodeKind.FUNCTION, NodeKind.CLASS) and node.span.path == module_path
+    ]
+    out.sort(key=lambda item: (item[2].start_line, item[2].start_col, item[0]))
+    return tuple(out)
+
+
+def refresh_definition_span(
+    text: str,
+    path: str,
+    exp_line: int,
+    exp_col: int,
+) -> Span | None:
+    """Re-parse BOM-stripped ``text`` and return definition span at ``(exp_line, exp_col)``."""
+    clean_text = text.lstrip("\ufeff")
+    builder = _Builder(Path("/"))
+    tree = builder.parser.parse(clean_text.encode("utf-8"))
+    if tree.root_node.has_error:
+        return None
+
+    defs: list[tree_sitter.Node] = []
+
+    def _collect(node: tree_sitter.Node) -> None:
+        if node.type in ("function_definition", "class_definition"):
+            defs.append(node)
+        for child in node.children:
+            _collect(child)
+
+    _collect(tree.root_node)
+
+    for def_node in defs:
+        if int(def_node.start_point[0]) + 1 != exp_line:
+            continue
+        span = _span(path, def_node, clean_text)
+        if span.start_line == exp_line and span.start_col == exp_col:
+            return span
+    return None

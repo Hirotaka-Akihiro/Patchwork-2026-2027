@@ -13,13 +13,17 @@ Public API:
   labeled-evaluation harness and its serialization.
 """
 
-from .context import DEFAULT_MAX_TOKENS, AssembledContext, ContextNode, assemble_context
+from .context import (
+    DEFAULT_MAX_TOKENS,
+    AssembledContext,
+    ContextNode,
+    assemble_context,
+    estimate_tokens,
+    max_fitting_prefix,
+)
 from .eval import E1Result, e1_result_to_dict, load_e1, prepare_retrieval_graph, run_e1
 from .rank import DAMPING, MAX_ITER, TOL, RankedNode, RetrievalError, rank
 from .seeds import (
-    DOCSTRING,
-    EXACT_NAME,
-    QUALNAME_PART,
     Seed,
     SeedResult,
     map_seeds,
@@ -32,11 +36,8 @@ __all__ = [
     "ContextNode",
     "DAMPING",
     "DEFAULT_MAX_TOKENS",
-    "DOCSTRING",
     "E1Result",
-    "EXACT_NAME",
     "MAX_ITER",
-    "QUALNAME_PART",
     "RankedNode",
     "RetrievalError",
     "Seed",
@@ -44,8 +45,10 @@ __all__ = [
     "TOL",
     "assemble_context",
     "e1_result_to_dict",
+    "estimate_tokens",
     "load_e1",
     "map_seeds",
+    "max_fitting_prefix",
     "prepare_retrieval_graph",
     "rank",
     "run_e1",

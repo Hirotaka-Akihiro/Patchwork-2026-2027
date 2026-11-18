@@ -204,7 +204,7 @@ def classify_outcome(
     is_oom = exit_code == 137 or (
         exit_code not in (None, 0)
         and (
-            "MemoryError" in combined
+            re.search(r"(?m)^(?:[\w.]+:\s+)?MemoryError(?::|\s|$)", combined) is not None
             or "oom-kill" in lower_combined
             or ("out of memory" in lower_combined and "killed" in lower_combined)
         )
@@ -299,18 +299,25 @@ def run_sandbox(
             input=patch_input,
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=timeout_s,
             check=False,
         )
     except subprocess.TimeoutExpired as exc:
         duration_s = round(time.monotonic() - t0, 6)
-        subprocess.run(
-            [docker_bin, "rm", "-f", container_name],
-            capture_output=True,
-            text=True,
-            timeout=10.0,
-            check=False,
-        )
+        try:
+            subprocess.run(
+                [docker_bin, "rm", "-f", container_name],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=10.0,
+                check=False,
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            pass
         return classify_outcome(
             None,
             _decode_stream(exc.stdout),

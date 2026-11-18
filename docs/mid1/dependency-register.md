@@ -2,13 +2,13 @@
 
 | | |
 |---|---|
-| **Version** | 0.2 |
-| **Date** | 2026-11-16 |
+| **Version** | 0.3 |
+| **Date** | 2026-11-18 |
 | **Authors** | FYP group (23i-2523, 23i-2538, 23i-2536) |
-| **Status** | ACTIVE — synchronized with M3 editing & sandbox implementation |
+| **Status** | ACTIVE — synchronized with M3 `str_replace_editor` backend & sequential dual-tool eval harness |
 
-> Source-of-truth basis: `uv.lock` (versions, as of 2026-11-16),
-> `pyproject.toml` (declared deps), `docs/mid1/form13-disclosure.md` (v0.4.0,
+> Source-of-truth basis: `uv.lock` (versions, as of 2026-11-18),
+> `pyproject.toml` (declared deps), `docs/mid1/form13-disclosure.md` (v0.5.0,
 > categories per Handbook C.14), `benchmarks/README.md` (corpora).
 > **Rule (NFR-6):** this register, Form 13, and the AI-usage log are
 > updated in the *same commit* as the work they describe.
@@ -42,8 +42,9 @@
 | pyright | 1.1.414 | MIT | Support | type-check gate (NFR-6) |
 | networkx | 3.7 | BSD-3-Clause | Support | dev-only reference validation for in-repo PPR (`test_networkx_parity.py`) |
 | scipy | 1.18.1 | BSD-3-Clause | Support | dev-only numerical backend required by `networkx.pagerank` |
-| pyarrow | 26.0.0 | Apache-2.0 | Support | dev-only parquet corpus reader for `src/patchwork/evalcorpus/` |
+| pyarrow | 26.0.0 | Apache-2.0 | Support | dev-only parquet corpus reader for `src/patchwork/evalcorpus/` and `benchmarks/eval/` |
 | unidiff | 1.0.1 | MIT | Support | dev-only unified-diff parser for `src/patchwork/evalcorpus/` |
+| mini-swe-agent | 2.4.6 | MIT | Support | dev-only SWE-bench agent runtime wrapping Docker container shell + dual-tool adapter (`benchmarks/mswea_bridge.py`) |
 
 ### Transitive (pulled by the above; not directly declared)
 

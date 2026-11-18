@@ -139,13 +139,32 @@ MUTANTS: tuple[Mutant, ...] = (
         name="tr_drop_post_span_refresh",
         rel_path="m3_editing/transform.py",
         target=(
-            "    post_span = _refresh_span(\n"
-            "        candidate_body, target, matched, instruction, "
+            "        post_span = _refresh_span(\n"
+            "            candidate_body, target, matched, instruction, "
             "module, pos_map, rebuilt, snip_mod\n"
-            "    )"
+            "        )"
         ),
-        replacement="    post_span = None",
+        replacement="        post_span = None",
         test_file="tests/m3/test_transform.py",
+    ),
+    Mutant(
+        name="ed_skip_compile_gate",
+        rel_path="m3_editing/editor.py",
+        target=(
+            "        verdict = compile_gate(cand_body, filename=rel_path)\n"
+            "        if verdict.rejected:"
+        ),
+        replacement=(
+            "        verdict = compile_gate(cand_body, filename=rel_path)\n        if False:"
+        ),
+        test_file="tests/m3/test_editor.py",
+    ),
+    Mutant(
+        name="ed_skip_structural_guard",
+        rel_path="m3_editing/editor.py",
+        target="        if struct_err is not None:",
+        replacement="        if False:",
+        test_file="tests/m3/test_editor.py",
     ),
 )
 

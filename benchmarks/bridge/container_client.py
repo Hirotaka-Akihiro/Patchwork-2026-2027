@@ -1,0 +1,158 @@
+"""Stdlib-only container client forwarding ``str_replace_editor`` over ``/pw``."""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+EDITOR_CLIENT_SCRIPT = '''#!/usr/bin/env python3
+"""Container-side stdlib client for host-backed str_replace_editor execution."""
+
+from __future__ import annotations
+
+import argparse
+import base64
+import json
+import os
+import sys
+import time
+import uuid
+from pathlib import Path
+
+_MAX_DIR_DEPTH = 2
+
+
+def _resolve_repo_path(repo_root: Path, raw_path: str) -> tuple[Path, str]:
+    root_real = repo_root.resolve()
+    cleaned = raw_path.strip()
+    if not cleaned:
+        raise ValueError("path must be non-empty")
+    cand = Path(cleaned)
+    resolved = cand.resolve() if cand.is_absolute() else (root_real / cand).resolve()
+    rel = resolved.relative_to(root_real).as_posix()
+    return resolved, (rel or ".")
+
+
+def _collect_dir_entries(target: Path) -> list[str]:
+    entries: list[str] = []
+    base_parts = len(target.parts)
+    for cur_root, dirnames, filenames in os.walk(target):
+        cur = Path(cur_root)
+        depth = len(cur.parts) - base_parts
+        dirnames[:] = sorted(d for d in dirnames if not d.startswith(".") and d != "__pycache__")
+        if depth > _MAX_DIR_DEPTH:
+            dirnames[:] = []
+            continue
+        rel_dir = cur.relative_to(target).as_posix()
+        prefix = f"{rel_dir}/" if rel_dir != "." else ""
+        if depth > 0:
+            entries.append(prefix)
+        if depth < _MAX_DIR_DEPTH:
+            for fname in sorted(filenames):
+                if not fname.startswith("."):
+                    entries.append(f"{prefix}{fname}")
+    return entries
+
+
+def _atomic_write_bytes(path: Path, data: bytes) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f".{path.name}.pw.{os.getpid()}.tmp")
+    try:
+        tmp.write_bytes(data)
+        os.replace(tmp, path)
+    finally:
+        if tmp.exists():
+            try:
+                tmp.unlink()
+            except OSError:
+                pass
+
+
+def _rpc_call(bridge_dir: Path, payload: dict[str, object], timeout_s: float = 60.0) -> dict:
+    req_dir = bridge_dir / "requests"
+    resp_dir = bridge_dir / "responses"
+    req_id = str(payload["id"])
+    req_tmp = req_dir / f".{req_id}.tmp"
+    req_file = req_dir / f"{req_id}.json"
+    resp_file = resp_dir / f"{req_id}.json"
+    req_tmp.write_text(json.dumps(payload), encoding="utf-8")
+    os.replace(req_tmp, req_file)
+
+    deadline = time.monotonic() + timeout_s
+    while time.monotonic() < deadline:
+        if resp_file.is_file():
+            raw = resp_file.read_text(encoding="utf-8")
+            try:
+                resp_file.unlink()
+            except OSError:
+                pass
+            return json.loads(raw)
+        time.sleep(0.01)
+    raise TimeoutError(f"editor bridge timed out after {timeout_s:.1f}s")
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--payload-b64", required=True, help="Base64-encoded JSON tool arguments")
+    args = parser.parse_args(argv)
+
+    bridge_dir = Path(os.environ.get("PW_BRIDGE_DIR", "/pw"))
+    repo_root = Path(os.environ.get("PW_REPO_ROOT") or os.getcwd())
+    tool_args = json.loads(base64.b64decode(args.payload_b64.encode("ascii")).decode("utf-8"))
+
+    command = str(tool_args.get("command") or "")
+    raw_path = str(tool_args.get("path") or "")
+    try:
+        target, rel_path = _resolve_repo_path(repo_root, raw_path)
+    except Exception as exc:
+        print(f"error: invalid path {raw_path!r}: {exc}")
+        return 1
+
+    is_dir = target.is_dir()
+    file_b64 = None
+    dir_entries = None
+    if is_dir:
+        dir_entries = _collect_dir_entries(target)
+    elif target.is_file():
+        file_b64 = base64.b64encode(target.read_bytes()).decode("ascii")
+
+    req_payload = {
+        "id": uuid.uuid4().hex,
+        "command": command,
+        "path": raw_path,
+        "rel_path": rel_path,
+        "is_dir": is_dir,
+        "dir_entries": dir_entries,
+        "file_b64": file_b64,
+        "view_range": tool_args.get("view_range"),
+        "file_text": tool_args.get("file_text"),
+        "old_str": tool_args.get("old_str"),
+        "new_str": tool_args.get("new_str"),
+        "insert_line": tool_args.get("insert_line"),
+    }
+
+    resp = _rpc_call(bridge_dir, req_payload)
+    if resp.get("applied") and resp.get("modified_b64") is not None:
+        _atomic_write_bytes(target, base64.b64decode(resp["modified_b64"].encode("ascii")))
+
+    output = str(resp.get("output") or "")
+    if output:
+        print(output)
+    return 0 if resp.get("ok") else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+'''
+
+
+def write_container_client(out_path: Path) -> Path:
+    """Write ``editor_client.py`` with Unix LF line endings and ``0755`` permissions."""
+    out = Path(out_path)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_bytes(EDITOR_CLIENT_SCRIPT.replace("\r\n", "\n").encode("utf-8"))
+    try:
+        os.chmod(out, 0o755)
+    except OSError:
+        pass
+    return out

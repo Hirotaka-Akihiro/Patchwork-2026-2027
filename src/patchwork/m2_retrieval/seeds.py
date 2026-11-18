@@ -2,7 +2,8 @@
 
 Extracts identifier tokens from free issue text (splitting on non-alphanumeric
 boundaries and camelCase / snake_case transitions) and computes field-weighted
-TF-IDF relevance scores over the M1 property graph nodes.
+binary-TF IDF relevance scores with BM25F prose-zone length normalization over
+the M1 property graph nodes.
 
 Theoretical Foundation
 ----------------------
@@ -12,25 +13,15 @@ Theoretical Foundation
   DOI: 10.1108/eb026526
 
 Field weighting reflects document zones (short name, qualified name parts,
-docstrings, and source body), prioritizing high-specificity identifier matches.
-The two variable-length prose zones (docstring, source) are length-normalized
-with the BM25F per-field form (Robertson, S., Zaragoza, H., & Taylor, M. (2004),
-"Simple BM25 extension to multiple weighted fields", Proc. 13th ACM CIKM,
-pp. 42-49, DOI: 10.1145/1031171.1031181) so that a giant node (e.g. a 141-token
-docstring) cannot act as a lexical sponge: its per-field term weight is divided
-by ``1 - b_f + b_f * (len_f / avg_len_f)``. The specific ``b_doc = b_source =
-0.75`` value is the standard BM25 length-normalization default (Okapi
-lineage), retained as a spec constant rather than a CIKM-2004 parameter.
-Unresolved tokens (tokens matching no node) are reported for caller inspection.
-Explicit identifier mentions (dotted paths, snake_case) are extracted as
-candidate mention targets for reciprocal rank fusion.
+docstrings, and source body) using binary per-zone term presence (``WEIGHT_*``)
+rather than multi-count TF. The two variable-length prose zones (docstring,
+source) are length-normalized with BM25F per-field normalization (Robertson,
+Zaragoza, & Taylor, 2004, Proc. 13th ACM CIKM, pp. 42–49,
+DOI: 10.1145/1031171.1031181) with ``b_doc = b_source = 0.75``.
 
-Before tokenization, :func:`sanitize_issue_text` removes environment-diagnostics
-boilerplate (``python -m requests.help`` JSON dumps, "System Information"
-sections) and Python tracebacks. These blocks carry library-version and
-platform tokens that are diagnostic metadata, not the bug's vocabulary, and
-would otherwise create false lexical attractors. The removal is a scale-free,
-weight-free text normalization (standard query boilerplate removal).
+Before tokenization, :func:`sanitize_issue_text` drops environment-diagnostics
+metadata ("System Information" sections, ``python -m <mod>.help`` lines) and
+Python tracebacks while preserving markdown fence integrity.
 """
 
 from __future__ import annotations
@@ -55,31 +46,16 @@ _STOP_WORDS = frozenset(
 _CODE_MENTION_RE = re.compile(
     r"(?<![\w])([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)+|[A-Za-z]\w*_[A-Za-z_]\w*)(?![\w])"
 )
+_URL_RE = re.compile(r"https?://\S+")
 
 # Splits on non-alphanumerics and on camelCase / snake_case boundaries.
 _TOKEN_RE = re.compile(r"[A-Z]+(?=[A-Z][a-z])|[A-Z]?[a-z]+|[A-Z]+|\d+")
 
 # --- Query boilerplate sanitization -------------------------------------
-#
-# Issue trackers routinely append *environment-diagnostics* blocks
-# (``python -m requests.help`` JSON dumps, "System Information" sections)
-# and Python *exception tracebacks* to bug reports. These blocks carry
-# library-version and platform tokens (``chardet``, ``urllib3``,
-# ``implementation``, ``platform``, ...) that are diagnostic metadata, not
-# the bug's vocabulary, and they create false lexical attractors (e.g.
-# pulling a Content-Length bug toward ``help.py``). Removing them is
-# standard query boilerplate removal: a scale-free, weight-free text
-# normalization applied before tokenization.
-
-# ATX markdown header, capturing the leading ``#`` run.
+_FENCE_RE = re.compile(r"^\s*(```|~~~)")
 _HEADER_RE = re.compile(r"^\s*(#{1,6})\s+(.*)$")
-# "System Information" / "System Info" section headers (any level).
 _SYSTEM_INFO_HEADER_RE = re.compile(r"^\s*#{1,6}\s+system\s+info(?:rmation)?\b", re.IGNORECASE)
-# The ``python -m <module>.help`` diagnostic command line. The pattern is
-# structural (any dotted module ending in ``.help``) rather than a corpus-
-# specific literal, so it generalizes across libraries without a blacklist.
 _HELP_CMD_RE = re.compile(r"python\s+-m\s+[\w.]+\.help\b", re.IGNORECASE)
-# Python traceback opener line.
 _TRACEBACK_OPEN_RE = re.compile(r"^\s*Traceback \(most recent call last\):")
 
 # Standard IR field weights across AST node document zones. Frozen spec
@@ -104,15 +80,10 @@ B_QUAL = 0.0
 B_DOC = 0.75
 B_SOURCE = 0.75
 
-# Backward-compatible aliases for public API
-EXACT_NAME = WEIGHT_NAME
-QUALNAME_PART = WEIGHT_QUALNAME
-DOCSTRING = WEIGHT_DOCSTRING
-
 
 @dataclass(frozen=True)
 class Seed:
-    """A graph node selected as a retrieval seed, with its lexical TF-IDF score."""
+    """A graph node selected as a retrieval seed, with its lexical score."""
 
     node_id: str
     score: float
@@ -213,18 +184,38 @@ def sanitize_issue_text(text: str) -> str:
     n = len(lines)
     keep = [True] * n
 
+    # Track fenced code blocks so `# comment` inside a fence never closes a
+    # System Info section, and tracebacks inside fences preserve the closing fence.
+    fence_char_at: list[str | None] = [None] * n
+    active_fence: str | None = None
+    for idx, line in enumerate(lines):
+        fm = _FENCE_RE.match(line)
+        if fm:
+            marker = fm.group(1)
+            if active_fence is None:
+                active_fence = marker
+                fence_char_at[idx] = active_fence
+            elif marker[0] == active_fence[0]:
+                fence_char_at[idx] = active_fence
+                active_fence = None
+            else:
+                fence_char_at[idx] = active_fence
+        else:
+            fence_char_at[idx] = active_fence
+
     # 1. System-information sections: drop from the header to the next
-    #    header of equal-or-higher level (fewer or equal ``#``) or EOF.
+    #    outside-fence header of equal-or-higher level (fewer or equal ``#``) or EOF.
     i = 0
     while i < n:
-        m_head = _HEADER_RE.match(lines[i])
-        if _SYSTEM_INFO_HEADER_RE.match(lines[i]) and m_head:
+        m_head = _HEADER_RE.match(lines[i]) if fence_char_at[i] is None else None
+        if m_head and _SYSTEM_INFO_HEADER_RE.match(lines[i]):
             level = len(m_head.group(1))
             j = i + 1
             while j < n:
-                m = _HEADER_RE.match(lines[j])
-                if m and len(m.group(1)) <= level:
-                    break
+                if fence_char_at[j] is None:
+                    m = _HEADER_RE.match(lines[j])
+                    if m and len(m.group(1)) <= level:
+                        break
                 j += 1
             for k in range(i, j):
                 keep[k] = False
@@ -232,21 +223,22 @@ def sanitize_issue_text(text: str) -> str:
         else:
             i += 1
 
-    # 2. The ``python -m requests.help`` command line, wherever it appears.
+    # 2. The ``python -m <module>.help`` command line, wherever it appears.
     for i in range(n):
         if _HELP_CMD_RE.search(lines[i]):
             keep[i] = False
 
-    # 3. Python tracebacks: from the opener to the next blank line that is
-    #    followed by non-traceback prose, or to EOF.
+    # 3. Python tracebacks: drop from the opener to the next blank line
+    #    followed by non-indented prose, or before a closing code fence.
     i = 0
     while i < n:
         if _TRACEBACK_OPEN_RE.match(lines[i]):
+            opener_fence = fence_char_at[i]
             j = i + 1
             while j < n:
+                if opener_fence is not None and _FENCE_RE.match(lines[j]):
+                    break
                 if lines[j].strip() == "":
-                    # A blank line ends the traceback only if the following
-                    # line is not a continuation (indented) traceback frame.
                     if j + 1 >= n or not lines[j + 1].startswith((" ", "\t")):
                         break
                 j += 1
@@ -272,19 +264,18 @@ def sanitize_issue_text(text: str) -> str:
 
 
 def map_seeds(graph: Graph, issue_text: str) -> SeedResult:
-    """Map issue text to scored seed nodes over ``graph`` via field-weighted TF-IDF.
+    """Map issue text to scored seed nodes via field-weighted binary-TF IDF + BM25F.
 
-    Returns a :class:`SeedResult` with seeds sorted by descending score
-    (ties broken by node id), unresolved issue tokens, and explicit code mentions.
+    Constants (``WEIGHT_*``, ``B_*``, ``_canonical``) and raw-token
+    ``document_frequency`` follow the frozen E1/pre-registered specification.
     """
-    # Strip environment-diagnostics / traceback boilerplate before any
-    # tokenization so diagnostic metadata cannot create false attractors.
     sanitized = sanitize_issue_text(issue_text)
     all_tokens = tokenize(sanitized)
     tokens = [tok for tok in all_tokens if tok not in _STOP_WORDS]
     title = sanitized.splitlines()[0] if sanitized.splitlines() else sanitized
     title_tokens = set(tokenize(title)) - _STOP_WORDS
-    explicit_mentions = [match.lower() for match in _CODE_MENTION_RE.findall(sanitized)]
+    mention_text = _URL_RE.sub(" ", sanitized)
+    explicit_mentions = [match.lower() for match in _CODE_MENTION_RE.findall(mention_text)]
 
     nodes = graph.nodes()
     features = {node.id: _node_tokens(node) for node in nodes}

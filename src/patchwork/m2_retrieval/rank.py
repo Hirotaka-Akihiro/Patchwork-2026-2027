@@ -19,7 +19,7 @@ Theoretical Foundation
 Ranking Architecture
 --------------------
 Combines four evidence channels through scale-free Reciprocal Rank Fusion (k=60):
-1. R_lex: Lexical TF-IDF ranking of matched candidate seeds.
+1. R_lex: Field-weighted binary-TF IDF + BM25F length-normalized seed score.
 2. R_struct: Structural Personalized PageRank mass over symmetrized call/containment graph.
 3. R_file: Contextual file-level aggregation rank inherited by all member nodes.
 4. R_mention: Binary explicit code identifier/path mention ranking.
@@ -188,7 +188,7 @@ def rank(
 
     Channels
     --------
-    1. Lexical (R_lex): Field-weighted TF-IDF matching score.
+    1. Lexical (R_lex): Field-weighted binary-TF IDF + BM25F matching score.
     2. Structural (R_struct): Personalized PageRank mass over symmetrized graph.
     3. File Context (R_file): Aggregated file evidence inherited by member nodes.
     4. Explicit Mentions (R_mention): Direct identifier/path match ordering.

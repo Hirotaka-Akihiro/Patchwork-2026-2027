@@ -1,19 +1,22 @@
-"""Standalone mini-swe-agent bridge executed inside ``/tmp/mswea-venv``.
+"""Dual-tool (``bash`` + ``str_replace_editor``) mini-swe-agent runner for SWE-bench evaluation.
 
-Runs ``mini-swe-agent`` with ``DockerEnvironment`` (``--network none``,
-``--memory 4g``) against a local OpenAI-compatible vLLM endpoint in either
-baseline ``E=0`` mode (``sed``/``cat`` editing) or ``E=1`` mode (Patchwork
-M1+M3 AST-scoped compile-gated editing over a host ``/pw`` RPC bridge), keeping
-Patchwork's production wheel free of ``litellm`` / ``minisweagent`` dependencies.
+Provides an identical tool schema, prompt contract, Docker environment, and host
+RPC transport across both ``E=0`` (``literal``) and ``E=1`` (``structured``)
+arms. In ``structured`` mode, CodeStruct AST/CST matching guards and pre-write
+CPython compilation run invisibly inside ``str_replace_editor`` on the host
+bridge, returning compiler diagnostics on rejection without exposing custom AST
+DSLs to the model.
 """
 
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
 import uuid
@@ -21,59 +24,312 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-_M3_EDIT_SECTION = """\
-### Edit Python AST nodes with Patchwork M3:
+from jinja2 import StrictUndefined, Template
 
-Use `patchwork m3 mutate` for Python source edits so every edit is AST-scoped and compile-checked
-before writing to disk (`sed`/`cat` remain available for non-Python edits if needed).
+from benchmarks.bridge.container_client import write_container_client
+
+__all__ = [
+    "DUAL_TOOL_FORMAT_ERROR_TEMPLATE",
+    "DUAL_TOOL_INSTANCE_TEMPLATE",
+    "DUAL_TOOL_OBSERVATION_TEMPLATE",
+    "DUAL_TOOL_SYSTEM_TEMPLATE",
+    "STR_REPLACE_EDITOR_TOOL",
+    "build_dual_tool_templates",
+    "build_parser",
+    "extract_token_details",
+    "main",
+    "parse_dual_tool_actions",
+    "run_bridge",
+]
+
+STR_REPLACE_EDITOR_TOOL: dict[str, Any] = {
+    "type": "function",
+    "function": {
+        "name": "str_replace_editor",
+        "description": (
+            "File viewing and editing tool.\n"
+            "* `view`: Read a file with 1-indexed line numbers (use `view_range` for slices) "
+            "or list a directory up to 2 levels deep.\n"
+            "* `create`: Create a new file with `file_text` (fails if `path` already exists).\n"
+            "* `str_replace`: Replace a unique exact `old_str` block in `path` with `new_str`.\n"
+            "* `insert`: Insert `new_str` immediately after 0-indexed `insert_line` "
+            "(use 0 to insert at the top of the file)."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "command": {
+                    "type": "string",
+                    "enum": ["view", "create", "str_replace", "insert"],
+                    "description": "Editor operation to perform.",
+                },
+                "path": {
+                    "type": "string",
+                    "description": (
+                        "Path to file or directory (relative to repository root or absolute)."
+                    ),
+                },
+                "file_text": {
+                    "type": "string",
+                    "description": "Required file content when `command` is `create`.",
+                },
+                "view_range": {
+                    "type": "array",
+                    "items": {"type": "integer"},
+                    "description": (
+                        "Optional [start_line, end_line] 1-indexed inclusive line range for `view` "
+                        "(use -1 for end_line to read through EOF)."
+                    ),
+                },
+                "old_str": {
+                    "type": "string",
+                    "description": (
+                        "Existing code block to replace when `command` is `str_replace` "
+                        "(include enough surrounding lines to match uniquely)."
+                    ),
+                },
+                "new_str": {
+                    "type": "string",
+                    "description": (
+                        "Replacement text for `str_replace` (empty string to delete) or "
+                        "inserted text for `insert`."
+                    ),
+                },
+                "insert_line": {
+                    "type": "integer",
+                    "description": "0-indexed line number after which `insert` adds `new_str`.",
+                },
+            },
+            "required": ["command", "path"],
+        },
+    },
+}
+
+DUAL_TOOL_SYSTEM_TEMPLATE = (
+    "You are an autonomous software engineer interacting with a computer environment via:\n"
+    "1. `bash`: Execute shell commands for repository search, running tests, and submitting.\n"
+    "2. `str_replace_editor`: View files/directories, create files, insert lines, or apply exact\n"
+    "   string replacements.\n\n"
+    "Think carefully before acting, inspect code before modifying it, verify changes with tests,\n"
+    "and submit only clean source fixes."
+)
+
+DUAL_TOOL_INSTANCE_TEMPLATE = """\
+{{task}}
+
+<instructions>
+## Workspace & Workflow Guidelines
+
+- You are working inside the repository root inside a Linux container (`bash` commands run in a
+  fresh subshell; prefix with `cd ...` if needed).
+- Use `str_replace_editor` (`view`, `str_replace`, `insert`, `create`) to inspect and edit
+  repository source files cleanly.
+- Keep temporary reproduction scripts, debug logs, and scratch files under `/tmp/` so they do
+  not pollute the repository `git diff`.
+- Do NOT modify existing test suites, packaging metadata, or CI/config files unless specifically
+  required by the issue.
+
+## Recommended Workflow
+
+1. Inspect the relevant source files (`str_replace_editor` `view` and `bash` search commands such
+   as `grep`/`rg`/`find`).
+2. Reproduce the reported issue using existing tests or a temporary script under `/tmp/`.
+3. Apply focused fixes to the source code using `str_replace_editor`.
+4. Re-run relevant tests and edge cases to verify correctness without regressions.
+5. Check `git status` and `git diff` to confirm only intended source changes exist.
+
+## Submission
+
+When finished and verified, submit by running this exact standalone `bash` command (do not chain it
+with other commands):
 
 ```bash
-# List top-level imports and AST node IDs in a Python file
-patchwork m1 nodes path/to/file.py
-
-# Replace a function, method, or class AST node (uniformly dedented from column 0)
-patchwork m3 mutate path/to/file.py#Class.method --op replace_node <<'EOF'
-def method(self, arg):
-    return arg + 1
-EOF
-
-# Insert top-level import(s) at module start (or append at body_end)
-patchwork m3 mutate path/to/file.py --op insert_statement --position body_start <<'EOF'
-import os
-EOF
-
-# Other ops: --op replace_body | insert_statement (--position before|after|body_start|body_end) |
-#   remove_statement | update_signature | rebind_attribute (--old-name X --new-name Y)
+echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT
 ```
 
-"""
+After executing that command, you cannot continue working on the task.
+</instructions>"""
+
+DUAL_TOOL_OBSERVATION_TEMPLATE = """\
+{% if output.exception_info -%}
+<exception>{{output.exception_info}}</exception>
+{% endif -%}
+<returncode>{{output.returncode}}</returncode>
+{% if output.output | length < 12000 -%}
+<output>
+{{ output.output -}}
+</output>
+{%- else -%}
+<warning>
+The output was truncated ({{ output.output | length }} chars). Narrow line ranges or filter output.
+</warning>
+{%- set elided_chars = output.output | length - 12000 -%}
+<output_head>
+{{ output.output[:6000] }}
+</output_head>
+<elided_chars>
+{{ elided_chars }} characters elided
+</elided_chars>
+<output_tail>
+{{ output.output[-6000:] }}
+</output_tail>
+{%- endif -%}"""
+
+DUAL_TOOL_FORMAT_ERROR_TEMPLATE = """\
+{% if finish_reason is defined and (finish_reason == "length" or
+   (finish_reason == "tool_calls" and not has_tool_calls)) -%}
+Your previous response hit the output token limit (finish_reason={{ finish_reason }}) before
+completing a tool call. Respond more concisely and emit a `bash` or `str_replace_editor` call.
+{%- else -%}
+Tool call error:
+
+<error>
+{{error}}
+</error>
+
+Valid tool calls:
+- `bash`: `{"command": "..."}`
+- `str_replace_editor`: `{"command": "view|create|str_replace|insert", "path": "...", ...}`
+
+When finished, submit using standalone `bash`: `echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT`.
+{%- endif %}"""
 
 
-def build_m3_instance_template(base_template: str) -> str:
-    """Replace only the ``### Edit files with sed:`` section in ``mini.yaml``."""
-    start_marker = "### Edit files with sed:"
-    end_marker = "### View file content:"
-    try:
-        start_idx = base_template.index(start_marker)
-    except ValueError as exc:
-        raise ValueError(f"missing expected marker {start_marker!r} in instance_template") from exc
-    try:
-        end_idx = base_template.index(end_marker, start_idx)
-    except ValueError as exc:
-        raise ValueError(f"missing expected marker {end_marker!r} in instance_template") from exc
-    return base_template[:start_idx] + _M3_EDIT_SECTION + base_template[end_idx:]
+def build_dual_tool_templates() -> dict[str, str]:
+    """Return identical literature-grounded prompt/observation templates for E=0 and E=1."""
+    return {
+        "system_template": DUAL_TOOL_SYSTEM_TEMPLATE,
+        "instance_template": DUAL_TOOL_INSTANCE_TEMPLATE,
+        "observation_template": DUAL_TOOL_OBSERVATION_TEMPLATE,
+        "format_error_template": DUAL_TOOL_FORMAT_ERROR_TEMPLATE,
+    }
 
 
-def _extract_token_usage(messages: Sequence[dict[str, Any]]) -> tuple[int, int, int]:
-    """Sum exact prompt, completion, and total tokens from LiteLLM response payloads."""
+def _validate_editor_args(args: dict[str, Any]) -> str:
+    cmd = args.get("command")
+    path = args.get("path")
+    if cmd not in ("view", "create", "str_replace", "insert"):
+        return (
+            "Invalid or missing 'command' for str_replace_editor "
+            "(expected 'view', 'create', 'str_replace', or 'insert')."
+        )
+    if not isinstance(path, str) or not path.strip():
+        return "Missing non-empty 'path' argument for str_replace_editor."
+    if cmd == "view" and args.get("view_range") is not None:
+        vr = args["view_range"]
+        if (
+            not isinstance(vr, list)
+            or len(vr) != 2
+            or not all(isinstance(x, int) and not isinstance(x, bool) for x in vr)
+        ):
+            return "'view_range' must be a 2-element integer list [start_line, end_line]."
+    if cmd == "create" and not isinstance(args.get("file_text"), str):
+        return "Missing string 'file_text' argument for str_replace_editor command='create'."
+    if cmd == "str_replace":
+        if not isinstance(args.get("old_str"), str):
+            return "Missing string 'old_str' argument for str_replace_editor command='str_replace'."
+        if args.get("new_str") is not None and not isinstance(args.get("new_str"), str):
+            return "'new_str' must be a string when provided."
+    if cmd == "insert":
+        line = args.get("insert_line")
+        if not isinstance(line, int) or isinstance(line, bool):
+            return "Missing integer 'insert_line' argument for str_replace_editor command='insert'."
+        if not isinstance(args.get("new_str"), str):
+            return "Missing string 'new_str' argument for str_replace_editor command='insert'."
+    return ""
+
+
+def parse_dual_tool_actions(
+    tool_calls: Sequence[Any],
+    *,
+    format_error_template: str = DUAL_TOOL_FORMAT_ERROR_TEMPLATE,
+    template_kwargs: dict[str, Any] | None = None,
+) -> list[dict[str, Any]]:
+    """Parse ``bash`` and ``str_replace_editor`` tool calls or raise ``FormatError``."""
+    from minisweagent.exceptions import FormatError  # type: ignore[import-not-found]
+
+    extra_kw = template_kwargs or {}
+    tmpl = Template(format_error_template, undefined=StrictUndefined)
+    if not tool_calls:
+        raise FormatError(
+            {
+                "role": "user",
+                "content": tmpl.render(
+                    error=(
+                        "No tool calls found in response. Emit a `bash` or "
+                        "`str_replace_editor` tool call."
+                    ),
+                    actions=[],
+                    has_tool_calls=False,
+                    **extra_kw,
+                ),
+                "extra": {"interrupt_type": "FormatError"},
+            }
+        )
+
+    actions: list[dict[str, Any]] = []
+    for tc in tool_calls:
+        fn = tc.function
+        name = str(fn.name or "")
+        err = ""
+        args: Any = {}
+        try:
+            args = json.loads(fn.arguments)
+        except Exception as exc:
+            err = f"Error parsing tool call arguments: {exc}."
+
+        if not err and not isinstance(args, dict):
+            err = f"Tool arguments must decode to a JSON object, got {type(args).__name__}."
+        elif not err:
+            if name == "bash":
+                if not isinstance(args.get("command"), str):
+                    err = "Missing string 'command' argument in bash tool call."
+                else:
+                    actions.append(
+                        {"tool": "bash", "command": args["command"], "tool_call_id": tc.id}
+                    )
+            elif name == "str_replace_editor":
+                err = _validate_editor_args(args)
+                if not err:
+                    actions.append(
+                        {
+                            "tool": "str_replace_editor",
+                            "arguments": dict(args),
+                            "tool_call_id": tc.id,
+                        }
+                    )
+            else:
+                err = f"Unknown tool {name!r}; expected 'bash' or 'str_replace_editor'."
+
+        if err:
+            raise FormatError(
+                {
+                    "role": "user",
+                    "content": tmpl.render(
+                        actions=[],
+                        error=err.strip(),
+                        has_tool_calls=True,
+                        **extra_kw,
+                    ),
+                    "extra": {"interrupt_type": "FormatError"},
+                }
+            )
+    return actions
+
+
+def extract_token_details(messages: Sequence[dict[str, Any]]) -> tuple[int, int, int, int]:
+    """Sum prompt, completion, reasoning, and total tokens deduplicated by response ID.
+
+    Reads ``extra["response"]`` from all message roles (including ``user``
+    messages generated for ``FormatError`` retries) so billed tokens are never
+    dropped.
+    """
     prompt_total = 0
     completion_total = 0
+    reasoning_total = 0
     grand_total = 0
     seen_ids: set[str] = set()
-
     for msg in messages:
-        if msg.get("role") != "assistant":
-            continue
         extra = msg.get("extra") or {}
         resp = extra.get("response")
         if not isinstance(resp, dict):
@@ -88,8 +344,11 @@ def _extract_token_usage(messages: Sequence[dict[str, Any]]) -> tuple[int, int, 
             continue
         prompt_total += int(usage.get("prompt_tokens") or 0)
         completion_total += int(usage.get("completion_tokens") or 0)
+        comp_details = usage.get("completion_tokens_details") or {}
+        if isinstance(comp_details, dict):
+            reasoning_total += int(comp_details.get("reasoning_tokens") or 0)
         grand_total += int(usage.get("total_tokens") or 0)
-    return prompt_total, completion_total, grand_total
+    return prompt_total, completion_total, reasoning_total, grand_total
 
 
 def _wait_for_worker_ready(
@@ -98,7 +357,6 @@ def _wait_for_worker_ready(
     *,
     timeout_s: float = 10.0,
 ) -> None:
-    """Block until ``worker.ready`` appears or fail fast if the worker exits early."""
     ready_path = bridge_dir / "worker.ready"
     deadline = time.monotonic() + timeout_s
     while time.monotonic() < deadline:
@@ -110,17 +368,17 @@ def _wait_for_worker_ready(
                 err_log.read_text(encoding="utf-8", errors="replace") if err_log.is_file() else ""
             )
             raise RuntimeError(
-                f"M3 bridge worker exited early (rc={worker_proc.returncode}): {err_text.strip()}"
+                f"Editor bridge worker exited early (rc={worker_proc.returncode}): "
+                f"{err_text.strip()}"
             )
         time.sleep(0.01)
-    raise RuntimeError(f"M3 bridge worker did not become ready within {timeout_s:.1f}s")
+    raise RuntimeError(f"Editor bridge worker did not become ready within {timeout_s:.1f}s")
 
 
-def _shutdown_m3_worker(
+def _shutdown_worker(
     worker_proc: subprocess.Popen[str] | None,
     bridge_dir: Path | None,
 ) -> dict[str, Any] | None:
-    """Signal worker shutdown, await clean exit, and load ``telemetry.json``."""
     if bridge_dir is None:
         return None
     if worker_proc is not None:
@@ -143,121 +401,175 @@ def _shutdown_m3_worker(
     return None
 
 
+def _build_dual_tool_classes() -> tuple[type[Any], type[Any]]:
+    """Build ``DualToolLitellmModel`` and ``DualToolEnvironment`` dynamically."""
+    import litellm  # type: ignore[import-not-found]
+    from minisweagent.environments.docker import DockerEnvironment  # type: ignore[import-not-found]
+    from minisweagent.models.litellm_model import LitellmModel  # type: ignore[import-not-found]
+    from minisweagent.models.utils.actions_toolcall import (
+        BASH_TOOL,  # type: ignore[import-not-found]
+    )
+
+    class DualToolLitellmModel(LitellmModel):  # type: ignore[misc]
+        def _query(self, messages: list[dict[str, Any]], **kwargs: Any) -> Any:
+            try:
+                return litellm.completion(
+                    model=self.config.model_name,
+                    messages=messages,
+                    tools=[BASH_TOOL, STR_REPLACE_EDITOR_TOOL],
+                    **(self.config.model_kwargs | kwargs),
+                )
+            except litellm.exceptions.AuthenticationError as exc:
+                exc.message += " You can set your API key cleanly via vLLM / OpenAI env vars."
+                raise exc
+
+        def _parse_actions(self, response: Any) -> list[dict[str, Any]]:
+            tool_calls = response.choices[0].message.tool_calls or []
+            return parse_dual_tool_actions(
+                tool_calls,
+                format_error_template=self.config.format_error_template,
+                template_kwargs={"finish_reason": response.choices[0].finish_reason},
+            )
+
+    class DualToolEnvironment(DockerEnvironment):  # type: ignore[misc]
+        def execute(
+            self, action: dict[str, Any], cwd: str = "", *, timeout: int | None = None
+        ) -> dict[str, Any]:
+            if action.get("tool") == "str_replace_editor":
+                encoded = base64.b64encode(json.dumps(action["arguments"]).encode("utf-8")).decode(
+                    "ascii"
+                )
+                cmd = (
+                    f"if command -v python3 >/dev/null 2>&1; then "
+                    f"python3 /pw/editor_client.py --payload-b64 '{encoded}'; "
+                    f"else python /pw/editor_client.py --payload-b64 '{encoded}'; fi"
+                )
+                return super().execute({"command": cmd}, cwd=cwd, timeout=timeout)
+            return super().execute(action, cwd=cwd, timeout=timeout)
+
+        def cleanup(self) -> None:
+            cid = getattr(self, "container_id", None)
+            if cid is not None:
+                try:
+                    subprocess.run(
+                        [self.config.executable, "rm", "-f", cid],
+                        capture_output=True,
+                        timeout=30.0,
+                        check=False,
+                    )
+                except OSError:
+                    pass
+                self.container_id = None
+
+    return DualToolLitellmModel, DualToolEnvironment
+
+
 def run_bridge(args: argparse.Namespace) -> dict[str, Any]:
     os.environ["MSWEA_COST_TRACKING"] = "ignore_errors"
 
-    import yaml  # type: ignore[import-not-found]
     from minisweagent.agents.default import DefaultAgent  # type: ignore[import-not-found]
-    from minisweagent.config import get_config_path  # type: ignore[import-not-found]
-    from minisweagent.environments.docker import DockerEnvironment  # type: ignore[import-not-found]
-    from minisweagent.models.litellm_model import LitellmModel  # type: ignore[import-not-found]
 
-    config = yaml.safe_load(get_config_path("mini").read_text(encoding="utf-8"))
-    agent_cfg = dict(config.get("agent") or {})
-    agent_cfg.pop("mode", None)
-    agent_cfg["step_limit"] = args.step_limit
-    agent_cfg["cost_limit"] = 0.0
-    agent_cfg["wall_time_limit_seconds"] = args.wall_time_limit
+    DualToolLitellmModel, DualToolEnvironment = _build_dual_tool_classes()
+    templates = build_dual_tool_templates()
+    editor_mode = str(getattr(args, "editor_mode", "structured") or "structured")
+    if editor_mode not in ("literal", "structured"):
+        raise ValueError(
+            f"unsupported editor_mode {editor_mode!r}; expected 'literal' or 'structured'"
+        )
+
+    agent_cfg: dict[str, Any] = {
+        "system_template": templates["system_template"],
+        "instance_template": templates["instance_template"],
+        "step_limit": args.step_limit,
+        "cost_limit": 0.0,
+        "wall_time_limit_seconds": args.wall_time_limit,
+    }
     if args.trajectory_out is not None:
         agent_cfg["output_path"] = args.trajectory_out
 
-    enable_m3 = bool(getattr(args, "enable_m3", False))
-    if enable_m3:
-        agent_cfg["instance_template"] = build_m3_instance_template(
-            str(agent_cfg.get("instance_template") or "")
-        )
-
-    env_cfg = dict(config.get("environment") or {})
-    env_vars = dict(env_cfg.get("env") or {})
-    env_vars["TMPDIR"] = "/tmp"
-
-    model_cfg = dict(config.get("model") or {})
-    model_kwargs = dict(model_cfg.get("model_kwargs") or {})
-    extra_body: dict[str, Any] = {}
+    model_kwargs: dict[str, Any] = {
+        "custom_llm_provider": "openai",
+        "api_base": args.vllm_base_url,
+        "api_key": "EMPTY",
+        "drop_params": True,
+        "temperature": 0.0,
+        "max_tokens": args.max_tokens,
+    }
     if args.reasoning_effort and args.reasoning_effort != "default":
-        extra_body["chat_template_kwargs"] = {"reasoning_effort": args.reasoning_effort}
-    model_kwargs.update(
-        {
-            "custom_llm_provider": "openai",
-            "api_base": args.vllm_base_url,
-            "api_key": "EMPTY",
-            "drop_params": True,
-            "temperature": 0.0,
-            "max_tokens": args.max_tokens,
+        model_kwargs["extra_body"] = {
+            "chat_template_kwargs": {"reasoning_effort": args.reasoning_effort}
         }
-    )
-    if extra_body:
-        model_kwargs["extra_body"] = extra_body
-    model_cfg["model_name"] = args.model
-    model_cfg["cost_tracking"] = "ignore_errors"
-    model_cfg["model_kwargs"] = model_kwargs
+
+    model_cfg: dict[str, Any] = {
+        "model_name": args.model,
+        "cost_tracking": "ignore_errors",
+        "observation_template": templates["observation_template"],
+        "format_error_template": templates["format_error_template"],
+        "model_kwargs": model_kwargs,
+    }
+
+    env_vars: dict[str, str] = {
+        "PAGER": "cat",
+        "MANPAGER": "cat",
+        "LESS": "-R",
+        "PIP_PROGRESS_BAR": "off",
+        "TQDM_DISABLE": "1",
+        "BASH_ENV": "/root/.bashrc",
+        "TMPDIR": "/tmp",
+    }
 
     instruction = args.instruction_file.read_text(encoding="utf-8")
+    repo_root = Path(__file__).resolve().parents[1]
 
     bridge_dir: Path | None = None
     worker_proc: subprocess.Popen[str] | None = None
     stderr_log_fh: Any = None
     env: Any = None
-    m3_telemetry: dict[str, Any] | None = None
-    run_args = ["--rm", "--network", "none", "--memory", "4g", "--cpus", "2"]
+    edit_telemetry: dict[str, Any] | None = None
 
     try:
-        if enable_m3:
-            repo_root = Path(__file__).resolve().parents[1]
-            venv_python = repo_root / ".venv" / "bin" / "python"
-            if not venv_python.is_file():
-                raise FileNotFoundError(f"Patchwork venv python not found: {venv_python}")
+        bridge_dir = Path(tempfile.mkdtemp(prefix=f"pw-bridge-{uuid.uuid4().hex[:8]}-"))
+        write_container_client(bridge_dir / "editor_client.py")
 
-            bridge_parent = Path("/tmp") if Path("/tmp").is_dir() else Path(tempfile.gettempdir())
-            bridge_dir = bridge_parent / f"pw-bridge-{uuid.uuid4().hex}"
-            bridge_dir.mkdir(parents=True, exist_ok=True)
-            try:
-                os.chmod(bridge_dir, 0o777)
-            except OSError:
-                pass
+        stderr_log_fh = (bridge_dir / "worker.stderr.log").open("w", encoding="utf-8")
+        worker_proc = subprocess.Popen(
+            [
+                sys.executable,
+                "-m",
+                "benchmarks.m3_bridge",
+                "serve",
+                "--bridge-dir",
+                str(bridge_dir),
+                "--mode",
+                editor_mode,
+            ],
+            cwd=str(repo_root),
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=stderr_log_fh,
+            text=True,
+        )
+        _wait_for_worker_ready(worker_proc, bridge_dir, timeout_s=10.0)
 
-            stderr_log_fh = (bridge_dir / "worker.stderr.log").open("w", encoding="utf-8")
-            worker_proc = subprocess.Popen(
-                [
-                    str(venv_python),
-                    "-m",
-                    "benchmarks.m3_bridge",
-                    "serve",
-                    "--bridge-dir",
-                    str(bridge_dir),
-                ],
-                cwd=str(repo_root),
-                stdin=subprocess.DEVNULL,
-                stdout=subprocess.DEVNULL,
-                stderr=stderr_log_fh,
-                text=True,
-            )
-            _wait_for_worker_ready(worker_proc, bridge_dir, timeout_s=10.0)
+        run_args = [
+            "--rm",
+            "--network",
+            "none",
+            "--memory",
+            "4g",
+            "--cpus",
+            "2",
+            "-v",
+            f"{bridge_dir}:/pw",
+        ]
+        env_vars["PW_BRIDGE_DIR"] = "/pw"
+        env_vars["PW_REPO_ROOT"] = "/app"
 
-            subprocess.run(
-                [
-                    str(venv_python),
-                    "-m",
-                    "benchmarks.m3_bridge",
-                    "write-cli",
-                    "--out",
-                    str(bridge_dir / "patchwork"),
-                ],
-                cwd=str(repo_root),
-                check=True,
-                capture_output=True,
-                text=True,
-                timeout=30.0,
-            )
-
-            run_args.extend(["-v", f"{bridge_dir}:/pw"])
-            env_vars["PATCHWORK_BRIDGE_DIR"] = "/pw"
-            env_vars["PATCHWORK_REPO_ROOT"] = "/app"
-
-        env = DockerEnvironment(
+        env = DualToolEnvironment(
             image=args.image,
             cwd="/",
             env=env_vars,
+            interpreter=["bash", "-c"],
             timeout=args.command_timeout,
             run_args=run_args,
         )
@@ -265,27 +577,14 @@ def run_bridge(args: argparse.Namespace) -> dict[str, Any]:
         probe = env.execute(
             {"command": "cd /app 2>/dev/null || cd /testbed 2>/dev/null || cd /; pwd"}
         )
-        repo_cwd = (probe.get("output") or "/app").strip().splitlines()[-1].strip() or "/app"
+        probe_lines = (probe.get("output") or "").strip().splitlines()
+        repo_cwd = probe_lines[-1].strip() if probe_lines else "/app"
+        if not repo_cwd.startswith("/"):
+            repo_cwd = "/app"
         env.config.cwd = repo_cwd
+        env.config.env["PW_REPO_ROOT"] = repo_cwd
 
-        if enable_m3:
-            env.config.env["PATCHWORK_BRIDGE_DIR"] = "/pw"
-            env.config.env["PATCHWORK_REPO_ROOT"] = repo_cwd
-            install_res = env.execute(
-                {
-                    "command": (
-                        "cp /pw/patchwork /usr/local/bin/patchwork "
-                        "&& chmod 755 /usr/local/bin/patchwork"
-                    )
-                }
-            )
-            if int(install_res.get("returncode", -1)) != 0:
-                raise RuntimeError(
-                    "failed to install /usr/local/bin/patchwork inside container: "
-                    f"{install_res.get('output') or install_res}"
-                )
-
-        model = LitellmModel(**model_cfg)
+        model = DualToolLitellmModel(**model_cfg)
         agent = DefaultAgent(model, env, **agent_cfg)
         result = agent.run(instruction)
         agent_wall_s = round(time.monotonic() - t0, 6)
@@ -296,35 +595,37 @@ def run_bridge(args: argparse.Namespace) -> dict[str, Any]:
                     "find . -name '__pycache__' -type d -prune -exec rm -rf {} + "
                     "2>/dev/null || true; "
                     "find . -name '*.pyc' -delete 2>/dev/null || true; "
+                    "find . -name '*.pw.*.tmp' -delete 2>/dev/null || true; "
                     "rm -rf .pytest_cache 2>/dev/null || true; "
                     "git add -A >/dev/null 2>&1 || true; "
-                    "git diff --cached"
+                    "git --no-pager diff --cached"
                 )
             }
         )
         patch_diff = str(diff_out.get("output") or "")
-        prompt_tok, completion_tok, total_tok = _extract_token_usage(agent.messages)
+        prompt_tok, completion_tok, reasoning_tok, total_tok = extract_token_details(agent.messages)
 
-        if enable_m3:
-            m3_telemetry = _shutdown_m3_worker(worker_proc, bridge_dir)
-            worker_proc = None
+        edit_telemetry = _shutdown_worker(worker_proc, bridge_dir)
+        worker_proc = None
 
         return {
             "exit_status": result.get("exit_status"),
+            "editor_mode": editor_mode,
             "turns": int(agent.n_calls),
             "prompt_tokens": prompt_tok,
             "completion_tokens": completion_tok,
+            "reasoning_tokens": reasoning_tok,
             "total_tokens": total_tok,
             "agent_wall_s": agent_wall_s,
             "repo_cwd": repo_cwd,
             "patch_diff": patch_diff,
-            "m3_bridge_telemetry": m3_telemetry,
+            "editor_telemetry": edit_telemetry,
         }
     finally:
         if env is not None:
             env.cleanup()
         if worker_proc is not None:
-            _shutdown_m3_worker(worker_proc, bridge_dir)
+            _shutdown_worker(worker_proc, bridge_dir)
         if stderr_log_fh is not None:
             stderr_log_fh.close()
         if bridge_dir is not None:
@@ -344,7 +645,12 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--wall-time-limit", type=int, default=1200)
     parser.add_argument("--max-tokens", type=int, default=32768)
     parser.add_argument("--reasoning-effort", default="medium")
-    parser.add_argument("--enable-m3", action="store_true", default=False)
+    parser.add_argument(
+        "--editor-mode",
+        choices=("literal", "structured"),
+        default="structured",
+        help="Backend mode for str_replace_editor: 'literal' (E=0) or 'structured' (E=1)",
+    )
     return parser
 
 

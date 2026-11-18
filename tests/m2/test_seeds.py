@@ -40,7 +40,7 @@ def test_camelcase_split_match() -> None:
 
 def test_qualname_part_match() -> None:
     g = build_seed_graph()
-    # "user" is a dotted part of User.greet (not its short name) -> QUALNAME_PART
+    # "user" is a dotted part of User.greet (not its short name) -> WEIGHT_QUALNAME
     res = map_seeds(g, "user")
     by_id = {s.node_id: s for s in res.seeds}
     assert "src/app.py#User.greet" in by_id
@@ -49,7 +49,7 @@ def test_qualname_part_match() -> None:
 
 def test_docstring_hit() -> None:
     g = build_seed_graph()
-    # "payload" appears only in parseJSON's docstring -> DOCSTRING (1.0)
+    # "payload" appears only in parseJSON's docstring -> WEIGHT_DOCSTRING (1.0)
     res = map_seeds(g, "payload")
     by_id = {s.node_id: s for s in res.seeds}
     assert "src/lib.py#parseJSON" in by_id
@@ -138,8 +138,15 @@ def test_bm25f_penalizes_giant_docstring() -> None:
     )
     res = map_seeds(g, "widget")
     by_id = {s.node_id: s for s in res.seeds}
-    # The small node must not be outranked by the giant-docstring node.
-    assert by_id["src/small.py#Small"].score >= by_id["src/big.py#Big"].score
+    # Small node outranks giant-docstring node under BM25F length normalization.
+    assert by_id["src/small.py#Small"].score > by_id["src/big.py#Big"].score
+
+
+def test_title_token_scores_higher_than_body_only_token() -> None:
+    g = build_seed_graph()
+    res_title = map_seeds(g, "greet\n\nfailure occurred")
+    res_body = map_seeds(g, "failure occurred\n\ngreet")
+    assert res_title.seeds[0].score > res_body.seeds[0].score
 
 
 # --- sanitize_issue_text: query boilerplate removal ----------------------
@@ -363,3 +370,33 @@ def test_map_seeds_ignores_system_info_tokens() -> None:
     assert res.seeds[0].node_id == "src/app.py#User.greet"
     assert "chardet" not in res.unresolved
     assert "implementation" not in res.unresolved
+
+
+def test_sanitize_preserves_fence_closing_after_traceback_and_ignores_in_fence_hashes() -> None:
+    text = (
+        "Bug report.\n\n"
+        "```python\n"
+        "Traceback (most recent call last):\n"
+        '  File "app.py", line 1, in <module>\n'
+        "    boom()\n"
+        "RuntimeError: bad\n"
+        "```\n\n"
+        "## System Information\n\n"
+        "```bash\n"
+        "# comment inside fence must not stop System Info removal\n"
+        "python_version=3.12\n"
+        "```\n\n"
+        "## Real Notes\n\nKeep this."
+    )
+    out = sanitize_issue_text(text)
+    assert out.count("```") % 2 == 0
+    assert "python_version" not in out
+    assert "RuntimeError" not in out
+    assert "Keep this." in out
+
+
+def test_map_seeds_ignores_urls_in_explicit_mentions() -> None:
+    g = build_seed_graph()
+    res = map_seeds(g, "See https://example.com/lib.py and User.greet fails")
+    assert "example.com" not in res.explicit_mentions
+    assert "user.greet" in res.explicit_mentions

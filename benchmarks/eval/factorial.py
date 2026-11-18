@@ -1,0 +1,274 @@
+"""Factorial arms, Montgomery effect calculations, and report/checkpoint helpers."""
+
+from __future__ import annotations
+
+import json
+import time
+from collections.abc import Mapping, Sequence
+from pathlib import Path
+from typing import Any
+
+BRIDGE_CONTRACT_VERSION = "dual-tool-v1"
+
+FACTORIAL_ARMS: tuple[str, ...] = (
+    "A1_react",
+    "A5_context",
+    "A3_edit",
+    "A7_patchwork",
+)
+
+ARM_FACTORS: dict[str, dict[str, Any]] = {
+    "A1_react": {"R": 0, "E": 0, "editor_mode": "literal"},
+    "A5_context": {"R": 1, "E": 0, "editor_mode": "literal"},
+    "A3_edit": {"R": 0, "E": 1, "editor_mode": "structured"},
+    "A7_patchwork": {"R": 1, "E": 1, "editor_mode": "structured"},
+}
+
+_TELEMETRY_COUNTER_KEYS: tuple[str, ...] = (
+    "edit_calls",
+    "view_calls",
+    "create_calls",
+    "str_replace_calls",
+    "insert_calls",
+    "applied",
+    "changed",
+    "indent_rescues",
+    "compile_gate_rejections",
+    "structural_rejections",
+    "errors",
+)
+
+
+def resolve_arms_arg(spec: str) -> tuple[str, ...]:
+    """Parse and validate CLI arm selection string."""
+    cleaned = spec.strip()
+    if cleaned == "all":
+        return FACTORIAL_ARMS
+    if cleaned == "both":
+        return ("A1_react", "A7_patchwork")
+    parts = [part.strip() for part in cleaned.split(",") if part.strip()]
+    if not parts:
+        raise ValueError("arm selection cannot be empty")
+    invalid = [part for part in parts if part not in ARM_FACTORS]
+    if invalid:
+        valid_arms_str = ", ".join(ARM_FACTORS.keys())
+        raise ValueError(f"unknown arm(s) {invalid!r}; valid arms: {valid_arms_str}, 'all', 'both'")
+    return tuple(dict.fromkeys(parts))
+
+
+def make_arm_cache_config(
+    *,
+    model_name: str,
+    step_limit: int,
+    reasoning_effort: str,
+    r1_max_tokens: int,
+    r1_max_nodes: int,
+) -> dict[str, Any]:
+    """Return canonical config fingerprint invalidating stale ``--resume`` checkpoints."""
+    return {
+        "bridge_contract": BRIDGE_CONTRACT_VERSION,
+        "model": model_name,
+        "step_limit": int(step_limit),
+        "reasoning_effort": reasoning_effort,
+        "r1_max_tokens": int(r1_max_tokens),
+        "r1_max_nodes": int(r1_max_nodes),
+    }
+
+
+def summarize_by_arm(
+    results: Sequence[Mapping[str, Any]],
+    arms: Sequence[str],
+) -> dict[str, dict[str, Any]]:
+    """Aggregate per-arm resolve rate, tokens, wall time, turns, and editor telemetry."""
+    summary_by_arm: dict[str, dict[str, Any]] = {}
+    for arm_name in arms:
+        arm_rows = [r["arms"][arm_name] for r in results if arm_name in r["arms"]]
+        n = len(arm_rows)
+        n_resolved = sum(1 for row in arm_rows if row["grade"]["resolved"])
+        total_tokens = sum(int(row.get("total_tokens") or 0) for row in arm_rows)
+        tel_totals = {key: 0 for key in _TELEMETRY_COUNTER_KEYS}
+        for row in arm_rows:
+            tel = row.get("editor_telemetry") or {}
+            if isinstance(tel, Mapping):
+                for key in _TELEMETRY_COUNTER_KEYS:
+                    tel_totals[key] += int(tel.get(key) or 0)
+
+        summary_by_arm[arm_name] = {
+            "n_instances": n,
+            "resolved_count": n_resolved,
+            "resolve_rate": round(n_resolved / n, 4) if n else 0.0,
+            "total_prompt_tokens": sum(int(row.get("prompt_tokens") or 0) for row in arm_rows),
+            "total_completion_tokens": sum(
+                int(row.get("completion_tokens") or 0) for row in arm_rows
+            ),
+            "total_reasoning_tokens": sum(
+                int(row.get("reasoning_tokens") or 0) for row in arm_rows
+            ),
+            "total_tokens": total_tokens,
+            "mean_tokens": round(total_tokens / n, 3) if n else 0.0,
+            "mean_wall_s": (
+                round(sum(float(row.get("wall_s") or 0.0) for row in arm_rows) / n, 3) if n else 0.0
+            ),
+            "mean_agent_wall_s": (
+                round(sum(float(row.get("agent_wall_s") or 0.0) for row in arm_rows) / n, 3)
+                if n
+                else 0.0
+            ),
+            "mean_turns": (
+                round(sum(int(row.get("turns") or 0) for row in arm_rows) / n, 3) if n else 0.0
+            ),
+            "editor_telemetry_totals": tel_totals,
+        }
+    return summary_by_arm
+
+
+def compute_factorial_effects(
+    summary_by_arm: Mapping[str, Mapping[str, Any]],
+) -> dict[str, Any]:
+    """Compute Montgomery 2x2 factorial main effects (``delta_R``, ``delta_E``) and ``delta_RE``.
+
+    Follows Montgomery (*Design and Analysis of Experiments*, 10th ed., Ch. 6)
+    for ``2^2`` factorials over cell means ``y_{R,E}``.
+    """
+    quad = FACTORIAL_ARMS
+    active = {
+        arm: summary_by_arm[arm]
+        for arm in quad
+        if arm in summary_by_arm and int(summary_by_arm[arm].get("n_instances", 0)) > 0
+    }
+    metrics_out: dict[str, dict[str, float | None]] = {}
+    metric_keys = ("resolve_rate", "total_tokens", "mean_tokens", "mean_turns", "mean_wall_s")
+    for key in metric_keys:
+        vals = {arm: float(row.get(key, 0.0)) for arm, row in active.items()}
+        r_at_e0 = (
+            round(vals["A5_context"] - vals["A1_react"], 6)
+            if "A5_context" in vals and "A1_react" in vals
+            else None
+        )
+        r_at_e1 = (
+            round(vals["A7_patchwork"] - vals["A3_edit"], 6)
+            if "A7_patchwork" in vals and "A3_edit" in vals
+            else None
+        )
+        e_at_r0 = (
+            round(vals["A3_edit"] - vals["A1_react"], 6)
+            if "A3_edit" in vals and "A1_react" in vals
+            else None
+        )
+        e_at_r1 = (
+            round(vals["A7_patchwork"] - vals["A5_context"], 6)
+            if "A7_patchwork" in vals and "A5_context" in vals
+            else None
+        )
+
+        r_pairs = [d for d in (r_at_e0, r_at_e1) if d is not None]
+        e_pairs = [d for d in (e_at_r0, e_at_r1) if d is not None]
+        delta_r = round(sum(r_pairs) / len(r_pairs), 6) if r_pairs else None
+        delta_e = round(sum(e_pairs) / len(e_pairs), 6) if e_pairs else None
+        did_re = (
+            round(r_at_e1 - r_at_e0, 6) if (r_at_e0 is not None and r_at_e1 is not None) else None
+        )
+        delta_re = round(0.5 * did_re, 6) if did_re is not None else None
+        joint_vs_a1 = (
+            round(vals["A7_patchwork"] - vals["A1_react"], 6)
+            if "A7_patchwork" in vals and "A1_react" in vals
+            else None
+        )
+
+        metrics_out[key] = {
+            "delta_R": delta_r,
+            "delta_E": delta_e,
+            "delta_RE": delta_re,
+            "did_RE": did_re,
+            "simple_R_at_E0": r_at_e0,
+            "simple_R_at_E1": r_at_e1,
+            "simple_E_at_R0": e_at_r0,
+            "simple_E_at_R1": e_at_r1,
+            "joint_vs_A1": joint_vs_a1,
+        }
+
+    return {
+        "complete_2x2": len(active) == len(quad),
+        "arms_present": [arm for arm in quad if arm in active],
+        "metrics": metrics_out,
+    }
+
+
+def build_evaluation_report(
+    *,
+    model_name: str,
+    vllm_base_url: str,
+    e1_note: str,
+    selected_arms: Sequence[str],
+    total_wall_s: float,
+    results: list[dict[str, Any]],
+    image_pulls: list[dict[str, Any]] | None = None,
+    vllm_metrics_delta: dict[str, Any] | None = None,
+    tokenizer_stats: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Compose the canonical evaluation report with arm summaries and factorial effects."""
+    summary = summarize_by_arm(results, selected_arms)
+    effects = compute_factorial_effects(summary)
+    report: dict[str, Any] = {
+        "generated_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "bridge_contract": BRIDGE_CONTRACT_VERSION,
+        "model": model_name,
+        "vllm_base_url": vllm_base_url,
+        "e1_note": e1_note,
+        "arms": list(selected_arms),
+        "arm_factors": {arm: dict(ARM_FACTORS[arm]) for arm in selected_arms},
+        "total_wall_s": round(total_wall_s, 3),
+        "summary_by_arm": summary,
+        "factorial_effects": effects,
+        "instances": results,
+    }
+    if image_pulls is not None:
+        report["image_info"] = image_pulls
+    if vllm_metrics_delta is not None:
+        report["vllm_metrics_delta"] = vllm_metrics_delta
+    if tokenizer_stats is not None:
+        report["tokenizer_stats"] = tokenizer_stats
+    return report
+
+
+def write_atomic_json(path: Path, payload: dict[str, Any]) -> None:
+    """Write JSON report atomically via sibling temp file."""
+    dest = Path(path)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    tmp_out = dest.with_suffix(".tmp")
+    tmp_out.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    tmp_out.replace(dest)
+
+
+def load_valid_cached_arm(
+    trajectory_dir: Path | None,
+    instance_id: str,
+    arm_name: str,
+    *,
+    expected_config: Mapping[str, Any] | None = None,
+) -> dict[str, Any] | None:
+    """Return cached per-arm eval payload if valid and matching ``expected_config``."""
+    if trajectory_dir is None or arm_name not in ARM_FACTORS:
+        return None
+    eval_result_file = Path(trajectory_dir) / instance_id / f"{arm_name}.eval_result.json"
+    if not eval_result_file.is_file():
+        return None
+    try:
+        cached = json.loads(eval_result_file.read_text(encoding="utf-8"))
+        if not isinstance(cached, dict):
+            return None
+        grade = cached.get("grade")
+        if (
+            cached.get("arm") != arm_name
+            or cached.get("instance_id") != instance_id
+            or cached.get("regime") != ARM_FACTORS[arm_name]
+            or not isinstance(grade, dict)
+            or "wall_s" not in cached
+            or (grade.get("sandbox_outcome") or {}).get("status") == "unavailable"
+        ):
+            return None
+        if expected_config is not None and cached.get("cache_config") != dict(expected_config):
+            return None
+        return cached
+    except (OSError, json.JSONDecodeError, KeyError, TypeError):
+        return None

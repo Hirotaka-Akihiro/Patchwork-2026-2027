@@ -26,12 +26,13 @@ Theoretical & Architectural Rationale
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from patchwork.m1_graph import Graph
 from patchwork.m2_retrieval.rank import RankedNode
 
-# Sub-allocation of the 245K window committed in SDS §2.2 / SRS FR-3.
+# Sub-allocation of the inference context window.
 DEFAULT_MAX_TOKENS = 3500
 TARGET_MAX_NODES = 15
 
@@ -42,11 +43,23 @@ _NO_CONTEXT = "No relevant code context retrieved.\n"
 
 
 def estimate_tokens(text: str) -> int:
-    """Estimate token count for a text snippet using standard whitespace/symbol splitting."""
+    """Estimate token count offline using whitespace/symbol regex splitting."""
     if not text:
         return 0
     tokens = re.findall(r"\w+|[^\w\s]", text)
     return max(1, len(tokens))
+
+
+def max_fitting_prefix(
+    text: str,
+    budget: int,
+    token_counter: Callable[[str], int] | None = None,
+) -> int:
+    """Return the largest prefix length ``k`` such that ``counter(text[:k]) <= budget``."""
+    if budget <= 0 or not text:
+        return 0
+    counter = token_counter or estimate_tokens
+    return _max_fitting_length(len(text), lambda k: counter(text[:k]), budget)
 
 
 def _max_fitting_length(max_length: int, cost, budget: int) -> int:
@@ -116,26 +129,17 @@ def _truncate_first_node(
     end: int,
     rendered_prefix: str,
     max_tokens: int,
+    counter: Callable[[str], int],
 ) -> str | None:
-    """Return a budget-fitting truncated source for a first node, or ``None`` to drop it.
-
-    The cut point is derived from the *measured* framing cost (header +
-    ``## [..]`` / ```python``` fence + truncation marker) and clamped to the exact
-    source-prefix length that the token estimator admits. The returned source's
-    total estimate is therefore ``<= max_tokens`` *by construction* at any source
-    density. Returns ``None`` when even an empty body (marker only) exceeds the
-    budget, in which case the node is dropped rather than emitted over budget.
-    """
+    """Return a budget-fitting truncated source for a first node, or ``None`` to drop it."""
 
     def _total(k: int) -> int:
         block = _format_node_block(idx, node_id, kind, path, start, end, source[:k] + _TRUNC_MARKER)
-        return estimate_tokens(rendered_prefix + block)
+        return counter(rendered_prefix + block)
 
     if _total(0) > max_tokens:
         return None
 
-    # The cost is monotone in k, so the fitting cut point is located by the
-    # shared monotone search: the largest source prefix that still fits budget.
     best = _max_fitting_length(len(source), _total, max_tokens)
     return source[:best] + _TRUNC_MARKER
 
@@ -145,26 +149,16 @@ def assemble_context(
     ranked: list[RankedNode],
     max_tokens: int = DEFAULT_MAX_TOKENS,
     max_nodes: int = TARGET_MAX_NODES,
+    *,
+    token_counter: Callable[[str], int] | None = None,
 ) -> AssembledContext:
     """Pack top-ranked graph nodes into a formatted context bundle under ``max_tokens``.
 
-    Parameters
-    ----------
-    graph:
-        The M1 property graph containing node metadata and source spans.
-    ranked:
-        Nodes sorted descending by retrieval rank.
-    max_tokens:
-        Hard ceiling on estimated token budget (default 3,500). The returned
-        ``total_tokens_est`` is guaranteed ``<= max_tokens`` in all cases.
-    max_nodes:
-        Maximum number of nodes to include (default 15).
-
-    Returns
-    -------
-    AssembledContext
-        Selected nodes, token telemetry, and rendered markdown text.
+    When ``token_counter`` is omitted, uses :func:`estimate_tokens` so offline
+    runs remain deterministic and dependency-free. Supplying a live tokenizer
+    (e.g., vLLM ``/tokenize``) enforces exact model token budgets.
     """
+    counter = token_counter or estimate_tokens
     nodes_by_id = {node.id: node for node in graph.nodes()}
     selected_nodes: list[ContextNode] = []
     header = "# Retrieved Code Context\n\n"
@@ -196,7 +190,7 @@ def assemble_context(
         )
 
         candidate_rendered = rendered_accumulator + block
-        candidate_tokens = estimate_tokens(candidate_rendered)
+        candidate_tokens = counter(candidate_rendered)
 
         if candidate_tokens <= max_tokens:
             rendered_accumulator = candidate_rendered
@@ -208,13 +202,11 @@ def assemble_context(
                     start_line=g_node.span.start_line,
                     end_line=g_node.span.end_line,
                     source=source,
-                    estimated_tokens=estimate_tokens(block),
+                    estimated_tokens=counter(block),
                 )
             )
             continue
 
-        # The node overflows the budget. Only the *first* node (nothing selected yet)
-        # is salvageable by truncation; any later node has no budget left to fill.
         if not selected_nodes:
             truncated = _truncate_first_node(
                 source,
@@ -226,6 +218,7 @@ def assemble_context(
                 g_node.span.end_line,
                 rendered_accumulator,
                 max_tokens,
+                counter,
             )
             if truncated is not None:
                 rendered_accumulator += _format_node_block(
@@ -245,7 +238,7 @@ def assemble_context(
                         start_line=g_node.span.start_line,
                         end_line=g_node.span.end_line,
                         source=truncated,
-                        estimated_tokens=estimate_tokens(
+                        estimated_tokens=counter(
                             _format_node_block(
                                 idx,
                                 g_node.id,
@@ -258,8 +251,6 @@ def assemble_context(
                         ),
                     )
                 )
-                # A salvaged node is included, not dropped; continue so any
-                # remaining over-budget nodes are still counted as dropped.
                 continue
 
         dropped += 1
@@ -267,16 +258,14 @@ def assemble_context(
     if not selected_nodes:
         rendered_accumulator = _NO_CONTEXT
 
-    # Enforce the budget invariant on the *final* rendered text (including the
-    # no-context fallback, which can itself exceed a very small budget).
     final_text = rendered_accumulator[
         : _max_fitting_length(
             len(rendered_accumulator),
-            lambda k: estimate_tokens(rendered_accumulator[:k]),
+            lambda k: counter(rendered_accumulator[:k]),
             max_tokens,
         )
     ]
-    final_tokens = estimate_tokens(final_text)
+    final_tokens = counter(final_text)
     return AssembledContext(
         nodes=selected_nodes,
         total_tokens_est=final_tokens,

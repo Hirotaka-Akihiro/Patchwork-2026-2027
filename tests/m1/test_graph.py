@@ -13,6 +13,7 @@ from patchwork.m1_graph import (
     Node,
     NodeKind,
     Span,
+    col_to_byte,
     get_parser,
     ingest,
     language_for_extension,
@@ -131,3 +132,10 @@ def test_ingest_tolerates_bad_encoding(tmp_path) -> None:
     assert [f.path for f in result.files] == ["ok.py"]
     assert [s.path for s in result.skipped] == ["bad.py"]
     assert result.read_text("ok.py") == "x = 1\n"
+
+
+def test_f6_col_to_byte_multibyte_and_bounds() -> None:
+    text = "# café!\nx = 1\n"
+    assert col_to_byte(text, 1, 6, "m.py") == len("# café".encode())
+    with pytest.raises(ValueError, match="out of range"):
+        col_to_byte(text, 1, 8, "m.py")

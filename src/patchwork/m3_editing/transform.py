@@ -30,8 +30,9 @@ Pipeline (one targeted edit per call; chain further edits via
    rejected candidate never touches the file (FR-4.3: the original is
    preserved) and the result carries the original text with
    ``applied=False``, ``changed=False``, ``post_span=None``.
-6. On acceptance, write the candidate bytes back when ``write=True`` (an
-   in-memory source is never written), then refresh the edited node's F6
+6. On acceptance, write the candidate bytes back atomically when
+   ``write=True`` (temp file + ``os.replace``, so a crash never leaves a
+   partial file; an in-memory source is never written), then refresh the edited node's F6
    span into :attr:`EditResult.post_span` (``None`` when the node was
    removed) so a caller can chain a second ``mutate(...)`` with it
    directly. Definition targets are refreshed by re-parsing the candidate
@@ -43,6 +44,7 @@ Pipeline (one targeted edit per call; chain further edits via
 
 from __future__ import annotations
 
+import ast
 import difflib
 import textwrap
 from collections.abc import Mapping
@@ -55,8 +57,8 @@ import libcst as cst
 from libcst import FlattenSentinel, MetadataWrapper, RemovalSentinel
 from libcst.metadata import CodeRange, PositionProvider
 
-from ..m1_graph import Span, col_to_byte
-from ..m1_graph.builder import _Builder, _span
+from ..m1_graph import Span, col_to_byte, refresh_definition_span
+from ._io import atomic_write_bytes as _atomic_write_bytes
 from .compile_gate import GateVerdict, compile_gate
 
 __all__ = [
@@ -144,7 +146,8 @@ class EditInstruction:
     * ``"insert_statement"`` — insert ``source`` at ``position``
       (:class:`InsertPosition`): ``before`` / ``after`` the targeted
       statement, or at ``body_start`` / ``body_end`` of the target's body
-      (def/class only).
+      (def/class only). ``body_start`` inserts after the docstring when the
+      body has one, so the docstring stays the first statement.
     * ``"remove_statement"`` — remove a statement: the targeted node
       itself (statement-level targets), or the statement at ``index`` or
       matching ``source`` inside the target's body (def/class targets).
@@ -176,6 +179,11 @@ class EditInstruction:
         if which not in {"", "parameters", "returns", "name"}:
             raise TransformError(
                 "update_signature `position` must be 'parameters', 'returns', or 'name'"
+            )
+        if which == "" and instruction_has_params(self) and self.source is not None:
+            raise TransformError(
+                "update_signature requires explicit `position` when both "
+                "parameter and `source` fields are set"
             )
         if which == "" and instruction_has_params(self):
             return "parameters"
@@ -354,8 +362,9 @@ def _parse_snippet_module(source: str, default_newline: str) -> cst.Module:
         raise TransformError("snippet contains no statements")
     try:
         mod = cst.parse_module(snippet)
-    except cst.ParserSyntaxError as exc:
-        raise TransformError(f"snippet is not valid Python: {exc.message}") from exc
+    except (cst.ParserSyntaxError, RecursionError) as exc:
+        msg = exc.message if isinstance(exc, cst.ParserSyntaxError) else str(exc)
+        raise TransformError(f"snippet is not valid Python: {msg}") from exc
     if not mod.body:
         raise TransformError("snippet contains no statements")
     return mod
@@ -405,6 +414,26 @@ def _suite_to_block(suite: cst.SimpleStatementSuite) -> cst.IndentedBlock:
             for small in suite.body
         ],
     )
+
+
+def _is_docstring(stmt: cst.BaseStatement, module: cst.Module) -> bool:
+    """Whether ``stmt`` would be a docstring as the first statement of a body.
+
+    The decision is delegated to CPython's own rule (a lone expression
+    statement whose value is a ``str`` constant): the expression's code is
+    parsed with :mod:`ast`, so f-strings and bytes literals are correctly
+    rejected and implicit concatenation of plain strings is accepted.
+    """
+    if not isinstance(stmt, cst.SimpleStatementLine) or len(stmt.body) != 1:
+        return False
+    expr = stmt.body[0]
+    if not isinstance(expr, cst.Expr):
+        return False
+    try:
+        parsed = ast.parse(module.code_for_node(expr.value).strip(), mode="eval")
+    except SyntaxError:
+        return False
+    return isinstance(parsed.body, ast.Constant) and isinstance(parsed.body.value, str)
 
 
 def _body_block(node: DefNode) -> cst.IndentedBlock:
@@ -737,9 +766,12 @@ def _rebuild_node(
         if pos in (InsertPosition.BODY_START, InsertPosition.BODY_END):
             assert isinstance(matched, _DEF_TYPES)
             block = _body_block(matched)
-            new_body = (
-                [*stmts, *block.body] if pos == InsertPosition.BODY_START else [*block.body, *stmts]
-            )
+            if pos == InsertPosition.BODY_END:
+                new_body = [*block.body, *stmts]
+            elif block.body and _is_docstring(block.body[0], module):
+                new_body = [block.body[0], *stmts, *block.body[1:]]
+            else:
+                new_body = [*stmts, *block.body]
             return matched.with_changes(body=block.with_changes(body=new_body)), None
         if pos == InsertPosition.BEFORE:
             if (
@@ -873,32 +905,8 @@ def _refresh_def_span(
     exp_line: int,
     exp_col: int,
 ) -> Span | None:
-    """M1 extractor refresh: re-parse ``text`` (BOM-stripped) with the M1
-    tree-sitter builder and return the definition span starting at
-    ``(exp_line, exp_col)``."""
-    clean_text = text.lstrip("\ufeff")
-    builder = _Builder(Path("/"))
-    tree = builder.parser.parse(clean_text.encode("utf-8"))
-    if tree.root_node.has_error:
-        return None
-
-    defs: list[Any] = []
-
-    def _collect(node: Any) -> None:
-        if node.type in ("function_definition", "class_definition"):
-            defs.append(node)
-        for child in node.children:
-            _collect(child)
-
-    _collect(tree.root_node)
-
-    for def_node in defs:
-        if int(def_node.start_point[0]) + 1 != exp_line:
-            continue
-        span = _span(path, def_node, clean_text)
-        if span.start_line == exp_line and span.start_col == exp_col:
-            return span
-    return None
+    """Refresh a definition span via M1's public tree-sitter span extractor."""
+    return refresh_definition_span(text, path, exp_line, exp_col)
 
 
 def _refresh_statement_span(
@@ -943,14 +951,14 @@ def _node_top_line(
 
 
 def _replacement_decorator_offset(node: cst.CSTNode, snip_mod: cst.Module | None) -> int:
-    if not isinstance(node, _DEF_TYPES) or not node.decorators or snip_mod is None:
+    if not isinstance(node, _DEF_TYPES) or snip_mod is None or not snip_mod.body:
         return 0
+    snip_node = snip_mod.body[0]
     snip_pos = MetadataWrapper(snip_mod, unsafe_skip_copy=True).resolve(PositionProvider)
-    def_rng = snip_pos.get(node)
-    deco_rng = snip_pos.get(node.decorators[0])
-    if def_rng is None or deco_rng is None:
+    def_rng = snip_pos.get(snip_node)
+    if def_rng is None:
         return 0
-    return def_rng.start.line - deco_rng.start.line
+    return max(0, def_rng.start.line - 1)
 
 
 def _refresh_span(
@@ -1024,7 +1032,7 @@ def mutate(
     Raises:
         TransformError: malformed instruction (unknown op, bad spec, empty
             snippet, out-of-range index, or a snippet that LibCST cannot
-            parse).
+            parse), or a source that LibCST cannot parse.
         TargetNotFoundError: no (or an ambiguous) node matches the target
             span, or a body-statement match is not found.
         OSError: the target ``Path`` does not exist or is not valid UTF-8.
@@ -1032,14 +1040,21 @@ def mutate(
     if isinstance(source_or_file, Path):
         if not source_or_file.is_file():
             raise OSError(f"source file does not exist: {source_or_file}")
-        raw_text = source_or_file.read_bytes().decode("utf-8")
+        try:
+            raw_text = source_or_file.read_bytes().decode("utf-8")
+        except UnicodeDecodeError as exc:
+            raise OSError(f"source file is not valid UTF-8: {source_or_file}: {exc}") from exc
     else:
         raw_text = source_or_file
 
     has_bom = raw_text.startswith("\ufeff")
     body_text = raw_text[1:] if has_bom else raw_text
 
-    matched, module, pos_map = _locate_target(body_text, target)
+    try:
+        matched, module, pos_map = _locate_target(body_text, target)
+    except (cst.ParserSyntaxError, RecursionError) as exc:
+        msg = exc.message if isinstance(exc, cst.ParserSyntaxError) else str(exc)
+        raise TransformError(f"source {target.path!r} is not parseable by LibCST: {msg}") from exc
     instruction.validate(matched)
 
     rebuilt: SplicedResult | None = None
@@ -1064,15 +1079,21 @@ def mutate(
             diff="",
         )
 
+    try:
+        post_span = _refresh_span(
+            candidate_body, target, matched, instruction, module, pos_map, rebuilt, snip_mod
+        )
+    except (cst.ParserSyntaxError, RecursionError) as exc:
+        msg = exc.message if isinstance(exc, cst.ParserSyntaxError) else str(exc)
+        raise TransformError(
+            f"edited source {target.path!r} is not parseable by LibCST: {msg}"
+        ) from exc
+
     if write and isinstance(source_or_file, Path):
         payload = candidate_body.encode("utf-8")
         if has_bom:
             payload = b"\xef\xbb\xbf" + payload
-        source_or_file.write_bytes(payload)
-
-    post_span = _refresh_span(
-        candidate_body, target, matched, instruction, module, pos_map, rebuilt, snip_mod
-    )
+        _atomic_write_bytes(source_or_file, payload)
     candidate_text = f"\ufeff{candidate_body}" if has_bom else candidate_body
     changed = candidate_body != body_text
     diff = (

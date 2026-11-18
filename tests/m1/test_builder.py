@@ -140,6 +140,7 @@ def test_overload_stubs_skipped_single_function_node(tmp_path) -> None:
     )
     _write(tmp_path, "mod.py", src)
     g = build_graph(tmp_path)  # would raise GraphError("duplicate node id") if a stub were kept
+    assert build_report(tmp_path).merged_redefinitions == 0
     funcs = [n for n in g.nodes() if n.kind is NodeKind.FUNCTION]
     assert [n.id for n in funcs] == ["mod.py#f"]
     # The surviving node is the implementation, not a stub: its stored
@@ -242,3 +243,89 @@ def test_instance_field_constructor_assignment_resolution(tmp_path) -> None:
     e = _find(g, "service.py#Client.run", "service.py#Helper.do_work")
     assert e is not None
     assert e.resolution is CallResolution.RESOLVED
+
+
+def test_c3_diamond_inheritance_prefers_right_branch_before_shared_base(tmp_path) -> None:
+    # C3 MRO (Barrett et al., OOPSLA 1996) for D(B, C) where B(A), C(A) is [D, B, C, A],
+    # whereas DFS pre-order visits [D, B, A, C] and wrongly resolves self.m() to A.m.
+    _write(
+        tmp_path,
+        "diamond.py",
+        "class A:\n"
+        "    def m(self):\n"
+        "        return 1\n"
+        "\n"
+        "class B(A):\n"
+        "    pass\n"
+        "\n"
+        "class C(A):\n"
+        "    def m(self):\n"
+        "        return 2\n"
+        "\n"
+        "class D(B, C):\n"
+        "    def run(self):\n"
+        "        return self.m()\n",
+    )
+    g = build_graph(tmp_path)
+    e_c = _find(g, "diamond.py#D.run", "diamond.py#C.m")
+    assert e_c is not None
+    assert e_c.resolution is CallResolution.RESOLVED
+    assert _find(g, "diamond.py#D.run", "diamond.py#A.m") is None
+
+
+def test_cross_module_inherited_method_and_dotted_aliased_bases(tmp_path) -> None:
+    _write(
+        tmp_path,
+        "base.py",
+        "class Base:\n    def ping(self):\n        return 1\n\nclass Mid(Base):\n    pass\n",
+    )
+    _write(
+        tmp_path,
+        "child_mod.py",
+        "import base\n"
+        "from base import Mid as AliasedMid\n"
+        "\n"
+        "class DirectChild(base.Base):\n"
+        "    def run(self):\n"
+        "        return self.ping()\n"
+        "\n"
+        "class DeepChild(AliasedMid):\n"
+        "    def run(self):\n"
+        "        return self.ping()\n",
+    )
+    g = build_graph(tmp_path)
+    e1 = _find(g, "child_mod.py#DirectChild.run", "base.py#Base.ping")
+    e2 = _find(g, "child_mod.py#DeepChild.run", "base.py#Base.ping")
+    assert e1 is not None and e1.resolution is CallResolution.RESOLVED
+    assert e2 is not None and e2.resolution is CallResolution.RESOLVED
+
+
+def test_c3_inconsistent_or_cyclic_bases_never_crash(tmp_path) -> None:
+    _write(
+        tmp_path,
+        "odd.py",
+        "class X:\n    pass\nclass Y:\n    pass\n"
+        "class A(X, Y):\n    pass\n"
+        "class B(Y, X):\n    pass\n"
+        "class Bad(A, B):\n    def f(self):\n        return self.missing()\n"
+        "class SelfCycle(SelfCycle):\n    def g(self):\n        return self.missing()\n",
+    )
+    g = build_graph(tmp_path)
+    assert g.has_node("odd.py#Bad.f")
+    assert g.has_node("odd.py#SelfCycle.g")
+
+
+def test_public_extract_and_refresh_definition_spans() -> None:
+    from patchwork.m1_graph import extract_definition_spans, refresh_definition_span
+
+    src = "\ufeffdef top():\n    return 0\n\nclass C:\n    def m(self):\n        return 1\n"
+    spans = extract_definition_spans("mod.py", src)
+    assert [nid for nid, _kind, _sp in spans] == ["mod.py#top", "mod.py#C", "mod.py#C.m"]
+    refreshed_top = refresh_definition_span(src, "mod.py", 1, 0)
+    assert refreshed_top is not None
+    assert refreshed_top.start_line == 1 and refreshed_top.start_col == 0
+    refreshed = refresh_definition_span(src, "mod.py", 5, 4)
+    assert refreshed is not None
+    assert refreshed.start_line == 5 and refreshed.start_col == 4
+    assert extract_definition_spans("bad.py", "def broken(:\n") == ()
+    assert refresh_definition_span("def broken(:\n", "bad.py", 1, 0) is None

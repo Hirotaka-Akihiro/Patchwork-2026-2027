@@ -1,21 +1,22 @@
 # Patchwork Software Design Specification
 
-Revised 16 November 2026. Scope: implemented M1/M2, localization/inspection clients, and M3 LibCST editing + compile gate + Dockerized test sandbox, with M4/M5 clearly planned.
+Revised 18 November 2026. Scope: implemented M1/M2 (with C3 MRO and injectable token counters), M3 (invisible structure-backed `str_replace_editor` backend, LibCST transforms, compile gate, Dockerized test sandbox), and sequential `bash` + `str_replace_editor` 2x2 factorial evaluation harness (`benchmarks/`), with M4/full N=40 M5 planned.
 Requirements are in `srs.md`; task state belongs to live GitHub Issues.
 
 ## Implemented Components
 
 | Component | Code | Responsibility |
 |---|---|---|
-| Ingestion / builder | src/patchwork/m1_graph/{ingest,builder,language}.py | Read supported files, parse with Tree-sitter, extract entities and resolve relationships |
+| Ingestion / builder | src/patchwork/m1_graph/{ingest,builder,language}.py | Read supported files, parse with Tree-sitter, extract entities, C3 MRO base resolution, and resolve relationships |
 | Graph records | src/patchwork/m1_graph/graph.py | Validate IDs/endpoints/calls, locate spans, serialize and hash |
-| Seed mapper | src/patchwork/m2_retrieval/seeds.py | Clean issue terms and compute field-weighted matches; report unmatched terms |
+| Seed mapper | src/patchwork/m2_retrieval/seeds.py | Clean issue prose/fences/URLs and compute field-weighted matches; report unmatched terms |
 | Ranker | src/patchwork/m2_retrieval/rank.py | Symmetric retained-edge PPR plus four-channel RRF |
-| Context packer | src/patchwork/m2_retrieval/context.py | Pack ranked source under configurable estimated-token/node limits |
+| Context packer | src/patchwork/m2_retrieval/context.py | Pack ranked source under configurable token/node limits with injectable `token_counter` (vLLM `/tokenize` or regex fallback) |
 | Evaluation clients | m2_retrieval/eval.py and evalcorpus/ | E1 diagnostic versus separate pre-fix held-out localization |
-| Node-level editor & gate | src/patchwork/m3_editing/{transform,compile_gate}.py | Exact F6 span targeting, 6 LibCST edit ops, CPython pre-write compile gate, post-edit span refresh |
+| Structure-backed editor & transforms | src/patchwork/m3_editing/{editor,transform,compile_gate,_io}.py | `execute_editor_command` (`literal` vs `structured` modes with indent rescue, CPython compile gate, LibCST sibling-scope guard), 6 LibCST edit ops, atomic BOM/CRLF I/O |
 | Dockerized test sandbox | src/patchwork/m3_editing/sandbox/{Dockerfile,image.py,outcome.py,run.py} | Build `patchwork-sandbox:final1` and run `--network none`, read-only mounted test suites with patch application |
-| CLI / inspection | src/patchwork/cli.py, visualize.py, visualizer_template.html | Commands (`m1 build`, `m2 rank`, `m2 eval`, `m3 mutate`, `visualize`) and standalone HTML export |
+| Evaluation harness & bridge | benchmarks/{bridge,eval,mswea_bridge,m3_bridge,final1_eval}.py | Matched sequential 2x2 factorial runner with identical `bash` + `str_replace_editor` contracts across `literal` (`E=0`) and `structured` (`E=1`) arms |
+| CLI / inspection | src/patchwork/cli.py, visualize.py, visualizer_template.html | Commands (`m1 build`, `m2 rank`, `m2 eval`, `m3 mutate`, `m3 edit`, `visualize`) and standalone HTML export |
 
 The component figure groups seed mapping, ranking and packing as a retrieval workflow; they are Python functions, not a separate deployed service or interface classes.
 Clients coordinate `prepare_retrieval_graph(graph)`, `map_seeds(graph, issue_text)`, `rank(graph, seeds, top_k=15)`, and optional `assemble_context(graph, ranked, max_tokens=3500, max_nodes=15)`.
@@ -60,9 +61,12 @@ Current context fix inclusion is 8/10, so FR-3 is partial. Current graph counts/
 
 ## Editing and Sandbox Decisions (M3)
 
-`patchwork.m3_editing.transform.mutate` targets nodes strictly by exact F6 `(start_line, start_col, end_line, end_col)` against `libcst.metadata.PositionProvider` (never falling back to name lookup) and executes six node-level edit operations (`replace_node`, `replace_body`, `update_signature`, `insert_statement`, `remove_statement`, `rebind_attribute`) via identity-keyed CST transforms. Source line endings (`\n`, `\r\n`, `\r`) and UTF-8 BOMs (`\xef\xbb\xbf`) are preserved verbatim.
-Every candidate passes `compile_gate` (independent CPython `ast.parse` + `compile(..., "exec")`) before any disk write; rejected candidates leave disk bytes untouched and return `applied=False`, `changed=False`, `post_span=None`. Accepted edits refresh `EditResult.post_span` via the M1 tree-sitter span extractor (for definitions, BOM-stripped) or LibCST `PositionProvider` (for statements) so consecutive `mutate` calls chain without coordinate drift.
+`patchwork.m3_editing.editor.execute_editor_command` implements the standard Anthropic/OpenHands `str_replace_editor` surface (`view`, `create`, `str_replace`, `insert`) across two parity-isolated modes: `literal` (`E=0` exact string operations) and `structured` (`E=1`, invisible CodeStruct/SWE-agent backend for Python files pairing indentation-normalized unique matching with pre-write CPython compilation, LibCST sibling-definition scope-shift verification, F6 `touched_nodes`/`post_nodes` attribution, BOM/CRLF preservation, and atomic writes).
+`patchwork.m3_editing.transform.mutate` targets nodes strictly by exact F6 `(start_line, start_col, end_line, end_col)` against `libcst.metadata.PositionProvider` (never falling back to name lookup) and executes six node-level edit operations (`replace_node`, `replace_body`, `update_signature`, `insert_statement`, `remove_statement`, `rebind_attribute`) via identity-keyed CST transforms.
+Every candidate passes `compile_gate` (independent CPython `ast.parse` + `compile(..., "exec")`) before any disk write; rejected candidates leave disk bytes untouched and return `applied=False`, `changed=False`. Accepted transforms refresh `EditResult.post_span` via the M1 tree-sitter span extractor (`refresh_definition_span`) or LibCST `PositionProvider`.
 `run_sandbox` executes candidate patches in `patchwork-sandbox:final1` (`python:3.12-slim` with `git`, `patch`, and the `patchwork` wheel + `pytest`) mounting the host workspace read-only at `/src_ro:ro`, copying into container-local `/tmp/workspace` (with `TMPDIR=/tmp` to avoid 9p `O_TMPFILE` errors), disabling networking (`--network none`), bounding memory/CPU/timeout, and returning structured `SandboxOutcome` classifications (`passed`, `failed`, `timeout`, `oom`, `crash`, `unavailable`).
+
+In the `benchmarks/` factorial evaluation harness, both `E=0` and `E=1` arms expose identical tool schemas (`bash` + `str_replace_editor`), identical prompts with zero `patchwork` branding, and identical host RPC transport (`benchmarks/bridge/worker.py` <-> `/pw/editor_client.py`), varying only the `literal` vs `structured` backend flag. Sequential vLLM `/tokenize` exact token counting and Prometheus `/metrics` before/after snapshots replace heuristic character estimates and concurrent schedulers.
 
 ## Planned Agent Architecture
 

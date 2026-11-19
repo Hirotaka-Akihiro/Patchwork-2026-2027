@@ -1,0 +1,169 @@
+{
+  "arm": "A7_patchwork",
+  "regime": {
+    "R": 1,
+    "E": 1,
+    "editor_mode": "structured"
+  },
+  "cache_config": {
+    "bridge_contract": "dual-tool-v2",
+    "model": "qwen3.8-27b",
+    "step_limit": 45,
+    "reasoning_effort": "medium",
+    "r1_max_tokens": 2500,
+    "r1_max_nodes": 15
+  },
+  "instance_id": "instance_qutebrowser__qutebrowser-77c3557995704a683cdb67e2a3055f7547fa22c3-v363c8a7e5ccdf6968fc7ab84a2053ac78036691d",
+  "turns": 24,
+  "exit_status": "Submitted",
+  "prompt_tokens": 328983,
+  "completion_tokens": 7650,
+  "reasoning_tokens": 2516,
+  "total_tokens": 336633,
+  "agent_wall_s": 188.953,
+  "wall_s": 198.672,
+  "m1_wall_s": 4.547,
+  "m2_wall_s": 1.218,
+  "r1_context_meta": {
+    "ranked_node_ids": [
+      "qutebrowser/config/configutils.py#Values.get_for_pattern",
+      "qutebrowser/config/configutils.py#Values.__iter__",
+      "qutebrowser/config/configutils.py#Values.__repr__",
+      "qutebrowser/config/configutils.py#Values._check_pattern_support",
+      "qutebrowser/utils/urlmatch.py#UrlPattern",
+      "qutebrowser/config/configutils.py#Values.add",
+      "qutebrowser/utils/urlmatch.py#UrlPattern.__init__",
+      "qutebrowser/config/configutils.py#Values._get_fallback",
+      "qutebrowser/config/config.py#Config.get_obj_for_pattern",
+      "qutebrowser/utils/urlmatch.py#UrlPattern.matches",
+      "qutebrowser/config/configutils.py#Values.get_for_url",
+      "qutebrowser/utils/urlmatch.py#UrlPattern._fixup_pattern",
+      "qutebrowser/config/configexc.py#NoPatternError",
+      "qutebrowser/utils/urlmatch.py#UrlPattern._init_scheme",
+      "qutebrowser/config/configutils.py#ScopedValue"
+    ],
+    "ranked_files": [
+      "qutebrowser/config/configutils.py",
+      "qutebrowser/utils/urlmatch.py",
+      "qutebrowser/config/config.py",
+      "qutebrowser/config/configexc.py"
+    ],
+    "enclosing_classes": [
+      "qutebrowser/config/configutils.py#Values",
+      "qutebrowser/utils/urlmatch.py#UrlPattern",
+      "qutebrowser/config/config.py#Config",
+      "qutebrowser/config/configexc.py#NoPatternError",
+      "qutebrowser/config/configutils.py#ScopedValue"
+    ],
+    "context_node_ids": [
+      "qutebrowser/config/configutils.py#Values.get_for_pattern",
+      "qutebrowser/config/configutils.py#Values.__iter__",
+      "qutebrowser/config/configutils.py#Values.__repr__",
+      "qutebrowser/config/configutils.py#Values._check_pattern_support",
+      "qutebrowser/utils/urlmatch.py#UrlPattern",
+      "qutebrowser/config/configutils.py#Values.add",
+      "qutebrowser/utils/urlmatch.py#UrlPattern.__init__",
+      "qutebrowser/config/configutils.py#Values._get_fallback",
+      "qutebrowser/config/config.py#Config.get_obj_for_pattern",
+      "qutebrowser/utils/urlmatch.py#UrlPattern.matches"
+    ],
+    "context_tokens": 1569,
+    "header_tokens": 822,
+    "total_r1_tokens": 2452,
+    "m2_wall_s": 1.218
+  },
+  "editor_telemetry": {
+    "mode": "structured",
+    "edit_calls": 2,
+    "view_calls": 1,
+    "create_calls": 0,
+    "str_replace_calls": 1,
+    "insert_calls": 0,
+    "applied": 1,
+    "changed": 1,
+    "indent_rescues": 0,
+    "compile_gate_rejections": 0,
+    "structural_rejections": 0,
+    "errors": 0,
+    "events": [
+      {
+        "command": "view",
+        "path": "qutebrowser/config/configutils.py",
+        "ok": true,
+        "applied": false,
+        "changed": false,
+        "match_strategy": null,
+        "gate_rejected": false,
+        "structural_rejected": false,
+        "error_kind": null,
+        "touched_nodes": [],
+        "post_nodes": []
+      },
+      {
+        "command": "str_replace",
+        "path": "qutebrowser/config/configutils.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "match_strategy": "exact",
+        "gate_rejected": false,
+        "structural_rejected": false,
+        "error_kind": null,
+        "touched_nodes": [
+          "qutebrowser/config/configutils.py#Values",
+          "qutebrowser/config/configutils.py#Values.__init__",
+          "qutebrowser/config/configutils.py#Values.__repr__",
+          "qutebrowser/config/configutils.py#Values.__str__",
+          "qutebrowser/config/configutils.py#Values.__iter__",
+          "qutebrowser/config/configutils.py#Values.__bool__",
+          "qutebrowser/config/configutils.py#Values._check_pattern_support",
+          "qutebrowser/config/configutils.py#Values.add",
+          "qutebrowser/config/configutils.py#Values.remove",
+          "qutebrowser/config/configutils.py#Values.clear",
+          "qutebrowser/config/configutils.py#Values._get_fallback",
+          "qutebrowser/config/configutils.py#Values.get_for_url",
+          "qutebrowser/config/configutils.py#Values.get_for_pattern"
+        ],
+        "post_nodes": [
+          "qutebrowser/config/configutils.py#_OrderedDictValues",
+          "qutebrowser/config/configutils.py#_OrderedDictValues.__init__",
+          "qutebrowser/config/configutils.py#_OrderedDictValues.__repr__",
+          "qutebrowser/config/configutils.py#Values",
+          "qutebrowser/config/configutils.py#Values.__init__",
+          "qutebrowser/config/configutils.py#Values.__repr__",
+          "qutebrowser/config/configutils.py#Values.__str__",
+          "qutebrowser/config/configutils.py#Values.__iter__",
+          "qutebrowser/config/configutils.py#Values.__bool__",
+          "qutebrowser/config/configutils.py#Values._check_pattern_support",
+          "qutebrowser/config/configutils.py#Values.add",
+          "qutebrowser/config/configutils.py#Values.remove",
+          "qutebrowser/config/configutils.py#Values.clear",
+          "qutebrowser/config/configutils.py#Values._get_fallback",
+          "qutebrowser/config/configutils.py#Values.get_for_url",
+          "qutebrowser/config/configutils.py#Values.get_for_pattern"
+        ]
+      }
+    ]
+  },
+  "patch_bytes": 5500,
+  "patch_diff": "diff --git a/qutebrowser/config/configutils.py b/qutebrowser/config/configutils.py\nindex 47cac4bff..7b97c329e 100644\n--- a/qutebrowser/config/configutils.py\n+++ b/qutebrowser/config/configutils.py\n@@ -62,20 +62,28 @@ class ScopedValue:\n     pattern = attr.ib()  # type: typing.Optional[urlmatch.UrlPattern]\n \n \n-class Values:\n+class _OrderedDictValues:\n \n-    \"\"\"A collection of values for a single setting.\n+    \"\"\"A wrapper to display the values of an ordered dict in a repr.\n+\n+    Attributes:\n+        _values: The values of the dict.\n+    \"\"\"\n+\n+    def __init__(self, values) -> None:\n+        self._values = values\n \n-    Currently, this is a list and iterates through all possible ScopedValues to\n-    find matching ones.\n+    def __repr__(self) -> str:\n+        return 'odict_values([{}])'.format(\n+            ', '.join(repr(v) for v in self._values))\n \n-    In the future, it should be possible to optimize this by doing\n-    pre-selection based on hosts, by making this a dict mapping the\n-    non-wildcard part of the host to a list of matching ScopedValues.\n \n-    That way, when searching for a setting for sub.example.com, we only have to\n-    check 'sub.example.com', 'example.com', '.com' and '' instead of checking\n-    all ScopedValues for the given setting.\n+class Values:\n+\n+    \"\"\"A collection of values for a single setting.\n+\n+    The values are stored in a dict mapping UrlPatterns (or None for global\n+    values) to ScopedValues, so that there's at most one value per pattern.\n \n     Attributes:\n         opt: The Option being customized.\n@@ -85,10 +93,14 @@ class Values:\n                  opt: 'configdata.Option',\n                  values: typing.MutableSequence = None) -> None:\n         self.opt = opt\n-        self._values = values or []\n+        self._vmap = {}  # type: typing.Dict[typing.Optional[urlmatch.UrlPattern], ScopedValue]\n+        if values:\n+            for scoped in values:\n+                self._vmap[scoped.pattern] = scoped\n \n     def __repr__(self) -> str:\n-        return utils.get_repr(self, opt=self.opt, values=self._values,\n+        return utils.get_repr(self, opt=self.opt,\n+                              vmap=_OrderedDictValues(self._vmap.values()),\n                               constructor=True)\n \n     def __str__(self) -> str:\n@@ -97,7 +109,7 @@ class Values:\n             return '{}: <unchanged>'.format(self.opt.name)\n \n         lines = []\n-        for scoped in self._values:\n+        for scoped in self._vmap.values():\n             str_value = self.opt.typ.to_str(scoped.value)\n             if scoped.pattern is None:\n                 lines.append('{} = {}'.format(self.opt.name, str_value))\n@@ -112,11 +124,11 @@ class Values:\n         This yields in \"normal\" order, i.e. global and then first-set settings\n         first.\n         \"\"\"\n-        yield from self._values\n+        yield from self._vmap.values()\n \n     def __bool__(self) -> bool:\n         \"\"\"Check whether this value is customized.\"\"\"\n-        return bool(self._values)\n+        return bool(self._vmap)\n \n     def _check_pattern_support(\n             self, arg: typing.Optional[urlmatch.UrlPattern]) -> None:\n@@ -126,11 +138,12 @@ class Values:\n \n     def add(self, value: typing.Any,\n             pattern: urlmatch.UrlPattern = None) -> None:\n-        \"\"\"Add a value with the given pattern to the list of values.\"\"\"\n+        \"\"\"Add a value with the given pattern to the list of values.\n+\n+        If there's already a value for the given pattern, it's replaced.\n+        \"\"\"\n         self._check_pattern_support(pattern)\n-        self.remove(pattern)\n-        scoped = ScopedValue(value, pattern)\n-        self._values.append(scoped)\n+        self._vmap[pattern] = ScopedValue(value, pattern)\n \n     def remove(self, pattern: urlmatch.UrlPattern = None) -> bool:\n         \"\"\"Remove the value with the given pattern.\n@@ -139,19 +152,16 @@ class Values:\n         If no matching pattern was found, False is returned.\n         \"\"\"\n         self._check_pattern_support(pattern)\n-        old_len = len(self._values)\n-        self._values = [v for v in self._values if v.pattern != pattern]\n-        return old_len != len(self._values)\n+        return self._vmap.pop(pattern, None) is not None\n \n     def clear(self) -> None:\n         \"\"\"Clear all customization for this value.\"\"\"\n-        self._values = []\n+        self._vmap = {}\n \n     def _get_fallback(self, fallback: typing.Any) -> typing.Any:\n         \"\"\"Get the fallback global/default value.\"\"\"\n-        for scoped in self._values:\n-            if scoped.pattern is None:\n-                return scoped.value\n+        if None in self._vmap:\n+            return self._vmap[None].value\n \n         if fallback:\n             return self.opt.default\n@@ -169,7 +179,7 @@ class Values:\n         \"\"\"\n         self._check_pattern_support(url)\n         if url is not None:\n-            for scoped in reversed(self._values):\n+            for scoped in reversed(self._vmap.values()):\n                 if scoped.pattern is not None and scoped.pattern.matches(url):\n                     return scoped.value\n \n@@ -191,9 +201,8 @@ class Values:\n         \"\"\"\n         self._check_pattern_support(pattern)\n         if pattern is not None:\n-            for scoped in reversed(self._values):\n-                if scoped.pattern == pattern:\n-                    return scoped.value\n+            if pattern in self._vmap:\n+                return self._vmap[pattern].value\n \n             if not fallback:\n                 return UNSET\n",
+  "grade": {
+    "resolved": true,
+    "patch_empty": false,
+    "image": "ghcr.io/scaleapi/swe-bench_pro-v2:instance_qutebrowser__qutebrowser-77c3557995704a683cdb67e2a3055f7547fa22c3-v363c8a7e5ccdf6968fc7ab84a2053ac78036691d",
+    "fail_to_pass_passed": 2,
+    "fail_to_pass_total": 2,
+    "pass_to_pass_passed": 26,
+    "pass_to_pass_total": 26,
+    "sandbox_outcome": {
+      "status": "passed",
+      "pass_count": 28,
+      "fail_count": 0,
+      "failure_summary": "",
+      "exit_code": 0,
+      "duration_s": 4.391,
+      "stdout": "(Stripping trailing CRs from patch; use --binary to disable.)\npatching file qutebrowser/config/configutils.py\nResetting test-space to base state (full test-code surface)...\nApplying test patch...\nRequired tests: 28\nPassed tests: 28\nRequired tests that passed: 28\n\nRESULT: PASSED\nPW_V2_VERIFIER_RC=0",
+      "stderr": "Checking patch tests/unit/config/test_configutils.py...\nApplied patch tests/unit/config/test_configutils.py cleanly.\n"
+    }
+  }
+}

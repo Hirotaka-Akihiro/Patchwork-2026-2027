@@ -1,0 +1,191 @@
+{
+  "arm": "A3_edit",
+  "regime": {
+    "R": 0,
+    "E": 1,
+    "editor_mode": "structured"
+  },
+  "cache_config": {
+    "bridge_contract": "dual-tool-v2",
+    "model": "qwen3.8-27b",
+    "step_limit": 45,
+    "reasoning_effort": "medium",
+    "r1_max_tokens": 2500,
+    "r1_max_nodes": 15
+  },
+  "instance_id": "instance_qutebrowser__qutebrowser-35168ade46184d7e5b91dfa04ca42fe2abd82717-v363c8a7e5ccdf6968fc7ab84a2053ac78036691d",
+  "turns": 37,
+  "exit_status": "Submitted",
+  "prompt_tokens": 581578,
+  "completion_tokens": 43317,
+  "reasoning_tokens": 38118,
+  "total_tokens": 624895,
+  "agent_wall_s": 419.844,
+  "wall_s": 429.015,
+  "m1_wall_s": 0.0,
+  "m2_wall_s": 0.0,
+  "r1_context_meta": null,
+  "editor_telemetry": {
+    "mode": "structured",
+    "edit_calls": 7,
+    "view_calls": 0,
+    "create_calls": 0,
+    "str_replace_calls": 7,
+    "insert_calls": 0,
+    "applied": 7,
+    "changed": 7,
+    "indent_rescues": 0,
+    "compile_gate_rejections": 0,
+    "structural_rejections": 0,
+    "errors": 0,
+    "events": [
+      {
+        "command": "str_replace",
+        "path": "qutebrowser/utils/jinja.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "match_strategy": "exact",
+        "gate_rejected": false,
+        "structural_rejected": false,
+        "error_kind": null,
+        "touched_nodes": [],
+        "post_nodes": []
+      },
+      {
+        "command": "str_replace",
+        "path": "qutebrowser/utils/jinja.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "match_strategy": "exact",
+        "gate_rejected": false,
+        "structural_rejected": false,
+        "error_kind": null,
+        "touched_nodes": [
+          "qutebrowser/utils/jinja.py#render"
+        ],
+        "post_nodes": [
+          "qutebrowser/utils/jinja.py#render",
+          "qutebrowser/utils/jinja.py#template_config_variables",
+          "qutebrowser/utils/jinja.py#template_config_variables._get_key"
+        ]
+      },
+      {
+        "command": "str_replace",
+        "path": "qutebrowser/config/config.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "match_strategy": "exact",
+        "gate_rejected": false,
+        "structural_rejected": false,
+        "error_kind": null,
+        "touched_nodes": [
+          "qutebrowser/config/config.py#Config",
+          "qutebrowser/config/config.py#Config.get_opt",
+          "qutebrowser/config/config.py#Config.get"
+        ],
+        "post_nodes": [
+          "qutebrowser/config/config.py#Config",
+          "qutebrowser/config/config.py#Config.get_opt",
+          "qutebrowser/config/config.py#Config.ensure_has_opt",
+          "qutebrowser/config/config.py#Config.get"
+        ]
+      },
+      {
+        "command": "str_replace",
+        "path": "qutebrowser/utils/jinja.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "match_strategy": "exact",
+        "gate_rejected": false,
+        "structural_rejected": false,
+        "error_kind": null,
+        "touched_nodes": [
+          "qutebrowser/utils/jinja.py#template_config_variables"
+        ],
+        "post_nodes": [
+          "qutebrowser/utils/jinja.py#template_config_variables"
+        ]
+      },
+      {
+        "command": "str_replace",
+        "path": "qutebrowser/utils/jinja.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "match_strategy": "exact",
+        "gate_rejected": false,
+        "structural_rejected": false,
+        "error_kind": null,
+        "touched_nodes": [
+          "qutebrowser/utils/jinja.py#template_config_variables",
+          "qutebrowser/utils/jinja.py#template_config_variables._get_key"
+        ],
+        "post_nodes": [
+          "qutebrowser/utils/jinja.py#template_config_variables",
+          "qutebrowser/utils/jinja.py#template_config_variables._get_key"
+        ]
+      },
+      {
+        "command": "str_replace",
+        "path": "qutebrowser/utils/jinja.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "match_strategy": "exact",
+        "gate_rejected": false,
+        "structural_rejected": false,
+        "error_kind": null,
+        "touched_nodes": [
+          "qutebrowser/utils/jinja.py#template_config_variables",
+          "qutebrowser/utils/jinja.py#template_config_variables._get_key"
+        ],
+        "post_nodes": [
+          "qutebrowser/utils/jinja.py#template_config_variables",
+          "qutebrowser/utils/jinja.py#template_config_variables._get_key"
+        ]
+      },
+      {
+        "command": "str_replace",
+        "path": "qutebrowser/utils/jinja.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "match_strategy": "exact",
+        "gate_rejected": false,
+        "structural_rejected": false,
+        "error_kind": null,
+        "touched_nodes": [
+          "qutebrowser/utils/jinja.py#template_config_variables"
+        ],
+        "post_nodes": [
+          "qutebrowser/utils/jinja.py#template_config_variables"
+        ]
+      }
+    ]
+  },
+  "patch_bytes": 2558,
+  "patch_diff": "diff --git a/qutebrowser/config/config.py b/qutebrowser/config/config.py\nindex b1408fb47..4dc26c888 100644\n--- a/qutebrowser/config/config.py\n+++ b/qutebrowser/config/config.py\n@@ -348,6 +348,14 @@ class Config(QObject):\n                 name, deleted=deleted, renamed=renamed)\n             raise exception from None\n \n+    def ensure_has_opt(self, name: str) -> None:\n+        \"\"\"Make sure the given option exists.\n+\n+        Args:\n+            name: The name of the option.\n+        \"\"\"\n+        self.get_opt(name)\n+\n     def get(self,\n             name: str,\n             url: QUrl = None, *,\ndiff --git a/qutebrowser/utils/jinja.py b/qutebrowser/utils/jinja.py\nindex 5aad4a755..182474187 100644\n--- a/qutebrowser/utils/jinja.py\n+++ b/qutebrowser/utils/jinja.py\n@@ -23,6 +23,7 @@ import os\n import os.path\n import contextlib\n import html\n+from typing import FrozenSet\n \n import jinja2\n from PyQt5.QtCore import QUrl\n@@ -125,5 +126,47 @@ def render(template, **kwargs):\n     return environment.get_template(template).render(**kwargs)\n \n \n+def template_config_variables(template: str) -> FrozenSet[str]:\n+    \"\"\"Get the config variables used in a Jinja2 template.\n+\n+    Args:\n+        template: The template to analyze.\n+\n+    Return:\n+        A set of config variable names.\n+    \"\"\"\n+    env = jinja2.Environment()\n+    ast = env.parse(template)\n+\n+    def _get_key(node):\n+        \"\"\"Get the config key for a node, or None if it's not a conf access.\"\"\"\n+        if isinstance(node, jinja2.nodes.Name) and node.name == 'conf':\n+            return ''\n+        if isinstance(node, (jinja2.nodes.Getattr, jinja2.nodes.Getitem)):\n+            base = _get_key(node.node)\n+            if base is None:\n+                return None\n+            if isinstance(node, jinja2.nodes.Getattr):\n+                if base:\n+                    return base + '.' + node.attr\n+                return node.attr\n+            return base\n+        return None\n+\n+    nodes = [n for n in ast.find_all(jinja2.nodes.Node)\n+             if isinstance(n, (jinja2.nodes.Getattr, jinja2.nodes.Getitem))]\n+    # Only consider the outermost node of each access chain, so that e.g.\n+    # conf.hints.min_chars only yields 'hints.min_chars' and not 'hints'.\n+    bases = {n.node for n in nodes}\n+    keys = set()\n+    for node in nodes:\n+        if node in bases:\n+            continue\n+        key = _get_key(node)\n+        if key:\n+            keys.add(key)\n+    return frozenset(keys)\n+\n+\n environment = Environment()\n js_environment = jinja2.Environment(loader=Loader('javascript'))\n",
+  "grade": {
+    "resolved": false,
+    "patch_empty": false,
+    "image": "ghcr.io/scaleapi/swe-bench_pro-v2:instance_qutebrowser__qutebrowser-35168ade46184d7e5b91dfa04ca42fe2abd82717-v363c8a7e5ccdf6968fc7ab84a2053ac78036691d",
+    "fail_to_pass_passed": 3,
+    "fail_to_pass_total": 7,
+    "pass_to_pass_passed": 9,
+    "pass_to_pass_total": 9,
+    "sandbox_outcome": {
+      "status": "failed",
+      "pass_count": 12,
+      "fail_count": 4,
+      "failure_summary": "Checking patch tests/unit/utils/test_jinja.py...\nApplied patch tests/unit/utils/test_jinja.py cleanly.\n(Stripping trailing CRs from patch; use --binary to disable.)\npatching file qutebrowser/config/config.py\n(Stripping trailing CRs from patch; use --binary to disable.)\npatching file qutebrowser/utils/jinja.py\nResetting test-space to base state (full test-code surface)...\nApplying test patch...\nRequired tests: 16\nPassed tests: 12\nRequired tests that passed: 12\n\nRESULT: FAILED\nMissing tests: ['tests/unit/utils/test_jinja.py::test_template_config_variables_no_option[{{ func1(conf.aaa) }}]', 'tests/unit/utils/test_jinja.py::test_template_config_variables_no_option[{{ conf.ccc + 1 }}]', 'tests/unit/utils/test_jinja.py::test_template_config_variables[{{ conf.aliases[\"a\"].propname }}-expected1]', 'tests/unit/utils/test_jinja.py::test_template_config_variables_no_option[{{ conf.bbb[\"a\"].propname }}]']\nPW_V2_VERIFIER_RC=1",
+      "exit_code": 1,
+      "duration_s": 3.843,
+      "stdout": "(Stripping trailing CRs from patch; use --binary to disable.)\npatching file qutebrowser/config/config.py\n(Stripping trailing CRs from patch; use --binary to disable.)\npatching file qutebrowser/utils/jinja.py\nResetting test-space to base state (full test-code surface)...\nApplying test patch...\nRequired tests: 16\nPassed tests: 12\nRequired tests that passed: 12\n\nRESULT: FAILED\nMissing tests: ['tests/unit/utils/test_jinja.py::test_template_config_variables_no_option[{{ func1(conf.aaa) }}]', 'tests/unit/utils/test_jinja.py::test_template_config_variables_no_option[{{ conf.ccc + 1 }}]', 'tests/unit/utils/test_jinja.py::test_template_config_variables[{{ conf.aliases[\"a\"].propname }}-expected1]', 'tests/unit/utils/test_jinja.py::test_template_config_variables_no_option[{{ conf.bbb[\"a\"].propname }}]']\nPW_V2_VERIFIER_RC=1",
+      "stderr": "Checking patch tests/unit/utils/test_jinja.py...\nApplied patch tests/unit/utils/test_jinja.py cleanly.\n"
+    }
+  }
+}

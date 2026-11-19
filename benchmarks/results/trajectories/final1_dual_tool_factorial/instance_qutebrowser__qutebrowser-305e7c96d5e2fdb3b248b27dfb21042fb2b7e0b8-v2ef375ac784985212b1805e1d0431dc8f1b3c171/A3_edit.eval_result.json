@@ -1,0 +1,115 @@
+{
+  "arm": "A3_edit",
+  "regime": {
+    "R": 0,
+    "E": 1,
+    "editor_mode": "structured"
+  },
+  "cache_config": {
+    "bridge_contract": "dual-tool-v2",
+    "model": "qwen3.8-27b",
+    "step_limit": 45,
+    "reasoning_effort": "medium",
+    "r1_max_tokens": 2500,
+    "r1_max_nodes": 15
+  },
+  "instance_id": "instance_qutebrowser__qutebrowser-305e7c96d5e2fdb3b248b27dfb21042fb2b7e0b8-v2ef375ac784985212b1805e1d0431dc8f1b3c171",
+  "turns": 18,
+  "exit_status": "Submitted",
+  "prompt_tokens": 141748,
+  "completion_tokens": 3728,
+  "reasoning_tokens": 1365,
+  "total_tokens": 145476,
+  "agent_wall_s": 64.766,
+  "wall_s": 77.703,
+  "m1_wall_s": 0.0,
+  "m2_wall_s": 0.0,
+  "r1_context_meta": null,
+  "editor_telemetry": {
+    "mode": "structured",
+    "edit_calls": 3,
+    "view_calls": 0,
+    "create_calls": 1,
+    "str_replace_calls": 2,
+    "insert_calls": 0,
+    "applied": 3,
+    "changed": 3,
+    "indent_rescues": 0,
+    "compile_gate_rejections": 0,
+    "structural_rejections": 0,
+    "errors": 0,
+    "events": [
+      {
+        "command": "str_replace",
+        "path": "qutebrowser/completion/models/miscmodels.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "match_strategy": "exact",
+        "gate_rejected": false,
+        "structural_rejected": false,
+        "error_kind": null,
+        "touched_nodes": [
+          "qutebrowser/completion/models/miscmodels.py#window"
+        ],
+        "post_nodes": [
+          "qutebrowser/completion/models/miscmodels.py#tab_focus",
+          "qutebrowser/completion/models/miscmodels.py#window"
+        ]
+      },
+      {
+        "command": "create",
+        "path": "tests/unit/completion/test_tabfocus_tmp.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "match_strategy": null,
+        "gate_rejected": false,
+        "structural_rejected": false,
+        "error_kind": null,
+        "touched_nodes": [],
+        "post_nodes": [
+          "tests/unit/completion/test_tabfocus_tmp.py#test_tab_focus"
+        ]
+      },
+      {
+        "command": "str_replace",
+        "path": "tests/unit/completion/test_tabfocus_tmp.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "match_strategy": "exact",
+        "gate_rejected": false,
+        "structural_rejected": false,
+        "error_kind": null,
+        "touched_nodes": [
+          "tests/unit/completion/test_tabfocus_tmp.py#test_tab_focus"
+        ],
+        "post_nodes": [
+          "tests/unit/completion/test_tabfocus_tmp.py#test_tab_focus"
+        ]
+      }
+    ]
+  },
+  "patch_bytes": 1624,
+  "patch_diff": "diff --git a/qutebrowser/completion/models/miscmodels.py b/qutebrowser/completion/models/miscmodels.py\nindex 14f9a1163..54ad7697c 100644\n--- a/qutebrowser/completion/models/miscmodels.py\n+++ b/qutebrowser/completion/models/miscmodels.py\n@@ -160,6 +160,35 @@ def other_buffer(*, info):\n     return _buffer(skip_win_id=info.win_id)\n \n \n+def tab_focus(*, info):\n+    \"\"\"A model to complete on open tabs in the current window.\n+\n+    Used for the tab-focus command.\n+    \"\"\"\n+    model = completionmodel.CompletionModel(column_widths=(6, 40, 54))\n+\n+    tabbed_browser = objreg.get('tabbed-browser', scope='window',\n+                                window=info.win_id)\n+    tabs = []  # type: typing.List[typing.Tuple[str, str, str]]\n+    for idx in range(tabbed_browser.widget.count()):\n+        tab = tabbed_browser.widget.widget(idx)\n+        tabs.append((\"{}/{}\".format(info.win_id, idx + 1),\n+                     tab.url().toDisplayString(),\n+                     tabbed_browser.widget.page_title(idx)))\n+\n+    model.add_category(listcategory.ListCategory(\n+        str(info.win_id), tabs, sort=False))\n+\n+    special = [\n+        ('last', 'Focus the last-focused tab'),\n+        ('stack-next', 'Go forward through a stack of focused tabs'),\n+        ('stack-prev', 'Go backward through a stack of focused tabs'),\n+    ]\n+    model.add_category(listcategory.ListCategory('Special', special,\n+                                                 sort=False))\n+    return model\n+\n+\n def window(*, info):\n     \"\"\"A model to complete on all open windows.\"\"\"\n     model = completionmodel.CompletionModel(column_widths=(6, 30, 64))\n",
+  "grade": {
+    "resolved": true,
+    "patch_empty": false,
+    "image": "ghcr.io/scaleapi/swe-bench_pro-v2:instance_qutebrowser__qutebrowser-305e7c96d5e2fdb3b248b27dfb21042fb2b7e0b8-v2ef375ac784985212b1805e1d0431dc8f1b3c171",
+    "fail_to_pass_passed": 1,
+    "fail_to_pass_total": 1,
+    "pass_to_pass_passed": 51,
+    "pass_to_pass_total": 51,
+    "sandbox_outcome": {
+      "status": "passed",
+      "pass_count": 52,
+      "fail_count": 0,
+      "failure_summary": "",
+      "exit_code": 0,
+      "duration_s": 7.578,
+      "stdout": "(Stripping trailing CRs from patch; use --binary to disable.)\npatching file qutebrowser/completion/models/miscmodels.py\nResetting test-space to base state (full test-code surface)...\nApplying test patch...\nRequired tests: 52\nPassed tests: 52\nRequired tests that passed: 52\n\nRESULT: PASSED\nPW_V2_VERIFIER_RC=0",
+      "stderr": "Checking patch tests/unit/completion/test_models.py...\nApplied patch tests/unit/completion/test_models.py cleanly.\n"
+    }
+  }
+}

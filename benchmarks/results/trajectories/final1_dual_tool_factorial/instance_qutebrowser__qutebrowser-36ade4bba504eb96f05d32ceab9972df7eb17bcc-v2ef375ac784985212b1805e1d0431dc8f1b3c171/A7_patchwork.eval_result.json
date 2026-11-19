@@ -1,0 +1,210 @@
+{
+  "arm": "A7_patchwork",
+  "regime": {
+    "R": 1,
+    "E": 1,
+    "editor_mode": "structured"
+  },
+  "cache_config": {
+    "bridge_contract": "dual-tool-v2",
+    "model": "qwen3.8-27b",
+    "step_limit": 45,
+    "reasoning_effort": "medium",
+    "r1_max_tokens": 2500,
+    "r1_max_nodes": 15
+  },
+  "instance_id": "instance_qutebrowser__qutebrowser-36ade4bba504eb96f05d32ceab9972df7eb17bcc-v2ef375ac784985212b1805e1d0431dc8f1b3c171",
+  "turns": 28,
+  "exit_status": "Submitted",
+  "prompt_tokens": 403690,
+  "completion_tokens": 10403,
+  "reasoning_tokens": 2429,
+  "total_tokens": 414093,
+  "agent_wall_s": 151.359,
+  "wall_s": 163.656,
+  "m1_wall_s": 4.734,
+  "m2_wall_s": 1.469,
+  "r1_context_meta": {
+    "ranked_node_ids": [
+      "qutebrowser/config/qtargs.py#_qtwebengine_args",
+      "qutebrowser/config/qtargs.py#qt_args",
+      "qutebrowser/config/configtypes.py#FlagList",
+      "qutebrowser/config/qtargs.py#_qtwebengine_enabled_features",
+      "qutebrowser/config/qtargs.py#_qtwebengine_settings_args",
+      "qutebrowser/browser/webengine/webenginetab.py#WebEngineTab",
+      "qutebrowser/mainwindow/prompt.py#LineEditPrompt._allowed_commands",
+      "qutebrowser/config/configtypes.py#BaseType._basic_py_validation",
+      "qutebrowser/browser/webengine/webenginetab.py#WebEngineCaret",
+      "qutebrowser/mainwindow/prompt.py#AuthenticationPrompt._allowed_commands",
+      "qutebrowser/mainwindow/prompt.py#DownloadFilenamePrompt._allowed_commands",
+      "qutebrowser/browser/commands.py#CommandDispatcher",
+      "qutebrowser/browser/webengine/webenginetab.py#WebEngineScroller",
+      "qutebrowser/browser/webengine/webenginetab.py#WebEngineCaret._flags",
+      "qutebrowser/mainwindow/prompt.py#YesNoPrompt._allowed_commands"
+    ],
+    "ranked_files": [
+      "qutebrowser/config/qtargs.py",
+      "qutebrowser/config/configtypes.py",
+      "qutebrowser/browser/webengine/webenginetab.py",
+      "qutebrowser/mainwindow/prompt.py",
+      "qutebrowser/browser/commands.py"
+    ],
+    "enclosing_classes": [
+      "qutebrowser/config/configtypes.py#FlagList",
+      "qutebrowser/browser/webengine/webenginetab.py#WebEngineTab",
+      "qutebrowser/mainwindow/prompt.py#LineEditPrompt",
+      "qutebrowser/config/configtypes.py#BaseType",
+      "qutebrowser/browser/webengine/webenginetab.py#WebEngineCaret",
+      "qutebrowser/mainwindow/prompt.py#AuthenticationPrompt",
+      "qutebrowser/mainwindow/prompt.py#DownloadFilenamePrompt",
+      "qutebrowser/browser/commands.py#CommandDispatcher",
+      "qutebrowser/browser/webengine/webenginetab.py#WebEngineScroller",
+      "qutebrowser/mainwindow/prompt.py#YesNoPrompt"
+    ],
+    "context_node_ids": [
+      "qutebrowser/config/qtargs.py#_qtwebengine_args",
+      "qutebrowser/config/qtargs.py#qt_args",
+      "qutebrowser/config/configtypes.py#FlagList",
+      "qutebrowser/config/qtargs.py#_qtwebengine_enabled_features"
+    ],
+    "context_tokens": 1578,
+    "header_tokens": 796,
+    "total_r1_tokens": 2435,
+    "m2_wall_s": 1.469
+  },
+  "editor_telemetry": {
+    "mode": "structured",
+    "edit_calls": 6,
+    "view_calls": 1,
+    "create_calls": 0,
+    "str_replace_calls": 5,
+    "insert_calls": 0,
+    "applied": 5,
+    "changed": 5,
+    "indent_rescues": 0,
+    "compile_gate_rejections": 0,
+    "structural_rejections": 0,
+    "errors": 0,
+    "events": [
+      {
+        "command": "view",
+        "path": "qutebrowser/config/qtargs.py",
+        "ok": true,
+        "applied": false,
+        "changed": false,
+        "match_strategy": null,
+        "gate_rejected": false,
+        "structural_rejected": false,
+        "error_kind": null,
+        "touched_nodes": [],
+        "post_nodes": []
+      },
+      {
+        "command": "str_replace",
+        "path": "qutebrowser/config/qtargs.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "match_strategy": "exact",
+        "gate_rejected": false,
+        "structural_rejected": false,
+        "error_kind": null,
+        "touched_nodes": [
+          "qutebrowser/config/qtargs.py#qt_args"
+        ],
+        "post_nodes": [
+          "qutebrowser/config/qtargs.py#qt_args"
+        ]
+      },
+      {
+        "command": "str_replace",
+        "path": "qutebrowser/config/qtargs.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "match_strategy": "exact",
+        "gate_rejected": false,
+        "structural_rejected": false,
+        "error_kind": null,
+        "touched_nodes": [
+          "qutebrowser/config/qtargs.py#qt_args"
+        ],
+        "post_nodes": [
+          "qutebrowser/config/qtargs.py#qt_args"
+        ]
+      },
+      {
+        "command": "str_replace",
+        "path": "qutebrowser/config/qtargs.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "match_strategy": "exact",
+        "gate_rejected": false,
+        "structural_rejected": false,
+        "error_kind": null,
+        "touched_nodes": [
+          "qutebrowser/config/qtargs.py#_qtwebengine_enabled_features"
+        ],
+        "post_nodes": [
+          "qutebrowser/config/qtargs.py#_qtwebengine_enabled_features"
+        ]
+      },
+      {
+        "command": "str_replace",
+        "path": "qutebrowser/config/qtargs.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "match_strategy": "exact",
+        "gate_rejected": false,
+        "structural_rejected": false,
+        "error_kind": null,
+        "touched_nodes": [
+          "qutebrowser/config/qtargs.py#_qtwebengine_args"
+        ],
+        "post_nodes": [
+          "qutebrowser/config/qtargs.py#_qtwebengine_args"
+        ]
+      },
+      {
+        "command": "str_replace",
+        "path": "qutebrowser/config/qtargs.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "match_strategy": "exact",
+        "gate_rejected": false,
+        "structural_rejected": false,
+        "error_kind": null,
+        "touched_nodes": [
+          "qutebrowser/config/qtargs.py#_qtwebengine_args"
+        ],
+        "post_nodes": [
+          "qutebrowser/config/qtargs.py#_qtwebengine_args"
+        ]
+      }
+    ]
+  },
+  "patch_bytes": 2849,
+  "patch_diff": "diff --git a/qutebrowser/config/qtargs.py b/qutebrowser/config/qtargs.py\nindex d6375f331..08ce482ee 100644\n--- a/qutebrowser/config/qtargs.py\n+++ b/qutebrowser/config/qtargs.py\n@@ -28,6 +28,10 @@ from qutebrowser.config import config\n from qutebrowser.misc import objects\n from qutebrowser.utils import usertypes, qtutils, utils\n \n+# Prefixes for feature flags passed to QtWebEngine.\n+_ENABLE_FEATURES = '--enable-features='\n+_DISABLE_FEATURES = '--disable-features='\n+\n \n def qt_args(namespace: argparse.Namespace) -> List[str]:\n     \"\"\"Get the Qt QApplication arguments based on an argparse namespace.\n@@ -54,9 +58,14 @@ def qt_args(namespace: argparse.Namespace) -> List[str]:\n         return argv\n \n     feature_flags = [flag for flag in argv\n-                     if flag.startswith('--enable-features=')]\n-    argv = [flag for flag in argv if not flag.startswith('--enable-features=')]\n-    argv += list(_qtwebengine_args(namespace, feature_flags))\n+                     if flag.startswith(_ENABLE_FEATURES)]\n+    disabled_feature_flags = [flag for flag in argv\n+                              if flag.startswith(_DISABLE_FEATURES)]\n+    argv = [flag for flag in argv\n+            if not (flag.startswith(_ENABLE_FEATURES)\n+                    or flag.startswith(_DISABLE_FEATURES))]\n+    argv += list(_qtwebengine_args(namespace, feature_flags,\n+                                   disabled_feature_flags))\n \n     return argv\n \n@@ -68,9 +77,8 @@ def _qtwebengine_enabled_features(feature_flags: Sequence[str]) -> Iterator[str]\n         feature_flags: Existing flags passed via the commandline.\n     \"\"\"\n     for flag in feature_flags:\n-        prefix = '--enable-features='\n-        assert flag.startswith(prefix), flag\n-        flag = flag[len(prefix):]\n+        assert flag.startswith(_ENABLE_FEATURES), flag\n+        flag = flag[len(_ENABLE_FEATURES):]\n         yield from iter(flag.split(','))\n \n     if qtutils.version_check('5.15', compiled=False) and utils.is_linux:\n@@ -123,6 +131,7 @@ def _qtwebengine_enabled_features(feature_flags: Sequence[str]) -> Iterator[str]\n def _qtwebengine_args(\n         namespace: argparse.Namespace,\n         feature_flags: Sequence[str],\n+        disabled_feature_flags: Sequence[str],\n ) -> Iterator[str]:\n     \"\"\"Get the QtWebEngine arguments to use based on the config.\"\"\"\n     is_qt_514 = (qtutils.version_check('5.14', compiled=False) and\n@@ -159,7 +168,11 @@ def _qtwebengine_args(\n \n     enabled_features = list(_qtwebengine_enabled_features(feature_flags))\n     if enabled_features:\n-        yield '--enable-features=' + ','.join(enabled_features)\n+        yield _ENABLE_FEATURES + ','.join(enabled_features)\n+\n+    # Disable flags are passed through unmodified, kept separate from\n+    # --enable-features.\n+    yield from disabled_feature_flags\n \n     yield from _qtwebengine_settings_args()\n \n",
+  "grade": {
+    "resolved": true,
+    "patch_empty": false,
+    "image": "ghcr.io/scaleapi/swe-bench_pro-v2:instance_qutebrowser__qutebrowser-36ade4bba504eb96f05d32ceab9972df7eb17bcc-v2ef375ac784985212b1805e1d0431dc8f1b3c171",
+    "fail_to_pass_passed": 10,
+    "fail_to_pass_total": 10,
+    "pass_to_pass_passed": 76,
+    "pass_to_pass_total": 76,
+    "sandbox_outcome": {
+      "status": "passed",
+      "pass_count": 86,
+      "fail_count": 0,
+      "failure_summary": "",
+      "exit_code": 0,
+      "duration_s": 6.89,
+      "stdout": "(Stripping trailing CRs from patch; use --binary to disable.)\npatching file qutebrowser/config/qtargs.py\nResetting test-space to base state (full test-code surface)...\nApplying test patch...\nRequired tests: 86\nPassed tests: 86\nRequired tests that passed: 86\n\nRESULT: PASSED\nPW_V2_VERIFIER_RC=0",
+      "stderr": "Checking patch tests/unit/config/test_qtargs.py...\nApplied patch tests/unit/config/test_qtargs.py cleanly.\n"
+    }
+  }
+}

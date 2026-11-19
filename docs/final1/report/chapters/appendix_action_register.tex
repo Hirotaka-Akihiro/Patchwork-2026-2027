@@ -1,0 +1,30 @@
+\chapter{Panel Action Register (Form 10)}
+\label{app:action-register}
+
+This register carries forward the formal actions from Proposal Defense (26 September 2026) through the FYP-1 Final Evaluation baseline (\path{docs/final1/panel-actions.md}).
+
+{\renewcommand{\arraystretch}{0.92}
+\begin{longtable}{@{}p{0.15\textwidth}p{0.79\textwidth}@{}}
+\toprule Field & Record / Resolution Detail\\\midrule\endhead
+Action ID & \textbf{P1} (Proposal Defense, 26 September 2026)\\
+Required Action & Discuss evaluation of paid benchmark tools and cost management with supervisor; eliminate commercial API dependencies.\\
+Response & Eliminated all commercial APIs and proprietary subscriptions; M1--M3 software runs cleanly offline via OSS packages and live agent evaluation executes locally on RTX~3090 serving open-weights \texttt{qwen3.8-27b}.\\
+Owner & M.~Abdullah Ali (23i-2523)\\
+Status & Closed (verified through Final-1).\\
+Evidence & Form~13 (\path{docs/final1/form13-disclosure.md}) and Chapter~\ref{ch:project-management}.\\\midrule
+
+Action ID & \textbf{P2} (Proposal Defense, 26 September 2026)\\
+Required Action & Strengthen accuracy metrics and formal evaluation methodology beyond heuristic checks.\\
+Response & Delivered E1 diagnostic gates ($0.70$ File@1, $0.525$ MRR) plus 79-instance held-out SWE-bench Pro ($0.785$ File@10), and executed the 48-rollout sequential $2\times 2$ SWE-bench Pro V2 Docker evaluation measuring exact \path{/tokenize} budgets and resolution rates.\\
+Owner & M.~Ibrahim Kiani (23i-2536)\\
+Status & Final-1 2$\times$2 baseline measured; full $N=40$ $2^3$ GLMM scheduled in FYP-2 (M5).\\
+Evidence & Chapters~\ref{ch:iteration2} and~\ref{ch:testing}.\\\midrule
+
+Action ID & \textbf{P3} (Proposal Defense, 26 September 2026)\\
+Required Action & Establish explicit comparative evaluation against existing systems, techniques, and baselines.\\
+Response & Implemented confounder-free dual-tool parity harness comparing control SWE-agent ACI (\texttt{A1\_react}) against M1/M2 context (\texttt{A5\_context}), invisible M3 structured editing (\texttt{A3\_edit}), and joint \texttt{A7\_patchwork} on SWE-bench Pro V2; M4 traceback repair completes the $2^3$ factorial design in FYP-2.\\
+Owner & M.~Abdullah Aamir (23i-2538)\\
+Status & 2$\times$2 $(R,E)$ measured at Final-1; $V$ factor carried to FYP-2.\\
+Evidence & Chapters~\ref{ch:research}, \ref{ch:iteration2}, and~\ref{ch:plan}.\\\bottomrule
+\end{longtable}
+}

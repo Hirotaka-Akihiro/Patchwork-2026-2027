@@ -1,0 +1,20 @@
+\chapter{Detailed Test Cases and Empirical Verification}
+\label{app:tests}
+
+The automated verification suite executes 386 tests with 100\% pass rate alongside Ruff and Pyright gates. Table~\ref{tab:test-cases} summarizes representative verification suites spanning M1--M3, CLI containment, and the offline Final-1 demo.
+
+\begin{longtable}{@{}p{0.10\linewidth}p{0.34\linewidth}p{0.48\linewidth}@{}}
+\caption{Representative test cases, fixtures, and Final-1 verification oracles.}\label{tab:test-cases}\\
+\toprule Test ID & Input Fixture / Configuration & Expected Result and Verification Oracle\\\midrule\endfirsthead
+\toprule Test ID & Input Fixture / Configuration & Expected Result and Verification Oracle\\\midrule\endhead
+TC-01--04 & Invalid graph records, diamond inheritance, global ambiguity & \texttt{GraphError} bounds, C3 MRO resolution, ambiguous candidates retained; \path{tests/m1/}.\\
+TC-05 & Malformed syntax, bad UTF-8 bytes, stat/read \texttt{OSError} symlinks & Records \texttt{SkippedFile} cleanly without build crash; \path{tests/m1/test_graph.py}.\\
+TC-06 & Repeat Requests graph builds & Deterministic SHA-256 hash (1,273 nodes, 3,921 edges).\\
+TC-07--10 & Seed sanitization, NetworkX topology parity & Strips boilerplate/URLs; PageRank parity within $10^{-4}$; \path{tests/m2/}.\\
+TC-11--12 & Unicode, CRLF, and UTF-8 BOM definitions; \path{/tokenize} budgets & Exact byte/Unicode span parity; strict token clamping.\\
+TC-13 & Requests E1 suite ($n=10$, $N_{\text{boot}}=1000$) & Passes $\text{File@1}=0.70 \geq 2/3$ and $\text{MRR}=0.525 \geq 0.50$.\\
+TC-14--15 & M3 CPython compile gate \& \texttt{SiblingScopeGuard} & Syntax error or scope shift rejected cleanly with original disk bytes intact; \path{tests/m3/test_editor.py}.\\
+TC-16--17 & M3 6 F6 LibCST transforms \& 14/14 mutation suite & Byte-exact transforms; wrong F6 span raises \texttt{TargetNotFoundError}; \path{tests/m3/}.\\
+TC-18 & Isolated Docker sandbox (\texttt{patchwork-\allowbreak sandbox:final1}) & \texttt{--network none}, read-only \path{/src_ro:ro} container passes pytest; clean fallback when unavailable.\\
+TC-19 & Offline panel walkthrough (\path{benchmarks/final1_demo.py}) & Verifies M1--M3 failure cases, parity rescue, and Docker probe end-to-end; \path{tests/test_final1_demo.py}.\\\bottomrule
+\end{longtable}

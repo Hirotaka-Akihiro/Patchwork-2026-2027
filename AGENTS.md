@@ -150,12 +150,13 @@ Tests must actively attempt to invalidate and break implementations, not merely 
    - Documentation in `docs/` must represent an **"as-is" executable specification** of the active codebase and verifiable artifacts.
    - Historical diaries, retrospectives of discarded prototypes, and conversational narratives are forbidden.
 2. **Separation of Concerns**:
-   - Architectural Decision Records (ADRs) with mathematical justifications reside in `docs/mid1/sds.md`.
+   - Architectural Decision Records (ADRs) with mathematical justifications reside in `docs/final1/sds.md` (and `docs/final1/form12-change-log.md` for controlled design evolutions).
    - Iteration tracking and task state reside **exclusively in GitHub Issues**.
 3. **Atomic Institutional Synchronization**:
-   Deliverables under `docs/mid1/` must be synchronized atomically with the functional commits they describe:
-   - `srs.md`: Software Requirements Specification (prioritized FRs/NFRs with measurable thresholds).
-   - `sds.md`: Software Design Specification (components, interfaces, sequence diagrams, failure handling).
-   - `traceability.md`: Requirements-to-code traceability matrix.
-   - `deployment.md`: Deployment topology and dependency register.
-   - `ai-usage-log.md`: Disclosure sheet complying with FAST Form 13 requirements.
+   [`docs/mid1/`](docs/mid1/) is **frozen** as the historical Week-8 Mid-1 archival baseline (do not overwrite Mid-1 deliverables after Mid-1 submission, per *FYP Handbook 2026* §C.5.1). Active Final-1 deliverables under `docs/final1/` must be versioned and synchronized with the functional commits they describe:
+   - `srs.md`: Software Requirements Specification (v2.0, prioritized FRs/NFRs with measurable thresholds).
+   - `sds.md`: Software Design Specification (v2.0, components, interfaces, failure handling).
+   - `traceability.md`: Populated requirements-to-code traceability matrix.
+   - `test-deployment-handover.md`: Exit Gate 3 test, deployment, rollback, defect-severity, and handover plan (with `dependency-register.md`).
+   - `form12-change-log.md`: Controlled design-evolution log (`Mid-1 -> Final-1`).
+   - `ai-usage-log.md` & `form13-disclosure.md`: Disclosure sheets complying with FAST Form 13 requirements.

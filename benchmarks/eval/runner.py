@@ -27,6 +27,7 @@ from benchmarks.eval.factorial import (
     build_evaluation_report,
     load_valid_cached_arm,
     make_arm_cache_config,
+    short_instance_slug,
     write_atomic_json,
 )
 from benchmarks.eval.grader import grade_patch_v2
@@ -145,8 +146,9 @@ def run_agent_arm(
         inst_file.write_text(instruction_text, encoding="utf-8")
         out_json = td_path / "arm_result.json"
 
+        instance_slug = short_instance_slug(bundle.instance_id)
         trajectory_file = (
-            (trajectory_dir / bundle.instance_id / f"{arm_name}.trajectory.json")
+            (trajectory_dir / instance_slug / f"{arm_name}.traj.json")
             if trajectory_dir is not None
             else None
         )
@@ -219,7 +221,9 @@ def run_agent_arm(
     }
 
     if trajectory_dir is not None:
-        eval_result_file = trajectory_dir / bundle.instance_id / f"{arm_name}.eval_result.json"
+        eval_result_file = (
+            trajectory_dir / short_instance_slug(bundle.instance_id) / f"{arm_name}.eval.json"
+        )
         write_atomic_json(eval_result_file, arm_outcome)
 
     return arm_outcome

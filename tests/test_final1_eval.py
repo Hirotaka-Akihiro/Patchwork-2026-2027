@@ -38,6 +38,7 @@ from benchmarks.eval import (
     vllm_root_url,
 )
 from benchmarks.eval import runner as runner_mod
+from benchmarks.eval.factorial import short_instance_slug
 
 from patchwork.m1_graph import build_graph
 
@@ -362,6 +363,29 @@ class TestFactorialEffectsCheckpointAndRunner:
         )
         assert load_valid_cached_arm(tdir, "iid-1", "A1_react", expected_config=cfg_a) is not None
         assert load_valid_cached_arm(tdir, "iid-1", "A1_react", expected_config=cfg_b) is None
+
+        long_iid = (
+            "instance_internetarchive__openlibrary-"
+            "111347e9583372e8ef91c82e0612ea437ae3a9c9-v2d9a6c849c60ed19fd0858ce9e40b7cc8e097e59"
+        )
+        slug = short_instance_slug(long_iid)
+        assert slug == "openlibrary-111347e9"
+        short_ep = tdir / slug / "A1_react.eval.json"
+        short_ep.parent.mkdir(parents=True)
+        short_ep.write_text(
+            json.dumps(
+                {
+                    "arm": "A1_react",
+                    "instance_id": long_iid,
+                    "regime": ARM_FACTORS["A1_react"],
+                    "cache_config": cfg_a,
+                    "wall_s": 2.0,
+                    "grade": {"resolved": True, "sandbox_outcome": {"status": "passed"}},
+                }
+            ),
+            encoding="utf-8",
+        )
+        assert load_valid_cached_arm(tdir, long_iid, "A1_react", expected_config=cfg_a) is not None
 
     def test_run_evaluation_sequential_with_vllm_telemetry(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch

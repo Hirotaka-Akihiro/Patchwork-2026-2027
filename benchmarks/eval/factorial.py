@@ -2,11 +2,29 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
+import re
 import time
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
+
+_SWEBENCH_PRO_ID_RE = re.compile(
+    r"^(?:instance_)?[^_]+__([A-Za-z0-9._-]+?)-([0-9a-f]{7,40})(?:-v[0-9a-f]+)?$"
+)
+
+
+def short_instance_slug(instance_id: str) -> str:
+    """Return a short, Windows-safe directory slug for a benchmark instance ID."""
+    match = _SWEBENCH_PRO_ID_RE.match(instance_id)
+    if match:
+        return f"{match.group(1)}-{match.group(2)[:8]}"
+    if len(instance_id) <= 40:
+        return instance_id
+    digest = hashlib.sha256(instance_id.encode("utf-8")).hexdigest()[:8]
+    return f"{instance_id[:24]}-{digest}"
+
 
 BRIDGE_CONTRACT_VERSION = "dual-tool-v2"
 
@@ -250,8 +268,13 @@ def load_valid_cached_arm(
     """Return cached per-arm eval payload if valid and matching ``expected_config``."""
     if trajectory_dir is None or arm_name not in ARM_FACTORS:
         return None
-    eval_result_file = Path(trajectory_dir) / instance_id / f"{arm_name}.eval_result.json"
-    if not eval_result_file.is_file():
+    base = Path(trajectory_dir)
+    candidates = (
+        base / short_instance_slug(instance_id) / f"{arm_name}.eval.json",
+        base / instance_id / f"{arm_name}.eval_result.json",
+    )
+    eval_result_file = next((path for path in candidates if path.is_file()), None)
+    if eval_result_file is None:
         return None
     try:
         cached = json.loads(eval_result_file.read_text(encoding="utf-8"))

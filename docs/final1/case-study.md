@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Artifact** | Companion empirical analysis to [`benchmarks/results/final1_dual_tool_factorial.json`](../../benchmarks/results/final1_dual_tool_factorial.json) and all 48 raw trajectories in [`benchmarks/results/trajectories/final1_dual_tool_factorial/`](../../benchmarks/results/trajectories/final1_dual_tool_factorial/) |
+| **Artifact** | Companion empirical analysis to [`benchmarks/results/final1_dual_tool_factorial.json`](../../benchmarks/results/final1_dual_tool_factorial.json) and all 48 raw trajectories in [`benchmarks/results/trajs/`](../../benchmarks/results/trajs/index.json) |
 | **Model & Budget** | Local `qwen3.8-27b` (`vLLM`), `BRIDGE_CONTRACT_VERSION = "dual-tool-v2"`, `step_limit = 45`, `wall_time_limit = 1800` s, `max_tokens = 16384` |
 | **Sample Scope** | 12 cached SWE-bench Pro V2 instances (`10` `qutebrowser` held-out + `2` `openlibrary`) × `4` `(R, E)` arms = **`48` sequential rollouts** |
 

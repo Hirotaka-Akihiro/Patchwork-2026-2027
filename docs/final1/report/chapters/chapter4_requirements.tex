@@ -1,0 +1,196 @@
+\chapter{Software Requirements}
+\label{ch:requirements}
+
+\section{User Interactions / Use Cases}
+The interaction architecture of Patchwork distinguishes between human research operators and autonomous software engineering agents. A research operator interacts with the system via command-line tools to ingest repositories, construct Code Property Graphs, submit natural language defect descriptions, and inspect multi-channel retrieval rankings. Furthermore, operators execute diagnostic and benchmark evaluation pipelines to measure localization accuracy against verified ground truth. In downstream automated repair workflows, an autonomous coding agent serves as a programmatic client, consuming budget-clamped prompt bundles, proposing targeted syntactic modifications, and executing localized repair attempts guided by execution tracebacks.
+
+\section{Use Case Diagram}
+Figure~\ref{fig:use-cases} depicts the primary use cases realized in the Mid-1 implementation and their formal UML relationships \cite{uml}. The research operator initiates repository ingestion to generate reusable Code Property Graph models, executes multi-channel code retrieval against specific bug reports, and runs evaluation suites. Programmatic agent clients invoke the retrieval API and separately request budget-constrained context packaging. Retrieval execution is formally linked to evaluation via an \textit{include} dependency, while graph availability serves as an essential system precondition. The planned FYP-2 experimental use cases are presented in Appendix~\ref{app:diagrams}.
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth,height=.38\textheight,keepaspectratio]{diagrams/use-cases.pdf}
+\caption{Implemented system use cases and actor interactions. Solid arrows connect actors to use cases; dashed open arrows indicate UML inclusion relationships.}\label{fig:use-cases}
+\end{figure}
+
+\section{Detailed Use Cases}
+The following formal specifications detail the functional interactions realized in the current system and scheduled for future milestones:
+
+\begin{table}[H]
+\centering
+\caption{Build a code graph.}\label{tab:uc-build}
+\begin{tabularx}{\linewidth}{@{}p{.22\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule Field & Description\\\midrule
+Scope / status & Patchwork M1; implemented.\\
+Actor / goal & Research operator; extract an inspectable Code Property Graph.\\
+Preconditions & Accessible directory containing readable Python source files.\\
+Trigger & Run \texttt{patchwork m1 build <repo\_path>}.\\
+Main flow & 1. Discover Python files. 2. Parse ASTs and extract entities. 3. Resolve imports and call sites. 4. Validate invariants and serialize graph JSON.\\
+Postconditions & Reloadable graph JSON and build statistics are written to disk.\\
+Alternatives & Missing directory: exit 2. Syntax/encoding errors: log skip and continue.\\
+Requirements & FR-1.1--FR-1.5; FR-7.\\\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Retrieve ranked code.}\label{tab:uc-rank}
+\begin{tabularx}{\linewidth}{@{}p{.22\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule Field & Description\\\midrule
+Scope / status & Patchwork M2; implemented.\\
+Actor / goal & Research operator or agent client; locate code relevant to an issue.\\
+Preconditions & Issue description and valid graph JSON exist.\\
+Trigger & Run \texttt{patchwork m2 rank <issue\_path> --graph <graph\_path>}.\\
+Main flow & 1. Load graph and retain source entities. 2. Map query terms to weighted seeds. 3. Compute PageRank diffusion. 4. Fuse four ranking channels via RRF ($k=60$). 5. Output top-$k$ ranked entities with scores.\\
+Postconditions & Deterministic ranking ordered by fused relevance score.\\
+Alternatives & Missing inputs: exit 2. Empty seeds: raise structured retrieval error.\\
+Requirements & FR-2.1--FR-2.4; FR-7; NFR-2.\\\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Evaluate retrieval.}\label{tab:uc-evaluate}
+\begin{tabularx}{\linewidth}{@{}p{.22\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule Field & Description\\\midrule
+Scope / status & Evaluation harness; implemented.\\
+Actor / goal & Research operator; measure localization against ground truth.\\
+Preconditions & Valid repository graph, issue descriptions, and fix labels exist.\\
+Trigger & Run \texttt{patchwork m2 eval --graph <graph\_path> --e1 <e1\_dir>}.\\
+Main flow & 1. Load graph and issue suite. 2. Retrieve top candidates for each issue. 3. Compute hit rates and function MRR. 4. Generate 1,000 bootstrap confidence intervals. 5. Output summary metrics and JSON report.\\
+Postconditions & Benchmark metrics and statistical confidence intervals are saved.\\
+Alternatives & Missing labels: raise error. Gate failure: recorded in evaluation telemetry without halting pipeline execution.\\
+Requirements & FR-2.5; FR-7; NFR-5.\\\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Assemble bounded context.}\label{tab:uc-context}
+\begin{tabularx}{\linewidth}{@{}p{.22\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule Field & Description\\\midrule
+Scope / status & Patchwork M2; implemented.\\
+Actor / goal & Agent client; obtain formatted source blocks within token limits.\\
+Preconditions & Repository graph, ranked entities, and token/node bounds exist.\\
+Trigger & Call \texttt{assemble\_context(graph, ranked, max\_tokens, max\_nodes)}.\\
+Main flow & 1. Iterate over ranked entities. 2. Retrieve and format source spans. 3. Greedily accumulate blocks within budget. 4. Truncate initial block if oversized. 5. Return assembled prompt and dropped-node telemetry.\\
+Postconditions & Formatted markdown context strictly respecting token ceiling (default 3,500 tokens).\\
+Alternatives & No candidate fits: return fallback header. Truncation clamps token budgets safely but is not a syntax guarantee for partial blocks.\\
+Requirements & FR-3.1--FR-3.3.\\\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Apply a guarded edit (M3).}
+\begin{tabularx}{\linewidth}{@{}p{.22\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule Field & Description\\\midrule
+Scope / status & Patchwork M3; implemented and verified (Final-1).\\
+Actor / goal & Autonomous agent or operator; modify targeted Python code safely.\\
+Preconditions & Workspace root, target file, and proposed edit or F6 span exist.\\
+Main flow & 1. Execute \texttt{str\_replace\_editor} (\textit{literal} or \textit{structured}) or LibCST \texttt{mutate}. 2. Verify CPython syntax via compile gate and sibling AST scopes. 3. Commit atomically preserving BOM/CRLF and update F6 spans.\\
+Postconditions & Validated source code written atomically; rejected edits leave disk untouched.\\
+Alternatives & Parse, compile, or scope-shift fails: reject edit, preserve disk bytes, return diagnostic context.\\
+Requirements & FR-4.1--FR-4.3; FR-7.\\\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Repair a test failure (planned).}
+\begin{tabularx}{\linewidth}{@{}p{.22\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule Field & Description\\\midrule
+Scope / status & Patchwork M4; planned for FYP-2.\\
+Actor / goal & Autonomous agent; resolve test failures using traceback context.\\
+Preconditions & Failing test, stderr traceback, source graph, and retry budget exist.\\
+Main flow & 1. Capture execution failure. 2. Extract failing frame coordinates. 3. Map line coordinates to graph symbol nodes. 4. Supply context to agent. 5. Rerun test suite.\\
+Postconditions & Test suite passes or retry loop terminates at maximum budget (3 retries).\\
+Alternatives & Unmapped frame: fallback to file context. Budget exhausted: mark unresolved.\\
+Requirements & FR-5.1--FR-5.3.\\\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Run the factorial experiment (planned).}
+\begin{tabularx}{\linewidth}{@{}p{.22\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule Field & Description\\\midrule
+Scope / status & Patchwork M5; planned for FYP-2.\\
+Actor / goal & Research operator; execute $2^3$ factorial study across intervention arms.\\
+Preconditions & Benchmark issues (40), Docker runtime, model weights, and protocol frozen.\\
+Main flow & 1. Instantiate $2^3$ matrix. 2. Schedule each issue across 8 arms (320 rollouts). 3. Execute rollouts in containers under matched budgets. 4. Persist telemetry in SQLite.\\
+Postconditions & 320 rollout records stored for binomial mixed-effects analysis.\\
+Alternatives & Timeout (45 min) or crash: recorded as explicit failure dispositions.\\
+Requirements & FR-6.1--FR-6.3.\\\bottomrule
+\end{tabularx}
+\end{table}
+
+The implemented \texttt{visualize} command exports graph exploration and precomputed retrieval/context results as standalone HTML, providing visual inspection of graph topologies without requiring an active server backend.
+
+\section{Functional Requirements}
+Requirements are prioritized according to the MoSCoW convention: \textbf{Must} denotes non-negotiable core invariants; \textbf{Should} denotes committed milestone targets.
+
+\subsection{Module 1}
+\begin{longtable}{@{}p{.16\linewidth}p{.78\linewidth}@{}}
+\toprule ID & Required behavior (Must; implemented)\\\midrule\endhead
+FR-1.1 & Discover supported Python files across directory trees; report and skip undecodable or syntax-error files without halting.\\
+FR-1.2 & Extract module, class, function, and field records with unique hierarchical identities, physical source spans, and docstrings.\\
+FR-1.3 & Record containment, definition, import, and call relationships; reject invalid endpoints and deduplicate structural edges.\\
+FR-1.4 & Assign resolved, ambiguous, or unresolved status to every call site; preserve candidate target IDs for ambiguous calls.\\
+FR-1.5 & Export reloadable graph JSON and produce bit-level equal content hashes for repeated builds on identical source trees.\\\bottomrule
+\end{longtable}
+
+\subsection{Module 2}
+\begin{longtable}{@{}p{.16\linewidth}p{.78\linewidth}@{}}
+\toprule ID & Required behavior and status\\\midrule\endhead
+FR-2.1 & Must: filter eligible source classes and functions; exclude test-tree files and synthetic external placeholders. Implemented.\\
+FR-2.2 & Must: map issue query terms to field-weighted seeds and extract explicit code mentions. Implemented.\\
+FR-2.3 & Must: fuse lexical, graph diffusion, file co-location, and explicit mention ranks via Reciprocal Rank Fusion ($k=60$). Implemented.\\
+FR-2.4 & Must: validate retrieval inputs; reject empty seed sets and nonpositive top-$k$ limits with descriptive errors. Implemented.\\
+FR-2.5 & Must: compute diagnostic evaluation metrics (File@1 $\geq 2/3$, function MRR $\geq 0.50$) with 1,000 bootstrap confidence intervals. Implemented.\\
+FR-3.1 & Should: assemble prompt context within configurable estimated-token and node limits, including formatting framing. Implemented.\\
+FR-3.2 & Should: include the labeled ground-truth fix entity within the packed context bundle (achieves 8/10 on the E1 diagnostic benchmark). Implemented.\\
+FR-3.3 & Should: verify coordinate span compatibility between Tree-sitter byte offsets and LibCST character spans. Implemented for ASCII fixtures.\\\bottomrule
+\end{longtable}
+
+\textbf{Planned modules and shared delivery requirements}
+\begin{longtable}{@{}p{.16\linewidth}p{.78\linewidth}@{}}
+\toprule ID & Required behavior and priority (Final-1 status)\\\midrule\endhead
+FR-4.1 & M3, Must: locate F6-addressed AST/CST nodes (\texttt{mutate}) and execute structure-backed \texttt{str\_replace\_editor} commands in memory via LibCST. Implemented.\\
+FR-4.2 & M3, Must: reject syntactically malformed or sibling-scope-shifted edits via CPython compilation and LibCST scope guards prior to disk writes. Implemented.\\
+FR-4.3 & M3, Must: commit validated edits atomically preserving BOM/CRLF and verify candidate patches inside isolated Docker containers. Implemented.\\
+FR-5.1 & M4, Should: parse Python exception tracebacks and map failing frames to enclosing Code Property Graph symbol nodes. Scheduled FYP-2.\\
+FR-5.2 & M4, Should: manage bounded retry loops, terminating upon successful test execution or after at most three repair attempts. Scheduled FYP-2.\\
+FR-5.3 & M4, Should: record comprehensive attempt telemetry, including attempt index, failure category, tokens, and tool turns. Scheduled FYP-2.\\
+FR-6.1 & M5, Must: independently toggle structural retrieval, guarded editing, and traceback repair across experimental arms. Final-1 2$\times$2 $(R,E)$ implemented; $V$ scheduled FYP-2.\\
+FR-6.2 & M5, Must: execute SWE-bench Pro benchmarks in isolated containers under matched budgets. Sequential 12-instance $\times$ 4-arm baseline executed; $N=40$ scheduled FYP-2.\\
+FR-6.3 & M5, Must: persist configuration settings, defect resolution status, patch validity, token usage, and turn counts. JSON telemetry implemented; SQLite DB scheduled FYP-2.\\
+FR-7 & Must: expose dedicated CLI subcommands (\texttt{m1 build}, \texttt{m2 rank/eval}, \texttt{m3 mutate/edit}, \texttt{visualize}) with standardized exit code~2 containment. Implemented.\\
+FR-8 & Should: deliver a production-grade Python package managed via \texttt{uv}, with locked dependencies and automated quality checks. Implemented.\\\bottomrule
+\end{longtable}
+
+\section{Non-Functional Requirements}
+\subsection{Reliability}
+\textbf{NFR-3 (Fault Tolerance)}: The static analysis engine gracefully handles malformed, unparseable, undecodable, or inaccessible symlink/\texttt{OSError} files without halting ingestion of valid files. M3 gates preserve byte-identical original files upon rejection.
+
+\subsection{Usability}
+\textbf{NFR-6 (Developer Experience)}: The codebase enforces zero lint violations under Ruff, clean formatting, zero Pyright diagnostics, and 100\% passing tests alongside a reproducible offline Final-1 demo CLI.
+
+\subsection{Performance}
+\textbf{NFR-1 (Ingestion Latency)}: The graph extraction engine runs cleanly within sub-second targets on Requests (1,273 nodes, 3,921 edges) and scales cleanly across held-out SWE-bench Pro repositories ($2.52$--$5.30$\,s incl. OpenLibrary 7k+ nodes).
+
+\textbf{NFR-2 (Scalability)}: Verified across multi-hundred-file industrial repositories exceeding 9,658 nodes and 41,720 edges (\texttt{qutebrowser}) and 7,462-node \texttt{openlibrary} snapshots.
+
+\textbf{NFR-5 (Empirical Rigor)}: Localization reports File@1, File@10, Function MRR, MAP, and 1,000-resample 95\% bootstrap intervals alongside M1--M3 mutation adequacy and sequential 48-rollout parity telemetry.
+
+\subsection{Security}
+\textbf{NFR-4 (Local Execution and Isolation)}: Core M1--M3 tools execute locally without external APIs, and patch verification executes inside ephemeral \texttt{--network none} read-only mounted Docker containers (\texttt{patchwork-sandbox:final1}).
+
+\section{Acceptance Criteria}
+\begin{enumerate}[noitemsep,topsep=2pt]
+\item \textbf{Bit-Level Determinism \& Resilience}: Repeat builds emit identical SHA-256 hashes; syntax, decoding, and stat/read \texttt{OSError} paths skip safely.
+\item \textbf{Retrieval Precision \& Exact Budgeting}: E1 diagnostic gates pass ($\text{File@1}=0.70$, $\text{MRR}=0.525$), and live \texttt{/tokenize} clamps R1 context strictly below 2,500 tokens.
+\item \textbf{Guard Integrity \& Parity}: M3 mutation adequacy and unit/bridge tests pass with zero false writes on broken syntax or sibling scope shifts.
+\item \textbf{Automated Quality Assurance}: All 386 tests pass with zero Ruff lint/format issues, zero Pyright errors across \path{src/}, \path{tests/}, and \path{benchmarks/}, and green GitHub Actions CI.
+\end{enumerate}
+
+\section{Requirements Traceability}
+Appendix~\ref{app:requirements} presents the end-to-end traceability matrix mapping each functional and non-functional requirement to active source modules, automated test cases, and verification evidence.

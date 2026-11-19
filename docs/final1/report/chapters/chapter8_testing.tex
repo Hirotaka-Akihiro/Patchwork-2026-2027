@@ -1,0 +1,41 @@
+\chapter{Testing and Validation}
+\label{ch:testing}
+
+\section{Testing Strategy}
+Patchwork's verification suite tests observable behavioral invariants, failure paths, mathematical parity, mutation adequacy, and end-to-end execution across four tiers:
+\begin{enumerate}[noitemsep,topsep=2pt]
+\item \textbf{Unit and Contract Isolation (M1--M3):} Verifies Tree-sitter extraction, C3 MRO lookup, unreadable-path skipping, bidirectional graph invariants, seed scoring, F6 UTF-8 byte/Unicode column round-trips, CPython compilation gates, LibCST transforms, and BOM/CRLF atomic persistence.
+\item \textbf{Differential and Numerical Parity:} Validates in-repo PageRank diffusion against NetworkX/SciPy within $10^{-4}$ tolerance and verifies Tree-sitter spans against LibCST \texttt{PositionProvider}.
+\item \textbf{Mutation Adequacy Testing:} Dedicated mutant suites (\path{test_mutation_adequacy.py} across M1, M2, and M3) inject boundary/scope/syntax faults to confirm non-equivalent mutants are killed cleanly.
+\item \textbf{Isolated Sandbox and Empirical Benchmarking:} Exercises \texttt{patchwork-\allowbreak sandbox:\allowbreak final1} container isolation (\texttt{--network none}), offline Final-1 demo verification (\texttt{benchmarks/\allowbreak final1\_demo.py}), Requests E1 diagnostic gates, held-out $n=79$ SWE-bench Pro localization, and 48 sequential SWE-bench Pro V2 dual-tool rollouts.
+\end{enumerate}
+
+\section{Test Levels and Suite Distribution}
+The active regression suite contains \textbf{386 automated tests} spanning all modules:
+\begin{itemize}[noitemsep,topsep=2pt]
+\item \textbf{M1 (\path{tests/m1/}, 36 tests):} Builder/C3 MRO (17), Graph \& \texttt{OSError}/symlink skips (10), Merge collision (5), Golden build determinism (3), M1 mutation adequacy (1).
+\item \textbf{M2 (\path{tests/m2/}, 98 tests):} Seeds/sanitization (29), RRF ranking (17), F6 Unicode/BOM/CRLF contracts (16), Context budgeting (14), Metrics (6), Prep/Eval errors (10), NetworkX parity (4), E1 acceptance (1), M2 mutation adequacy (1).
+\item \textbf{M3 (\path{tests/m3/}, 71 tests):} LibCST transforms (18), CPython compile gate (17), Hardening invariants (17), Docker sandbox (9), Structure-backed \texttt{str\_\allowbreak replace\_\allowbreak editor} (7), \texttt{m3 mutate} CLI (2), M3 mutation adequacy (1 = 14/14 checks).
+\item \textbf{Evaluation, CLI, Bridge \& Demo (181 tests):} EvalCorpus suite (115), Citation validator (22), CLI error containment (21), Final-1 eval \& demo harness (10), Visualizer (7), M3 RPC bridge (6).
+\end{itemize}
+
+\section{Verification Gates and Empirical Summary}
+\begin{longtable}{@{}p{.52\linewidth}p{.42\linewidth}@{}}
+\caption{Final-1 pipeline verification and empirical metrics.}\label{tab:quality-checks}\\
+\toprule Verification Gate & Final-1 Measured Result\\\midrule\endfirsthead
+\toprule Verification Gate & Final-1 Measured Result\\\midrule\endhead
+Lockfile & \texttt{uv.lock} verified (114 packages)\\
+Static Lint \& Format & \texttt{ruff check} / \texttt{ruff format --check}: 0 errors\\
+Static Types & \texttt{pyright} \& \texttt{pyright benchmarks}: 0 errors, 0 warnings\\
+Automated Test Suite & 386 passed, 0 failed (100\%)\\
+Requests Reference Graph (current / hist.) & 1,273 nodes, 3,921 edges / 1,282 nodes, 3,900 edges\\
+Held-out Localization (SWE-bench Pro, $n=79$) & File@10 = 0.785 [0.696, 0.873]; MRR = 0.394 [0.303, 0.487]\\
+Diagnostic Sanity (Requests E1, $n=10$) & File@1 = 0.70 [0.40, 0.90]; Func-MRR = 0.525 [0.258, 0.792]\\
+Iteration-2 2$\times$2 Dual-Tool Evaluation & 12 instances $\times$ 4 arms (48 rollouts): 11/12 per arm; 0 editor errors\\
+Offline Panel Demo \& Live Docker Probe & \texttt{final1\_demo.py --docker}: all guards verified; sandbox \texttt{passed} (exit 0)\\\bottomrule
+\end{longtable}
+
+\section{Edge Cases, Defect Taxonomy \& Rollback Readiness}
+Beyond happy-path execution, verification proves clean failure containment: bad UTF-8 bytes, malformed Python syntax, and inaccessible WSL/host symlinks log \texttt{SkippedFile} entries without aborting builds; malformed CLI arguments exit cleanly with status~2; broken syntax and sibling-scope shifts (\texttt{class Box} $\rightarrow$ \texttt{if True} absorbing untouched methods) fail pre-write M3 gates while preserving original disk bytes; and missing Docker/vLLM endpoints fall back cleanly (\texttt{status="unavailable"} / \texttt{estimate\_tokens}).
+
+Following Exit Gate~3 guidelines (\path{docs/final1/test-deployment-handover.md}), open issues carry strict severity bounds: \textbf{0} open Critical (S1) or High (S2) defects exist at Final-1 release; Medium (S3) residual cases (2/10 E1 vocabulary mismatches; Jinja2 AST compound expression failure in \texttt{qutebrowser-35168ad}) remain isolated and explicitly drive FYP-2~M4.

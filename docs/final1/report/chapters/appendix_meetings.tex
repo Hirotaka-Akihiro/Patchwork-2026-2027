@@ -1,0 +1,17 @@
+\chapter{Milestone Review and Progress Ledger}
+\label{app:meetings}
+
+Table~\ref{tab:supervisor-meetings} summarizes recorded Mid-1 supervisory consultations together with verified Iteration-2 repository milestones and gate checks (only verified historical dates and PR telemetry are listed; pending formal Final-1 defense notes remain open).
+
+\begin{longtable}{@{}p{.18\linewidth}p{.24\linewidth}p{.52\linewidth}@{}}
+\caption{Recorded milestone consultations and verified engineering checkpoints.}\label{tab:supervisor-meetings}\\
+\toprule Date & Checkpoint / Review & Agenda, Engineering Action, and Verification Outcome\\\midrule\endfirsthead
+\toprule Date & Checkpoint / Review & Agenda, Engineering Action, and Verification Outcome\\\midrule\endhead
+28 Sep 2026 & Proposal Action Alignment & Reviewed proposal defense recommendations; opened Form~10 actions P1--P3 and approved dual-track localization benchmarks.\\
+05 Oct 2026 & M1 Architecture Review & Approved Tree-sitter CPG node/edge schema and ternary call-resolution model.\\
+12 Oct 2026 & M2 Retrieval Gate Check & Verified RRF ($k=60$), PPR ($\alpha=0.85$), and Requests E1 acceptance thresholds.\\
+19 Oct 2026 & Mid-1 Pre-Submission Audit & Verified 257 tests, held-out localization run, and frozen Mid-1 package (\path{docs/mid1/}).\\
+16 Nov 2026 & M3 LibCST \& Sandbox Merge & Landed F6 LibCST transforms, compile gate, and \texttt{patchwork-sandbox:final1} container runner (PR~\#26, PR~\#28).\\
+18 Nov 2026 & Architecture \& ACI Refactor & Landed C3 MRO, \path{/tokenize} callbacks, and invisible \texttt{str\_replace\_editor} parity bridge (PR~\#33, \texttt{b856119}).\\
+19 Nov 2026 & 48-Rollout Baseline \& Final-1 Freeze & Executed 12-instance $\times$ 4-arm SWE-bench Pro V2 sweep (\texttt{1a90959}), restored \path{docs/mid1/} archival snapshot, authored \path{docs/final1/} v2.0 package, and verified offline demo + 386 tests.\\\bottomrule
+\end{longtable}

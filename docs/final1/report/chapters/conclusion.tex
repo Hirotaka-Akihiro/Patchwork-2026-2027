@@ -1,0 +1,6 @@
+\chapter{Conclusion}
+\label{ch:conclusion}
+
+Patchwork establishes an inspectable, confounder-free modular pipeline separating Code Property Graph retrieval (M1--M2) from structure-backed guarded source editing and isolated container verification (M3). Across Iterations~1 and~2, all three core FYP-1 subsystems are implemented, verified by 386 automated tests (zero Ruff or Pyright defects) including mutation adequacy checks, and packaged cleanly with deterministic offline demo and visualization tooling.
+
+Empirically, M1--M2 localization meets all diagnostic E1 gates (0.70 File@1, 0.525 MRR) and achieves 0.785 File@10 across 79 held-out SWE-bench Pro instances, while Iteration~2's sequential 12-instance $\times$ 4-arm (48-rollout) SWE-bench Pro V2 study resolves 11/12 instances across every arm under exact \path{/tokenize} budgets and zero \texttt{str\_replace\_editor} errors. Joint treatment \texttt{A7\_patchwork} yields the lowest reasoning/completion token usage and fastest mean execution time ($240.2$\,s), while the residual \texttt{qutebrowser-35168ad} AST failure demonstrates concretely why closed-loop execution traceback repair (M4) and the full 320-rollout $2^3$ GLMM evaluation (M5) form the decisive FYP-2 research stage.

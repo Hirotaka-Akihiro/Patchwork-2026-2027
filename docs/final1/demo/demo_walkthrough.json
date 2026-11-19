@@ -1,0 +1,354 @@
+{
+  "m1": {
+    "fixture_files_skipped": [
+      {
+        "path": "bad_encoding.py",
+        "reason": "undecodable"
+      },
+      {
+        "path": "broken_syntax.py",
+        "reason": "syntax-error"
+      }
+    ],
+    "c3_diamond_calls": [
+      {
+        "src": "diamond.py#Child.run",
+        "dst": "diamond.py#Left.ping",
+        "resolution": "resolved"
+      }
+    ],
+    "requests_nodes": 1273,
+    "requests_edges": 3921,
+    "requests_hash": "dce93edba763186a9878de879a3c2c492c557a486a7569ed9a837919dd2b1c25",
+    "deterministic_repeat_hash_match": true
+  },
+  "m2": {
+    "issue_file": "benchmarks/e1/issue-6628.txt",
+    "seed_count": 210,
+    "top_5_ranked": [
+      {
+        "rank": 1,
+        "node_id": "tests/test_requests.py#test_json_decode_errors_are_serializable_deserializable",
+        "score": 0.048172
+      },
+      {
+        "rank": 2,
+        "node_id": "src/requests/exceptions.py#JSONDecodeError",
+        "score": 0.047154
+      },
+      {
+        "rank": 3,
+        "node_id": "<external>#JSONDecodeError",
+        "score": 0.045701
+      },
+      {
+        "rank": 4,
+        "node_id": "src/requests/exceptions.py#JSONDecodeError.__reduce__",
+        "score": 0.045328
+      },
+      {
+        "rank": 5,
+        "node_id": "src/requests/exceptions.py#JSONDecodeError.__init__",
+        "score": 0.044041
+      }
+    ],
+    "context_total_tokens_est": 463,
+    "context_nodes_included": [
+      "tests/test_requests.py#test_json_decode_errors_are_serializable_deserializable",
+      "src/requests/exceptions.py#JSONDecodeError",
+      "<external>#JSONDecodeError",
+      "src/requests/exceptions.py#JSONDecodeError.__reduce__",
+      "src/requests/exceptions.py#JSONDecodeError.__init__"
+    ],
+    "context_dropped_count": 0
+  },
+  "m3": {
+    "literal_mode_miss": {
+      "ok": false,
+      "error_kind": "target_not_found"
+    },
+    "structured_indent_rescue": {
+      "ok": true,
+      "match_strategy": "indent_normalized",
+      "touched_nodes": [
+        "str_calc.py#Calc",
+        "str_calc.py#Calc.add"
+      ],
+      "post_nodes": [
+        "str_calc.py#Calc",
+        "str_calc.py#Calc.add"
+      ],
+      "preserved_bom_crlf": true
+    },
+    "compile_gate_rejection": {
+      "ok": false,
+      "gate_rejected": true,
+      "error_kind": "syntax_error",
+      "disk_unchanged": true
+    },
+    "sibling_scope_guard_rejection": {
+      "ok": false,
+      "structural_rejected": true,
+      "error_kind": "structural_error",
+      "disk_unchanged": true
+    },
+    "f6_node_mutate": {
+      "applied": true,
+      "changed": true,
+      "post_span_line_range": [
+        1,
+        2
+      ],
+      "stale_span_rejected": true
+    }
+  },
+  "evaluation": {
+    "sandbox_probe": {
+      "docker_available": true,
+      "detail": "docker 29.5.3",
+      "executed": true,
+      "outcome": {
+        "status": "passed",
+        "pass_count": 1,
+        "fail_count": 0,
+        "exit_code": 0,
+        "failure_summary": ""
+      }
+    },
+    "factorial": {
+      "bridge_contract": "dual-tool-v2",
+      "model": "qwen3.8-27b",
+      "summary_by_arm": {
+        "A1_react": {
+          "n_instances": 12,
+          "resolved_count": 11,
+          "resolve_rate": 0.9167,
+          "total_prompt_tokens": 6385486,
+          "total_completion_tokens": 171624,
+          "total_reasoning_tokens": 121406,
+          "total_tokens": 6557110,
+          "mean_tokens": 546425.833,
+          "mean_wall_s": 250.775,
+          "mean_agent_wall_s": 234.525,
+          "mean_turns": 27.25,
+          "editor_telemetry_totals": {
+            "edit_calls": 75,
+            "view_calls": 20,
+            "create_calls": 1,
+            "str_replace_calls": 54,
+            "insert_calls": 0,
+            "applied": 55,
+            "changed": 55,
+            "indent_rescues": 0,
+            "compile_gate_rejections": 0,
+            "structural_rejections": 0,
+            "errors": 0
+          }
+        },
+        "A5_context": {
+          "n_instances": 12,
+          "resolved_count": 11,
+          "resolve_rate": 0.9167,
+          "total_prompt_tokens": 7148620,
+          "total_completion_tokens": 201285,
+          "total_reasoning_tokens": 144595,
+          "total_tokens": 7349905,
+          "mean_tokens": 612492.083,
+          "mean_wall_s": 293.343,
+          "mean_agent_wall_s": 276.09,
+          "mean_turns": 27.75,
+          "editor_telemetry_totals": {
+            "edit_calls": 82,
+            "view_calls": 27,
+            "create_calls": 0,
+            "str_replace_calls": 55,
+            "insert_calls": 0,
+            "applied": 55,
+            "changed": 55,
+            "indent_rescues": 0,
+            "compile_gate_rejections": 0,
+            "structural_rejections": 0,
+            "errors": 0
+          }
+        },
+        "A3_edit": {
+          "n_instances": 12,
+          "resolved_count": 11,
+          "resolve_rate": 0.9167,
+          "total_prompt_tokens": 6987421,
+          "total_completion_tokens": 217431,
+          "total_reasoning_tokens": 161034,
+          "total_tokens": 7204852,
+          "mean_tokens": 600404.333,
+          "mean_wall_s": 352.393,
+          "mean_agent_wall_s": 335.478,
+          "mean_turns": 28.833,
+          "editor_telemetry_totals": {
+            "edit_calls": 77,
+            "view_calls": 23,
+            "create_calls": 1,
+            "str_replace_calls": 53,
+            "insert_calls": 0,
+            "applied": 54,
+            "changed": 54,
+            "indent_rescues": 0,
+            "compile_gate_rejections": 0,
+            "structural_rejections": 0,
+            "errors": 0
+          }
+        },
+        "A7_patchwork": {
+          "n_instances": 12,
+          "resolved_count": 11,
+          "resolve_rate": 0.9167,
+          "total_prompt_tokens": 7564094,
+          "total_completion_tokens": 169169,
+          "total_reasoning_tokens": 112081,
+          "total_tokens": 7733263,
+          "mean_tokens": 644438.583,
+          "mean_wall_s": 240.159,
+          "mean_agent_wall_s": 224.413,
+          "mean_turns": 28.25,
+          "editor_telemetry_totals": {
+            "edit_calls": 82,
+            "view_calls": 28,
+            "create_calls": 0,
+            "str_replace_calls": 54,
+            "insert_calls": 0,
+            "applied": 54,
+            "changed": 54,
+            "indent_rescues": 0,
+            "compile_gate_rejections": 0,
+            "structural_rejections": 0,
+            "errors": 0
+          }
+        }
+      },
+      "case_studies": [
+        {
+          "instance_id": "instance_qutebrowser__qutebrowser-6b320dc18662580e1313d2548fdd6231d2a97e6d-v363c8a7e5ccdf6968fc7ab84a2053ac78036691d",
+          "arm_outcomes": {
+            "A1_react": {
+              "resolved": true,
+              "turns": 27,
+              "total_tokens": 279299,
+              "wall_s": 246.969,
+              "r1_ranked_files": null
+            },
+            "A5_context": {
+              "resolved": true,
+              "turns": 28,
+              "total_tokens": 487964,
+              "wall_s": 694.203,
+              "r1_ranked_files": [
+                "qutebrowser/config/configtypes.py"
+              ]
+            },
+            "A3_edit": {
+              "resolved": true,
+              "turns": 45,
+              "total_tokens": 775988,
+              "wall_s": 1068.453,
+              "r1_ranked_files": null
+            },
+            "A7_patchwork": {
+              "resolved": true,
+              "turns": 23,
+              "total_tokens": 277250,
+              "wall_s": 239.906,
+              "r1_ranked_files": [
+                "qutebrowser/config/configtypes.py"
+              ]
+            }
+          }
+        },
+        {
+          "instance_id": "instance_qutebrowser__qutebrowser-35168ade46184d7e5b91dfa04ca42fe2abd82717-v363c8a7e5ccdf6968fc7ab84a2053ac78036691d",
+          "arm_outcomes": {
+            "A1_react": {
+              "resolved": false,
+              "turns": 35,
+              "total_tokens": 593665,
+              "wall_s": 308.609,
+              "r1_ranked_files": null
+            },
+            "A5_context": {
+              "resolved": false,
+              "turns": 45,
+              "total_tokens": 1144069,
+              "wall_s": 564.844,
+              "r1_ranked_files": [
+                "qutebrowser/config/config.py",
+                "qutebrowser/utils/jinja.py",
+                "qutebrowser/config/configtypes.py"
+              ]
+            },
+            "A3_edit": {
+              "resolved": false,
+              "turns": 37,
+              "total_tokens": 624895,
+              "wall_s": 429.015,
+              "r1_ranked_files": null
+            },
+            "A7_patchwork": {
+              "resolved": false,
+              "turns": 45,
+              "total_tokens": 1144933,
+              "wall_s": 503.141,
+              "r1_ranked_files": [
+                "qutebrowser/config/config.py",
+                "qutebrowser/utils/jinja.py",
+                "qutebrowser/config/configtypes.py"
+              ]
+            }
+          }
+        },
+        {
+          "instance_id": "instance_internetarchive__openlibrary-111347e9583372e8ef91c82e0612ea437ae3a9c9-v2d9a6c849c60ed19fd0858ce9e40b7cc8e097e59",
+          "arm_outcomes": {
+            "A1_react": {
+              "resolved": true,
+              "turns": 45,
+              "total_tokens": 2265986,
+              "wall_s": 438.781,
+              "r1_ranked_files": null
+            },
+            "A5_context": {
+              "resolved": true,
+              "turns": 45,
+              "total_tokens": 2260397,
+              "wall_s": 421.453,
+              "r1_ranked_files": [
+                "openlibrary/catalog/marc/fast_parse.py",
+                "openlibrary/catalog/marc/marc_base.py",
+                "openlibrary/catalog/marc/parse.py",
+                "openlibrary/catalog/marc/marc_binary.py",
+                "openlibrary/catalog/marc/marc_xml.py"
+              ]
+            },
+            "A3_edit": {
+              "resolved": true,
+              "turns": 45,
+              "total_tokens": 2257334,
+              "wall_s": 430.172,
+              "r1_ranked_files": null
+            },
+            "A7_patchwork": {
+              "resolved": true,
+              "turns": 45,
+              "total_tokens": 2696820,
+              "wall_s": 533.312,
+              "r1_ranked_files": [
+                "openlibrary/catalog/marc/fast_parse.py",
+                "openlibrary/catalog/marc/marc_base.py",
+                "openlibrary/catalog/marc/parse.py",
+                "openlibrary/catalog/marc/marc_binary.py",
+                "openlibrary/catalog/marc/marc_xml.py"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  }
+}

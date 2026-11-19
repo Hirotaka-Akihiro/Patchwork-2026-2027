@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| **Version** | 0.2 |
-| **Date** | 2026-11-18 |
-| **Status** | DRAFT-for-Mid-1 (synchronized with current module state) |
+| **Version** | 0.1 |
+| **Date** | 2026-10-11 |
+| **Status** | DRAFT-for-Mid-1 |
 
 > **Why this document exists.** The Mid-1 process-evidence item requires
 > *"Tagged code, commit timeline, task log and **member ownership** visible.
@@ -66,10 +66,10 @@ shows where each slot's owned work currently stands.
 |---|---|---|---|---|
 | **M1** — repo ingestion → typed property graph | **FR-1** (graph build); **NFR-1** (build <1 s), **NFR-2** (corpus-b 9,658 nodes), **NFR-3** (zero crashes, all skips reported) | `src/patchwork/m1_graph/` (`language.py`, `ingest.py`, `builder.py`, `graph.py`) | FR-1 Complete; NFR-1/2/3 Met (tag `m1-complete`, 2026-09-26) | `<!-- TODO(owner): name, roll no -->` (provisional **Slot 1** — PageRank/problem) |
 | **M2** — seeded-PPR / 4-channel RRF retrieval + context | **FR-2** (4-channel RRF), **FR-3** (context assembly + F6 span contract); **NFR-5** (E1 precision, bootstrap CIs) | `src/patchwork/m2_retrieval/` (`seeds.py`, `rank.py`, `context.py`, `eval.py`, `metrics.py`) | FR-2/3 Complete; NFR-5 Met (E1 file@1 0.70, func-MRR 0.532) | `<!-- TODO(owner): name, roll no -->` (provisional **Slot 1** — PageRank) |
-| **M3** — structure-backed `str_replace_editor`, LibCST transforms, compile gate & sandbox | **FR-4** (compile gate + LibCST scope guard + F6 attribution + sandbox) | `src/patchwork/m3_editing/` (`editor.py`, `transform.py`, `compile_gate.py`, `_io.py`, `sandbox/`) | FR-4 Implemented; unit, bridge, Docker sandbox, and mutation adequacy tests pass | `<!-- TODO(owner): name, roll no -->` (provisional **Slot 2** — LibCST/compile) |
+| **M3** — node-level LibCST editing + mandatory compile gate | **FR-4** (LibCST edit + compile gate; F6 substrate consumed) | `src/patchwork/m3_editing/` (**not yet created**) | TODO — M3 phase (Docker integration tests by Mid-2 per deck commitment) | `<!-- TODO(owner): name, roll no -->` (provisional **Slot 2** — LibCST/compile) |
 | **M4** — traceback-mapped bounded repair (≤3 loops, telemetry) | **FR-5** (traceback→node mapping, ≤3 repair loops, telemetry to results DB) | `src/patchwork/m4_repair/` (**not yet created**) | TODO — M4 phase | `<!-- TODO(owner): name, roll no -->` (provisional **Slot 3** — telemetry/DB) |
-| **M5** — factorial ablation harness (N=40, SQLite, GLMM/ANOVA) | **FR-6** (factorial harness, results DB, pre-registered GLMM/ANOVA); consumes **F4** | `benchmarks/{bridge,eval,mswea_bridge,m3_bridge,final1_eval}.py` (sequential 2x2 runner implemented; full `src/patchwork/m5_harness/` & SQLite planned) | Partial (sequential 2x2 harness ready; full N=40 study planned) | `<!-- TODO(owner): name, roll no -->` (provisional **Slot 3** — GLMM/ANOVA/DB) |
-| **Cross-cutting** — CLI + packaging + maintainability | **FR-7** (CLI), **FR-8** (packaging, CI); **NFR-4** (no secrets, offline default), **NFR-6** (ruff+pyright clean, CI green, disclosure current) | `src/patchwork/cli.py`, `pyproject.toml`, `.github/workflows/ci.yml` | FR-7/8, NFR-4/6 Implemented (`m1 build`, `m2 rank`, `m2 eval`, `m3 mutate`, `m3 edit`, `visualize`) | `<!-- TODO(owner): name, roll no -->` (provisional **Slot 2** — architecture; **confirm**) |
+| **M5** — 2³ factorial ablation harness (8 arms × N=40 = 320 rollouts, SQLite, GLMM/ANOVA) | **FR-6** (factorial harness, results DB, pre-registered GLMM/ANOVA); consumes **F4** (GLMM intercept structure, decided at M5 pre-reg) | `src/patchwork/m5_harness/` (**not yet created**) | TODO — M5 phase (N finalized after FYP-1 timing pilot) | `<!-- TODO(owner): name, roll no -->` (provisional **Slot 3** — GLMM/ANOVA/DB) |
+| **Cross-cutting** — CLI + packaging + maintainability | **FR-7** (CLI), **FR-8** (packaging, CI); **NFR-4** (no secrets, offline default), **NFR-6** (ruff+pyright clean, CI green, disclosure current) | `src/patchwork/cli.py`, `pyproject.toml`, `.github/workflows/ci.yml` | FR-7 Complete (M1/M2); FR-8/NFR-4/NFR-6 Complete/Met for current scope | `<!-- TODO(owner): name, roll no -->` (provisional **Slot 2** — architecture; **confirm**) |
 
 ### Documentation deliverables (Mid-1 set)
 
@@ -80,11 +80,11 @@ jointly accountable until members confirm.
 
 | Deliverable | Path | Status | Owner (slot) |
 |---|---|---|---|
-| SRS | `docs/mid1/srs.md` | v0.5 (DRAFT-for-Mid-1) | `<!-- TODO(owner): name, roll no -->` (Group) |
-| SDS | `docs/mid1/sds.md` | Revised 2026-11-18 (DRAFT-for-Mid-1) | `<!-- TODO(owner): name, roll no -->` (Group) |
-| Traceability matrix | `docs/mid1/traceability.md` | Revised 2026-11-18 (DRAFT-for-Mid-1) | `<!-- TODO(owner): name, roll no -->` (Group) |
-| Deployment plan | `docs/mid1/deployment.md` | v0.3 (DRAFT-for-Mid-1) | `<!-- TODO(owner): name, roll no -->` (Group) |
-| Form 13 — external tool / API / GenAI disclosure | `docs/mid1/form13-disclosure.md` | v0.5.0; **pending member signatures + supervisor countersign** (roadmap issue #3) | `<!-- TODO(owner): name, roll no -->` (Group; countersign session booked) |
+| SRS | `docs/mid1/srs.md` | v0.1 (DRAFT-for-Mid-1) | `<!-- TODO(owner): name, roll no -->` (Group) |
+| SDS | `docs/mid1/sds.md` | v0.1 (DRAFT-for-Mid-1) | `<!-- TODO(owner): name, roll no -->` (Group) |
+| Traceability matrix | `docs/mid1/traceability.md` | v0.2 (DRAFT-for-Mid-1) | `<!-- TODO(owner): name, roll no -->` (Group) |
+| Deployment plan | `docs/mid1/deployment.md` | DRAFT-for-Mid-1 | `<!-- TODO(owner): name, roll no -->` (Group) |
+| Form 13 — external tool / API / GenAI disclosure | `docs/mid1/form13-disclosure.md` | v0.2.0; **pending member signatures + supervisor countersign** (roadmap issue #3) | `<!-- TODO(owner): name, roll no -->` (Group; countersign session booked) |
 | AI-usage log | `docs/mid1/ai-usage-log.md` | running log (maintained as-we-work); **pending signatures** | `<!-- TODO(owner): name, roll no -->` (Group) |
 | Panel-action register (this set) | `docs/mid1/panel-actions.md` | v0.1 (this slice) | `<!-- TODO(owner): name, roll no -->` (Group) |
 

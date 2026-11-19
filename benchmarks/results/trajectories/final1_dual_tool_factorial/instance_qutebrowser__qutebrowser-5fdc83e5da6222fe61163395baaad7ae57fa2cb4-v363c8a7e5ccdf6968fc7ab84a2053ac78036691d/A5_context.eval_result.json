@@ -1,0 +1,162 @@
+{
+  "arm": "A5_context",
+  "regime": {
+    "R": 1,
+    "E": 0,
+    "editor_mode": "literal"
+  },
+  "cache_config": {
+    "bridge_contract": "dual-tool-v2",
+    "model": "qwen3.8-27b",
+    "step_limit": 45,
+    "reasoning_effort": "medium",
+    "r1_max_tokens": 2500,
+    "r1_max_nodes": 15
+  },
+  "instance_id": "instance_qutebrowser__qutebrowser-5fdc83e5da6222fe61163395baaad7ae57fa2cb4-v363c8a7e5ccdf6968fc7ab84a2053ac78036691d",
+  "turns": 30,
+  "exit_status": "Submitted",
+  "prompt_tokens": 449038,
+  "completion_tokens": 8918,
+  "reasoning_tokens": 3087,
+  "total_tokens": 457956,
+  "agent_wall_s": 280.453,
+  "wall_s": 291.703,
+  "m1_wall_s": 3.938,
+  "m2_wall_s": 1.296,
+  "r1_context_meta": {
+    "ranked_node_ids": [
+      "qutebrowser/config/configutils.py#ScopedValue",
+      "qutebrowser/config/configutils.py#Values._check_pattern_support",
+      "qutebrowser/config/configutils.py#Values",
+      "qutebrowser/config/configutils.py#Values._add_scoped",
+      "qutebrowser/config/configutils.py#Values.get_for_url",
+      "qutebrowser/config/configutils.py#Values._get_fallback",
+      "qutebrowser/config/configutils.py#Values.__init__",
+      "qutebrowser/config/configutils.py#Values.__str__",
+      "qutebrowser/config/configutils.py#Values.get_for_pattern",
+      "qutebrowser/config/configutils.py#Values.add",
+      "qutebrowser/config/configutils.py#Values.remove",
+      "qutebrowser/config/configtypes.py#QtFont._parse_families",
+      "qutebrowser/config/configutils.py#Values.dump",
+      "qutebrowser/config/configutils.py#Values.__iter__",
+      "qutebrowser/config/configutils.py#ScopedValue.__repr__"
+    ],
+    "ranked_files": [
+      "qutebrowser/config/configutils.py",
+      "qutebrowser/config/configtypes.py"
+    ],
+    "enclosing_classes": [
+      "qutebrowser/config/configutils.py#ScopedValue",
+      "qutebrowser/config/configutils.py#Values",
+      "qutebrowser/config/configtypes.py#QtFont"
+    ],
+    "context_node_ids": [
+      "qutebrowser/config/configutils.py#ScopedValue",
+      "qutebrowser/config/configutils.py#Values._check_pattern_support",
+      "qutebrowser/config/configutils.py#Values",
+      "qutebrowser/config/configutils.py#Values._add_scoped",
+      "qutebrowser/config/configutils.py#Values.get_for_url",
+      "qutebrowser/config/configutils.py#Values._get_fallback",
+      "qutebrowser/config/configutils.py#Values.__init__",
+      "qutebrowser/config/configutils.py#Values.__str__",
+      "qutebrowser/config/configutils.py#Values.get_for_pattern",
+      "qutebrowser/config/configutils.py#Values.add",
+      "qutebrowser/config/configutils.py#Values.remove",
+      "qutebrowser/config/configtypes.py#QtFont._parse_families"
+    ],
+    "context_tokens": 1925,
+    "header_tokens": 487,
+    "total_r1_tokens": 2473,
+    "m2_wall_s": 1.296
+  },
+  "editor_telemetry": {
+    "mode": "literal",
+    "edit_calls": 4,
+    "view_calls": 0,
+    "create_calls": 0,
+    "str_replace_calls": 4,
+    "insert_calls": 0,
+    "applied": 4,
+    "changed": 4,
+    "indent_rescues": 0,
+    "compile_gate_rejections": 0,
+    "structural_rejections": 0,
+    "errors": 0,
+    "events": [
+      {
+        "command": "str_replace",
+        "path": "qutebrowser/config/configutils.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "match_strategy": "exact",
+        "gate_rejected": false,
+        "structural_rejected": false,
+        "error_kind": null,
+        "touched_nodes": [],
+        "post_nodes": []
+      },
+      {
+        "command": "str_replace",
+        "path": "qutebrowser/config/configtypes.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "match_strategy": "exact",
+        "gate_rejected": false,
+        "structural_rejected": false,
+        "error_kind": null,
+        "touched_nodes": [],
+        "post_nodes": []
+      },
+      {
+        "command": "str_replace",
+        "path": "qutebrowser/config/configtypes.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "match_strategy": "exact",
+        "gate_rejected": false,
+        "structural_rejected": false,
+        "error_kind": null,
+        "touched_nodes": [],
+        "post_nodes": []
+      },
+      {
+        "command": "str_replace",
+        "path": "qutebrowser/config/configfiles.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "match_strategy": "exact",
+        "gate_rejected": false,
+        "structural_rejected": false,
+        "error_kind": null,
+        "touched_nodes": [],
+        "post_nodes": []
+      }
+    ]
+  },
+  "patch_bytes": 4525,
+  "patch_diff": "diff --git a/qutebrowser/config/configfiles.py b/qutebrowser/config/configfiles.py\nindex 1fb315c49..01c61f044 100644\n--- a/qutebrowser/config/configfiles.py\n+++ b/qutebrowser/config/configfiles.py\n@@ -386,7 +386,7 @@ class YamlMigrations(QObject):\n \n         for scope, val in self._settings[old_name].items():\n             old_fonts = val.replace(old_default_fonts, '').rstrip(' ,')\n-            new_fonts = list(configutils.parse_font_families(old_fonts))\n+            new_fonts = list(configutils.FontFamilies.from_str(old_fonts))\n             self._settings[new_name][scope] = new_fonts\n \n         del self._settings[old_name]\ndiff --git a/qutebrowser/config/configtypes.py b/qutebrowser/config/configtypes.py\nindex 63584d80c..942c53a33 100644\n--- a/qutebrowser/config/configtypes.py\n+++ b/qutebrowser/config/configtypes.py\n@@ -1268,11 +1268,11 @@ class QtFont(Font):\n \n     __doc__ = Font.__doc__  # for src2asciidoc.py\n \n-    def _parse_families(self, family_str: str) -> typing.List[str]:\n+    def _parse_families(self, family_str: str) -> configutils.FontFamilies:\n         if family_str == 'default_family' and self.default_family is not None:\n             family_str = self.default_family\n \n-        return list(configutils.parse_font_families(family_str))\n+        return configutils.FontFamilies.from_str(family_str)\n \n     def to_py(self, value: _StrUnset) -> typing.Union[usertypes.Unset,\n                                                       None, QFont]:\n@@ -1330,11 +1330,10 @@ class QtFont(Font):\n         families = self._parse_families(family_str)\n         if hasattr(font, 'setFamilies'):\n             # Added in Qt 5.13\n-            family = families[0] if families else None\n-            font.setFamily(family)  # type: ignore\n-            font.setFamilies(families)\n+            font.setFamily(families.first)  # type: ignore\n+            font.setFamilies(list(families))\n         else:  # pragma: no cover\n-            font.setFamily(', '.join(families))\n+            font.setFamily(str(families))\n \n         return font\n \ndiff --git a/qutebrowser/config/configutils.py b/qutebrowser/config/configutils.py\nindex 9f6832c03..c933512a0 100644\n--- a/qutebrowser/config/configutils.py\n+++ b/qutebrowser/config/configutils.py\n@@ -265,18 +265,56 @@ class Values:\n         return self._get_fallback(fallback)\n \n \n-def parse_font_families(family_str: str) -> typing.Iterator[str]:\n-    \"\"\"Parse a CSS-like string of font families.\"\"\"\n-    for part in family_str.split(','):\n-        part = part.strip()\n+class FontFamilies:\n+    \"\"\"A list of font families.\n+\n+    Attributes:\n+        _families: The list of font family names.\n+    \"\"\"\n+\n+    def __init__(self, families: typing.Sequence[str]) -> None:\n+        self._families = list(families)\n \n-        # The Qt CSS parser handles \" and ' before passing the string to\n-        # QFont.setFamily.\n-        if ((part.startswith(\"'\") and part.endswith(\"'\")) or\n-                (part.startswith('\"') and part.endswith('\"'))):\n-            part = part[1:-1]\n+    @classmethod\n+    def from_str(cls, family_str: str) -> 'FontFamilies':\n+        \"\"\"Parse a CSS-like string of font families.\n \n-        if not part:\n-            continue\n+        Surrounding single or double quotes around a name are stripped,\n+        surrounding whitespace is trimmed, and empty entries (including\n+        those resulting from trailing commas or an empty input string)\n+        are dropped.\n+        \"\"\"\n+        families = []\n+        for part in family_str.split(','):\n+            part = part.strip()\n+\n+            # The Qt CSS parser handles \" and ' before passing the string to\n+            # QFont.setFamily.\n+            if ((part.startswith(\"'\") and part.endswith(\"'\")) or\n+                    (part.startswith('\"') and part.endswith('\"'))):\n+                part = part[1:-1]\n+\n+            if not part:\n+                continue\n \n-        yield part\n+            families.append(part)\n+\n+        return cls(families)\n+\n+    @property\n+    def first(self) -> typing.Optional[str]:\n+        \"\"\"The first font family, or None if there are no families.\"\"\"\n+        if self._families:\n+            return self._families[0]\n+        return None\n+\n+    def __iter__(self) -> typing.Iterator[str]:\n+        return iter(self._families)\n+\n+    def __str__(self) -> str:\n+        return ', '.join(self._families)\n+\n+\n+def parse_font_families(family_str: str) -> FontFamilies:\n+    \"\"\"Parse a CSS-like string of font families.\"\"\"\n+    return FontFamilies.from_str(family_str)\n",
+  "grade": {
+    "resolved": true,
+    "patch_empty": false,
+    "image": "ghcr.io/scaleapi/swe-bench_pro-v2:instance_qutebrowser__qutebrowser-5fdc83e5da6222fe61163395baaad7ae57fa2cb4-v363c8a7e5ccdf6968fc7ab84a2053ac78036691d",
+    "fail_to_pass_passed": 11,
+    "fail_to_pass_total": 11,
+    "pass_to_pass_passed": 46,
+    "pass_to_pass_total": 46,
+    "sandbox_outcome": {
+      "status": "passed",
+      "pass_count": 57,
+      "fail_count": 0,
+      "failure_summary": "",
+      "exit_code": 0,
+      "duration_s": 5.906,
+      "stdout": "(Stripping trailing CRs from patch; use --binary to disable.)\npatching file qutebrowser/config/configfiles.py\n(Stripping trailing CRs from patch; use --binary to disable.)\npatching file qutebrowser/config/configtypes.py\n(Stripping trailing CRs from patch; use --binary to disable.)\npatching file qutebrowser/config/configutils.py\nResetting test-space to base state (full test-code surface)...\nApplying test patch...\nRequired tests: 57\nPassed tests: 57\nRequired tests that passed: 57\n\nRESULT: PASSED\nPW_V2_VERIFIER_RC=0",
+      "stderr": "Checking patch tests/unit/config/test_configutils.py...\nApplied patch tests/unit/config/test_configutils.py cleanly.\n"
+    }
+  }
+}

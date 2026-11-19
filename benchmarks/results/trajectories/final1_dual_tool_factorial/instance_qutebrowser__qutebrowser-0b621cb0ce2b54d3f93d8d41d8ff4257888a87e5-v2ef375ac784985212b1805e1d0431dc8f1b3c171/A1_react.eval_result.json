@@ -1,0 +1,104 @@
+{
+  "arm": "A1_react",
+  "regime": {
+    "R": 0,
+    "E": 0,
+    "editor_mode": "literal"
+  },
+  "cache_config": {
+    "bridge_contract": "dual-tool-v2",
+    "model": "qwen3.8-27b",
+    "step_limit": 45,
+    "reasoning_effort": "medium",
+    "r1_max_tokens": 2500,
+    "r1_max_nodes": 15
+  },
+  "instance_id": "instance_qutebrowser__qutebrowser-0b621cb0ce2b54d3f93d8d41d8ff4257888a87e5-v2ef375ac784985212b1805e1d0431dc8f1b3c171",
+  "turns": 19,
+  "exit_status": "Submitted",
+  "prompt_tokens": 146961,
+  "completion_tokens": 4265,
+  "reasoning_tokens": 2451,
+  "total_tokens": 151226,
+  "agent_wall_s": 75.797,
+  "wall_s": 87.829,
+  "m1_wall_s": 0.0,
+  "m2_wall_s": 0.0,
+  "r1_context_meta": null,
+  "editor_telemetry": {
+    "mode": "literal",
+    "edit_calls": 3,
+    "view_calls": 2,
+    "create_calls": 0,
+    "str_replace_calls": 1,
+    "insert_calls": 0,
+    "applied": 1,
+    "changed": 1,
+    "indent_rescues": 0,
+    "compile_gate_rejections": 0,
+    "structural_rejections": 0,
+    "errors": 0,
+    "events": [
+      {
+        "command": "view",
+        "path": "qutebrowser/misc/guiprocess.py",
+        "ok": true,
+        "applied": false,
+        "changed": false,
+        "match_strategy": null,
+        "gate_rejected": false,
+        "structural_rejected": false,
+        "error_kind": null,
+        "touched_nodes": [],
+        "post_nodes": []
+      },
+      {
+        "command": "view",
+        "path": "tests/unit/misc/test_guiprocess.py",
+        "ok": true,
+        "applied": false,
+        "changed": false,
+        "match_strategy": null,
+        "gate_rejected": false,
+        "structural_rejected": false,
+        "error_kind": null,
+        "touched_nodes": [],
+        "post_nodes": []
+      },
+      {
+        "command": "str_replace",
+        "path": "qutebrowser/misc/guiprocess.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "match_strategy": "exact",
+        "gate_rejected": false,
+        "structural_rejected": false,
+        "error_kind": null,
+        "touched_nodes": [],
+        "post_nodes": []
+      }
+    ]
+  },
+  "patch_bytes": 954,
+  "patch_diff": "diff --git a/qutebrowser/misc/guiprocess.py b/qutebrowser/misc/guiprocess.py\nindex 79c84c346..0a3dc6d13 100644\n--- a/qutebrowser/misc/guiprocess.py\n+++ b/qutebrowser/misc/guiprocess.py\n@@ -85,7 +85,15 @@ class GUIProcess(QObject):\n             # Already handled via ExitStatus in _on_finished\n             return\n         msg = self._proc.errorString()\n-        message.error(\"Error while spawning {}: {}\".format(self._what, msg))\n+        if error == QProcess.FailedToStart:\n+            msg = (\"{} '{}' failed to start: {}\".format(\n+                self._what.capitalize(), self.cmd, msg))\n+            if not utils.is_windows:\n+                msg += (\" (Hint: Make sure '{}' exists and is \"\n+                        \"executable)\".format(self.cmd))\n+        else:\n+            msg = \"Error while spawning {}: {}\".format(self._what, msg)\n+        message.error(msg)\n \n     @pyqtSlot(int, QProcess.ExitStatus)\n     def _on_finished(self, code, status):\n",
+  "grade": {
+    "resolved": true,
+    "patch_empty": false,
+    "image": "ghcr.io/scaleapi/swe-bench_pro-v2:instance_qutebrowser__qutebrowser-0b621cb0ce2b54d3f93d8d41d8ff4257888a87e5-v2ef375ac784985212b1805e1d0431dc8f1b3c171",
+    "fail_to_pass_passed": 1,
+    "fail_to_pass_total": 1,
+    "pass_to_pass_passed": 20,
+    "pass_to_pass_total": 20,
+    "sandbox_outcome": {
+      "status": "passed",
+      "pass_count": 21,
+      "fail_count": 0,
+      "failure_summary": "",
+      "exit_code": 0,
+      "duration_s": 6.61,
+      "stdout": "(Stripping trailing CRs from patch; use --binary to disable.)\npatching file qutebrowser/misc/guiprocess.py\nResetting test-space to base state (full test-code surface)...\nApplying test patch...\nRequired tests: 21\nPassed tests: 21\nRequired tests that passed: 21\n\nRESULT: PASSED\nPW_V2_VERIFIER_RC=0",
+      "stderr": "Checking patch tests/end2end/features/spawn.feature...\nChecking patch tests/unit/misc/test_guiprocess.py...\nApplied patch tests/end2end/features/spawn.feature cleanly.\nApplied patch tests/unit/misc/test_guiprocess.py cleanly.\n"
+    }
+  }
+}

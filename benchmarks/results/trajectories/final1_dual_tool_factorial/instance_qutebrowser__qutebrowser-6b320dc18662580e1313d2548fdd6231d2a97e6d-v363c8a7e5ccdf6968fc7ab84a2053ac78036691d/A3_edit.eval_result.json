@@ -1,0 +1,246 @@
+{
+  "arm": "A3_edit",
+  "regime": {
+    "R": 0,
+    "E": 1,
+    "editor_mode": "structured"
+  },
+  "cache_config": {
+    "bridge_contract": "dual-tool-v2",
+    "model": "qwen3.8-27b",
+    "step_limit": 45,
+    "reasoning_effort": "medium",
+    "r1_max_tokens": 2500,
+    "r1_max_nodes": 15
+  },
+  "instance_id": "instance_qutebrowser__qutebrowser-6b320dc18662580e1313d2548fdd6231d2a97e6d-v363c8a7e5ccdf6968fc7ab84a2053ac78036691d",
+  "turns": 45,
+  "exit_status": "Submitted",
+  "prompt_tokens": 747727,
+  "completion_tokens": 28261,
+  "reasoning_tokens": 21851,
+  "total_tokens": 775988,
+  "agent_wall_s": 1022.25,
+  "wall_s": 1068.453,
+  "m1_wall_s": 0.0,
+  "m2_wall_s": 0.0,
+  "r1_context_meta": null,
+  "editor_telemetry": {
+    "mode": "structured",
+    "edit_calls": 11,
+    "view_calls": 4,
+    "create_calls": 0,
+    "str_replace_calls": 7,
+    "insert_calls": 0,
+    "applied": 7,
+    "changed": 7,
+    "indent_rescues": 0,
+    "compile_gate_rejections": 0,
+    "structural_rejections": 0,
+    "errors": 0,
+    "events": [
+      {
+        "command": "view",
+        "path": "qutebrowser/config/configtypes.py",
+        "ok": true,
+        "applied": false,
+        "changed": false,
+        "match_strategy": null,
+        "gate_rejected": false,
+        "structural_rejected": false,
+        "error_kind": null,
+        "touched_nodes": [],
+        "post_nodes": []
+      },
+      {
+        "command": "view",
+        "path": "tests/unit/config/test_configtypes.py",
+        "ok": true,
+        "applied": false,
+        "changed": false,
+        "match_strategy": null,
+        "gate_rejected": false,
+        "structural_rejected": false,
+        "error_kind": null,
+        "touched_nodes": [],
+        "post_nodes": []
+      },
+      {
+        "command": "view",
+        "path": "tests/unit/config/test_configtypes.py",
+        "ok": true,
+        "applied": false,
+        "changed": false,
+        "match_strategy": null,
+        "gate_rejected": false,
+        "structural_rejected": false,
+        "error_kind": null,
+        "touched_nodes": [],
+        "post_nodes": []
+      },
+      {
+        "command": "str_replace",
+        "path": "qutebrowser/config/configtypes.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "match_strategy": "exact",
+        "gate_rejected": false,
+        "structural_rejected": false,
+        "error_kind": null,
+        "touched_nodes": [
+          "qutebrowser/config/configtypes.py#QtColor",
+          "qutebrowser/config/configtypes.py#QtColor._parse_value"
+        ],
+        "post_nodes": [
+          "qutebrowser/config/configtypes.py#QtColor",
+          "qutebrowser/config/configtypes.py#QtColor._parse_value"
+        ]
+      },
+      {
+        "command": "str_replace",
+        "path": "qutebrowser/config/configtypes.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "match_strategy": "exact",
+        "gate_rejected": false,
+        "structural_rejected": false,
+        "error_kind": null,
+        "touched_nodes": [
+          "qutebrowser/config/configtypes.py#QtColor",
+          "qutebrowser/config/configtypes.py#QtColor.to_py"
+        ],
+        "post_nodes": [
+          "qutebrowser/config/configtypes.py#QtColor",
+          "qutebrowser/config/configtypes.py#QtColor.to_py"
+        ]
+      },
+      {
+        "command": "str_replace",
+        "path": "tests/unit/config/test_configtypes.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "match_strategy": "exact",
+        "gate_rejected": false,
+        "structural_rejected": false,
+        "error_kind": null,
+        "touched_nodes": [
+          "tests/unit/config/test_configtypes.py#TestQtColor"
+        ],
+        "post_nodes": [
+          "tests/unit/config/test_configtypes.py#TestQtColor"
+        ]
+      },
+      {
+        "command": "str_replace",
+        "path": "tests/unit/config/test_configtypes.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "match_strategy": "exact",
+        "gate_rejected": false,
+        "structural_rejected": false,
+        "error_kind": null,
+        "touched_nodes": [
+          "tests/unit/config/test_configtypes.py#TestQtColor"
+        ],
+        "post_nodes": [
+          "tests/unit/config/test_configtypes.py#TestQtColor"
+        ]
+      },
+      {
+        "command": "str_replace",
+        "path": "qutebrowser/config/configtypes.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "match_strategy": "exact",
+        "gate_rejected": false,
+        "structural_rejected": false,
+        "error_kind": null,
+        "touched_nodes": [
+          "qutebrowser/config/configtypes.py#QtColor",
+          "qutebrowser/config/configtypes.py#QtColor._parse_value"
+        ],
+        "post_nodes": [
+          "qutebrowser/config/configtypes.py#QtColor",
+          "qutebrowser/config/configtypes.py#QtColor._parse_value"
+        ]
+      },
+      {
+        "command": "str_replace",
+        "path": "qutebrowser/config/configtypes.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "match_strategy": "exact",
+        "gate_rejected": false,
+        "structural_rejected": false,
+        "error_kind": null,
+        "touched_nodes": [
+          "qutebrowser/config/configtypes.py#QtColor",
+          "qutebrowser/config/configtypes.py#QtColor._parse_value"
+        ],
+        "post_nodes": [
+          "qutebrowser/config/configtypes.py#QtColor",
+          "qutebrowser/config/configtypes.py#QtColor._parse_value"
+        ]
+      },
+      {
+        "command": "view",
+        "path": "qutebrowser/config/configtypes.py",
+        "ok": true,
+        "applied": false,
+        "changed": false,
+        "match_strategy": null,
+        "gate_rejected": false,
+        "structural_rejected": false,
+        "error_kind": null,
+        "touched_nodes": [],
+        "post_nodes": []
+      },
+      {
+        "command": "str_replace",
+        "path": "qutebrowser/config/configtypes.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "match_strategy": "exact",
+        "gate_rejected": false,
+        "structural_rejected": false,
+        "error_kind": null,
+        "touched_nodes": [
+          "qutebrowser/config/configtypes.py#QtColor",
+          "qutebrowser/config/configtypes.py#QtColor.to_py"
+        ],
+        "post_nodes": [
+          "qutebrowser/config/configtypes.py#QtColor",
+          "qutebrowser/config/configtypes.py#QtColor.to_py"
+        ]
+      }
+    ]
+  },
+  "patch_bytes": 4132,
+  "patch_diff": "diff --git a/qutebrowser/config/configtypes.py b/qutebrowser/config/configtypes.py\nindex 7b5125b1c..2c427c534 100644\n--- a/qutebrowser/config/configtypes.py\n+++ b/qutebrowser/config/configtypes.py\n@@ -998,22 +998,25 @@ class QtColor(BaseType):\n       http://www.w3.org/TR/SVG/types.html#ColorKeywords[the W3C specification].\n     * transparent (no color)\n     * `rgb(r, g, b)` / `rgba(r, g, b, a)` (values 0-255 or percentages)\n-    * `hsv(h, s, v)` / `hsva(h, s, v, a)` (values 0-255, hue 0-359)\n+    * `hsv(h, s, v)` / `hsva(h, s, v, a)` (values 0-255 or percentages,\n+      hue 0-359)\n     \"\"\"\n \n-    def _parse_value(self, val: str) -> int:\n+    def _parse_value(self, val: str, is_hue: bool = False) -> int:\n         try:\n             return int(val)\n         except ValueError:\n             pass\n \n-        mult = 255.0\n-        if val.endswith('%'):\n+        is_percent = val.endswith('%')\n+        if is_percent:\n             val = val[:-1]\n-            mult = 255.0 / 100\n \n         try:\n-            return int(float(val) * mult)\n+            if is_percent:\n+                mult = 359.0 if is_hue else 255.0\n+                return int(float(val) * mult / 100)\n+            return int(float(val) * 255.0)\n         except ValueError:\n             raise configexc.ValidationError(val, \"must be a valid color value\")\n \n@@ -1029,15 +1032,21 @@ class QtColor(BaseType):\n             openparen = value.index('(')\n             kind = value[:openparen]\n             vals = value[openparen+1:-1].split(',')\n-            int_vals = [self._parse_value(v) for v in vals]\n-            if kind == 'rgba' and len(int_vals) == 4:\n-                return QColor.fromRgb(*int_vals)\n-            elif kind == 'rgb' and len(int_vals) == 3:\n-                return QColor.fromRgb(*int_vals)\n-            elif kind == 'hsva' and len(int_vals) == 4:\n-                return QColor.fromHsv(*int_vals)\n-            elif kind == 'hsv' and len(int_vals) == 3:\n+            if kind in ('hsv', 'hsva'):\n+                if (len(vals) not in (3, 4) or\n+                        (kind == 'hsv') != (len(vals) == 3)):\n+                    raise configexc.ValidationError(\n+                        value, \"must be a valid color\")\n+                int_vals = [self._parse_value(v, is_hue=(i == 0))\n+                            for i, v in enumerate(vals)]\n                 return QColor.fromHsv(*int_vals)\n+            elif kind in ('rgb', 'rgba'):\n+                if (len(vals) not in (3, 4) or\n+                        (kind == 'rgb') != (len(vals) == 3)):\n+                    raise configexc.ValidationError(\n+                        value, \"must be a valid color\")\n+                int_vals = [self._parse_value(v) for v in vals]\n+                return QColor.fromRgb(*int_vals)\n             else:\n                 raise configexc.ValidationError(value, \"must be a valid color\")\n \ndiff --git a/tests/unit/config/test_configtypes.py b/tests/unit/config/test_configtypes.py\nindex 7d7021770..307ddd178 100644\n--- a/tests/unit/config/test_configtypes.py\n+++ b/tests/unit/config/test_configtypes.py\n@@ -1250,11 +1250,10 @@ class TestQtColor:\n \n         ('rgba(255, 255, 255, 1.0)', QColor.fromRgb(255, 255, 255, 255)),\n \n-        # this should be (36, 25, 25) as hue goes to 359\n-        # however this is consistent with Qt's CSS parser\n-        # https://bugreports.qt.io/browse/QTBUG-70897\n-        ('hsv(10%,10%,10%)', QColor.fromHsv(25, 25, 25)),\n-        ('hsva(10%,20%,30%,40%)', QColor.fromHsv(25, 51, 76, 102)),\n+        # hue goes to 359, other components to 255\n+        ('hsv(10%,10%,10%)', QColor.fromHsv(35, 25, 25)),\n+        ('hsva(10%,20%,30%,40%)', QColor.fromHsv(35, 51, 76, 102)),\n+        ('hsv(100%, 100%, 100%)', QColor.fromHsv(359, 255, 255)),\n     ])\n     def test_valid(self, klass, val, expected):\n         assert klass().to_py(val) == expected\n@@ -1273,6 +1272,10 @@ class TestQtColor:\n         'rgb()',\n         'rgb(1, 2, 3, 4)',\n         'rgba(1, 2, 3)',\n+        'hsv(1, 2, 3, 4)',\n+        'hsva(1, 2, 3)',\n+        'hsv()',\n+        'hsva()',\n         'rgb(10%%, 0, 0)',\n     ])\n     def test_invalid(self, klass, val):\n",
+  "grade": {
+    "resolved": true,
+    "patch_empty": false,
+    "image": "ghcr.io/scaleapi/swe-bench_pro-v2:instance_qutebrowser__qutebrowser-6b320dc18662580e1313d2548fdd6231d2a97e6d-v363c8a7e5ccdf6968fc7ab84a2053ac78036691d",
+    "fail_to_pass_passed": 2,
+    "fail_to_pass_total": 2,
+    "pass_to_pass_passed": 983,
+    "pass_to_pass_total": 983,
+    "sandbox_outcome": {
+      "status": "passed",
+      "pass_count": 985,
+      "fail_count": 61,
+      "failure_summary": "",
+      "exit_code": 0,
+      "duration_s": 39.578,
+      "stdout": "(Stripping trailing CRs from patch; use --binary to disable.)\npatching file qutebrowser/config/configtypes.py\n(Stripping trailing CRs from patch; use --binary to disable.)\npatching file tests/unit/config/test_configtypes.py\nResetting test-space to base state (full test-code surface)...\nApplying test patch...\nRequired tests: 985\nPassed tests: 985\nRequired tests that passed: 985\n\nRESULT: PASSED\nPW_V2_VERIFIER_RC=0",
+      "stderr": "Checking patch tests/unit/config/test_configtypes.py...\nApplied patch tests/unit/config/test_configtypes.py cleanly.\n"
+    }
+  }
+}

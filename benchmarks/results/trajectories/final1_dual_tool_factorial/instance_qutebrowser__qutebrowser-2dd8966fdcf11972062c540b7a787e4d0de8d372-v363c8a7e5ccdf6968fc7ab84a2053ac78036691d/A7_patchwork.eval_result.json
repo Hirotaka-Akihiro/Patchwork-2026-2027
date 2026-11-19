@@ -1,0 +1,174 @@
+{
+  "arm": "A7_patchwork",
+  "regime": {
+    "R": 1,
+    "E": 1,
+    "editor_mode": "structured"
+  },
+  "cache_config": {
+    "bridge_contract": "dual-tool-v2",
+    "model": "qwen3.8-27b",
+    "step_limit": 45,
+    "reasoning_effort": "medium",
+    "r1_max_tokens": 2500,
+    "r1_max_nodes": 15
+  },
+  "instance_id": "instance_qutebrowser__qutebrowser-2dd8966fdcf11972062c540b7a787e4d0de8d372-v363c8a7e5ccdf6968fc7ab84a2053ac78036691d",
+  "turns": 12,
+  "exit_status": "Submitted",
+  "prompt_tokens": 118738,
+  "completion_tokens": 2291,
+  "reasoning_tokens": 724,
+  "total_tokens": 121029,
+  "agent_wall_s": 40.39,
+  "wall_s": 50.766,
+  "m1_wall_s": 3.5,
+  "m2_wall_s": 1.281,
+  "r1_context_meta": {
+    "ranked_node_ids": [
+      "qutebrowser/utils/qtutils.py#EventLoop",
+      "qutebrowser/config/config.py#StyleSheetObserver",
+      "qutebrowser/config/config.py#StyleSheetObserver._get_stylesheet",
+      "qutebrowser/config/configtypes.py#QssColor.to_py",
+      "qutebrowser/utils/qtutils.py#PyQIODevice",
+      "qutebrowser/utils/utils.py#interpolate_color",
+      "qutebrowser/config/configtypes.py#QtColor.to_py",
+      "qutebrowser/config/configtypes.py#QssColor",
+      "qutebrowser/config/configtypes.py#BaseType._basic_py_validation",
+      "qutebrowser/utils/utils.py#_get_color_percentage",
+      "qutebrowser/utils/qtutils.py#QtValueError.__init__",
+      "qutebrowser/config/configtypes.py#QtColor",
+      "qutebrowser/config/configtypes.py#QtColor._parse_value",
+      "qutebrowser/utils/qtutils.py#QtValueError",
+      "qutebrowser/config/config.py#StyleSheetObserver.register"
+    ],
+    "ranked_files": [
+      "qutebrowser/utils/qtutils.py",
+      "qutebrowser/config/config.py",
+      "qutebrowser/config/configtypes.py",
+      "qutebrowser/utils/utils.py"
+    ],
+    "enclosing_classes": [
+      "qutebrowser/utils/qtutils.py#EventLoop",
+      "qutebrowser/config/config.py#StyleSheetObserver",
+      "qutebrowser/config/configtypes.py#QssColor",
+      "qutebrowser/utils/qtutils.py#PyQIODevice",
+      "qutebrowser/config/configtypes.py#QtColor",
+      "qutebrowser/config/configtypes.py#BaseType",
+      "qutebrowser/utils/qtutils.py#QtValueError"
+    ],
+    "context_node_ids": [
+      "qutebrowser/utils/qtutils.py#EventLoop",
+      "qutebrowser/config/config.py#StyleSheetObserver",
+      "qutebrowser/config/config.py#StyleSheetObserver._get_stylesheet",
+      "qutebrowser/config/configtypes.py#QssColor.to_py",
+      "qutebrowser/utils/qtutils.py#PyQIODevice",
+      "qutebrowser/utils/utils.py#interpolate_color",
+      "qutebrowser/config/configtypes.py#QtColor.to_py",
+      "qutebrowser/utils/qtutils.py#QtValueError.__init__",
+      "qutebrowser/utils/qtutils.py#QtValueError"
+    ],
+    "context_tokens": 1632,
+    "header_tokens": 757,
+    "total_r1_tokens": 2450,
+    "m2_wall_s": 1.281
+  },
+  "editor_telemetry": {
+    "mode": "structured",
+    "edit_calls": 4,
+    "view_calls": 1,
+    "create_calls": 0,
+    "str_replace_calls": 3,
+    "insert_calls": 0,
+    "applied": 3,
+    "changed": 3,
+    "indent_rescues": 0,
+    "compile_gate_rejections": 0,
+    "structural_rejections": 0,
+    "errors": 0,
+    "events": [
+      {
+        "command": "view",
+        "path": "qutebrowser/utils/qtutils.py",
+        "ok": true,
+        "applied": false,
+        "changed": false,
+        "match_strategy": null,
+        "gate_rejected": false,
+        "structural_rejected": false,
+        "error_kind": null,
+        "touched_nodes": [],
+        "post_nodes": []
+      },
+      {
+        "command": "str_replace",
+        "path": "qutebrowser/utils/qtutils.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "match_strategy": "exact",
+        "gate_rejected": false,
+        "structural_rejected": false,
+        "error_kind": null,
+        "touched_nodes": [],
+        "post_nodes": []
+      },
+      {
+        "command": "str_replace",
+        "path": "qutebrowser/utils/qtutils.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "match_strategy": "exact",
+        "gate_rejected": false,
+        "structural_rejected": false,
+        "error_kind": null,
+        "touched_nodes": [
+          "qutebrowser/utils/qtutils.py#check_qdatastream"
+        ],
+        "post_nodes": [
+          "qutebrowser/utils/qtutils.py#qcolor_to_qsscolor",
+          "qutebrowser/utils/qtutils.py#check_qdatastream"
+        ]
+      },
+      {
+        "command": "str_replace",
+        "path": "qutebrowser/utils/qtutils.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "match_strategy": "exact",
+        "gate_rejected": false,
+        "structural_rejected": false,
+        "error_kind": null,
+        "touched_nodes": [
+          "qutebrowser/utils/qtutils.py#qcolor_to_qsscolor"
+        ],
+        "post_nodes": [
+          "qutebrowser/utils/qtutils.py#qcolor_to_qsscolor"
+        ]
+      }
+    ]
+  },
+  "patch_bytes": 1105,
+  "patch_diff": "diff --git a/qutebrowser/utils/qtutils.py b/qutebrowser/utils/qtutils.py\nindex 43e8a68a9..45ef9627c 100644\n--- a/qutebrowser/utils/qtutils.py\n+++ b/qutebrowser/utils/qtutils.py\n@@ -37,6 +37,7 @@ import pkg_resources\n from PyQt5.QtCore import (qVersion, QEventLoop, QDataStream, QByteArray,\n                           QIODevice, QSaveFile, QT_VERSION_STR,\n                           PYQT_VERSION_STR, QFileDevice, QObject)\n+from PyQt5.QtGui import QColor\n try:\n     from PyQt5.QtWebKit import qWebKitVersion\n except ImportError:  # pragma: no cover\n@@ -143,6 +144,18 @@ def ensure_valid(obj: QObject) -> None:\n         raise QtValueError(obj)\n \n \n+def qcolor_to_qsscolor(c: QColor) -> str:\n+    \"\"\"Convert a QColor to a string that can be used in a QStyleSheet.\n+\n+    Args:\n+        c: The QColor to convert.\n+\n+    Return:\n+        The color as a string in rgba format.\n+    \"\"\"\n+    return 'rgba({}, {}, {}, {})'.format(*c.getRgb(), c.alpha())\n+\n+\n def check_qdatastream(stream: QDataStream) -> None:\n     \"\"\"Check the status of a QDataStream and raise OSError if it's not ok.\"\"\"\n     status_to_str = {\n",
+  "grade": {
+    "resolved": true,
+    "patch_empty": false,
+    "image": "ghcr.io/scaleapi/swe-bench_pro-v2:instance_qutebrowser__qutebrowser-2dd8966fdcf11972062c540b7a787e4d0de8d372-v363c8a7e5ccdf6968fc7ab84a2053ac78036691d",
+    "fail_to_pass_passed": 3,
+    "fail_to_pass_total": 3,
+    "pass_to_pass_passed": 119,
+    "pass_to_pass_total": 119,
+    "sandbox_outcome": {
+      "status": "passed",
+      "pass_count": 122,
+      "fail_count": 0,
+      "failure_summary": "",
+      "exit_code": 0,
+      "duration_s": 4.969,
+      "stdout": "(Stripping trailing CRs from patch; use --binary to disable.)\npatching file qutebrowser/utils/qtutils.py\nResetting test-space to base state (full test-code surface)...\nApplying test patch...\nRequired tests: 122\nPassed tests: 122\nRequired tests that passed: 122\n\nRESULT: PASSED\nPW_V2_VERIFIER_RC=0",
+      "stderr": "Checking patch tests/unit/utils/test_qtutils.py...\nApplied patch tests/unit/utils/test_qtutils.py cleanly.\n"
+    }
+  }
+}

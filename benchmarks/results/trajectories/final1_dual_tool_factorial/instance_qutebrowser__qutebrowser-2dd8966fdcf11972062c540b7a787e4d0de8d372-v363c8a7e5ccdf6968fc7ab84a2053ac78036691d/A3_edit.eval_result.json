@@ -1,0 +1,98 @@
+{
+  "arm": "A3_edit",
+  "regime": {
+    "R": 0,
+    "E": 1,
+    "editor_mode": "structured"
+  },
+  "cache_config": {
+    "bridge_contract": "dual-tool-v2",
+    "model": "qwen3.8-27b",
+    "step_limit": 45,
+    "reasoning_effort": "medium",
+    "r1_max_tokens": 2500,
+    "r1_max_nodes": 15
+  },
+  "instance_id": "instance_qutebrowser__qutebrowser-2dd8966fdcf11972062c540b7a787e4d0de8d372-v363c8a7e5ccdf6968fc7ab84a2053ac78036691d",
+  "turns": 13,
+  "exit_status": "Submitted",
+  "prompt_tokens": 56649,
+  "completion_tokens": 1753,
+  "reasoning_tokens": 529,
+  "total_tokens": 58402,
+  "agent_wall_s": 39.968,
+  "wall_s": 50.156,
+  "m1_wall_s": 0.0,
+  "m2_wall_s": 0.0,
+  "r1_context_meta": null,
+  "editor_telemetry": {
+    "mode": "structured",
+    "edit_calls": 2,
+    "view_calls": 0,
+    "create_calls": 0,
+    "str_replace_calls": 2,
+    "insert_calls": 0,
+    "applied": 2,
+    "changed": 2,
+    "indent_rescues": 0,
+    "compile_gate_rejections": 0,
+    "structural_rejections": 0,
+    "errors": 0,
+    "events": [
+      {
+        "command": "str_replace",
+        "path": "qutebrowser/utils/qtutils.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "match_strategy": "exact",
+        "gate_rejected": false,
+        "structural_rejected": false,
+        "error_kind": null,
+        "touched_nodes": [],
+        "post_nodes": []
+      },
+      {
+        "command": "str_replace",
+        "path": "qutebrowser/utils/qtutils.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "match_strategy": "exact",
+        "gate_rejected": false,
+        "structural_rejected": false,
+        "error_kind": null,
+        "touched_nodes": [
+          "qutebrowser/utils/qtutils.py#EventLoop",
+          "qutebrowser/utils/qtutils.py#EventLoop.exec_"
+        ],
+        "post_nodes": [
+          "qutebrowser/utils/qtutils.py#EventLoop",
+          "qutebrowser/utils/qtutils.py#EventLoop.exec_",
+          "qutebrowser/utils/qtutils.py#qcolor_to_qsscolor"
+        ]
+      }
+    ]
+  },
+  "patch_bytes": 1047,
+  "patch_diff": "diff --git a/qutebrowser/utils/qtutils.py b/qutebrowser/utils/qtutils.py\nindex 43e8a68a9..7ff6ba005 100644\n--- a/qutebrowser/utils/qtutils.py\n+++ b/qutebrowser/utils/qtutils.py\n@@ -37,6 +37,7 @@ import pkg_resources\n from PyQt5.QtCore import (qVersion, QEventLoop, QDataStream, QByteArray,\n                           QIODevice, QSaveFile, QT_VERSION_STR,\n                           PYQT_VERSION_STR, QFileDevice, QObject)\n+from PyQt5.QtGui import QColor\n try:\n     from PyQt5.QtWebKit import qWebKitVersion\n except ImportError:  # pragma: no cover\n@@ -393,3 +394,16 @@ class EventLoop(QEventLoop):\n         status = super().exec_(flags)\n         self._executing = False\n         return status\n+\n+\n+def qcolor_to_qsscolor(c: QColor) -> str:\n+    \"\"\"Convert a QColor to a string that can be used in a QStyleSheet.\n+\n+    Args:\n+        c: The QColor to convert.\n+\n+    Return:\n+        The color as an rgba string.\n+    \"\"\"\n+    return 'rgba({}, {}, {}, {})'.format(c.red(), c.green(), c.blue(),\n+                                         c.alpha())\n",
+  "grade": {
+    "resolved": true,
+    "patch_empty": false,
+    "image": "ghcr.io/scaleapi/swe-bench_pro-v2:instance_qutebrowser__qutebrowser-2dd8966fdcf11972062c540b7a787e4d0de8d372-v363c8a7e5ccdf6968fc7ab84a2053ac78036691d",
+    "fail_to_pass_passed": 3,
+    "fail_to_pass_total": 3,
+    "pass_to_pass_passed": 119,
+    "pass_to_pass_total": 119,
+    "sandbox_outcome": {
+      "status": "passed",
+      "pass_count": 122,
+      "fail_count": 0,
+      "failure_summary": "",
+      "exit_code": 0,
+      "duration_s": 4.671,
+      "stdout": "(Stripping trailing CRs from patch; use --binary to disable.)\npatching file qutebrowser/utils/qtutils.py\nResetting test-space to base state (full test-code surface)...\nApplying test patch...\nRequired tests: 122\nPassed tests: 122\nRequired tests that passed: 122\n\nRESULT: PASSED\nPW_V2_VERIFIER_RC=0",
+      "stderr": "Checking patch tests/unit/utils/test_qtutils.py...\nApplied patch tests/unit/utils/test_qtutils.py cleanly.\n"
+    }
+  }
+}

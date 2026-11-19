@@ -1,0 +1,150 @@
+{
+  "arm": "A5_context",
+  "regime": {
+    "R": 1,
+    "E": 0,
+    "editor_mode": "literal"
+  },
+  "cache_config": {
+    "bridge_contract": "dual-tool-v2",
+    "model": "qwen3.8-27b",
+    "step_limit": 45,
+    "reasoning_effort": "medium",
+    "r1_max_tokens": 2500,
+    "r1_max_nodes": 15
+  },
+  "instance_id": "instance_qutebrowser__qutebrowser-0b621cb0ce2b54d3f93d8d41d8ff4257888a87e5-v2ef375ac784985212b1805e1d0431dc8f1b3c171",
+  "turns": 8,
+  "exit_status": "Submitted",
+  "prompt_tokens": 80431,
+  "completion_tokens": 2225,
+  "reasoning_tokens": 1281,
+  "total_tokens": 82656,
+  "agent_wall_s": 42.703,
+  "wall_s": 54.437,
+  "m1_wall_s": 5.297,
+  "m2_wall_s": 1.281,
+  "r1_context_meta": {
+    "ranked_node_ids": [
+      "qutebrowser/browser/hints.py#HintManager._start_cb",
+      "qutebrowser/browser/hints.py#HintManager._handle_auto_follow",
+      "qutebrowser/misc/guiprocess.py#GUIProcess.start_detached",
+      "qutebrowser/misc/guiprocess.py#GUIProcess._pre_start",
+      "qutebrowser/browser/hints.py#HintManager.hint_follow",
+      "qutebrowser/browser/hints.py#HintManager.start",
+      "qutebrowser/commands/userscripts.py#_BaseUserscriptRunner._run_process",
+      "qutebrowser/browser/hints.py#WordHinter.new_hint_for",
+      "qutebrowser/misc/guiprocess.py#GUIProcess",
+      "qutebrowser/misc/guiprocess.py#GUIProcess.start",
+      "qutebrowser/browser/commands.py#CommandDispatcher",
+      "scripts/mkvenv.py#run_venv",
+      "scripts/dev/build_release.py#_build_windows_single",
+      "qutebrowser/browser/hints.py#HintManager",
+      "qutebrowser/browser/hints.py#HintLabel"
+    ],
+    "ranked_files": [
+      "qutebrowser/browser/hints.py",
+      "qutebrowser/misc/guiprocess.py",
+      "qutebrowser/commands/userscripts.py",
+      "qutebrowser/browser/commands.py",
+      "scripts/mkvenv.py",
+      "scripts/dev/build_release.py"
+    ],
+    "enclosing_classes": [
+      "qutebrowser/browser/hints.py#HintManager",
+      "qutebrowser/misc/guiprocess.py#GUIProcess",
+      "qutebrowser/commands/userscripts.py#_BaseUserscriptRunner",
+      "qutebrowser/browser/hints.py#WordHinter",
+      "qutebrowser/browser/commands.py#CommandDispatcher",
+      "qutebrowser/browser/hints.py#HintLabel"
+    ],
+    "context_node_ids": [
+      "qutebrowser/browser/hints.py#HintManager._start_cb",
+      "qutebrowser/browser/hints.py#HintManager._handle_auto_follow",
+      "qutebrowser/misc/guiprocess.py#GUIProcess.start_detached",
+      "qutebrowser/misc/guiprocess.py#GUIProcess._pre_start",
+      "qutebrowser/browser/hints.py#HintManager.hint_follow",
+      "qutebrowser/commands/userscripts.py#_BaseUserscriptRunner._run_process"
+    ],
+    "context_tokens": 1636,
+    "header_tokens": 785,
+    "total_r1_tokens": 2482,
+    "m2_wall_s": 1.281
+  },
+  "editor_telemetry": {
+    "mode": "literal",
+    "edit_calls": 3,
+    "view_calls": 2,
+    "create_calls": 0,
+    "str_replace_calls": 1,
+    "insert_calls": 0,
+    "applied": 1,
+    "changed": 1,
+    "indent_rescues": 0,
+    "compile_gate_rejections": 0,
+    "structural_rejections": 0,
+    "errors": 0,
+    "events": [
+      {
+        "command": "view",
+        "path": "qutebrowser/misc/guiprocess.py",
+        "ok": true,
+        "applied": false,
+        "changed": false,
+        "match_strategy": null,
+        "gate_rejected": false,
+        "structural_rejected": false,
+        "error_kind": null,
+        "touched_nodes": [],
+        "post_nodes": []
+      },
+      {
+        "command": "view",
+        "path": "tests/unit/misc/test_guiprocess.py",
+        "ok": true,
+        "applied": false,
+        "changed": false,
+        "match_strategy": null,
+        "gate_rejected": false,
+        "structural_rejected": false,
+        "error_kind": null,
+        "touched_nodes": [],
+        "post_nodes": []
+      },
+      {
+        "command": "str_replace",
+        "path": "qutebrowser/misc/guiprocess.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "match_strategy": "exact",
+        "gate_rejected": false,
+        "structural_rejected": false,
+        "error_kind": null,
+        "touched_nodes": [],
+        "post_nodes": []
+      }
+    ]
+  },
+  "patch_bytes": 791,
+  "patch_diff": "diff --git a/qutebrowser/misc/guiprocess.py b/qutebrowser/misc/guiprocess.py\nindex 79c84c346..22c0e62da 100644\n--- a/qutebrowser/misc/guiprocess.py\n+++ b/qutebrowser/misc/guiprocess.py\n@@ -85,7 +85,12 @@ class GUIProcess(QObject):\n             # Already handled via ExitStatus in _on_finished\n             return\n         msg = self._proc.errorString()\n-        message.error(\"Error while spawning {}: {}\".format(self._what, msg))\n+        msg = \"{} '{}' failed to start: {}\".format(\n+            self._what.capitalize(), self.cmd, msg)\n+        if not utils.is_windows:\n+            msg += \" (Hint: Make sure '{}' exists and is executable)\".format(\n+                self.cmd)\n+        message.error(msg)\n \n     @pyqtSlot(int, QProcess.ExitStatus)\n     def _on_finished(self, code, status):\n",
+  "grade": {
+    "resolved": true,
+    "patch_empty": false,
+    "image": "ghcr.io/scaleapi/swe-bench_pro-v2:instance_qutebrowser__qutebrowser-0b621cb0ce2b54d3f93d8d41d8ff4257888a87e5-v2ef375ac784985212b1805e1d0431dc8f1b3c171",
+    "fail_to_pass_passed": 1,
+    "fail_to_pass_total": 1,
+    "pass_to_pass_passed": 20,
+    "pass_to_pass_total": 20,
+    "sandbox_outcome": {
+      "status": "passed",
+      "pass_count": 21,
+      "fail_count": 0,
+      "failure_summary": "",
+      "exit_code": 0,
+      "duration_s": 6.359,
+      "stdout": "(Stripping trailing CRs from patch; use --binary to disable.)\npatching file qutebrowser/misc/guiprocess.py\nResetting test-space to base state (full test-code surface)...\nApplying test patch...\nRequired tests: 21\nPassed tests: 21\nRequired tests that passed: 21\n\nRESULT: PASSED\nPW_V2_VERIFIER_RC=0",
+      "stderr": "Checking patch tests/end2end/features/spawn.feature...\nChecking patch tests/unit/misc/test_guiprocess.py...\nApplied patch tests/end2end/features/spawn.feature cleanly.\nApplied patch tests/unit/misc/test_guiprocess.py cleanly.\n"
+    }
+  }
+}

@@ -12,6 +12,11 @@ Supports both ``literal`` control mode (plain exact string operations) and
 3. Invisible LibCST + M1/F6 structural verification before write, catching
    unintended sibling-definition scope shifts across untouched definitions and
    recording F6 ``post_nodes`` telemetry.
+4. In ``structured`` mode only, large (``> 400`` line) Python views render a
+   numbered structural outline (Alg 1, R1/R2), ranged views snap outward to
+   whole syntactic units (Alg 1, R3), and unit-boundary conservation (Alg 2)
+   rejects edits that silently re-nest an edited ``def``/``class`` or swallow
+   an untouched sibling into another block. ``literal`` mode is unaffected.
 """
 
 from __future__ import annotations
@@ -27,7 +32,7 @@ from typing import Any, Literal
 import libcst as cst
 from libcst.metadata import MetadataWrapper, PositionProvider
 
-from ..m1_graph import Span, extract_definition_spans
+from ..m1_graph import NodeKind, Span, extract_definition_spans
 from ._io import (
     UTF8_BOM,
     UTF8_BOM_BYTES,
@@ -48,6 +53,8 @@ _ERROR_CONTEXT_LINES = 3
 _MAX_VIEW_LINES = 400
 _MAX_OUTPUT_CHARS = 16000
 _MAX_DIR_DEPTH = 2
+_MAX_OUTLINE_LINES = 300
+_MAX_OUTLINE_CHARS = 8000
 
 
 @dataclass(frozen=True)
@@ -68,6 +75,9 @@ class EditorResult:
     post_nodes: tuple[str, ...] = ()
     source: str | None = None
     diff: str = ""
+    view_summary_used: bool = False
+    view_unit_expanded: bool = False
+    boundary_rejected: bool = False
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -84,6 +94,9 @@ class EditorResult:
             "touched_nodes": list(self.touched_nodes),
             "post_nodes": list(self.post_nodes),
             "diff": self.diff,
+            "view_summary_used": self.view_summary_used,
+            "view_unit_expanded": self.view_unit_expanded,
+            "boundary_rejected": self.boundary_rejected,
         }
 
 
@@ -116,7 +129,195 @@ def _truncate_text(text: str, limit: int = _MAX_OUTPUT_CHARS) -> str:
     return text[:limit] + "\n... [output truncated]"
 
 
-def _run_view(resolved: Path, rel_path: str, view_range: Sequence[int] | None) -> EditorResult:
+def _cst_outline_spans(body: str) -> tuple[tuple[int, int], ...]:
+    """Return sorted ``(start_line, end_line)`` for every ``def``/``class``.
+
+    The reported ``start_line`` is the ``def``/``class`` line itself (LibCST
+    positions exclude decorators; ``_outline_header_lines`` recovers them).
+    Returns an empty tuple when the body does not parse as a module.
+    """
+    try:
+        module = cst.parse_module(body)
+    except (cst.ParserSyntaxError, RecursionError, ValueError):
+        return ()
+    wrapper = MetadataWrapper(module, unsafe_skip_copy=True)
+    positions = wrapper.resolve(PositionProvider)
+
+    out: list[tuple[int, int]] = []
+
+    def visit(node: cst.CSTNode) -> None:
+        if isinstance(node, (cst.FunctionDef, cst.ClassDef)):
+            pos = positions.get(node)
+            if pos is not None:
+                out.append((pos.start.line, pos.end.line))
+        for child in node.children:
+            visit(child)
+
+    visit(module)
+    return tuple(sorted(out))
+
+
+def _is_string_or_comment(line: str) -> bool:
+    stripped = line.lstrip()
+    if stripped.startswith("#"):
+        return True
+    first = stripped[0] if stripped else ""
+    return first in ("'", '"')
+
+
+def _signature_end_line(lines: list[str], start_line: int) -> int:
+    """Return the line of the closing ``:`` of a ``def``/``class`` signature.
+
+    Follows bracketed continuations, ignoring parentheses inside string
+    literals and ``#`` comments, so multi-line signatures are captured.
+    Falls back to ``start_line`` if no closing line is found.
+    """
+    depth = 0
+    for ln in range(start_line, min(len(lines), start_line + 200) + 1):
+        text = lines[ln - 1]
+        if _is_string_or_comment(text):
+            continue
+        for ch in text:
+            if ch in "([{":
+                depth += 1
+            elif ch in ")]}":
+                depth -= 1
+        if depth <= 0 and text.rstrip().endswith(":"):
+            return ln
+    return start_line
+
+
+def _outline_header_lines(body_lines: list[str], start_line: int) -> tuple[int, list[str]]:
+    """Return ``(first_line, header_lines)`` for a definition whose ``def``/``class``
+    line is ``start_line``.
+
+    ``first_line`` is the first decorator line above the definition (or the
+    definition line itself when it has no decorators); ``header_lines`` runs from
+    ``first_line`` through the last signature line (the line holding the closing
+    ``:``).
+    """
+    first = start_line
+    while first > 1 and body_lines[first - 2].lstrip().startswith("@"):
+        first -= 1
+    end_line = _signature_end_line(body_lines, start_line)
+    return first, body_lines[first - 1 : end_line]
+
+
+def _build_structural_outline(rel_path: str, body: str, total: int) -> str | None:
+    """Render a numbered structural outline of a large Python file.
+
+    Lists module-level ``import``/``from ... import`` lines, compact
+    ``def``/``class``/``async def`` headers (decorators + signature lines), and
+    ``(... lines a-b)`` elision markers for each definition body, with exact
+    ``[start-line end-line]`` ranges. Returns ``(outline, True)`` or ``None``
+    when the body yields no definitions so the caller falls back to the
+    standard 400-line view.
+    """
+    lines = body.splitlines()
+    spans = _cst_outline_spans(body)
+    if not spans:
+        return None
+
+    out: list[str] = []
+    out.append(
+        f"Contents of {rel_path} (structural outline of {total} lines; "
+        f"use view_range [start, end] to read full bodies):"
+    )
+    last_emitted = 0
+
+    def _emit(ln: int, text: str) -> None:
+        nonlocal last_emitted
+        if ln > last_emitted + 1:
+            out.append("")
+        out.append(f"{ln:6d}\t{text}")
+        last_emitted = ln
+
+    entries: list[tuple[int, str]] = []
+    def_starts = {s for s, _e in spans}
+    for i in range(total):
+        ln = i + 1
+        text = lines[i]
+        stripped = text.lstrip()
+        if ln not in def_starts and (
+            stripped.startswith("import ") or stripped.startswith("from ")
+        ):
+            entries.append((ln, text))
+    for start, end in spans:
+        first, header_lines = _outline_header_lines(lines, start)
+        header = " ".join(h.strip() for h in header_lines)
+        if len(header) > 80:
+            header = header[:77] + "..."
+        entries.append((first, f"[{start}-{end}] {header}"))
+    entries.sort(key=lambda item: item[0])
+    for ln, text in entries:
+        _emit(ln, text)
+
+    outline = "\n".join(out)
+    if len(outline) > _MAX_OUTLINE_CHARS or len(out) > _MAX_OUTLINE_LINES:
+        return None
+    return outline
+
+
+def _snap_view_range_to_unit(body: str, start_line: int, end_line: int) -> tuple[int, int] | None:
+    """Expand a requested view range to whole syntactic-unit boundaries.
+
+    Considers the definitions whose spans strictly contain the requested range
+    (at least one boundary cuts inside them). When the innermost unit fits
+    inside ``_MAX_VIEW_LINES`` lines the range snaps to its full span,
+    preferring the innermost function over an enclosing class (a class larger
+    than the limit snaps to the smallest inner function that fits instead).
+    Returns ``None`` when the range already lies inside a complete unit, no
+    unit strictly contains it, or no candidate fits the limit — in which case
+    the caller keeps the requested range unchanged.
+    """
+    spans = extract_definition_spans("view", body)
+    if not spans:
+        return None
+
+    def _strictly_contains(sp: Span) -> bool:
+        cuts_start = sp.start_line < start_line
+        cuts_end = end_line < sp.end_line
+        within = sp.start_line <= start_line and end_line <= sp.end_line
+        return (cuts_start or cuts_end) and within
+
+    def _fits(sp: Span) -> bool:
+        return sp.end_line - sp.start_line + 1 <= _MAX_VIEW_LINES
+
+    candidates = [t for t in spans if _strictly_contains(t[2])]
+    if not candidates:
+        return None
+
+    inner = min(candidates, key=lambda t: (t[2].end_line - t[2].start_line, t[2].start_line))
+    if _fits(inner[2]):
+        sp = inner[2]
+    else:
+        # The innermost (enclosing) unit is too large; snap to the innermost
+        # function whose span fits, if one exists within it.
+        inner_fns = [
+            t
+            for t in spans
+            if t[1] == NodeKind.FUNCTION
+            and inner[2].start_line <= t[2].start_line
+            and t[2].end_line <= inner[2].end_line
+            and _strictly_contains(t[2])
+            and _fits(t[2])
+        ]
+        if not inner_fns:
+            return None
+        sp = min(inner_fns, key=lambda t: (t[2].end_line - t[2].start_line, t[2].start_line))[2]
+
+    new_start = min(start_line, sp.start_line)
+    new_end = max(end_line, sp.end_line)
+    if new_start > start_line or new_end < end_line:
+        return None
+    if (new_start, new_end) == (start_line, end_line):
+        return None
+    return (new_start, new_end)
+
+
+def _run_view(
+    resolved: Path, rel_path: str, view_range: Sequence[int] | None, *, mode: EditorMode
+) -> EditorResult:
     if not resolved.exists():
         return EditorResult(
             ok=False,
@@ -201,6 +402,34 @@ def _run_view(resolved: Path, rel_path: str, view_range: Sequence[int] | None) -
                 error_kind="invalid_args",
             )
         end_line = min(end_line, total)
+    view_unit_expanded = False
+
+    if (
+        mode == "structured"
+        and _is_python_path(rel_path)
+        and view_range is None
+        and total > _MAX_VIEW_LINES
+    ):
+        outline = _build_structural_outline(rel_path, body, total)
+        if outline is not None:
+            return EditorResult(
+                ok=True,
+                command="view",
+                path=rel_path,
+                output=_truncate_text(outline),
+                view_summary_used=True,
+            )
+
+    if (
+        mode == "structured"
+        and _is_python_path(rel_path)
+        and view_range is not None
+        and view_range[1] != -1
+    ):
+        snapped = _snap_view_range_to_unit(body, start_line, end_line)
+        if snapped is not None:
+            start_line, end_line = snapped
+            view_unit_expanded = True
 
     sliced = lines[start_line - 1 : end_line]
     truncated = False
@@ -213,7 +442,13 @@ def _run_view(resolved: Path, rel_path: str, view_range: Sequence[int] | None) -
     rendered = f"{header}\n{_format_numbered_lines(sliced, start_line)}"
     if truncated:
         rendered += "\n... [truncated; specify view_range to read remaining lines]"
-    return EditorResult(ok=True, command="view", path=rel_path, output=_truncate_text(rendered))
+    return EditorResult(
+        ok=True,
+        command="view",
+        path=rel_path,
+        output=_truncate_text(rendered),
+        view_unit_expanded=view_unit_expanded,
+    )
 
 
 def _line_of_offset(text: str, offset: int) -> int:
@@ -406,6 +641,69 @@ def _cst_def_scopes(text: str) -> dict[int, tuple[str, str]]:
     return collector.defs
 
 
+class _BoundaryScopeCollector(cst.CSTVisitor):
+    """Collect ``(start_line, end_line, scope_path, qualname)`` for every ``def``/``class``.
+
+    Mirrors :class:`_DefScopeCollector`'s scope conventions but additionally
+    records each definition's end line so unit-boundary conservation (Alg 2)
+    can reason about whole syntactic units.
+    """
+
+    METADATA_DEPENDENCIES = (PositionProvider,)
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._scope: list[str] = []
+        self.entries: list[tuple[int, int, str, str]] = []
+
+    def _record(self, node: cst.FunctionDef | cst.ClassDef) -> None:
+        pos = self.get_metadata(PositionProvider, node, None)
+        if pos is None:
+            return
+        scope = ".".join(self._scope)
+        qual = f"{scope}.{node.name.value}" if scope else node.name.value
+        self.entries.append((pos.start.line, pos.end.line, scope, qual))
+
+    def visit_ClassDef(self, node: cst.ClassDef) -> None:
+        self._record(node)
+        self._scope.append(f"class:{node.name.value}")
+
+    def leave_ClassDef(self, original_node: cst.ClassDef) -> None:
+        self._scope.pop()
+
+    def visit_FunctionDef(self, node: cst.FunctionDef) -> None:
+        self._record(node)
+        self._scope.append(f"def:{node.name.value}")
+
+    def leave_FunctionDef(self, original_node: cst.FunctionDef) -> None:
+        self._scope.pop()
+
+    def visit_If(self, node: cst.If) -> None:
+        self._scope.append("if")
+
+    def leave_If(self, original_node: cst.If) -> None:
+        self._scope.pop()
+
+    def visit_Try(self, node: cst.Try) -> None:
+        self._scope.append("try")
+
+    def leave_Try(self, original_node: cst.Try) -> None:
+        self._scope.pop()
+
+    def visit_With(self, node: cst.With) -> None:
+        self._scope.append("with")
+
+    def leave_With(self, original_node: cst.With) -> None:
+        self._scope.pop()
+
+
+def _cst_boundary_entries(text: str) -> list[tuple[int, int, str, str]]:
+    wrapper = MetadataWrapper(cst.parse_module(text), unsafe_skip_copy=True)
+    collector = _BoundaryScopeCollector()
+    wrapper.visit(collector)
+    return collector.entries
+
+
 def _check_structural_safety(
     orig_body: str,
     cand_body: str,
@@ -466,6 +764,94 @@ def _check_structural_safety(
         edit_start_line + max(1, new_line_count) - 1,
     )
     return None, post_nodes
+
+
+def _check_unit_boundary_conservation(
+    orig_body: str,
+    cand_body: str,
+    rel_path: str,
+    edit_start_line: int,
+    old_line_count: int,
+    new_line_count: int,
+) -> str | None:
+    """Unit-boundary conservation (Alg 2) for edits inside ``def``/``class`` bodies.
+
+    In addition to the sibling scope guard (which watches defs strictly *below*
+    the edit region), this check conserves the boundaries of the edited unit
+    itself. Because ``str_replace``/``insert`` shift the region rigidly, a
+    definition can only change its enclosing scope if its own ``def``/``class``
+    header line (or a block around it) falls inside the edit region. It matches
+    each candidate definition whose header is in the candidate edit region
+    (plus, defensively, one that maps back into the original region) against the
+    original definition at the same logical position and rejects when the
+    definition's enclosing scope path changed — i.e. the edit un-nested/re-nested
+    the definition or swallowed a sibling into the edited block. A def whose
+    header was edited but whose enclosing scope is preserved is allowed (a
+    normal edit such as changing a signature or body). Returns a neutral error
+    message or ``None`` when boundaries are conserved.
+    """
+    try:
+        cand_entries = _cst_boundary_entries(cand_body)
+    except (cst.ParserSyntaxError, RecursionError) as exc:
+        msg = exc.message if isinstance(exc, cst.ParserSyntaxError) else str(exc)
+        return (
+            f"error: edit rejected by structural scope check ({rel_path}): "
+            f"candidate does not parse ({msg})"
+        )
+
+    orig_entries: list[tuple[int, int, str, str]] = []
+    try:
+        orig_entries = _cst_boundary_entries(orig_body)
+    except (cst.ParserSyntaxError, RecursionError):
+        # The original file did not parse; the sibling-scope guard owns this
+        # file's verification, so no original boundaries are conserved here.
+        return None
+
+    edit_end_orig = edit_start_line + max(0, old_line_count - 1)
+    edit_end_cand = edit_start_line + max(0, new_line_count - 1)
+    delta = new_line_count - old_line_count
+    orig_lines = orig_body.splitlines()
+    cand_lines = cand_body.splitlines()
+    orig_by_line: dict[int, tuple[int, int, str, str]] = {entry[0]: entry for entry in orig_entries}
+
+    for cs, _ce, c_scope, qual in cand_entries:
+        # Only consider definitions the edit region could have re-scoped:
+        # header in the candidate edit region, or (defensively) one that maps
+        # back into the original edit region.
+        os_ = cs - delta
+        if not (edit_start_line <= cs <= edit_end_cand):
+            if not (edit_start_line <= os_ <= edit_end_orig):
+                continue
+        if not (1 <= os_ <= len(orig_lines)):
+            continue
+        o_entry = orig_by_line.get(os_)
+        if o_entry is None:
+            continue  # no def originally started on this logical line
+        o_scope = o_entry[2]
+        # Match by the stripped header line so a rename still maps to the same
+        # logical definition; a changed header text means the definition was
+        # intentionally re-written, not re-scoped.
+        if orig_lines[os_ - 1].strip() != cand_lines[cs - 1].strip():
+            continue
+        if o_scope == c_scope:
+            continue
+        o_lbl = o_scope or "<module>"
+        c_lbl = c_scope or "<module>"
+        if c_scope and not o_scope:
+            msg = (
+                f"error: edit rejected by structural scope check ({rel_path}): "
+                f"definition `{qual}` was swallowed into `{c_lbl}` (it was "
+                f"module-level); sibling definitions must stay outside the "
+                f"edited block."
+            )
+        else:
+            msg = (
+                f"error: edit rejected by structural scope check ({rel_path}): "
+                f"definition `{qual}` changed enclosing scope `{o_lbl}` -> `{c_lbl}`; "
+                f"the edited unit's boundary was not conserved."
+            )
+        return msg
+    return None
 
 
 def _snippet_around(text: str, start_line: int, n_lines: int) -> str:
@@ -533,7 +919,17 @@ def _commit_python_candidate(
         struct_err, post = _check_structural_safety(
             orig_body, cand_body, rel_path, edit_start_line, old_line_count, new_line_count
         )
+        if struct_err is None:
+            struct_err = _check_unit_boundary_conservation(
+                orig_body,
+                cand_body,
+                rel_path,
+                edit_start_line,
+                old_line_count,
+                new_line_count,
+            )
         if struct_err is not None:
+            boundary = "structural scope check" in struct_err
             return EditorResult(
                 ok=False,
                 command=command,
@@ -542,6 +938,7 @@ def _commit_python_candidate(
                 changed=False,
                 applied=False,
                 structural_rejected=True,
+                boundary_rejected=boundary,
                 error_kind="structural_error",
                 match_strategy=match_strategy,
                 touched_nodes=touched,
@@ -598,7 +995,7 @@ def execute_editor_command(
         )
 
     if command == "view":
-        return _run_view(resolved, rel_path, view_range)
+        return _run_view(resolved, rel_path, view_range, mode=mode)
 
     if command == "create":
         if file_text is None:

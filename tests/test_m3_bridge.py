@@ -368,6 +368,98 @@ class TestEditWorkerAndClientBridge:
         assert proc_shift_lit.returncode == 0
         assert (repo / "box.py").read_text(encoding="utf-8") != box_orig
 
+    def test_codestruct_counters_in_worker_telemetry(self, tmp_path: Path) -> None:
+        # Additive CodeStruct discriminators must be surfaced in EditWorker telemetry:
+        # view_summaries (Plan A), view_unit_expansions (Plan B), boundary_rejections
+        # (Plan C). Each sub-case uses a fresh worker so counters start at zero.
+
+        # --- view_summaries: structured view of a > 400-line Python file ---
+        repo = tmp_path / "repo_sum"
+        repo.mkdir()
+        big_lines = ["import os", "from pathlib import Path", ""]
+        i = 0
+        while len(big_lines) < 401:
+            if i < 2:
+                big_lines.append(f"def fn{i:03d}():")
+                big_lines.append(f"    return {i}")
+                i += 1
+            else:
+                big_lines.append(f"# pad {len(big_lines)}")
+        (repo / "big.py").write_text("\n".join(big_lines[:401]) + "\n", encoding="utf-8")
+
+        proc_sum, tel_sum = _run_client_with_worker(
+            repo, tmp_path / "b_sum", {"command": "view", "path": "big.py"}, mode="structured"
+        )
+        assert proc_sum.returncode == 0
+        assert "structural outline" in proc_sum.stdout
+        assert tel_sum["view_summaries"] == 1
+        assert tel_sum["view_unit_expansions"] == 0
+        assert tel_sum["boundary_rejections"] == 0
+
+        # --- view_unit_expansions: ranged view snapping outward to a whole def ---
+        repo2 = tmp_path / "repo_snap"
+        repo2.mkdir()
+        (repo2 / "snappy.py").write_text(
+            "def alpha():\n    a = 1\n    b = 2\n    c = 3\n    return a\n", encoding="utf-8"
+        )
+        proc_snap, tel_snap = _run_client_with_worker(
+            repo2,
+            tmp_path / "b_snap",
+            {"command": "view", "path": "snappy.py", "view_range": [3, 4]},
+            mode="structured",
+        )
+        assert proc_snap.returncode == 0
+        assert tel_snap["view_unit_expansions"] == 1
+        assert tel_snap["view_summaries"] == 0
+        assert tel_snap["boundary_rejections"] == 0
+
+        # --- boundary_rejections: str_replace that re-nests a method (Alg 2) ---
+        repo3 = tmp_path / "repo_bound"
+        repo3.mkdir()
+        box_src = (
+            "class Box:\n"
+            "    def first(self):\n"
+            "        return 1\n"
+            "    def second(self):\n"
+            "        return 2\n"
+        )
+        (repo3 / "box.py").write_text(box_src, encoding="utf-8")
+        proc_bound, tel_bound = _run_client_with_worker(
+            repo3,
+            tmp_path / "b_bound",
+            {
+                "command": "str_replace",
+                "path": "box.py",
+                "old_str": "    def second(self):\n        return 2",
+                "new_str": "def second(self):\n    return 2",
+            },
+            mode="structured",
+        )
+        assert proc_bound.returncode == 1
+        assert tel_bound["boundary_rejections"] == 1
+        assert tel_bound["structural_rejections"] == 1
+        assert (repo3 / "box.py").read_text(encoding="utf-8") == box_src
+
+        # --- contrast: literal mode never fires any of the three counters ---
+        repo4 = tmp_path / "repo_lit"
+        repo4.mkdir()
+        (repo4 / "box.py").write_text(box_src, encoding="utf-8")
+        proc_lit, tel_lit = _run_client_with_worker(
+            repo4,
+            tmp_path / "b_lit",
+            {
+                "command": "str_replace",
+                "path": "box.py",
+                "old_str": "    def second(self):\n        return 2",
+                "new_str": "def second(self):\n    return 2",
+            },
+            mode="literal",
+        )
+        assert proc_lit.returncode == 0
+        assert tel_lit["view_summaries"] == 0
+        assert tel_lit["view_unit_expansions"] == 0
+        assert tel_lit["boundary_rejections"] == 0
+
     def test_bridge_cli_write_client_and_lf_endings(self, tmp_path: Path) -> None:
         client = tmp_path / "editor_client.py"
         rc = bridge_cli_main(["write-client", "--out", str(client)])

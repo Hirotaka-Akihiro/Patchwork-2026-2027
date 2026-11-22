@@ -1,9 +1,11 @@
 """Mutation-testing adequacy audit for M3 (AGENTS.md §6.1).
 
-Injects >= 12 non-equivalent faults into temporary copies of
-``compile_gate.py`` and ``transform.py``, runs the corresponding M3 test
-suite under ``PYTHONPATH`` pointing at the mutated copy, and asserts a
-kill rate >= 90%.
+Injects a battery of non-equivalent faults into temporary copies of
+``compile_gate.py``, ``transform.py`` and ``editor.py``, runs the
+corresponding M3 test suite under ``PYTHONPATH`` pointing at the mutated copy,
+and asserts an overall kill rate >= 90%. The ``editor.py`` mutants target the
+invisible CodeStruct view / boundary paths (Alg 1 structural outline + range
+snap, Alg 2 unit-boundary conservation) and are required to be killed 100%.
 """
 
 from __future__ import annotations
@@ -166,6 +168,77 @@ MUTANTS: tuple[Mutant, ...] = (
         replacement="        if False:",
         test_file="tests/m3/test_editor.py",
     ),
+    # --- Alg 1 (view) mutants: structural outline for > 400-line Python views ---
+    Mutant(
+        name="ed_skip_outline_on_total",
+        rel_path="m3_editing/editor.py",
+        target="        and total > _MAX_VIEW_LINES",
+        replacement="        and False",
+        test_file="tests/m3/test_editor.py",
+    ),
+    Mutant(
+        name="ed_break_outline_zero_defs",
+        rel_path="m3_editing/editor.py",
+        target="    spans = _cst_outline_spans(body)",
+        replacement="    spans = ()",
+        test_file="tests/m3/test_editor.py",
+    ),
+    # --- Alg 1 (view) mutants: ranged view snapping to whole syntactic units ---
+    Mutant(
+        name="ed_skip_snap_call",
+        rel_path="m3_editing/editor.py",
+        target="        snapped = _snap_view_range_to_unit(body, start_line, end_line)",
+        replacement="        snapped = None",
+        test_file="tests/m3/test_editor.py",
+    ),
+    Mutant(
+        name="ed_break_snap_fits_threshold",
+        rel_path="m3_editing/editor.py",
+        target="        return sp.end_line - sp.start_line + 1 <= _MAX_VIEW_LINES",
+        replacement="        return False",
+        test_file="tests/m3/test_editor.py",
+    ),
+    # --- Alg 2 (unit-boundary conservation) mutants ---
+    Mutant(
+        name="ed_skip_boundary_check",
+        rel_path="m3_editing/editor.py",
+        target=(
+            "        if struct_err is None:\n"
+            "            struct_err = _check_unit_boundary_conservation("
+        ),
+        replacement=(
+            "        if False:\n            struct_err = _check_unit_boundary_conservation("
+        ),
+        test_file="tests/m3/test_editor.py",
+    ),
+    Mutant(
+        name="ed_break_boundary_scope_equal",
+        rel_path="m3_editing/editor.py",
+        target="        if o_scope == c_scope:",
+        replacement="        if False:",
+        test_file="tests/m3/test_editor.py",
+    ),
+    Mutant(
+        name="ed_break_boundary_swallow_branch",
+        rel_path="m3_editing/editor.py",
+        target="        if c_scope and not o_scope:",
+        replacement="        if False:",
+        test_file="tests/m3/test_editor.py",
+    ),
+)
+
+# The new CodeStruct view/boundary (Alg 1+2) mutants must all be killed; the
+# overall suite must still clear the 90% adequacy bar.
+VIEW_BOUNDARY_MUTANTS: frozenset[str] = frozenset(
+    {
+        "ed_skip_outline_on_total",
+        "ed_break_outline_zero_defs",
+        "ed_skip_snap_call",
+        "ed_break_snap_fits_threshold",
+        "ed_skip_boundary_check",
+        "ed_break_boundary_scope_equal",
+        "ed_break_boundary_swallow_branch",
+    }
 )
 
 
@@ -180,7 +253,7 @@ def _run_suite(src_dir: Path, test_rel: str) -> int:
         env=env,
         capture_output=True,
         text=True,
-        timeout=30.0,
+        timeout=120.0,
         check=False,
     )
     return proc.returncode
@@ -227,3 +300,7 @@ def test_m3_mutation_adequacy_kills_at_least_90_percent(tmp_path: Path) -> None:
         f"mutation kill rate {killed_count}/{len(results)} ({kill_rate:.1%}) < 90%; "
         f"survivors={survivors}"
     )
+    # The new Alg 1+2 view/boundary mutants are required to be fully killed.
+    survivors_by_name = dict(results)
+    vb_survivors = [n for n in VIEW_BOUNDARY_MUTANTS if not survivors_by_name.get(n, False)]
+    assert not vb_survivors, f"new view/boundary mutants survived: {vb_survivors}"

@@ -2,7 +2,9 @@
 
 Stages container file bytes into an isolated temporary workspace per request and
 delegates to :func:`patchwork.m3_editing.execute_editor_command` in either
-``literal`` (``E=0``) or ``structured`` (``E=1``) mode.
+``literal`` (``E=0``) or ``structured`` (``E=1``) mode. Telemetry tracks command
+volume, rejections, and the invisible CodeStruct discriminators (``view_summaries``,
+``view_unit_expansions``, ``boundary_rejections``).
 """
 
 from __future__ import annotations
@@ -104,6 +106,9 @@ class EditWorker:
             "compile_gate_rejections": 0,
             "structural_rejections": 0,
             "errors": 0,
+            "view_summaries": 0,
+            "view_unit_expansions": 0,
+            "boundary_rejections": 0,
             "events": [],
         }
 
@@ -126,6 +131,12 @@ class EditWorker:
             self._stats["compile_gate_rejections"] += 1
         if res.structural_rejected:
             self._stats["structural_rejections"] += 1
+        if res.view_summary_used:
+            self._stats["view_summaries"] += 1
+        if res.view_unit_expanded:
+            self._stats["view_unit_expansions"] += 1
+        if res.boundary_rejected:
+            self._stats["boundary_rejections"] += 1
         if not res.ok:
             self._stats["errors"] += 1
         self._stats["events"].append(
@@ -138,6 +149,9 @@ class EditWorker:
                 "match_strategy": res.match_strategy,
                 "gate_rejected": res.gate_rejected,
                 "structural_rejected": res.structural_rejected,
+                "view_summary_used": res.view_summary_used,
+                "view_unit_expanded": res.view_unit_expanded,
+                "boundary_rejected": res.boundary_rejected,
                 "error_kind": res.error_kind,
                 "touched_nodes": list(res.touched_nodes),
                 "post_nodes": list(res.post_nodes),

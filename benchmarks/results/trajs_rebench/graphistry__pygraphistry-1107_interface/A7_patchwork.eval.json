@@ -1,0 +1,231 @@
+{
+  "arm": "A7_patchwork",
+  "regime": {
+    "R": 1,
+    "E": 1,
+    "editor_mode": "structured",
+    "V": 0
+  },
+  "cache_config": {
+    "bridge_contract": "dual-tool-v3",
+    "model": "qwen3.8-27b",
+    "step_limit": 45,
+    "reasoning_effort": "medium",
+    "r1_max_tokens": 2500,
+    "r1_max_nodes": 15,
+    "benchmark": "swe-rebench",
+    "v_factor": 0,
+    "tokenizer_backend": "vllm_tokenize",
+    "temperature": 1.0,
+    "top_p": 0.95,
+    "top_k": 20,
+    "seed": 42
+  },
+  "instance_id": "graphistry__pygraphistry-1107_interface",
+  "turns": 35,
+  "exit_status": "Submitted",
+  "prompt_tokens": 684511,
+  "completion_tokens": 11208,
+  "reasoning_tokens": 5509,
+  "total_tokens": 695719,
+  "agent_wall_s": 308.00254,
+  "wall_s": 336.235384,
+  "m1_wall_s": 13.615292,
+  "m2_wall_s": 0.809304,
+  "r1_context_meta": {
+    "ranked_node_ids": [
+      "graphistry/compute/gfql/cypher/lowering.py#compile_cypher_query",
+      "graphistry/compute/gfql/cypher/lowering.py#_lower_match_alias_stage",
+      "graphistry/compute/gfql/cypher/lowering.py#_lower_general_row_projection",
+      "graphistry/compute/gfql/row/pipeline.py#RowPipelineMixin._gfql_binding_ops_row_table",
+      "graphistry/compute/gfql/cypher/lowering.py#_lower_row_column_stage",
+      "graphistry/compute/gfql/row/pipeline.py#RowPipelineMixin._gfql_multihop_binding_rows",
+      "graphistry/compute/gfql/cypher/lowering.py#_compile_bounded_reentry_query",
+      "graphistry/compute/gfql/cypher/lowering.py#_lower_match_alias_aggregate_stage",
+      "graphistry/PlotterBase.py#PlotterBase._bind_attributes_v1.bind",
+      "graphistry/compute/gfql/row/pipeline.py#RowPipelineMixin._gfql_is_shortest_path_scalar_binding_ops",
+      "graphistry/compute/gfql/row/pipeline.py#RowPipelineMixin._gfql_connected_bindings_row_table",
+      "graphistry/compute/gfql/cypher/lowering.py#_lower_row_column_aggregate_stage",
+      "graphistry/compute/gfql/row/pipeline.py#RowPipelineMixin._gfql_eval_expr_ast",
+      "graphistry/PlotterBase.py#PlotterBase._bind_attributes_v1",
+      "graphistry/Plottable.py#Plottable.bind"
+    ],
+    "ranked_files": [
+      "graphistry/compute/gfql/cypher/lowering.py",
+      "graphistry/compute/gfql/row/pipeline.py",
+      "graphistry/PlotterBase.py",
+      "graphistry/Plottable.py"
+    ],
+    "enclosing_classes": [
+      "graphistry/compute/gfql/row/pipeline.py#RowPipelineMixin",
+      "graphistry/PlotterBase.py#PlotterBase",
+      "graphistry/Plottable.py#Plottable"
+    ],
+    "context_node_ids": [
+      "graphistry/compute/gfql/cypher/lowering.py#compile_cypher_query"
+    ],
+    "context_tokens": 1683,
+    "header_tokens": 756,
+    "total_r1_tokens": 2500,
+    "m2_wall_s": 0.809304
+  },
+  "editor_telemetry": {
+    "mode": "structured",
+    "edit_calls": 6,
+    "view_calls": 0,
+    "create_calls": 4,
+    "str_replace_calls": 2,
+    "insert_calls": 0,
+    "applied": 6,
+    "changed": 6,
+    "indent_rescues": 0,
+    "compile_gate_rejections": 0,
+    "structural_rejections": 0,
+    "errors": 0,
+    "view_summaries": 0,
+    "view_unit_expansions": 0,
+    "boundary_rejections": 0,
+    "events": [
+      {
+        "command": "create",
+        "path": "graphistry/compute/gfql/frontends/__init__.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "match_strategy": null,
+        "gate_rejected": false,
+        "structural_rejected": false,
+        "view_summary_used": false,
+        "view_unit_expanded": false,
+        "boundary_rejected": false,
+        "error_kind": null,
+        "touched_nodes": [],
+        "post_nodes": []
+      },
+      {
+        "command": "create",
+        "path": "graphistry/compute/gfql/frontends/cypher/__init__.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "match_strategy": null,
+        "gate_rejected": false,
+        "structural_rejected": false,
+        "view_summary_used": false,
+        "view_unit_expanded": false,
+        "boundary_rejected": false,
+        "error_kind": null,
+        "touched_nodes": [],
+        "post_nodes": []
+      },
+      {
+        "command": "create",
+        "path": "graphistry/compute/gfql/frontends/cypher/binder.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "match_strategy": null,
+        "gate_rejected": false,
+        "structural_rejected": false,
+        "view_summary_used": false,
+        "view_unit_expanded": false,
+        "boundary_rejected": false,
+        "error_kind": null,
+        "touched_nodes": [],
+        "post_nodes": [
+          "graphistry/compute/gfql/frontends/cypher/binder.py#FrontendBinder",
+          "graphistry/compute/gfql/frontends/cypher/binder.py#FrontendBinder.bind",
+          "graphistry/compute/gfql/frontends/cypher/binder.py#bind"
+        ]
+      },
+      {
+        "command": "str_replace",
+        "path": "graphistry/compute/gfql/cypher/lowering.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "match_strategy": "exact",
+        "gate_rejected": false,
+        "structural_rejected": false,
+        "view_summary_used": false,
+        "view_unit_expanded": false,
+        "boundary_rejected": false,
+        "error_kind": null,
+        "touched_nodes": [],
+        "post_nodes": []
+      },
+      {
+        "command": "str_replace",
+        "path": "graphistry/compute/gfql/cypher/lowering.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "match_strategy": "exact",
+        "gate_rejected": false,
+        "structural_rejected": false,
+        "view_summary_used": false,
+        "view_unit_expanded": false,
+        "boundary_rejected": false,
+        "error_kind": null,
+        "touched_nodes": [
+          "graphistry/compute/gfql/cypher/lowering.py#compile_cypher_query"
+        ],
+        "post_nodes": [
+          "graphistry/compute/gfql/cypher/lowering.py#_cypher_binder_hook",
+          "graphistry/compute/gfql/cypher/lowering.py#compile_cypher_query"
+        ]
+      },
+      {
+        "command": "create",
+        "path": "graphistry/tests/compute/gfql/test_binder_m1_pr1.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "match_strategy": null,
+        "gate_rejected": false,
+        "structural_rejected": false,
+        "view_summary_used": false,
+        "view_unit_expanded": false,
+        "boundary_rejected": false,
+        "error_kind": null,
+        "touched_nodes": [],
+        "post_nodes": [
+          "graphistry/tests/compute/gfql/test_binder_m1_pr1.py#test_binder_module_imports_cleanly",
+          "graphistry/tests/compute/gfql/test_binder_m1_pr1.py#test_cypher_ast_alias_covers_all_query_shapes",
+          "graphistry/tests/compute/gfql/test_binder_m1_pr1.py#test_frontend_binder_interface_and_empty_bind",
+          "graphistry/tests/compute/gfql/test_binder_m1_pr1.py#test_module_level_bind_function",
+          "graphistry/tests/compute/gfql/test_binder_m1_pr1.py#test_binder_hook_is_wired_into_compile_path",
+          "graphistry/tests/compute/gfql/test_binder_m1_pr1.py#get_args_set"
+        ]
+      }
+    ]
+  },
+  "m4_telemetry": null,
+  "finish_length_hits": 0,
+  "bash_tracked_edits": [
+    "cd /testbed && sed -n '1,30p' graphistry/tests/compute/gfql/test_ir_compilation.py; python --version; python -c \"import mypy\" 2>&1",
+    "cd /testbed && python - <<'EOF'\nimport re\np = \"graphistry/tests/compute/gfql/test_binder_m1_pr1.py\"\ns = open(p).read()\ns = s.replace(\"from typing import Union\\n\", \"from typing import get_args\\n\")\ns = s.replace(\n    \"    assert get_args_set(CypherAST) == {CypherQuery, CypherUnionQuery, CypherGraphQuery}\",\n    \"    assert set(get_args(CypherAST)) == {CypherQuery, CypherUnionQuery, CypherGraphQuery}\",\n)\ns = s.replace(\n    'def get_args_set(alias: type) -> set:\\n    \"\"\"Field-name-free helper returning the member types of a Union alias.\"\"\"\\n    return set(alias.__args__)  # type: ignore[attr-defined]\\n',\n    \"\",\n)\nopen(p, \"w\").write(s)\nEOF\ncat graphistry/tests/compute/gfql/test_binder_m1_pr1.py",
+    "cd /testbed && git stash -q && python -m mypy --strict --config-file mypy.ini --follow-imports=silent graphistry/compute/gfql/cypher/lowering.py 2>&1 | grep -c \"error\"; python -m mypy --strict --config-file mypy.ini --follow-imports=silent graphistry/compute/gfql/cypher/lowering.py 2>&1 | sort > /tmp/mypy_before.txt; git stash pop -q; python -m mypy --strict --config-file mypy.ini --follow-imports=silent graphistry/compute/gfql/cypher/lowering.py 2>&1 | sort > /tmp/mypy_after.txt; diff /tmp/mypy_before.txt /tmp/mypy_after.txt | head -30; echo DONE"
+  ],
+  "patch_bytes": 7203,
+  "patch_diff": "diff --git a/graphistry/compute/gfql/cypher/lowering.py b/graphistry/compute/gfql/cypher/lowering.py\nindex 6fe7ef2..8bf8e3e 100644\n--- a/graphistry/compute/gfql/cypher/lowering.py\n+++ b/graphistry/compute/gfql/cypher/lowering.py\n@@ -92,6 +92,9 @@ from graphistry.compute.gfql.cypher.call_procedures import (\n     CompiledCypherProcedureCall,\n     compile_cypher_call,\n )\n+from graphistry.compute.gfql.frontends.cypher.binder import FrontendBinder\n+from graphistry.compute.gfql.ir.bound_ir import BoundIR\n+from graphistry.compute.gfql.ir.compilation import PlanContext\n from graphistry.compute.gfql.temporal_text import (\n     fold_temporal_constructor_ast,\n     resolve_duration_text_property,\n@@ -7996,11 +7999,22 @@ def _compile_connected_optional_match(\n     )\n \n \n+def _cypher_binder_hook(query: Union[CypherQuery, CypherUnionQuery, CypherGraphQuery]) -> BoundIR:\n+    \"\"\"M1-PR1 binder hook: bind the Cypher AST into the frontend-neutral IR skeleton.\n+\n+    The returned :class:`BoundIR` is not consumed yet; this is a behavior-preserving\n+    hook point in the compile path for the Cypher frontend binder.\n+    \"\"\"\n+    return FrontendBinder().bind(query, PlanContext())\n+\n+\n def compile_cypher_query(\n     query: Union[CypherQuery, CypherUnionQuery, CypherGraphQuery],\n     *,\n     params: Optional[Mapping[str, Any]] = None,\n ) -> Union[CompiledCypherQuery, CompiledCypherUnionQuery, CompiledCypherGraphQuery]:\n+    # M1-PR1 binder entry hook point (skeleton; no semantic behavior change).\n+    _cypher_binder_hook(query)\n     if isinstance(query, CypherGraphQuery):\n         compiled_bindings = _compile_graph_bindings(query.graph_bindings, params=params)\n         compiled_constructor = _compile_graph_constructor(query.constructor, params=params)\ndiff --git a/graphistry/compute/gfql/frontends/__init__.py b/graphistry/compute/gfql/frontends/__init__.py\nnew file mode 100644\nindex 0000000..5682f6d\n--- /dev/null\n+++ b/graphistry/compute/gfql/frontends/__init__.py\n@@ -0,0 +1 @@\n+\"\"\"Frontend dialect adapters for the GFQL compiler IR (M1 wave).\"\"\"\ndiff --git a/graphistry/compute/gfql/frontends/cypher/__init__.py b/graphistry/compute/gfql/frontends/cypher/__init__.py\nnew file mode 100644\nindex 0000000..ce3ac42\n--- /dev/null\n+++ b/graphistry/compute/gfql/frontends/cypher/__init__.py\n@@ -0,0 +1,13 @@\n+\"\"\"Cypher frontend adapter: typed binder into the frontend-neutral IR.\"\"\"\n+\n+from graphistry.compute.gfql.frontends.cypher.binder import (\n+    CypherAST,\n+    FrontendBinder,\n+    bind,\n+)\n+\n+__all__ = [\n+    \"CypherAST\",\n+    \"FrontendBinder\",\n+    \"bind\",\n+]\ndiff --git a/graphistry/compute/gfql/frontends/cypher/binder.py b/graphistry/compute/gfql/frontends/cypher/binder.py\nnew file mode 100644\nindex 0000000..7d7c9aa\n--- /dev/null\n+++ b/graphistry/compute/gfql/frontends/cypher/binder.py\n@@ -0,0 +1,50 @@\n+\"\"\"Typed binder skeleton for the Cypher frontend (M1-PR1).\n+\n+Provides the integration surface to bind a parsed Cypher AST into the\n+frontend-neutral :class:`~graphistry.compute.gfql.ir.bound_ir.BoundIR`\n+representation.  This skeleton performs no semantic name/type/nullability\n+binding; it exists only as a hook point in the compile/lowering pipeline\n+so that later M1 iterations can attach real binding logic without further\n+plumbing changes.\n+\"\"\"\n+from __future__ import annotations\n+\n+from dataclasses import dataclass\n+from typing import Union\n+\n+from graphistry.compute.gfql.cypher.ast import CypherGraphQuery, CypherQuery, CypherUnionQuery\n+from graphistry.compute.gfql.ir.bound_ir import BoundIR\n+from graphistry.compute.gfql.ir.compilation import PlanContext\n+\n+#: Union of all top-level Cypher AST query shapes accepted by the binder.\n+CypherAST = Union[CypherQuery, CypherUnionQuery, CypherGraphQuery]\n+\n+\n+@dataclass\n+class FrontendBinder:\n+    \"\"\"Typed binder interface for Cypher frontend ASTs.\n+\n+    Skeleton: ``bind`` returns an empty :class:`BoundIR` without semantic\n+    changes; name/type/nullability binding arrives in later M1 iterations.\n+    \"\"\"\n+\n+    def bind(self, ast: CypherAST, ctx: PlanContext) -> BoundIR:\n+        \"\"\"Bind a Cypher AST into the frontend-neutral IR.\n+\n+        In this skeleton version the inputs are accepted but intentionally\n+        unused, and an empty :class:`BoundIR` is returned.\n+        \"\"\"\n+        del ast, ctx\n+        return BoundIR()\n+\n+\n+def bind(ast: CypherAST, ctx: PlanContext) -> BoundIR:\n+    \"\"\"Module-level binder entry point delegating to :class:`FrontendBinder`.\"\"\"\n+    return FrontendBinder().bind(ast, ctx)\n+\n+\n+__all__ = [\n+    \"CypherAST\",\n+    \"FrontendBinder\",\n+    \"bind\",\n+]\ndiff --git a/graphistry/tests/compute/gfql/test_binder_m1_pr1.py b/graphistry/tests/compute/gfql/test_binder_m1_pr1.py\nnew file mode 100644\nindex 0000000..6cc4d23\n--- /dev/null\n+++ b/graphistry/tests/compute/gfql/test_binder_m1_pr1.py\n@@ -0,0 +1,65 @@\n+\"\"\"M1-PR1 smoke tests: Cypher frontend binder skeleton presence and behavior.\n+\n+The binder is a skeleton: it must import cleanly, expose the typed\n+``FrontendBinder.bind(ast, ctx) -> BoundIR`` interface, and return an empty\n+``BoundIR`` (no semantic behavior change yet).\n+\"\"\"\n+from __future__ import annotations\n+\n+from typing import get_args\n+\n+from graphistry.compute.gfql.cypher.ast import CypherGraphQuery, CypherQuery, CypherUnionQuery\n+from graphistry.compute.gfql.cypher.parser import parse_cypher\n+from graphistry.compute.gfql.ir.bound_ir import BoundIR\n+from graphistry.compute.gfql.ir.compilation import PlanContext\n+\n+\n+def test_binder_module_imports_cleanly() -> None:\n+    import graphistry.compute.gfql.frontends  # noqa: F401\n+    import graphistry.compute.gfql.frontends.cypher  # noqa: F401\n+    import graphistry.compute.gfql.frontends.cypher.binder as binder_module\n+\n+    assert binder_module.FrontendBinder is not None\n+    assert callable(binder_module.bind)\n+\n+\n+def test_cypher_ast_alias_covers_all_query_shapes() -> None:\n+    from graphistry.compute.gfql.frontends.cypher.binder import CypherAST\n+\n+    assert set(get_args(CypherAST)) == {CypherQuery, CypherUnionQuery, CypherGraphQuery}\n+\n+\n+def test_frontend_binder_interface_and_empty_bind() -> None:\n+    from graphistry.compute.gfql.frontends.cypher.binder import FrontendBinder\n+\n+    binder = FrontendBinder()\n+    ast = parse_cypher(\"MATCH (n:Person {name: 'Ada'}) RETURN n.name\")\n+    bound = binder.bind(ast, PlanContext())\n+\n+    assert isinstance(bound, BoundIR)\n+    assert bound.query_parts == []\n+    assert bound.semantic_table.variables == {}\n+    assert bound.scope_stack == []\n+    assert bound.params == {}\n+\n+\n+def test_module_level_bind_function() -> None:\n+    from graphistry.compute.gfql.frontends.cypher import bind\n+\n+    ast = parse_cypher(\"MATCH (a) RETURN a\")\n+    bound = bind(ast, PlanContext())\n+    assert isinstance(bound, BoundIR)\n+    assert bound.query_parts == []\n+\n+\n+def test_binder_hook_is_wired_into_compile_path() -> None:\n+    import graphistry.compute.gfql.cypher.lowering as lowering\n+\n+    assert hasattr(lowering, \"_cypher_binder_hook\")\n+    hook = lowering._cypher_binder_hook\n+    assert callable(hook)\n+    bound = hook(parse_cypher(\"MATCH (n) RETURN n\"))\n+    assert isinstance(bound, BoundIR)\n+    assert bound.query_parts == []\n+\n+\n",
+  "grade": {
+    "resolved": true,
+    "patch_empty": false,
+    "image": "swerebench/sweb.eval.x86_64.graphistry_1776_pygraphistry-1107_interface:latest",
+    "fail_to_pass_passed": 7,
+    "fail_to_pass_total": 7,
+    "pass_to_pass_passed": 0,
+    "pass_to_pass_total": 0,
+    "sandbox_outcome": {
+      "status": "passed",
+      "pass_count": 7,
+      "fail_count": 0,
+      "failure_summary": "",
+      "exit_code": 0,
+      "duration_s": 2.28332,
+      "stdout": "============================= test session starts ==============================\ncollected 7 items\n\ngraphistry/tests/compute/gfql/cypher/test_binder.py .......              [100%]\n\n==================================== PASSES ====================================\n=========================== short test summary info ============================\nPASSED graphistry/tests/compute/gfql/cypher/test_binder.py::test_cypher_frontend_binder_module_imports\nPASSED graphistry/tests/compute/gfql/cypher/test_binder.py::test_cypher_frontend_binder_returns_bound_ir_placeholder\nPASSED graphistry/tests/compute/gfql/cypher/test_binder.py::test_compile_cypher_invokes_binder_prepass\nPASSED graphistry/tests/compute/gfql/cypher/test_binder.py::test_cypher_to_gfql_invokes_binder_prepass\nPASSED graphistry/tests/compute/gfql/cypher/test_binder.py::test_compile_cypher_union_invokes_binder_with_union_ast\nPASSED graphistry/tests/compute/gfql/cypher/test_binder.py::test_compile_cypher_graph_constructor_invokes_binder_with_graph_ast\nPASSED graphistry/tests/compute/gfql/cypher/test_binder.py::test_binder_does_not_mutate_input_ast\n============================== 7 passed in 1.40s ===============================\nPW_REBENCH_RC=0\n",
+      "stderr": "WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.\n"
+    }
+  }
+}

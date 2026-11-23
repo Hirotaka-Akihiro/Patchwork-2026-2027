@@ -76,8 +76,8 @@ over ninety-nine percent noise.
 
 In our own measured POC on requests, flat grep produced ninety-six percent
 false-positive noise across twenty-five files. Then, prior literature from CodeStruct
-shows that raw string diffs fail up to seventy-eight percent of the time from whitespace
-and syntax drift. And TraceCoder showed that blind test reruns burn context on random edits.
+shows that CodeStruct (ACL 2026) measured tool-error reductions of seventy-six to eighty-eight percent on capable models,
+and drove the empty-patch rate from forty-six point six percent down to seven point two percent. And TraceCoder showed that blind test reruns burn context on random edits.
 
 Each failure was studied in isolation. At Final-1, we establish the true empirical
 naive baseline on SWE-bench Pro and measure the joint lift of all three."

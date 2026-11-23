@@ -306,7 +306,7 @@ def polish_presentation_file(pptx_path):
         s9 = p.Slides(9)
         mod_map = {
             "Text 9": "Own tree-sitter AST extraction into a directed property graph, with Personalized PageRank subgraph extraction — reproducing RepoGraph/LocAgent.",
-            "Text 14": "Own libcst node-level transformation layer with a mandatory compile-check gate — reproducing CodeStruct's structured-action-space approach.",
+            "Text 14": "Own libcst node-level transformation layer with a mandatory compile-check gate — reproducing CodeStruct's structured read/edit invariants behind a parity ACI.",
             "Text 19": "Parses pytest failure tracebacks, maps failing frames onto graph nodes, and re-injects localised context under a bounded repair budget.",
             "Text 24": "Independently toggles M1–M4, orchestrates all 2^3=8 configurations in isolated Docker containers, tags failures by root cause; packaged as a CLI/MCP server."
         }

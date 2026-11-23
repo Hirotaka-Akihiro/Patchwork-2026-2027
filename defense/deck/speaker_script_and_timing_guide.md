@@ -24,7 +24,7 @@
 | Slide # | Slide Title | Speaker | Target Time | Cumulative | Focus & Core Message |
 | :---: | :--- | :--- | :--- | :--- | :--- |
 | **01** | System Objectives & Contribution | M. Abdullah Ali | 0:35 | 0:35 | Opening Hook: Vibecoding reality (*"Oops, patch failed"*); Stream A framing |
-| **02** | The Multi-File Failure Barrier | M. Abdullah Ali | 0:30 | 1:05 | 1,420 grep matches, 99.3% noise, 78% diff failure, Final-1 baseline target |
+| **02** | The Multi-File Failure Barrier | M. Abdullah Ali | 0:30 | 1:05 | 1,420 grep matches, 99.3% noise, CodeStruct −76.2%→−87.8% tool-error / 46.6%→7.2% empty-patch (ACL '26), Final-1 baseline target |
 | **03** | Literature Landscape & The Gap | M. Abdullah Ali | 0:30 | 1:35 | Prior tools (RepoGraph, CodeStruct, TraceCoder) evaluated in isolation; unmeasured synergy |
 | **04** | Foundational Research Pillars | M. Abdullah Ali | 0:30 | 2:05 | Graph search, syntax surgery, error mapping, and $2^3$ factorial design |
 | **05** | Complex Computing Challenge | M. Abdullah Ali | 0:30 | 2:35 | Fixed 245K budget parity, non-linear state space, pre-registered hypothesis ($H_0$ vs $H_1$) |
@@ -68,7 +68,7 @@
 
 > *"Here is the empirical reality of those failures. In large codebases, flat keyword grep floods the context with thousands of irrelevant lines — in our motivating case study, fourteen hundred matches across thirty-eight files with over ninety-nine percent noise.*  
 > 
-> *In our own measured POC on requests, flat grep produced ninety-six percent false-positive noise across twenty-five files. Then, prior literature from CodeStruct shows that raw string diffs fail up to seventy-eight percent of the time on multi-file edits from whitespace and syntax drift. And TraceCoder showed that blind test reruns burn context on random edits.*  
+> *In our own measured POC on requests, flat grep produced ninety-six percent false-positive noise across twenty-five files. Then, prior literature from CodeStruct — published at ACL 2026 — measured tool-error reductions of seventy-six to eighty-eight percent on capable models, and drove the empty-patch rate from forty-six point six percent down to seven point two percent. And TraceCoder showed that blind test reruns burn context on random edits.*  
 > 
 > *Each failure was studied in isolation. At Final-1, we establish the true empirical naive baseline on SWE-bench Pro and measure the joint lift of all three."*
 

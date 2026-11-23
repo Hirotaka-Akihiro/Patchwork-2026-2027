@@ -1,0 +1,205 @@
+{
+  "arm": "A3_edit",
+  "regime": {
+    "R": 0,
+    "E": 1,
+    "editor_mode": "structured",
+    "V": 0
+  },
+  "cache_config": {
+    "bridge_contract": "dual-tool-v3",
+    "model": "qwen3.8-27b",
+    "step_limit": 45,
+    "reasoning_effort": "medium",
+    "r1_max_tokens": 2500,
+    "r1_max_nodes": 15,
+    "benchmark": "swe-rebench",
+    "v_factor": 0,
+    "tokenizer_backend": "vllm_tokenize",
+    "temperature": 1.0,
+    "top_p": 0.95,
+    "top_k": 20,
+    "seed": 42
+  },
+  "instance_id": "tobymao__sqlglot-7457",
+  "turns": 45,
+  "exit_status": "LimitsExceeded",
+  "prompt_tokens": 826059,
+  "completion_tokens": 16671,
+  "reasoning_tokens": 10995,
+  "total_tokens": 842730,
+  "agent_wall_s": 208.320307,
+  "wall_s": 234.89466,
+  "m1_wall_s": 0.0,
+  "m2_wall_s": 0.0,
+  "r1_context_meta": null,
+  "editor_telemetry": {
+    "mode": "structured",
+    "edit_calls": 5,
+    "view_calls": 0,
+    "create_calls": 0,
+    "str_replace_calls": 5,
+    "insert_calls": 0,
+    "applied": 5,
+    "changed": 5,
+    "indent_rescues": 0,
+    "compile_gate_rejections": 0,
+    "structural_rejections": 0,
+    "errors": 0,
+    "view_summaries": 0,
+    "view_unit_expansions": 0,
+    "boundary_rejections": 0,
+    "events": [
+      {
+        "command": "str_replace",
+        "path": "sqlglot/expressions/functions.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "match_strategy": "exact",
+        "gate_rejected": false,
+        "structural_rejected": false,
+        "view_summary_used": false,
+        "view_unit_expanded": false,
+        "boundary_rejected": false,
+        "error_kind": null,
+        "touched_nodes": [
+          "sqlglot/expressions/functions.py#MLForecast"
+        ],
+        "post_nodes": [
+          "sqlglot/expressions/functions.py#AIForecast",
+          "sqlglot/expressions/functions.py#MLForecast"
+        ]
+      },
+      {
+        "command": "str_replace",
+        "path": "sqlglot/parsers/bigquery.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "match_strategy": "exact",
+        "gate_rejected": false,
+        "structural_rejected": false,
+        "view_summary_used": false,
+        "view_unit_expanded": false,
+        "boundary_rejected": false,
+        "error_kind": null,
+        "touched_nodes": [
+          "sqlglot/parsers/bigquery.py#BigQueryParser"
+        ],
+        "post_nodes": [
+          "sqlglot/parsers/bigquery.py#BigQueryParser"
+        ]
+      },
+      {
+        "command": "str_replace",
+        "path": "sqlglot/parsers/bigquery.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "match_strategy": "exact",
+        "gate_rejected": false,
+        "structural_rejected": false,
+        "view_summary_used": false,
+        "view_unit_expanded": false,
+        "boundary_rejected": false,
+        "error_kind": null,
+        "touched_nodes": [
+          "sqlglot/parsers/bigquery.py#BigQueryParser",
+          "sqlglot/parsers/bigquery.py#BigQueryParser._parse_ml",
+          "sqlglot/parsers/bigquery.py#BigQueryParser._parse_translate"
+        ],
+        "post_nodes": [
+          "sqlglot/parsers/bigquery.py#BigQueryParser",
+          "sqlglot/parsers/bigquery.py#BigQueryParser._parse_ml",
+          "sqlglot/parsers/bigquery.py#BigQueryParser._parse_forecast",
+          "sqlglot/parsers/bigquery.py#BigQueryParser._parse_ai_forecast",
+          "sqlglot/parsers/bigquery.py#BigQueryParser._parse_translate"
+        ]
+      },
+      {
+        "command": "str_replace",
+        "path": "sqlglot/generator.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "match_strategy": "exact",
+        "gate_rejected": false,
+        "structural_rejected": false,
+        "view_summary_used": false,
+        "view_unit_expanded": false,
+        "boundary_rejected": false,
+        "error_kind": null,
+        "touched_nodes": [
+          "sqlglot/generator.py#Generator",
+          "sqlglot/generator.py#Generator.mlforecast_sql"
+        ],
+        "post_nodes": [
+          "sqlglot/generator.py#Generator",
+          "sqlglot/generator.py#Generator.mlforecast_sql",
+          "sqlglot/generator.py#Generator.aiforecast_sql"
+        ]
+      },
+      {
+        "command": "str_replace",
+        "path": "sqlglot/parsers/bigquery.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "match_strategy": "exact",
+        "gate_rejected": false,
+        "structural_rejected": false,
+        "view_summary_used": false,
+        "view_unit_expanded": false,
+        "boundary_rejected": false,
+        "error_kind": null,
+        "touched_nodes": [
+          "sqlglot/parsers/bigquery.py#BigQueryParser",
+          "sqlglot/parsers/bigquery.py#BigQueryParser._parse_ai_forecast"
+        ],
+        "post_nodes": [
+          "sqlglot/parsers/bigquery.py#BigQueryParser",
+          "sqlglot/parsers/bigquery.py#BigQueryParser._parse_ai_forecast"
+        ]
+      }
+    ]
+  },
+  "m4_telemetry": null,
+  "finish_length_hits": 0,
+  "bash_tracked_edits": [
+    "cd /testbed && python -c '\nfrom sqlglot import parse_one\nsql = \"SELECT * FROM AI.FORECAST(TABLE citibike_trips, data_col => \\\"num_trips\\\", timestamp_col => \\\"date\\\", horizon => 30)\"\nprint(parse_one(sql, dialect=\"bigquery\").sql(dialect=\"bigquery\"))\n' 2>&1 | tail -20",
+    "cd /testbed && python -c '\nfrom sqlglot import parse_one\nprint(parse_one(\"SELECT * FROM ML.FORECAST(MODEL m, STRUCT(2 AS horizon))\", read=\"bigquery\").sql(dialect=\"bigquery\"))\nprint(parse_one(\"SELECT * FROM ML.PREDICT(MODEL m, TABLE t)\", read=\"bigquery\").sql(dialect=\"bigquery\"))\n'",
+    "cd /testbed && python -c '\nimport sqlglot\nfrom sqlglot import parse_one, exp\ne = parse_one(\"SELECT * FROM ML.FORECAST(MODEL m, STRUCT(2 AS horizon))\", read=\"bigquery\")\nf = list(e.find_all(exp.MLForecast))[0]\ng = sqlglot.dialects.bigquery.BigQuery().generator()\nimport inspect\nprint(g.mlforecast_sql(f))\nprint(repr(g.func(\"FORECAST\", \"MODEL m\")))\n'",
+    "cd /testbed && grep -rn \"def normalize_func\" sqlglot/ --include=\"*.py\" | grep -v pycache; python -c '\nfrom sqlglot import parse_one\nimport sqlglot.dialects.bigquery as bq\nprint(bq.BigQuery.generator_class().instance().normalize_func(\"FORECAST\"))\n'",
+    "cd /testbed && python -c '\nimport sqlglot.generator as gmod\norig = gmod.Generator.mlforecast_sql\ndef spy(self, e):\n    r = orig(self, e)\n    return r\nimport sqlglot.dialects.bigquery as bqp\nimport sqlglot.parsers.bigquery as pmod\ne = bqp.BigQuery().parse_one(\"SELECT * FROM ML.FORECAST(MODEL m, STRUCT(2 AS horizon))\")\n# trace which method called\nimport traceback\ngen = e.sql(dialect=\"bigquery\")\nprint(gen)\n'",
+    "cd /testbed && python -c '\nimport sqlglot.generator as gmod\nfrom sqlglot import parse_one, exp\norig = gmod.Generator.mlforecast_sql\ndef spy(self, e):\n    print(\"mlforecast_sql called, meta:\", e._meta)\n    return orig(self, e)\ngmod.Generator.mlforecast_sql = spy\ne = parse_one(\"SELECT * FROM ML.FORECAST(MODEL m, STRUCT(2 AS horizon))\", read=\"bigquery\")\nprint(e.sql(dialect=\"bigquery\"))\nf = list(e.find_all(exp.MLForecast))[0]\nprint(\"meta:\", f._meta)\n'",
+    "cd /testbed && python -c '\nfrom sqlglot import parse_one, exp\ne = parse_one(\"SELECT * FROM ML.FORECAST(MODEL m, STRUCT(2 AS horizon))\", read=\"bigquery\")\nsub = e.find(exp.Subquery)\nprint(repr(sub))\ngen = e.__class__.__mro__  # noop\nimport sqlglot\ng = sqlglot.dialects.Dialect.get_or_raise(\"bigquery\").generator()\nfrom sqlglot.expressions import MLForecast\nh = g._dispatch.get(MLForecast)\nprint(\"handler:\", h)\nf = list(e.find_all(MLForecast))[0]\nprint(\"direct handler result:\", h(g, f))\nprint(\"sql of subquery this:\", g.sql(f))\n'",
+    "cd /testbed && python -c '\nfrom sqlglot import parse_one, exp\ne = parse_one(\"SELECT * FROM ML.FORECAST(MODEL m, STRUCT(2 AS horizon))\", read=\"bigquery\")\nprint(repr(e))\n'",
+    "cd /testbed && python -c '\nfrom sqlglot.dialects import bigquery\nt = bigquery.BigQuery().tokenize(\"SELECT * FROM AI.FORECAST(TABLE t, d => 1)\")\nfor tok in t: print(tok)\n'",
+    "cd /testbed && python -c '\nfrom sqlglot import parse_one\nimport sqlglot\nsql = \"SELECT * FROM AI.FORECAST(TABLE citibike_trips, data_col => \\\"num_trips\\\", timestamp_col => \\\"date\\\", horizon => 30)\"\ne = parse_one(sql, dialect=\"bigquery\")\nprint(repr(e.find(sqlglot.exp.AIForecast)))\nprint(e.sql(dialect=\"bigquery\"))\nassert e.sql(dialect=\"bigquery\") == sql\nprint(\"round trip OK\")\n'",
+    "cd /testbed && python -c '\nfrom sqlglot import parse_one\nimport sqlglot\nsql = \"SELECT * FROM AI.FORECAST(TABLE citibike_trips, data_col => \\\"num_trips\\\", timestamp_col => \\\"date\\\", horizon => 30)\"\ne = parse_one(sql, dialect=\"bigquery\")\nprint(repr(e.find(sqlglot.exp.AIForecast)))\nprint(e.sql(dialect=\"bigquery\"))\nassert e.sql(dialect=\"bigquery\") == sql, \"round trip failed\"\nprint(\"round trip OK\")\n'",
+    "cd /testbed && python -c '\nfrom sqlglot.dialects import bigquery\nt = bigquery.BigQuery().tokenize(\"SELECT \\\"num_trips\\\"\")\nfor tok in t: print(tok.token_type, repr(tok.text))\nprint(bigquery.BigQuery().tokenize('\"\\'x\\\"').token_type)\n' 2>&1; python - <<'EOF'\nfrom sqlglot import parse_one, transpile\nprint(transpile('SELECT \"num_trips\"', read=\"bigquery\", write=\"bigquery\")[0])\nEOF",
+    "cd /testbed && python - <<'EOF'\nfrom sqlglot import transpile\nfrom sqlglot.dialects import bigquery\nt = bigquery.BigQuery().tokenize('SELECT \"num_trips\"')\nfor tok in t:\n    print(tok.token_type, repr(tok.text))\nprint(transpile('SELECT \"num_trips\"', read=\"bigquery\", write=\"bigquery\")[0])\nEOF"
+  ],
+  "patch_bytes": 3610,
+  "patch_diff": "diff --git a/sqlglot/expressions/functions.py b/sqlglot/expressions/functions.py\nindex 2cfeb2bb..3cec5d4e 100644\n--- a/sqlglot/expressions/functions.py\n+++ b/sqlglot/expressions/functions.py\n@@ -329,6 +329,16 @@ class GenerateEmbedding(Expression, Func):\n     arg_types = {\"this\": True, \"expression\": True, \"params_struct\": False, \"is_text\": False}\n \n \n+class AIForecast(Expression, Func):\n+    arg_types = {\n+        \"this\": True,\n+        \"data_col\": True,\n+        \"timestamp_col\": True,\n+        \"horizon\": True,\n+        \"confidence_level\": False,\n+    }\n+\n+\n class MLForecast(Expression, Func):\n     arg_types = {\"this\": True, \"expression\": False, \"params_struct\": False}\n \ndiff --git a/sqlglot/generator.py b/sqlglot/generator.py\nindex 709ca80e..88e075fc 100644\n--- a/sqlglot/generator.py\n+++ b/sqlglot/generator.py\n@@ -4668,6 +4668,23 @@ class Generator:\n     def mlforecast_sql(self, expression: exp.MLForecast) -> str:\n         return self._ml_sql(expression, \"FORECAST\")\n \n+    def aiforecast_sql(self, expression: exp.AIForecast) -> str:\n+        table = expression.this\n+        if isinstance(table, (exp.Subquery, exp.Select)):\n+            table_sql = self.sql(table)\n+        else:\n+            table_sql = f\"TABLE {self.sql(table)}\"\n+\n+        args = [table_sql]\n+        for key in (\"data_col\", \"timestamp_col\", \"horizon\", \"confidence_level\"):\n+            value = expression.args.get(key)\n+            if value is None:\n+                continue\n+\n+            args.append(value if isinstance(value, exp.Kwarg) else f\"{key} => {self.sql(value)}\")\n+\n+        return self.func(\"FORECAST\", *args)\n+\n     def featuresattime_sql(self, expression: exp.FeaturesAtTime) -> str:\n         this_sql = self.sql(expression, \"this\")\n         if isinstance(expression.this, exp.Table):\ndiff --git a/sqlglot/parsers/bigquery.py b/sqlglot/parsers/bigquery.py\nindex f0b99ffd..6fc785cb 100644\n--- a/sqlglot/parsers/bigquery.py\n+++ b/sqlglot/parsers/bigquery.py\n@@ -285,7 +285,7 @@ class BigQueryParser(parser.Parser):\n         \"GENERATE_EMBEDDING\": lambda self: self._parse_ml(exp.GenerateEmbedding),\n         \"GENERATE_TEXT_EMBEDDING\": lambda self: self._parse_ml(exp.GenerateEmbedding, is_text=True),\n         \"VECTOR_SEARCH\": lambda self: self._parse_vector_search(),\n-        \"FORECAST\": lambda self: self._parse_ml(exp.MLForecast),\n+        \"FORECAST\": lambda self: self._parse_forecast(),\n     }\n \n     NO_PAREN_FUNCTIONS: t.ClassVar = {\n@@ -595,6 +595,28 @@ class BigQueryParser(parser.Parser):\n             )\n         )\n \n+    def _parse_forecast(self) -> exp.MLForecast | exp.AIForecast:\n+        # Check if this is AI.FORECAST by looking at previous tokens\n+        token = seq_get(self._tokens, self._index - 4)\n+        if token and token.text.upper() == \"AI\":\n+            return self._parse_ai_forecast()\n+\n+        return self._parse_ml(exp.MLForecast)\n+\n+    def _parse_ai_forecast(self) -> exp.AIForecast:\n+        self._match(TokenType.TABLE)\n+        this = self._parse_table()\n+\n+        # Named arguments, e.g \"data_col => 'num_trips'\", are set on the\n+        # expression keyed by their name\n+        kwargs: t.Dict[str, exp.Kwarg] = {}\n+        while self._match(TokenType.COMMA):\n+            arg = self._parse_lambda()\n+            if arg and isinstance(arg, exp.Kwarg):\n+                kwargs[arg.this.name] = arg\n+\n+        return self.expression(exp.AIForecast(this=this, **kwargs))\n+\n     def _parse_translate(self) -> exp.Translate | exp.MLTranslate:\n         # Check if this is ML.TRANSLATE by looking at previous tokens\n         token = seq_get(self._tokens, self._index - 4)\n",
+  "grade": {
+    "resolved": true,
+    "patch_empty": false,
+    "image": "swerebench/sweb.eval.x86_64.tobymao_1776_sqlglot-7457:latest",
+    "fail_to_pass_passed": 1,
+    "fail_to_pass_total": 1,
+    "pass_to_pass_passed": 57,
+    "pass_to_pass_total": 57,
+    "sandbox_outcome": {
+      "status": "passed",
+      "pass_count": 58,
+      "fail_count": 0,
+      "failure_summary": "",
+      "exit_code": 0,
+      "duration_s": 1.301783,
+      "stdout": "============================= test session starts ==============================\ncollected 58 items\n\ntests/dialects/test_bigquery.py ........................................ [ 68%]\n..................                                                       [100%]\n\n==================================== PASSES ====================================\n=========================== short test summary info ============================\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_annotate_timestamps\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_approx_quantiles\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_approx_quantiles_to_duckdb\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_approx_qunatiles\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_array_agg\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_array_concat\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_avoid_generating_nested_comment\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_bignumeric\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_bigquery\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_bit_aggs\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_bitwise_and\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_bitwise_not\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_cast_format_with_parentheses\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_concat\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_convert\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_declare\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_errors\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_format_temporal\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_gap_fill\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_generate_date_array\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_identifier_meta\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_inline_constructor\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_json_array\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_json_extract\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_json_extract_array\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_json_lax\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_json_object\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_md5\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_merge\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_ml_functions\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_mod\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_models\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_null_ordering\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_null_ordering_in_analytic_functions\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_override_normalization_strategy\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_pseudocolumns\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_pushdown_cte_column_names\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_quoted_identifier_meta\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_range_type\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_regexp_extract\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_remove_precision_parameterized_types\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_rename_table\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_round\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_safe_math_funcs\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_select_as_struct\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_set_operations\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_string_agg\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_to_hex\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_to_json_string\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_unix_micros\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_unix_millis\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_unix_seconds\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_unnest\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_unnest_with_offset\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_user_defined_functions\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_warnings\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_week\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_with_offset\n============================== 58 passed in 0.72s ==============================\nPW_REBENCH_RC=0\n",
+      "stderr": "WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.\n"
+    }
+  }
+}

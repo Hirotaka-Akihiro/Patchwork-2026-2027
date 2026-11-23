@@ -98,14 +98,25 @@ CORE_TEL_KEYS: tuple[str, ...] = (
     "errors",
 )
 
-#: Additive CodeStruct-only discriminators (absent in literal-mode runs).
+#: Additive CodeStruct-only discriminators read from ``editor_telemetry``
+#: (absent in literal-mode runs).
 ADDITIVE_TEL_KEYS: tuple[str, ...] = (
     "view_summaries",
     "view_unit_expansions",
     "boundary_rejections",
     "finish_length_hits",
-    "bash_tracked_edits_count",
 )
+
+#: Out-of-/tmp bash-edit counter. The dual-tool-v3 harness stores the full list
+#: of flagged bash commands as a *top-level* ``bash_tracked_edits`` field on the
+#: arm outcome (see ``benchmarks/eval/runner.py``), so this counter is derived
+#: from ``len(arm["bash_tracked_edits"])`` — it is NOT an ``editor_telemetry``
+#: field.  (Older payloads that carry an explicit integer counter fall back to
+#: ``editor_telemetry["bash_tracked_edits_count"]``.)
+BASH_EDIT_KEY = "bash_tracked_edits_count"
+
+#: Every per-arm telemetry counter reported in the fairness-audit block.
+ALL_TEL_KEYS: tuple[str, ...] = CORE_TEL_KEYS + ADDITIVE_TEL_KEYS + (BASH_EDIT_KEY,)
 
 #: Z value for the two-sided 95% Wilson score interval.
 _WILSON_Z = 1.959963984540054
@@ -158,6 +169,21 @@ def _tel_counter(row: Mapping[str, Any], key: str) -> int:
     return 0
 
 
+def _bash_edit_count(row: Mapping[str, Any]) -> int:
+    """Count of ``bash`` tool-call commands that genuinely mutate files outside
+    ``/tmp/`` for one arm outcome.
+
+    The dual-tool-v3 harness records these as a top-level ``bash_tracked_edits``
+    list on the arm outcome, so the count is ``len(arm["bash_tracked_edits"])``.
+    Older payloads that instead stamp an explicit integer
+    ``editor_telemetry["bash_tracked_edits_count"]`` are honoured as a fallback.
+    """
+    edits = row.get("bash_tracked_edits")
+    if isinstance(edits, (list, tuple)):
+        return len(edits)
+    return _tel_counter(row, BASH_EDIT_KEY)
+
+
 def extract_per_instance(payload: Mapping[str, Any]) -> list[dict[str, Any]]:
     """Normalize a factorial evaluation payload into per-instance arm records.
 
@@ -189,6 +215,7 @@ def extract_per_instance(payload: Mapping[str, Any]) -> list[dict[str, Any]]:
                 arm_values[key] = _arm_value(row, key)
             for key in CORE_TEL_KEYS + ADDITIVE_TEL_KEYS:
                 arm_values[key] = _tel_counter(row, key)
+            arm_values[BASH_EDIT_KEY] = _bash_edit_count(row)
             record["arms"][arm] = arm_values
         if record["arms"]:
             records.append(record)
@@ -240,13 +267,13 @@ def summarize_arms(
         n = len(present)
         resolved_count = sum(int(rec["arms"][arm]["resolved"]) for rec in present)
         series: dict[str, list[float]] = {key: [] for key in ("resolved", *CONTINUOUS_METRICS)}
-        tel_totals: dict[str, int] = {key: 0 for key in CORE_TEL_KEYS + ADDITIVE_TEL_KEYS}
+        tel_totals: dict[str, int] = {key: 0 for key in ALL_TEL_KEYS}
         for rec in present:
             values = rec["arms"][arm]
             for key in ("resolved", *CONTINUOUS_METRICS):
                 if values[key] is not None:
                     series[key].append(float(values[key]))
-            for key in CORE_TEL_KEYS + ADDITIVE_TEL_KEYS:
+            for key in ALL_TEL_KEYS:
                 tel_totals[key] += int(values[key])
         arm_entry: dict[str, Any] = {
             "n": n,
@@ -411,7 +438,7 @@ def bootstrap_factorial(
                 metric_out["bootstrap"][key] = {"value": point, "ci95": None, "n_boot": 0}
                 continue
             arr = np.asarray(samples, dtype=float)
-            lo_q, hi_q = (1.0 - alpha) / 2.0, 1.0 - (1.0 - alpha) / 2.0
+            lo_q, hi_q = alpha / 2.0, 1.0 - alpha / 2.0
             lo, hi = (float(np.quantile(arr, q)) for q in (lo_q, hi_q))
             metric_out["bootstrap"][key] = {"value": point, "ci95": [lo, hi], "n_boot": len(arr)}
         metric_out["bootstrap"]["meta"] = {"iters": bootstrap_iters, "seed": seed, "n_instances": n}
@@ -827,7 +854,7 @@ def format_markdown_report(report: Mapping[str, Any]) -> str:
 
     lines.append("## 2. M3 Telemetry & Fairness Audit (per-arm totals)")
     lines.append("")
-    tel_keys = list(CORE_TEL_KEYS + ADDITIVE_TEL_KEYS)
+    tel_keys = list(ALL_TEL_KEYS)
     labels = [
         "edit",
         "view",

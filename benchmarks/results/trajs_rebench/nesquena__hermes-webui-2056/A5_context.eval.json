@@ -1,0 +1,164 @@
+{
+  "arm": "A5_context",
+  "regime": {
+    "R": 1,
+    "E": 0,
+    "editor_mode": "literal",
+    "V": 0
+  },
+  "cache_config": {
+    "bridge_contract": "dual-tool-v3",
+    "model": "qwen3.8-27b",
+    "step_limit": 45,
+    "reasoning_effort": "medium",
+    "r1_max_tokens": 2500,
+    "r1_max_nodes": 15,
+    "benchmark": "swe-rebench",
+    "v_factor": 0,
+    "tokenizer_backend": "vllm_tokenize",
+    "temperature": 1.0,
+    "top_p": 0.95,
+    "top_k": 20,
+    "seed": 42
+  },
+  "instance_id": "nesquena__hermes-webui-2056",
+  "turns": 38,
+  "exit_status": "Submitted",
+  "prompt_tokens": 775501,
+  "completion_tokens": 14326,
+  "reasoning_tokens": 7347,
+  "total_tokens": 789827,
+  "agent_wall_s": 349.902798,
+  "wall_s": 378.378889,
+  "m1_wall_s": 9.700957,
+  "m2_wall_s": 0.58477,
+  "r1_context_meta": {
+    "ranked_node_ids": [
+      "api/config.py#resolve_model_provider",
+      "api/config.py#StreamChannel",
+      "api/config.py#_named_custom_provider_slug_for_base_url",
+      "api/config.py#get_available_models",
+      "api/config.py#get_available_models._build_available_models_uncached",
+      "api/config.py#get_available_models._build_available_models_uncached._configured_provider_for_base_url",
+      "api/config.py#_custom_provider_slug_from_name",
+      "api/config.py#resolve_custom_provider_connection",
+      "api/config.py#_resolve_provider_alias",
+      "api/config.py#_named_custom_provider_slug_for_provider",
+      "api/config.py#_named_custom_provider_slugs",
+      "api/config.py#set_hermes_default_model",
+      "api/config.py#_resolve_configured_provider_id",
+      "api/config.py#_get_config_path",
+      "api/config.py#_custom_provider_entries"
+    ],
+    "ranked_files": [
+      "api/config.py"
+    ],
+    "enclosing_classes": [
+      "api/config.py#StreamChannel"
+    ],
+    "context_node_ids": [
+      "api/config.py#resolve_model_provider"
+    ],
+    "context_tokens": 2300,
+    "header_tokens": 139,
+    "total_r1_tokens": 2500,
+    "m2_wall_s": 0.58477
+  },
+  "editor_telemetry": {
+    "mode": "literal",
+    "edit_calls": 3,
+    "view_calls": 0,
+    "create_calls": 1,
+    "str_replace_calls": 2,
+    "insert_calls": 0,
+    "applied": 3,
+    "changed": 3,
+    "indent_rescues": 0,
+    "compile_gate_rejections": 0,
+    "structural_rejections": 0,
+    "errors": 0,
+    "view_summaries": 0,
+    "view_unit_expansions": 0,
+    "boundary_rejections": 0,
+    "events": [
+      {
+        "command": "str_replace",
+        "path": "api/config.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "match_strategy": "exact",
+        "gate_rejected": false,
+        "structural_rejected": false,
+        "view_summary_used": false,
+        "view_unit_expanded": false,
+        "boundary_rejected": false,
+        "error_kind": null,
+        "touched_nodes": [],
+        "post_nodes": []
+      },
+      {
+        "command": "str_replace",
+        "path": "api/config.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "match_strategy": "exact",
+        "gate_rejected": false,
+        "structural_rejected": false,
+        "view_summary_used": false,
+        "view_unit_expanded": false,
+        "boundary_rejected": false,
+        "error_kind": null,
+        "touched_nodes": [],
+        "post_nodes": []
+      },
+      {
+        "command": "create",
+        "path": "tests/test_custom_provider_paren_host_port_slug.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "match_strategy": null,
+        "gate_rejected": false,
+        "structural_rejected": false,
+        "view_summary_used": false,
+        "view_unit_expanded": false,
+        "boundary_rejected": false,
+        "error_kind": null,
+        "touched_nodes": [],
+        "post_nodes": []
+      }
+    ]
+  },
+  "m4_telemetry": null,
+  "finish_length_hits": 0,
+  "bash_tracked_edits": [
+    "cat > /tmp/repro.py <<'EOF'\nimport api.config as cfg_mod\n\ncfg_mod.cfg[\"model\"] = {\"provider\": \"custom\", \"default\": \"deepseek-v4-flash\"}\ncfg_mod.cfg[\"custom_providers\"] = [\n    {\"name\": \"Local (127.0.0.1:15721)\", \"base_url\": \"http://127.0.0.1:15721/v1\",\n     \"model\": \"deepseek-v4-flash\"}\n]\n\n# Path 1: plain model id matched by custom_providers (early return, fine)\nprint(\"plain:\", cfg_mod.resolve_model_provider(\"deepseek-v4-flash\"))\n\n# Path 2: @qualified form\nprint(\"at:\", cfg_mod.resolve_model_provider(\"@custom:local-(127.0.0.1:15721):deepseek-v4-flash\"))\n\n# host:port-style slug from base_url authority\nprint(\"hostport:\", cfg_mod.resolve_model_provider(\"@custom:10.8.71.41:8080:Qwen3\"))\nprint(\"hostport-local:\", cfg_mod.resolve_model_provider(\"@custom:127.0.0.1:15721:deepseek-v4-flash\"))\n\n# #1776 over-split case: custom:my-key:some-model:free\nprint(\"1776:\", cfg_mod.resolve_model_provider(\"@custom:my-key:some-model:free\"))\nEOF\npython /tmp/repro.py",
+    "pwd; ls; python -c \"import sys; print(sys.path)\" 2>/dev/null | head -1; ls tests | head",
+    "cd /testbed && python - <<'EOF'\nimport sys; sys.path.insert(0, \"/testbed\")\nimport api.config as cfg_mod\n\ncfg_mod.cfg[\"model\"] = {\"provider\": \"custom\", \"default\": \"deepseek-v4-flash\"}\ncfg_mod.cfg[\"custom_providers\"] = [\n    {\"name\": \"Local (127.0.0.1:15721)\", \"base_url\": \"http://127.0.0.1:15721/v1\",\n     \"model\": \"deepseek-v4-flash\"}\n]\n\nprint(\"plain:\", cfg_mod.resolve_model_provider(\"deepseek-v4-flash\"))\nprint(\"at:\", cfg_mod.resolve_model_provider(\"@custom:local-(127.0.0.1:15721):deepseek-v4-flash\"))\nprint(\"hostport:\", cfg_mod.resolve_model_provider(\"@custom:10.8.71.41:8080:Qwen3\"))\nprint(\"hostport-local:\", cfg_mod.resolve_model_provider(\"@custom:127.0.0.1:15721:deepseek-v4-flash\"))\nprint(\"1776:\", cfg_mod.resolve_model_provider(\"@custom:my-key:some-model:free\"))\nprint(\"1776-free-suffix-model:\", cfg_mod.resolve_model_provider(\"@custom:my-key:some-model:free\") )\nEOF",
+    "cd /testbed && python - <<'EOF'\nimport sys; sys.path.insert(0, \"/testbed\")\nimport api.config as cfg_mod\n\ncfg_mod.cfg[\"model\"] = {\"provider\": \"custom\", \"default\": \"deepseek-v4-flash\"}\ncfg_mod.cfg[\"custom_providers\"] = [\n    {\"name\": \"Local (127.0.0.1:15721)\", \"base_url\": \"http://127.0.0.1:15721/v1\",\n     \"model\": \"deepseek-v4-flash\"}\n]\n\nprint(\"plain:\", cfg_mod.resolve_model_provider(\"deepseek-v4-flash\"))\nr = cfg_mod.resolve_model_provider(\"@custom:local-(127.0.0.1:15721):deepseek-v4-flash\")\nprint(\"at:\", r)\nassert r == (\"deepseek-v4-flash\", \"custom:local-(127.0.0.1:15721)\", None), r\nprint(\"hostport:\", cfg_mod.resolve_model_provider(\"@custom:10.8.71.41:8080:Qwen3\"))\nprint(\"hostport-local:\", cfg_mod.resolve_model_provider(\"@custom:127.0.0.1:15721:deepseek-v4-flash\"))\nprint(\"1776:\", cfg_mod.resolve_model_provider(\"@custom:my-key:some-model:free\"))\nprint(\"1776b:\", cfg_mod.resolve_model_provider(\"@custom:my-key:model:thinking\"))\n# decorated + suffix (ambiguous, but must not corrupt)\nprint(\"decorated-suffix:\", cfg_mod.resolve_model_provider(\"@custom:local-(127.0.0.1:15721):m:free\"))\n# non-hostport paren must still peel\nprint(\"paren-noporth:\", cfg_mod.resolve_model_provider(\"@custom:my-(v2):model:free\"))\n# free-suffix openrouter still fine\nprint(\"or-free:\", cfg_mod.resolve_model_provider(\"@openrouter:tencent/hy3-preview:free\"))\nEOF",
+    "cd /testbed && python -m pytest tests/test_custom_provider_paren_host_port_slug.py tests/test_resolve_model_provider_free_suffix.py tests/test_model_resolver.py -q 2>&1 | tail -2 && python - <<'EOF'\nimport api.config as cfg_mod\ncfg_mod.cfg[\"model\"] = {\"provider\": \"custom\", \"default\": \"deepseek-v4-flash\"}\ncfg_mod.cfg[\"custom_providers\"] = [\n    {\"name\": \"Local (127.0.0.1:15721)\", \"base_url\": \"http://127.0.0.1:15721/v1\",\n     \"model\": \"deepseek-v4-flash\"}\n]\nprint(cfg_mod.resolve_model_provider(\"@custom:local-(127.0.0.1:15721):deepseek-v4-flash\"))\nEOF"
+  ],
+  "patch_bytes": 6829,
+  "patch_diff": "diff --git a/api/config.py b/api/config.py\nindex 0c241ce..08ab3ae 100644\n--- a/api/config.py\n+++ b/api/config.py\n@@ -15,6 +15,7 @@ import json\n import logging\n import os\n import queue\n+import re\n import sys\n import threading\n import time\n@@ -1441,18 +1442,12 @@ def _base_url_points_at_local_server(base_url: str) -> bool:\n         return False\n \n \n-def _custom_slug_rest_looks_like_host_port(rest: str) -> bool:\n-    \"\"\"True when ``custom:<rest>`` is an endpoint-style slug ``host:port``.\n-\n-    WebUI sometimes derives ``custom:10.8.71.41:8080`` from ``base_url`` authority.\n-    The #1776 peel must not treat that middle colon as part of an eaten model\n-    segment \u2014 otherwise ``@custom:10.8.71.41:8080:Qwen3`` wrongly becomes model\n-    ``8080:Qwen3``.\n-    \"\"\"\n-    rest = str(rest or \"\").strip()\n-    if \":\" not in rest:\n+def _is_host_port_value(candidate: str) -> bool:\n+    \"\"\"True when ``candidate`` is a single ``host:port`` endpoint value.\"\"\"\n+    candidate = str(candidate or \"\").strip()\n+    if \":\" not in candidate:\n         return False\n-    host, port_s = rest.rsplit(\":\", 1)\n+    host, port_s = candidate.rsplit(\":\", 1)\n     if not host or \":\" in host:\n         return False\n     if not port_s.isdigit():\n@@ -1479,6 +1474,31 @@ def _custom_slug_rest_looks_like_host_port(rest: str) -> bool:\n     return False\n \n \n+def _custom_slug_rest_looks_like_host_port(rest: str) -> bool:\n+    \"\"\"True when ``custom:<rest>`` is an endpoint-style slug ``host:port``.\n+\n+    WebUI sometimes derives ``custom:10.8.71.41:8080`` from ``base_url`` authority.\n+    The #1776 peel must not treat that middle colon as part of an eaten model\n+    segment \u2014 otherwise ``@custom:10.8.71.41:8080:Qwen3`` wrongly becomes model\n+    ``8080:Qwen3``.\n+\n+    Also tolerates decorated slugs derived from ``custom_providers`` display\n+    names that wrap the endpoint in parentheses, e.g.\n+    ``local-(127.0.0.1:15721)`` from the name ``Local (127.0.0.1:15721)``.\n+    The parenthesized host:port is still a single endpoint slug, so the\n+    #1776 peel must not treat that colon as an eaten model segment either\n+    (doing so corrupts the model into ``15721):<model>``).\n+    \"\"\"\n+    rest = str(rest or \"\").strip()\n+    if not _is_host_port_value(rest):\n+        # Scan for a parenthesized host:port inside a decorated slug.\n+        for m in re.finditer(r\"\\(([^()]*)\\)\", rest):\n+            if _is_host_port_value(m.group(1)):\n+                return True\n+        return False\n+    return True\n+\n+\n def _get_provider_base_url(provider_id):\n     \"\"\"Look up the configured base_url for a provider (e.g. lmstudio).\n \ndiff --git a/tests/test_custom_provider_paren_host_port_slug.py b/tests/test_custom_provider_paren_host_port_slug.py\nnew file mode 100644\nindex 0000000..ae35baa\n--- /dev/null\n+++ b/tests/test_custom_provider_paren_host_port_slug.py\n@@ -0,0 +1,109 @@\n+\"\"\"\n+Regression tests: custom provider names containing parentheses and a port.\n+\n+``hermes setup`` can generate a ``custom_providers`` entry like::\n+\n+    - name: \"Local (127.0.0.1:15721)\"\n+      base_url: http://127.0.0.1:15721/v1\n+      model: deepseek-v4-flash\n+\n+The name-to-slug transform turns that into ``custom:local-(127.0.0.1:15721)``.\n+When the dropdown qualifies the model as\n+``@custom:local-(127.0.0.1:15721):deepseek-v4-flash``, the ``resolve_model_provider``\n+#1776 over-split peel used to misread the port's colon as a model-suffix\n+separator, producing the corrupted model string ``15721):deepseek-v4-flash``\n+(which the API rejects with HTTP 400).\n+\n+The fix makes ``_custom_slug_rest_looks_like_host_port`` tolerate a\n+parenthesized host:port inside the slug, so the port colon is no longer\n+peeled into the model.\n+\"\"\"\n+\n+import api.config as cfg_mod\n+\n+\n+def _with_custom_provider(name, model, base_url):\n+    old_model = dict(cfg_mod.cfg.get(\"model\", {}))\n+    old_custom = cfg_mod.cfg.get(\"custom_providers\")\n+    cfg_mod.cfg[\"model\"] = {\"provider\": \"custom\", \"default\": model}\n+    cfg_mod.cfg[\"custom_providers\"] = [\n+        {\"name\": name, \"base_url\": base_url, \"model\": model}\n+    ]\n+    return old_model, old_custom\n+\n+\n+def _restore(old_model, old_custom):\n+    cfg_mod.cfg[\"model\"] = old_model\n+    cfg_mod.cfg[\"custom_providers\"] = old_custom\n+\n+\n+def test_paren_host_port_slug_not_corrupted():\n+    \"\"\"@custom:local-(127.0.0.1:15721):deepseek-v4-flash must not over-split.\"\"\"\n+    old = _with_custom_provider(\n+        \"Local (127.0.0.1:15721)\",\n+        \"deepseek-v4-flash\",\n+        \"http://127.0.0.1:15721/v1\",\n+    )\n+    try:\n+        model, provider, _ = cfg_mod.resolve_model_provider(\n+            \"@custom:local-(127.0.0.1:15721):deepseek-v4-flash\"\n+        )\n+        assert model == \"deepseek-v4-flash\", f\"model corrupted: {model!r}\"\n+        assert provider == \"custom:local-(127.0.0.1:15721)\", f\"provider corrupted: {provider!r}\"\n+    finally:\n+        _restore(*old)\n+\n+\n+def test_plain_match_uses_entry_base_url():\n+    \"\"\"Plain model id still routes to the named custom provider + base_url.\"\"\"\n+    old = _with_custom_provider(\n+        \"Local (127.0.0.1:15721)\",\n+        \"deepseek-v4-flash\",\n+        \"http://127.0.0.1:15721/v1\",\n+    )\n+    try:\n+        model, provider, base_url = cfg_mod.resolve_model_provider(\"deepseek-v4-flash\")\n+        assert model == \"deepseek-v4-flash\"\n+        assert provider == \"custom:local-(127.0.0.1:15721)\"\n+        assert base_url == \"http://127.0.0.1:15721/v1\"\n+    finally:\n+        _restore(*old)\n+\n+\n+def test_pure_host_port_slug_still_not_peeled():\n+    \"\"\"#1776 exception: custom:10.8.71.41:8080 must not lose the port.\"\"\"\n+    old = _with_custom_provider(\"Local\", \"Qwen3\", \"http://10.8.71.41:8080/v1\")\n+    try:\n+        model, provider, _ = cfg_mod.resolve_model_provider(\n+            \"@custom:10.8.71.41:8080:Qwen3\"\n+        )\n+        assert model == \"Qwen3\"\n+        assert provider == \"custom:10.8.71.41:8080\"\n+    finally:\n+        _restore(*old)\n+\n+\n+def test_suffix_still_peeled_for_plain_custom_slug():\n+    \"\"\"#1776: @custom:my-key:some-model:free still peels one segment.\"\"\"\n+    old = _with_custom_provider(\"My Key\", \"some-model:free\", \"http://x/v1\")\n+    try:\n+        model, provider, _ = cfg_mod.resolve_model_provider(\n+            \"@custom:my-key:some-model:free\"\n+        )\n+        assert model == \"some-model:free\"\n+        assert provider == \"custom:my-key\"\n+    finally:\n+        _restore(*old)\n+\n+\n+def test_paren_without_host_port_still_peeled():\n+    \"\"\"Parentheses alone (no host:port inside) must not block the #1776 peel.\"\"\"\n+    old = _with_custom_provider(\"My (v2)\", \"model:free\", \"http://x/v1\")\n+    try:\n+        model, provider, _ = cfg_mod.resolve_model_provider(\n+            \"@custom:my-(v2):model:free\"\n+        )\n+        assert model == \"model:free\"\n+        assert provider == \"custom:my-(v2)\"\n+    finally:\n+        _restore(*old)\n",
+  "grade": {
+    "resolved": false,
+    "patch_empty": false,
+    "image": "swerebench/sweb.eval.x86_64.nesquena_1776_hermes-webui-2056:latest",
+    "fail_to_pass_passed": 0,
+    "fail_to_pass_total": 3,
+    "pass_to_pass_passed": 54,
+    "pass_to_pass_total": 54,
+    "sandbox_outcome": {
+      "status": "failed",
+      "pass_count": 54,
+      "fail_count": 3,
+      "failure_summary": "=========================\nPASSED tests/test_custom_providers_in_panel.py::TestCustomProvidersInGetProviders::test_custom_provider_with_models\nPASSED tests/test_custom_providers_in_panel.py::TestCustomProvidersInGetProviders::test_custom_provider_with_multi_models\nPASSED tests/test_custom_providers_in_panel.py::TestCustomProvidersInGetProviders::test_custom_provider_no_key\nPASSED tests/test_custom_providers_in_panel.py::TestCustomProvidersInGetProviders::test_empty_custom_providers_no_crash\nPASSED tests/test_custom_providers_in_panel.py::TestCustomProvidersInGetProviders::test_custom_provider_bare_api_key\nPASSED tests/test_custom_providers_in_panel.py::TestCustomProvidersInGetProviders::test_custom_provider_no_name_skipped\nPASSED tests/test_custom_providers_in_panel.py::TestDeepSeekV4Models::test_v4_models_in_provider_models\nPASSED tests/test_custom_providers_in_panel.py::TestDeepSeekV4Models::test_zai_models_include_glm_series\nPASSED tests/test_custom_providers_in_panel.py::TestDeepSeekV4Models::test_zai_in_onboarding_setup\nPASSED tests/test_custom_providers_in_panel.py::TestDeepSeekV4Models::test_deepseek_onboarding_default_is_v4\nPASSED tests/test_model_resolver.py::test_openrouter_free_keeps_full_path\nPASSED tests/test_model_resolver.py::test_openrouter_model_with_provider_prefix\nPASSED tests/test_model_resolver.py::test_anthropic_prefix_stripped_for_direct_api\nPASSED tests/test_model_resolver.py::test_openai_prefix_stripped_for_direct_api\nPASSED tests/test_model_resolver.py::test_cross_provider_routes_through_openrouter\nPASSED tests/test_model_resolver.py::test_bare_model_uses_config_provider\nPASSED tests/test_model_resolver.py::test_empty_model_returns_config_defaults\nPASSED tests/test_model_resolver.py::test_provider_hint_routes_to_specific_provider\nPASSED tests/test_model_resolver.py::test_provider_hint_zai\nPASSED tests/test_model_resolver.py::test_provider_hint_deepseek\nPASSED tests/test_model_resolver.py::test_slash_prefix_non_default_still_routes_openrouter",
+      "exit_code": 1,
+      "duration_s": 1.798504,
+      "stdout": "t_model_resolver.py .............F...........                   [ 63%]\ntests/test_provider_management.py ...........F.........                  [100%]\n\n=================================== FAILURES ===================================\nE   AssertionError: assert 'custom:local-127.0.0.1-15721' in {'alibaba', 'anthropic', 'copilot', 'copilot-acp', 'custom:Local (127.0.0.1:15721)', 'deepseek', ...}\n/testbed/tests/test_custom_providers_in_panel.py:225: AssertionError: assert 'custom:local-127.0.0.1-15721' in {'alibaba', 'anthropic', 'copilot', 'copilot-acp', 'custom:Local (127.0.0.1:15721)', 'deepseek', ...}\nE   AssertionError: assert 'custom:local....0.0.1:15721)' == 'custom:local-127.0.0.1-15721'\n      \n      - custom:local-127.0.0.1-15721\n      ?                       ^\n      + custom:local-(127.0.0.1:15721)\n      ?              +         ^     +\n/testbed/tests/test_model_resolver.py:196: AssertionError: assert 'custom:local....0.0.1:15721)' == 'custom:local-127.0.0.1-15721'\nE   AssertionError: assert 'api_key' not in {'api_key': '${LOCAL_PORT_API_KEY}', 'base_url': 'http://127.0.0.1:15721/v1', 'model': 'deepseek-v4-flash', 'name': 'Local (127.0.0.1:15721)'}\n/testbed/tests/test_provider_management.py:414: AssertionError: assert 'api_key' not in {'api_key': '${LOCAL_PORT_API_KEY}', 'base_url': 'http://127.0.0.1:15721/v1', 'model': 'deepseek-v4-flash', 'name': 'Local (127.0.0.1:15721)'}\n==================================== PASSES ====================================\n___________ test_no_phantom_custom_group_when_active_provider_is_set ___________\n------------------------------ Captured log call -------------------------------\nWARNING  api.config:config.py:3325 Failed to load OpenAI Codex models from hermes_cli\n_____________ test_default_model_lands_under_active_provider_group _____________\n------------------------------ Captured log call -------------------------------\nWARNING  api.config:config.py:3325 Failed to load OpenAI Codex models from hermes_cli\n_____________ test_unknown_providers_do_not_inherit_default_model ______________\n------------------------------ Captured log call -------------------------------\nWARNING  api.config:config.py:3325 Failed to load OpenAI Codex models from hermes_cli\n=========================== short test summary info ============================\nPASSED tests/test_custom_providers_in_panel.py::TestCustomProvidersInGetProviders::test_custom_provider_with_models\nPASSED tests/test_custom_providers_in_panel.py::TestCustomProvidersInGetProviders::test_custom_provider_with_multi_models\nPASSED tests/test_custom_providers_in_panel.py::TestCustomProvidersInGetProviders::test_custom_provider_no_key\nPASSED tests/test_custom_providers_in_panel.py::TestCustomProvidersInGetProviders::test_empty_custom_providers_no_crash\nPASSED tests/test_custom_providers_in_panel.py::TestCustomProvidersInGetProviders::test_custom_provider_bare_api_key\nPASSED tests/test_custom_providers_in_panel.py::TestCustomProvidersInGetProviders::test_custom_provider_no_name_skipped\nPASSED tests/test_custom_providers_in_panel.py::TestDeepSeekV4Models::test_v4_models_in_provider_models\nPASSED tests/test_custom_providers_in_panel.py::TestDeepSeekV4Models::test_zai_models_include_glm_series\nPASSED tests/test_custom_providers_in_panel.py::TestDeepSeekV4Models::test_zai_in_onboarding_setup\nPASSED tests/test_custom_providers_in_panel.py::TestDeepSeekV4Models::test_deepseek_onboarding_default_is_v4\nPASSED tests/test_model_resolver.py::test_openrouter_free_keeps_full_path\nPASSED tests/test_model_resolver.py::test_openrouter_model_with_provider_prefix\nPASSED tests/test_model_resolver.py::test_anthropic_prefix_stripped_for_direct_api\nPASSED tests/test_model_resolver.py::test_openai_prefix_stripped_for_direct_api\nPASSED tests/test_model_resolver.py::test_cross_provider_routes_through_openrouter\nPASSED tests/test_model_resolver.py::test_bare_model_uses_config_provider\nPASSED tests/test_model_resolver.py::test_empty_model_returns_config_defaults\nPASSED tests/test_model_resolver.py::test_provider_hint_routes_to_specific_provider\nPASSED tests/test_model_resolver.py::test_provider_hint_zai\nPASSED tests/test_model_resolver.py::test_provider_hint_deepseek\nPASSED tests/test_model_resolver.py::test_slash_prefix_non_default_still_routes_openrouter\nPASSED tests/test_model_resolver.py::test_custom_provider_model_with_slash_routes_to_named_custom_provider\nPASSED tests/test_model_resolver.py::test_custom_provider_models_dict_routes_to_named_custom_provider\nPASSED tests/test_model_resolver.py::test_safe_custom_provider_hint_keeps_model_after_port_slug\nPASSED tests/test_model_resolver.py::test_default_model_not_shadowed_by_overlapping_custom_provider\nPASSED tests/test_model_resolver.py::test_default_model_shadowed_with_xiaomi_provider\nPASSED tests/test_model_resolver.py::test_non_default_provider_models_use_hint_prefix\nPASSED tests/test_model_resolver.py::test_no_duplicate_when_default_model_is_prefixed\nPASSED tests/test_model_resolver.py::test_default_provider_models_not_prefixed\nPASSED tests/test_model_resolver.py::test_no_phantom_custom_group_when_active_provider_is_set\nPASSED tests/test_model_resolver.py::test_default_model_lands_under_active_provider_group\nPASSED tests/test_model_resolver.py::test_unknown_providers_do_not_inherit_default_model\nPASSED tests/test_model_resolver.py::test_custom_endpoint_uses_model_config_api_key_for_model_discovery\nPASSED tests/test_model_resolver.py::test_custom_endpoint_slash_model_routes_to_custom_not_openrouter\nPASSED tests/test_provider_management.py::TestGetProviders::test_returns_list_of_known_providers\nPASSED tests/test_provider_management.py::TestGetProviders::test_provider_entries_have_required_fields\nPASSED tests/test_provider_management.py::TestGetProviders::test_oauth_providers_not_configurable\nPASSED tests/test_provider_management.py::TestGetProviders::test_openai_codex_provider_card_prefers_live_catalog\nPASSED tests/test_provider_management.py::TestSetProviderKey::test_set_key_writes_to_env_file\nPASSED tests/test_provider_management.py::TestSetProviderKey::test_remove_key_deletes_from_env_file\nPASSED tests/test_provider_management.py::TestSetProviderKey::test_oauth_provider_rejected\nPASSED tests/test_provider_management.py::TestSetProviderKey::test_short_key_rejected\nPASSED tests/test_provider_management.py::TestSetProviderKey::test_empty_provider_id_rejected\nPASSED tests/test_provider_management.py::TestSetProviderKey::test_newline_in_key_rejected\nPASSED tests/test_provider_management.py::TestRemoveProviderKey::test_clean_provider_key_uses_late_bound_config_path\nPASSED tests/test_provider_management.py::TestRemoveProviderKey::test_remove_provider_key_calls_set_with_none\nPASSED tests/test_provider_management.py::TestProvidersEndpoints::test_get_providers_returns_200\nPASSED tests/test_provider_management.py::TestProvidersEndpoints::test_post_provider_set_key\nPASSED tests/test_provider_management.py::TestProvidersEndpoints::test_post_provider_remove_key\nPASSED tests/test_provider_management.py::TestProvidersEndpoints::test_post_provider_delete\nPASSED tests/test_provider_management.py::TestProvidersEndpoints::test_post_provider_missing_id\nPASSED tests/test_provider_management.py::TestProvidersEndpoints::test_post_provider_delete_missing_id\nPASSED tests/test_provider_management.py::TestIssue1410OllamaEnvVarBleed::test_ollama_local_not_configured_when_only_cloud_env_var_set\nPASSED tests/test_provider_management.py::TestIssue1410OllamaEnvVarBleed::test_ollama_local_still_configured_via_config_yaml\nFAILED tests/test_custom_providers_in_panel.py::TestCustomProvidersInGetProviders::test_custom_provider_parenthesized_port_uses_safe_provider_id\nFAILED tests/test_model_resolver.py::test_custom_provider_name_with_parenthesized_port_uses_safe_slug\nFAILED tests/test_provider_management.py::TestRemoveProviderKey::test_clean_custom_provider_key_matches_safe_name_slug\n========================= 3 failed, 54 passed in 1.09s =========================\nPW_REBENCH_RC=1\n",
+      "stderr": "WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.\n"
+    }
+  }
+}

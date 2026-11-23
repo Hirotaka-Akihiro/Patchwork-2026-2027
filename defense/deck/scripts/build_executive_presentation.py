@@ -492,8 +492,9 @@ NOTES = {
         "the context with thousands of irrelevant lines — in our motivating case study, fourteen hundred matches "
         "across thirty-eight files with over ninety-nine percent noise.\n\n"
         "In our own measured POC on requests, flat grep produced ninety-six percent false-positive noise across "
-        "twenty-five files. Then, prior literature from CodeStruct shows that raw string diffs fail up to seventy-eight percent "
-        "of the time on multi-file edits from whitespace and syntax drift. And TraceCoder showed that blind test reruns burn context on random edits.\n\n"
+        "twenty-five files. Then, prior literature from CodeStruct — published at ACL 2026 — "
+        "measured tool-error reductions of seventy-six to eighty-eight percent on capable models, and drove the "
+        "empty-patch rate from forty-six point six percent down to seven point two percent. And TraceCoder showed that blind test reruns burn context on random edits.\n\n"
         "Each failure was studied in isolation. At Final-1, we establish the true empirical naive baseline on "
         "SWE-bench Pro and measure the joint lift of all three."),
 
@@ -668,8 +669,8 @@ def slide02_problem(prs):
          "Full-text search floods context across 38 files", RUBY),
         ("245K Context Saturation", "Lost-in-the-Middle Collapse",
          "Excess tokens degrade reasoning fidelity and trigger timeouts", AMBER),
-        ("78% Patch Rejection", "Hallucinated Diffs & Syntax Drift",
-         "Brittle line offsets fail on multi-file structural edits", INDIGO),
+        ("-76.2%→-87.8% Tool Errors", "CodeStruct (ACL '26) Capable-Model Reduction",
+         "Empty-patch rate falls 46.6% → 7.2% once edits are structure-verified", INDIGO),
     ]
     y = CONTENT_TOP
     for stat, title, sub, accent in cards:

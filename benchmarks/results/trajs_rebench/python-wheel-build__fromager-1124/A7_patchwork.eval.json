@@ -1,0 +1,224 @@
+{
+  "arm": "A7_patchwork",
+  "regime": {
+    "R": 1,
+    "E": 1,
+    "editor_mode": "structured",
+    "V": 0
+  },
+  "cache_config": {
+    "bridge_contract": "dual-tool-v3",
+    "model": "qwen3.8-27b",
+    "step_limit": 45,
+    "reasoning_effort": "medium",
+    "r1_max_tokens": 2500,
+    "r1_max_nodes": 15,
+    "benchmark": "swe-rebench",
+    "v_factor": 0,
+    "tokenizer_backend": "vllm_tokenize",
+    "temperature": 1.0,
+    "top_p": 0.95,
+    "top_k": 20,
+    "seed": 42
+  },
+  "instance_id": "python-wheel-build__fromager-1124",
+  "turns": 44,
+  "exit_status": "Submitted",
+  "prompt_tokens": 1738641,
+  "completion_tokens": 22305,
+  "reasoning_tokens": 12309,
+  "total_tokens": 1760946,
+  "agent_wall_s": 299.33021,
+  "wall_s": 325.826542,
+  "m1_wall_s": 5.448634,
+  "m2_wall_s": 0.276262,
+  "r1_context_meta": {
+    "ranked_node_ids": [
+      "src/fromager/wheels.py#add_extra_metadata_to_wheels",
+      "src/fromager/resolver.py#resolve_package_cooldown",
+      "src/fromager/dependency_graph.py#DependencyGraph._add_node",
+      "src/fromager/bootstrapper.py#Bootstrapper._look_for_existing_wheel",
+      "src/fromager/bootstrapper.py#Bootstrapper._get_version_from_package_metadata",
+      "src/fromager/dependency_graph.py#DependencyGraph.add_dependency",
+      "src/fromager/wheels.py#build_wheel",
+      "src/fromager/bootstrapper.py#Bootstrapper.resolve_and_add_top_level",
+      "src/fromager/dependency_graph.py#DependencyGraph.get_top_level_requirement",
+      "src/fromager/packagesettings/_pbi.py#PackageBuildInfo.resolver_min_release_age",
+      "src/fromager/dependency_graph.py#DependencyGraph",
+      "src/fromager/bootstrapper.py#Bootstrapper._bootstrap_single_version",
+      "src/fromager/packagesettings/_pbi.py#PackageBuildInfo",
+      "src/fromager/bootstrapper.py#Bootstrapper._download_wheel_from_cache",
+      "src/fromager/dependency_graph.py#DependencyNode._traverse_install_requirements"
+    ],
+    "ranked_files": [
+      "src/fromager/wheels.py",
+      "src/fromager/resolver.py",
+      "src/fromager/dependency_graph.py",
+      "src/fromager/bootstrapper.py",
+      "src/fromager/packagesettings/_pbi.py"
+    ],
+    "enclosing_classes": [
+      "src/fromager/dependency_graph.py#DependencyGraph",
+      "src/fromager/bootstrapper.py#Bootstrapper",
+      "src/fromager/packagesettings/_pbi.py#PackageBuildInfo",
+      "src/fromager/dependency_graph.py#DependencyNode"
+    ],
+    "context_node_ids": [
+      "src/fromager/wheels.py#add_extra_metadata_to_wheels",
+      "src/fromager/resolver.py#resolve_package_cooldown",
+      "src/fromager/dependency_graph.py#DependencyGraph._add_node",
+      "src/fromager/packagesettings/_pbi.py#PackageBuildInfo.resolver_min_release_age"
+    ],
+    "context_tokens": 1791,
+    "header_tokens": 646,
+    "total_r1_tokens": 2498,
+    "m2_wall_s": 0.276262
+  },
+  "editor_telemetry": {
+    "mode": "structured",
+    "edit_calls": 4,
+    "view_calls": 0,
+    "create_calls": 1,
+    "str_replace_calls": 3,
+    "insert_calls": 0,
+    "applied": 4,
+    "changed": 4,
+    "indent_rescues": 0,
+    "compile_gate_rejections": 0,
+    "structural_rejections": 0,
+    "errors": 0,
+    "view_summaries": 0,
+    "view_unit_expansions": 0,
+    "boundary_rejections": 0,
+    "events": [
+      {
+        "command": "str_replace",
+        "path": "src/fromager/resolver.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "match_strategy": "exact",
+        "gate_rejected": false,
+        "structural_rejected": false,
+        "view_summary_used": false,
+        "view_unit_expanded": false,
+        "boundary_rejected": false,
+        "error_kind": null,
+        "touched_nodes": [
+          "src/fromager/resolver.py#resolve_package_cooldown"
+        ],
+        "post_nodes": [
+          "src/fromager/resolver.py#is_exact_version_pin",
+          "src/fromager/resolver.py#resolve_package_cooldown"
+        ]
+      },
+      {
+        "command": "str_replace",
+        "path": "src/fromager/resolver.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "match_strategy": "exact",
+        "gate_rejected": false,
+        "structural_rejected": false,
+        "view_summary_used": false,
+        "view_unit_expanded": false,
+        "boundary_rejected": false,
+        "error_kind": null,
+        "touched_nodes": [
+          "src/fromager/resolver.py#BaseProvider",
+          "src/fromager/resolver.py#BaseProvider.is_satisfied_by",
+          "src/fromager/resolver.py#BaseProvider.is_blocked_by_cooldown"
+        ],
+        "post_nodes": [
+          "src/fromager/resolver.py#BaseProvider",
+          "src/fromager/resolver.py#BaseProvider.is_satisfied_by",
+          "src/fromager/resolver.py#BaseProvider._requirement_is_exempt_from_cooldown",
+          "src/fromager/resolver.py#BaseProvider.is_blocked_by_cooldown"
+        ]
+      },
+      {
+        "command": "str_replace",
+        "path": "src/fromager/resolver.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "match_strategy": "exact",
+        "gate_rejected": false,
+        "structural_rejected": false,
+        "view_summary_used": false,
+        "view_unit_expanded": false,
+        "boundary_rejected": false,
+        "error_kind": null,
+        "touched_nodes": [
+          "src/fromager/resolver.py#PyPIProvider",
+          "src/fromager/resolver.py#PyPIProvider._get_no_match_error_message"
+        ],
+        "post_nodes": [
+          "src/fromager/resolver.py#PyPIProvider",
+          "src/fromager/resolver.py#PyPIProvider._get_no_match_error_message"
+        ]
+      },
+      {
+        "command": "create",
+        "path": "tests/test_cooldown_pin_exemption.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "match_strategy": null,
+        "gate_rejected": false,
+        "structural_rejected": false,
+        "view_summary_used": false,
+        "view_unit_expanded": false,
+        "boundary_rejected": false,
+        "error_kind": null,
+        "touched_nodes": [],
+        "post_nodes": [
+          "tests/test_cooldown_pin_exemption.py#clear_resolver_cache",
+          "tests/test_cooldown_pin_exemption.py#_make_ctx",
+          "tests/test_cooldown_pin_exemption.py#test_is_exact_version_pin",
+          "tests/test_cooldown_pin_exemption.py#test_top_level_exact_pin_exempt_from_cooldown",
+          "tests/test_cooldown_pin_exemption.py#test_transitive_exact_pin_still_subject_to_cooldown",
+          "tests/test_cooldown_pin_exemption.py#test_top_level_non_pinned_requirement_still_subject_to_cooldown",
+          "tests/test_cooldown_pin_exemption.py#test_provider_is_satisfied_by_exemption",
+          "tests/test_cooldown_pin_exemption.py#test_exempt_pin_failure_message_does_not_blame_cooldown"
+        ]
+      }
+    ]
+  },
+  "m4_telemetry": null,
+  "finish_length_hits": 0,
+  "bash_tracked_edits": [
+    "cd /testbed && cat > /tmp/verify_pin_exemption.py <<'EOF'\n\"\"\"Scratch verification for == pin cooldown exemption.\"\"\"\nimport datetime\nimport pathlib\nimport tempfile\nimport requests_mock\n\nfrom packaging.requirements import Requirement\nfrom packaging.version import Version\n\nfrom fromager import candidate, context, resolver, sources, requirements_file\n\n_BOOTSTRAP_TIME = datetime.datetime(2026, 3, 26, 0, 0, 0, tzinfo=datetime.UTC)\n_COOLDOWN = candidate.Cooldown(\n    min_age=datetime.timedelta(days=7), bootstrap_time=_BOOTSTRAP_TIME\n)\nJSON = {\n    \"meta\": {\"api-version\": \"1.1\"},\n    \"name\": \"test-pkg\",\n    \"files\": [\n        {\"filename\": \"test_pkg-2.0.0-py3-none-any.whl\",\n         \"url\": \"https://files.pythonhosted.org/packages/test_pkg-2.0.0-py3-none-any.whl\",\n         \"hashes\": {\"sha256\": \"aaa\"}, \"upload-time\": \"2026-03-24T00:00:00+00:00\"},\n        {\"filename\": \"test_pkg-1.3.2-py3-none-any.whl\",\n         \"url\": \"https://files.pythonhosted.org/packages/test_pkg-1.3.2-py3-none-any.whl\",\n         \"hashes\": {\"sha256\": \"bbb\"}, \"upload-time\": \"2026-03-15T00:00:00+00:00\"},\n    ],\n}\nCT = \"application/vnd.pypi.simple.v1+json\"\n\ndef make_ctx(tmp):\n    return context.WorkContext(\n        active_settings=None, constraints_file=None,\n        patches_dir=tmp / \"p\", sdists_repo=tmp / \"s\",\n        wheels_repo=tmp / \"w\", work_dir=tmp / \"work\",\n        cooldown=_COOLDOWN,\n    )\n\ndef run(req, req_type):\n    resolver.BaseProvider.clear_cache()\n    resolver.BaseProvider._cooldown_unsupported_warned.clear()\n    with tempfile.TemporaryDirectory() as tmp:\n        ctx = make_ctx(pathlib.Path(tmp))\n        with requests_mock.Mocker() as r:\n            r.get(\"https://pypi.org/simple/test-pkg/\", json=JSON, headers={\"Content-Type\": CT})\n            return resolver.resolve(\n                ctx=ctx, req=req, sdist_server_url=\"https://pypi.org/simple/\",\n                include_sdists=True, include_wheels=True, req_type=req_type,\n            )[1]\n\nTOP = requirements_file.RequirementType.TOP_LEVEL\nINST = requirements_file.RequirementType.INSTALL\n\n# 1. top-level exact pin -> exempt, recent version selected\nv = run(Requirement(\"test-pkg==2.0.0\"), TOP)\nassert str(v) == \"2.0.0\", f\"1: expected 2.0.0, got {v}\"\nprint(\"1. top-level ==2.0.0 exempt ->\", v)\n\n# 2. transitive (INSTALL) exact pin -> still subject to cooldown\nv = run(Requirement(\"test-pkg==2.0.0\"), INST)\nassert str(v) == \"1.3.2\", f\"2: expected 1.3.2, got {v}\"\nprint(\"2. install ==2.0.0 still cooled down ->\", v)\n\n# 3. top-level non-pinned -> still subject to cooldown\nv = run(Requirement(\"test-pkg>=1.0\"), TOP)\nassert str(v) == \"1.3.2\", f\"3: expected 1.3.2, got {v}\"\nprint(\"3. top-level >=1.0 still cooled down ->\", v)\n\n# 4. top-level wildcard pin -> not an exact pin, still cooled down\nv = run(Requirement(\"test-pkg==2.*\"), TOP)\nassert str(v) == \"1.3.2\", f\"4: expected 1.3.2, got {v}\"\nprint(\"4. top-level ==2.* still cooled down ->\", v)\n\n# 5. top-level === exact pin -> exempt\nv = run(Requirement(\"test-pkg===2.0.0\"), TOP)\nassert str(v) == \"2.0.0\", f\"5: expected 2.0.0, got {v}\"\nprint(\"5. top-level ===2.0.0 exempt ->\", v)\n\n# 6. top-level compound specifier (==2.0.0, >=1.0) -> not exempt\nv = run(Requirement(\"test-pkg==2.0.0,>=1.0\"), TOP)\nassert str(v) == \"1.3.2\", f\"6: expected 1.3.2, got {v}\"\nprint(\"6. top-level compound specifier still cooled down ->\", v)\n\n# 7. provider-level: is_satisfied_by with exempt requirement\nresolver.BaseProvider.clear_cache()\nc = resolver.Candidate(\n    name=\"test-pkg\", version=Version(\"2.0.0\"),\n    url=\"https://files.pythonhosted.org/packages/test_pkg-2.0.0-py3-none-any.whl\",\n    upload_time=_BOOTSTRAP_TIME - datetime.timedelta(days=2),\n)\np = resolver.PyPIProvider(cooldown=_COOLDOWN, req_type=TOP)\nassert p.is_satisfied_by(Requirement(\"test-pkg==2.0.0\"), c) is True\np2 = resolver.PyPIProvider(cooldown=_COOLDOWN, req_type=INST)\nassert p2.is_satisfied_by(Requirement(\"test-pkg==2.0.0\"), c) is False\nprint(\"7. provider-level is_satisfied_by exemption works\")\n\n# 8. sources.resolve_source path with TOP_LEVEL\nwith tempfile.TemporaryDirectory() as tmp:\n    ctx = make_ctx(pathlib.Path(tmp))\n    resolver.BaseProvider.clear_cache()\n    with requests_mock.Mocker() as r:\n        r.get(\"https://pypi.org/simple/test-pkg/\", json=JSON, headers={\"Content-Type\": CT})\n        url, v = sources.resolve_source(\n            ctx=ctx, req=Requirement(\"test-pkg==2.0.0\"),\n            sdist_server_url=\"https://pypi.org/simple/\", req_type=TOP,\n        )\nassert str(v) == \"2.0.0\", f\"8: expected 2.0.0, got {v}\"\nprint(\"8. sources.resolve_source TOP_LEVEL pin exempt ->\", v)\n\n# 9. is_exact_version_pin helper\nassert resolver.is_exact_version_pin(Requirement(\"a==1.0.0\"))\nassert resolver.is_exact_version_pin(Requirement(\"a===1.0.0\"))\nassert not resolver.is_exact_version_pin(Requirement(\"a\"))\nassert not resolver.is_exact_version_pin(Requirement(\"a>=1.0\"))\nassert not resolver.is_exact_version_pin(Requirement(\"a==1.0.*\"))\nassert not resolver.is_exact_version_pin(Requirement(\"a==1.0.0,>=1.0\"))\nprint(\"9. is_exact_version_pin helper behaves correctly\")\n\nprint(\"ALL CHECKS PASSED\")\nEOF\npython /tmp/verify_pin_exemption.py",
+    "cd /testbed && python - <<'EOF'\nimport re\np = \"/tmp/verify_pin_exemption.py\"\ns = open(p).read()\ns = s.replace('''# 2. transitive (INSTALL) exact pin -> still subject to cooldown\nv = run(Requirement(\"test-pkg==2.0.0\"), INST)\nassert str(v) == \"1.3.2\", f\"2: expected 1.3.2, got {v}\"\nprint(\"2. install ==2.0.0 still cooled down ->\", v)''',\n'''# 2. transitive (INSTALL) exact pin -> still subject to cooldown (fail closed)\nimport resolvelib\ntry:\n    v = run(Requirement(\"test-pkg==2.0.0\"), INST)\nexcept resolvelib.ResolverException as e:\n    assert \"release-age cooldown\" in str(e), e\n    print(\"2. install ==2.0.0 still cooled down -> raised:\", str(e)[:80])\nelse:\n    raise AssertionError(f\"2: expected cooldown error, got {v}\")''')\nopen(p, \"w\").write(s)\nEOF\npython /tmp/verify_pin_exemption.py",
+    "cd /testbed && sed -i 's/resolvelib.ResolverException/resolvelib.resolvers.ResolverException/; s/import resolvelib$/import resolvelib.resolvers/' /tmp/verify_pin_exemption.py && python /tmp/verify_pin_exemption.py",
+    "cd /testbed && python - <<'EOF'\np = \"/tmp/verify_pin_exemption.py\"\ns = open(p).read()\ns = s.replace('''# 4. top-level wildcard pin -> not an exact pin, still cooled down\nv = run(Requirement(\"test-pkg==2.*\"), TOP)\nassert str(v) == \"1.3.2\", f\"4: expected 1.3.2, got {v}\"\nprint(\"4. top-level ==2.* still cooled down ->\", v)''',\n'''# 4. top-level wildcard pin -> not an exact pin, still cooled down (fail closed;\n# only 2.0.0 matches 2.* and it is within the cooldown window)\ntry:\n    v = run(Requirement(\"test-pkg==2.*\"), TOP)\nexcept resolvelib.resolvers.ResolverException as e:\n    assert \"release-age cooldown\" in str(e), e\n    print(\"4. top-level ==2.* still cooled down -> raised (cooldown)\")\nelse:\n    raise AssertionError(f\"4: expected cooldown error, got {v}\")''')\nopen(p, \"w\").write(s)\nEOF\npython /tmp/verify_pin_exemption.py",
+    "cd /testbed && python - <<'EOF'\np = \"/tmp/verify_pin_exemption.py\"\ns = open(p).read()\ns = s.replace('''# 6. top-level compound specifier (==2.0.0, >=1.0) -> not exempt\nv = run(Requirement(\"test-pkg==2.0.0,>=1.0\"), TOP)\nassert str(v) == \"1.3.2\", f\"6: expected 1.3.2, got {v}\"\nprint(\"6. top-level compound specifier still cooled down ->\", v)''',\n'''# 6. top-level compound specifier (==2.0.0, >=1.0) -> not a single == pin, not\n# exempt; only 2.0.0 matches and it is within the cooldown window -> fail closed\ntry:\n    v = run(Requirement(\"test-pkg==2.0.0,>=1.0\"), TOP)\nexcept resolvelib.resolvers.ResolverException as e:\n    assert \"release-age cooldown\" in str(e), e\n    print(\"6. top-level compound specifier still cooled down -> raised (cooldown)\")\nelse:\n    raise AssertionError(f\"6: expected cooldown error, got {v}\")''')\nopen(p, \"w\").write(s)\nEOF\npython /tmp/verify_pin_exemption.py",
+    "cd /testbed && python - <<'EOF'\nimport datetime, pathlib, tempfile, requests_mock\nfrom packaging.requirements import Requirement\nfrom fromager import context, sources, resolver, requirements_file\nimport logging\nlogging.basicConfig(level=logging.DEBUG)\ntmp = pathlib.Path(tempfile.mkdtemp())\nctx = context.WorkContext(\n    active_settings=None, constraints_file=None,\n    patches_dir=tmp/\"p\", sdists_repo=tmp/\"s\", wheels_repo=tmp/\"w\", work_dir=tmp/\"work\",\n    cooldown=None,\n)\np = sources.get_source_provider(ctx=ctx, req=Requirement(\"test-pkg==2.0.0\"),\n    sdist_server_url=\"https://pypi.org/simple/\", req_type=requirements_file.RequirementType.TOP_LEVEL)\nprint(\"req_type:\", p.req_type, type(p))\nprint(\"exempt:\", p._requirement_is_exempt_from_cooldown(Requirement(\"test-pkg==2.0.0\")))\nprint(\"is_exact:\", resolver.is_exact_version_pin(Requirement(\"test-pkg==2.0.0\")))\nEOF",
+    "cd /testbed && python - <<'EOF'\nimport datetime, pathlib, tempfile, requests_mock, logging\nlogging.basicConfig(level=logging.DEBUG)\nimport os\nos.environ[\"DEBUG_RESOLVER\"] = \"1\"\nfrom packaging.requirements import Requirement\nfrom fromager import context, sources, resolver\n_BOOTSTRAP_TIME = datetime.datetime(2026, 3, 26, 0, 0, 0, tzinfo=datetime.UTC)\n_COOLDOWN = resolver.Cooldown(min_age=datetime.timedelta(days=7), bootstrap_time=_BOOTSTRAP_TIME)\nJSON = {\n    \"meta\": {\"api-version\": \"1.1\"}, \"name\": \"test-pkg\",\n    \"files\": [\n        {\"filename\": \"test_pkg-2.0.0-py3-none-any.whl\",\n         \"url\": \"https://files.pythonhosted.org/packages/test_pkg-2.0.0-py3-none-any.whl\",\n         \"hashes\": {\"sha256\": \"aaa\"}, \"upload-time\": \"2026-03-24T00:00:00+00:00\"},\n        {\"filename\": \"test_pkg-1.3.2-py3-none-any.whl\",\n         \"url\": \"https://files.pythonhosted.org/packages/test_pkg-1.3.2-py3-none-any.whl\",\n         \"hashes\": {\"sha256\": \"bbb\"}, \"upload-time\": \"2026-03-15T00:00:00+00:00\"},\n    ],\n}\ntmp = pathlib.Path(tempfile.mkdtemp())\nctx = context.WorkContext(\n    active_settings=None, constraints_file=None,\n    patches_dir=tmp/\"p\", sdists_repo=tmp/\"s\", wheels_repo=tmp/\"w\", work_dir=tmp/\"work\",\n    cooldown=_COOLDOWN,\n)\nwith requests_mock.Mocker() as r:\n    r.get(\"https://pypi.org/simple/test-pkg/\", json=JSON,\n          headers={\"Content-Type\": \"application/vnd.pypi.simple.v1+json\"})\n    try:\n        print(sources.resolve_source(ctx=ctx, req=Requirement(\"test-pkg==2.0.0\"),\n                                     sdist_server_url=\"https://pypi.org/simple/\",\n                                     req_type=\"toplevel\"))\n    except Exception as e:\n        print(\"FAILED:\", e)\nEOF",
+    "cd /testbed && python - <<'EOF'\np = \"/tmp/verify_pin_exemption.py\"\ns = open(p).read()\ns = s.replace('''    ],\n}\nCT = \"application/vnd.pypi.simple.v1+json\"''',\n'''        {\"filename\": \"test_pkg-2.0.0.tar.gz\",\n         \"url\": \"https://files.pythonhosted.org/packages/test_pkg-2.0.0.tar.gz\",\n         \"hashes\": {\"sha256\": \"ddd\"}, \"upload-time\": \"2026-03-24T00:00:00+00:00\"},\n        {\"filename\": \"test_pkg-1.3.2.tar.gz\",\n         \"url\": \"https://files.pythonhosted.org/packages/test_pkg-1.3.2.tar.gz\",\n         \"hashes\": {\"sha256\": \"eee\"}, \"upload-time\": \"2026-03-15T00:00:00+00:00\"},\n    ],\n}\nCT = \"application/vnd.pypi.simple.v1+json\"''')\nopen(p, \"w\").write(s)\nEOF\npython /tmp/verify_pin_exemption.py",
+    "cd /testbed && awk 'length > 88 {print FILENAME\": \"NR\" len=\"length}' src/fromager/resolver.py tests/test_cooldown_pin_exemption.py; grep -n \"line-length\" pyproject.toml",
+    "cd /testbed && python -m pytest tests/test_cooldown.py tests/test_cooldown_pin_exemption.py tests/test_resolver.py tests/test_bootstrap.py -q 2>&1 | tail -3 && rm -f /tmp/verify_pin_exemption.py && git status --short"
+  ],
+  "patch_bytes": 11326,
+  "patch_diff": "diff --git a/src/fromager/resolver.py b/src/fromager/resolver.py\nindex d482d42..e094af1 100644\n--- a/src/fromager/resolver.py\n+++ b/src/fromager/resolver.py\n@@ -137,6 +137,19 @@ def default_resolver_provider(\n     )\n \n \n+def is_exact_version_pin(req: Requirement) -> bool:\n+    \"\"\"Return True if the requirement pins an exact version.\n+\n+    Only a specifier set consisting of a single ``==`` (or ``===``)\n+    specifier counts as an exact pin. Wildcard pins (``==1.0.*``) and\n+    compound specifier sets do not.\n+    \"\"\"\n+    if len(req.specifier) != 1:\n+        return False\n+    spec = next(iter(req.specifier))\n+    return spec.operator in {\"==\", \"===\"} and \"*\" not in spec.version\n+\n+\n def resolve_package_cooldown(\n     ctx: context.WorkContext,\n     req: Requirement,\n@@ -663,18 +676,48 @@ class BaseProvider(ExtrasProvider):\n                 )\n             return False\n \n-        if self.is_blocked_by_cooldown(candidate):\n+        if self.is_blocked_by_cooldown(candidate, requirement):\n             return False\n \n         return True\n \n-    def is_blocked_by_cooldown(self, candidate: Candidate) -> bool:\n+    def _requirement_is_exempt_from_cooldown(self, requirement: Requirement) -> bool:\n+        \"\"\"Return True if the requirement is exempt from the release-age cooldown.\n+\n+        Requirements from top-level requirements files that pin an exact\n+        (``==``) version are exempt: the operator explicitly chose that\n+        version, so the cooldown guard adds friction without a security\n+        benefit. Transitive dependency requirements (regardless of their\n+        specifier) continue to be subject to the cooldown.\n+        \"\"\"\n+        if self.req_type != RequirementType.TOP_LEVEL:\n+            return False\n+        return is_exact_version_pin(requirement)\n+\n+    def is_blocked_by_cooldown(\n+        self, candidate: Candidate, requirement: Requirement | None = None\n+    ) -> bool:\n         \"\"\"Return True if the candidate is rejected by the release-age cooldown.\"\"\"\n \n         # a cooldown is not specified...\n         if self.cooldown is None:\n             return False\n \n+        # the requirement is exempt from the cooldown (e.g. an exact\n+        # version pin from a top-level requirements file)\n+        if requirement is not None and self._requirement_is_exempt_from_cooldown(\n+            requirement\n+        ):\n+            if DEBUG_RESOLVER:\n+                logger.debug(\n+                    \"%s: %s exempt from release-age cooldown (%s is an exact \"\n+                    \"version pin from a top-level requirement)\",\n+                    candidate.name,\n+                    candidate.version,\n+                    requirement,\n+                )\n+            return False\n+\n         # the target candidate doesn't provide a valid upload timestamp\n         if candidate.upload_time is None:\n             if not self.supports_upload_time:\n@@ -909,9 +952,13 @@ class PyPIProvider(BaseProvider):\n         else:\n             file_type_info = \"wheels\"\n \n-        # If a cooldown is active, check whether it's responsible for the\n-        # failure so we can give a more actionable error message.\n-        if self.cooldown is not None:\n+        # If a cooldown is active (and the requirement is not exempt from it),\n+        # check whether it's responsible for the failure so we can give a more\n+        # actionable error message.\n+        if self.cooldown is not None and not any(\n+            self._requirement_is_exempt_from_cooldown(r)\n+            for r in requirements[identifier]\n+        ):\n             cutoff = self.cooldown.bootstrap_time - self.cooldown.min_age\n             all_candidates = list(self._find_cached_candidates(identifier))\n             missing_time = [c for c in all_candidates if c.upload_time is None]\ndiff --git a/tests/test_cooldown_pin_exemption.py b/tests/test_cooldown_pin_exemption.py\nnew file mode 100644\nindex 0000000..d5225e4\n--- /dev/null\n+++ b/tests/test_cooldown_pin_exemption.py\n@@ -0,0 +1,191 @@\n+\"\"\"Tests for exempting top-level ``==`` version pins from the release-age cooldown.\n+\n+When a top-level requirements file pins an exact (``==``) version, the\n+operator has explicitly chosen that version, so the cooldown guard adds\n+friction without a security benefit. The exemption applies to top-level\n+requirements only \u2014 ``==`` specifiers in transitive dependency metadata\n+remain subject to the cooldown.\n+\"\"\"\n+\n+import datetime\n+import pathlib\n+import typing\n+\n+import pytest\n+import requests_mock\n+from packaging.requirements import Requirement\n+from packaging.version import Version\n+\n+from fromager import context, resolver\n+from fromager.requirements_file import RequirementType\n+\n+_BOOTSTRAP_TIME = datetime.datetime(2026, 3, 26, 0, 0, 0, tzinfo=datetime.UTC)\n+_COOLDOWN = resolver.Cooldown(\n+    min_age=datetime.timedelta(days=7),\n+    bootstrap_time=_BOOTSTRAP_TIME,\n+)\n+_PYPI_SIMPLE_JSON_CONTENT_TYPE = \"application/vnd.pypi.simple.v1+json\"\n+\n+# 2.0.0 uploaded 2 days ago (within cooldown), 1.3.2 uploaded 11 days ago.\n+_JSON_RESPONSE = {\n+    \"meta\": {\"api-version\": \"1.1\"},\n+    \"name\": \"test-pkg\",\n+    \"files\": [\n+        {\n+            \"filename\": \"test_pkg-2.0.0-py3-none-any.whl\",\n+            \"url\": \"https://files.pythonhosted.org/packages/test_pkg-2.0.0-py3-none-any.whl\",\n+            \"hashes\": {\"sha256\": \"aaa\"},\n+            \"upload-time\": \"2026-03-24T00:00:00+00:00\",\n+        },\n+        {\n+            \"filename\": \"test_pkg-1.3.2-py3-none-any.whl\",\n+            \"url\": \"https://files.pythonhosted.org/packages/test_pkg-1.3.2-py3-none-any.whl\",\n+            \"hashes\": {\"sha256\": \"bbb\"},\n+            \"upload-time\": \"2026-03-15T00:00:00+00:00\",\n+        },\n+    ],\n+}\n+\n+\n+@pytest.fixture(autouse=True)\n+def clear_resolver_cache() -> typing.Generator[None, None, None]:\n+    resolver.BaseProvider.clear_cache()\n+    resolver.BaseProvider._cooldown_unsupported_warned.clear()\n+    yield\n+\n+\n+def _make_ctx(tmp_path: pathlib.Path) -> context.WorkContext:\n+    return context.WorkContext(\n+        active_settings=None,\n+        constraints_file=None,\n+        patches_dir=tmp_path / \"patches\",\n+        sdists_repo=tmp_path / \"sdists-repo\",\n+        wheels_repo=tmp_path / \"wheels-repo\",\n+        work_dir=tmp_path / \"work-dir\",\n+        cooldown=_COOLDOWN,\n+    )\n+\n+\n+def test_is_exact_version_pin() -> None:\n+    assert resolver.is_exact_version_pin(Requirement(\"test-pkg==1.0.0\"))\n+    assert resolver.is_exact_version_pin(Requirement(\"test-pkg===1.0.0\"))\n+    assert resolver.is_exact_version_pin(\n+        Requirement(\"test-pkg==1.0.0; python_version >= '3.8'\")\n+    )\n+    assert not resolver.is_exact_version_pin(Requirement(\"test-pkg\"))\n+    assert not resolver.is_exact_version_pin(Requirement(\"test-pkg>=1.0\"))\n+    assert not resolver.is_exact_version_pin(Requirement(\"test-pkg~=1.0\"))\n+    assert not resolver.is_exact_version_pin(Requirement(\"test-pkg==1.0.*\"))\n+    assert not resolver.is_exact_version_pin(Requirement(\"test-pkg==1.0.0,>=1.0\"))\n+\n+\n+def test_top_level_exact_pin_exempt_from_cooldown(\n+    tmp_path: pathlib.Path,\n+) -> None:\n+    \"\"\"A top-level == pin resolves the pinned version even within the cooldown.\"\"\"\n+    ctx = _make_ctx(tmp_path)\n+    with requests_mock.Mocker() as r:\n+        r.get(\n+            \"https://pypi.org/simple/test-pkg/\",\n+            json=_JSON_RESPONSE,\n+            headers={\"Content-Type\": _PYPI_SIMPLE_JSON_CONTENT_TYPE},\n+        )\n+        _, version = resolver.resolve(\n+            ctx=ctx,\n+            req=Requirement(\"test-pkg==2.0.0\"),\n+            sdist_server_url=\"https://pypi.org/simple/\",\n+            req_type=RequirementType.TOP_LEVEL,\n+        )\n+    assert str(version) == \"2.0.0\"\n+\n+\n+def test_transitive_exact_pin_still_subject_to_cooldown(\n+    tmp_path: pathlib.Path,\n+) -> None:\n+    \"\"\"A == pin from transitive dependency metadata is NOT exempt.\"\"\"\n+    ctx = _make_ctx(tmp_path)\n+    with requests_mock.Mocker() as r:\n+        r.get(\n+            \"https://pypi.org/simple/test-pkg/\",\n+            json=_JSON_RESPONSE,\n+            headers={\"Content-Type\": _PYPI_SIMPLE_JSON_CONTENT_TYPE},\n+        )\n+        with pytest.raises(resolver.resolvelib.resolvers.ResolverException) as exc:\n+            resolver.resolve(\n+                ctx=ctx,\n+                req=Requirement(\"test-pkg==2.0.0\"),\n+                sdist_server_url=\"https://pypi.org/simple/\",\n+                req_type=RequirementType.INSTALL,\n+            )\n+    assert \"release-age cooldown\" in str(exc.value)\n+\n+\n+def test_top_level_non_pinned_requirement_still_subject_to_cooldown(\n+    tmp_path: pathlib.Path,\n+) -> None:\n+    \"\"\"Top-level requirements without an exact pin still respect the cooldown.\"\"\"\n+    ctx = _make_ctx(tmp_path)\n+    with requests_mock.Mocker() as r:\n+        r.get(\n+            \"https://pypi.org/simple/test-pkg/\",\n+            json=_JSON_RESPONSE,\n+            headers={\"Content-Type\": _PYPI_SIMPLE_JSON_CONTENT_TYPE},\n+        )\n+        _, version = resolver.resolve(\n+            ctx=ctx,\n+            req=Requirement(\"test-pkg>=1.0\"),\n+            sdist_server_url=\"https://pypi.org/simple/\",\n+            req_type=RequirementType.TOP_LEVEL,\n+        )\n+    assert str(version) == \"1.3.2\"\n+\n+\n+def test_provider_is_satisfied_by_exemption() -> None:\n+    \"\"\"Provider-level: exempt top-level pin passes, non-exempt is blocked.\"\"\"\n+    candidate = resolver.Candidate(\n+        name=\"test-pkg\",\n+        version=Version(\"2.0.0\"),\n+        url=\"https://files.pythonhosted.org/packages/test_pkg-2.0.0-py3-none-any.whl\",\n+        upload_time=_BOOTSTRAP_TIME - datetime.timedelta(days=2),\n+    )\n+\n+    top_level = resolver.PyPIProvider(\n+        cooldown=_COOLDOWN, req_type=RequirementType.TOP_LEVEL\n+    )\n+    assert top_level.is_satisfied_by(Requirement(\"test-pkg==2.0.0\"), candidate)\n+    # Same pin but not a top-level requirement -> blocked.\n+    install = resolver.PyPIProvider(cooldown=_COOLDOWN, req_type=RequirementType.INSTALL)\n+    assert not install.is_satisfied_by(Requirement(\"test-pkg==2.0.0\"), candidate)\n+    # Top-level but not an exact pin -> blocked.\n+    assert not top_level.is_satisfied_by(Requirement(\"test-pkg>=1.0\"), candidate)\n+    # No cooldown at all -> allowed regardless.\n+    no_cooldown = resolver.PyPIProvider(\n+        cooldown=None, req_type=RequirementType.INSTALL\n+    )\n+    assert no_cooldown.is_satisfied_by(Requirement(\"test-pkg==2.0.0\"), candidate)\n+\n+\n+def test_exempt_pin_failure_message_does_not_blame_cooldown(\n+    tmp_path: pathlib.Path,\n+) -> None:\n+    \"\"\"A failed exempt pin (e.g. no matching files) is not attributed to cooldown.\"\"\"\n+    ctx = _make_ctx(tmp_path)\n+    no_files = {\n+        \"meta\": {\"api-version\": \"1.1\"},\n+        \"name\": \"test-pkg\",\n+        \"files\": [],\n+    }\n+    with requests_mock.Mocker() as r:\n+        r.get(\n+            \"https://pypi.org/simple/test-pkg/\",\n+            json=no_files,\n+            headers={\"Content-Type\": _PYPI_SIMPLE_JSON_CONTENT_TYPE},\n+        )\n+        with pytest.raises(resolver.resolvelib.resolvers.ResolverException) as exc:\n+            resolver.resolve(\n+                ctx=ctx,\n+                req=Requirement(\"test-pkg==2.0.0\"),\n+                sdist_server_url=\"https://pypi.org/simple/\",\n+                req_type=RequirementType.TOP_LEVEL,\n+            )\n+    assert \"release-age cooldown\" not in str(exc.value)\n",
+  "grade": {
+    "resolved": false,
+    "patch_empty": false,
+    "image": "swerebench/sweb.eval.x86_64.python-wheel-build_1776_fromager-1124:latest",
+    "fail_to_pass_passed": 1,
+    "fail_to_pass_total": 7,
+    "pass_to_pass_passed": 28,
+    "pass_to_pass_total": 28,
+    "sandbox_outcome": {
+      "status": "failed",
+      "pass_count": 29,
+      "fail_count": 6,
+      "failure_summary": "=========================\nPASSED tests/test_cooldown.py::test_cooldown_filters_recent_version\nPASSED tests/test_cooldown.py::test_cooldown_disabled_selects_latest\nPASSED tests/test_cooldown.py::test_cooldown_all_blocked_raises_informative_error\nPASSED tests/test_cooldown.py::test_cooldown_rejects_candidate_without_upload_time\nPASSED tests/test_cooldown.py::test_cooldown_missing_timestamp_error_message\nPASSED tests/test_cooldown.py::test_cooldown_applied_automatically_via_ctx\nPASSED tests/test_cooldown.py::test_toplevel_equality_pin_bypasses_cooldown_via_resolve\nPASSED tests/test_cooldown.py::test_cooldown_applied_via_get_source_provider\nPASSED tests/test_cooldown.py::test_non_pypi_index_allows_without_upload_time\nPASSED tests/test_cooldown.py::test_resolve_package_cooldown_inherits_global\nPASSED tests/test_cooldown.py::test_resolve_package_cooldown_disabled_per_package\nPASSED tests/test_cooldown.py::test_resolve_package_cooldown_disabled_no_global\nPASSED tests/test_cooldown.py::test_resolve_package_cooldown_override_days\nPASSED tests/test_cooldown.py::test_resolve_package_cooldown_override_no_global\nPASSED tests/test_cooldown.py::test_per_package_cooldown_disable_via_ctx\nPASSED tests/test_cooldown.py::test_gitlab_cooldown_filters_recent_tag\nPASSED tests/test_cooldown.py::test_gitlab_cooldown_disabled_selects_latest\nPASSED tests/test_cooldown.py::test_gitlab_cooldown_no_upload_time_fails_closed\nPASSED tests/test_cooldown.py::test_github_cooldown_skips_with_warning\nPASSED tests/test_cooldown.py::test_local_wheel_server_allows_without_upload_time\nPASSED tests/test_cooldown.py::test_max_release_age_filters_old_versions\nPASSED tests/test_cooldown.py::test_max_release_age_keeps_only_recent\nPASSED tests/test_cooldown.py::test_max_release_age_disabled_returns_all\nPASSED tests/test_cooldown.py::test_max_release_age_all_too_old_keeps_all\nPASSED tests/test_cooldown.py::test_max_release_age_candidates_without_upload_time_pass_through\nPASSED tests/test_cooldown.py::test_max_rele",
+      "exit_code": 1,
+      "duration_s": 1.004875,
+      "stdout": "ent 'req_type'\n/testbed/tests/test_cooldown.py:963: TypeError: resolve_package_cooldown() got an unexpected keyword argument 'req_type'\n==================================== PASSES ====================================\n_____________________ test_cooldown_filters_recent_version _____________________\n------------------------------ Captured log call -------------------------------\nDEBUG    fromager.resolver:resolver.py:347 test-pkg: getting available versions from https://pypi.org/simple/\nDEBUG    fromager.resolver:resolver.py:367 no package status\nDEBUG    fromager.resolver:resolver.py:392 candidate 'https://files.pythonhosted.org/packages/test_pkg-2.0.0-py3-none-any.whl' -> 'test_pkg-2.0.0-py3-none-any.whl'=='2.0.0'\nDEBUG    fromager.resolver:resolver.py:523 candidate test_pkg-2.0.0-py3-none-any.whl (<test-pkg==2.0.0>) https://files.pythonhosted.org/packages/test_pkg-2.0.0-py3-none-any.whl\nDEBUG    fromager.resolver:resolver.py:392 candidate 'https://files.pythonhosted.org/packages/test_pkg-1.3.2-py3-none-any.whl' -> 'test_pkg-1.3.2-py3-none-any.whl'=='1.3.2'\nDEBUG    fromager.resolver:resolver.py:523 candidate test_pkg-1.3.2-py3-none-any.whl (<test-pkg==1.3.2>) https://files.pythonhosted.org/packages/test_pkg-1.3.2-py3-none-any.whl\nDEBUG    fromager.resolver:resolver.py:392 candidate 'https://files.pythonhosted.org/packages/test_pkg-1.2.2-py3-none-any.whl' -> 'test_pkg-1.2.2-py3-none-any.whl'=='1.2.2'\nDEBUG    fromager.resolver:resolver.py:523 candidate test_pkg-1.2.2-py3-none-any.whl (<test-pkg==1.2.2>) https://files.pythonhosted.org/packages/test_pkg-1.2.2-py3-none-any.whl\nDEBUG    fromager.resolver:resolver.py:797 test-pkg: cache 3 unfiltered candidates\nDEBUG    fromager.resolver:resolver.py:755 test-pkg: skipping 2.0.0 uploaded 2 days, 0:00:00 ago (cooldown: 7 days, 0:00:00)\n_____________ test_cooldown_rejects_candidate_without_upload_time ______________\n------------------------------ Captured log call -------------------------------\nDEBUG    fromager.resolver:resolver.py:740 test-pkg: skipping 1.0.0 \u2014 upload_time unknown, required for cooldown\n________________ test_non_pypi_index_allows_without_upload_time ________________\n------------------------------ Captured log call -------------------------------\nWARNING  fromager.resolver:resolver.py:728 test-pkg: release-age cooldown cannot be enforced \u2014 upload timestamp support is not yet implemented for PyPI resolver (searching at https://cache.example.com/simple/); cooldown check skipped\n___________________ test_gitlab_cooldown_filters_recent_tag ____________________\n------------------------------ Captured log call -------------------------------\nDEBUG    fromager.resolver:resolver.py:803 test-pkg: got 3 unfiltered candidates, ignoring cache\nDEBUG    fromager.resolver:resolver.py:755 test-pkg: skipping 0.0.3 uploaded 5 days, 8:17:00 ago (cooldown: 7 days, 0:00:00)\n_______________ test_gitlab_cooldown_no_upload_time_fails_closed _______________\n------------------------------ Captured log call -------------------------------\nDEBUG    fromager.resolver:resolver.py:803 test-pkg: got 1 unfiltered candidates, ignoring cache\nDEBUG    fromager.resolver:resolver.py:740 test-pkg: skipping 1.0.0 \u2014 upload_time unknown, required for cooldown\n___________________ test_github_cooldown_skips_with_warning ____________________\n------------------------------ Captured log call -------------------------------\nWARNING  fromager.resolver:resolver.py:728 test-pkg: release-age cooldown cannot be enforced \u2014 upload timestamp support is not yet implemented for GitHub tag resolver (repository: example/pkg); cooldown check skipped\n______________ test_local_wheel_server_allows_without_upload_time ______________\n------------------------------ Captured log call -------------------------------\nWARNING  fromager.resolver:resolver.py:728 test-pkg: release-age cooldown cannot be enforced \u2014 upload timestamp support is not yet implemented for PyPI resolver (searching at http://127.0.0.1:9999/simple/); cooldown check skipped\n__________________ test_max_release_age_filters_old_versions ___________________\n------------------------------ Captured log call -------------------------------\nINFO     fromager.resolver:resolver.py:291 test-pkg: found 3 candidate(s) matching test-pkg\nINFO     fromager.resolver:resolver.py:305 test-pkg: have 2 candidate(s) of test-pkg published within 272 days\n____________________ test_max_release_age_keeps_only_recent ____________________\n------------------------------ Captured log call -------------------------------\nINFO     fromager.resolver:resolver.py:291 test-pkg: found 3 candidate(s) matching test-pkg\nINFO     fromager.resolver:resolver.py:305 test-pkg: have 1 candidate(s) of test-pkg published within 247 days\n__________________ test_max_release_age_all_too_old_keeps_all __________________\n------------------------------ Captured log call -------------------------------\nWARNING  fromager.resolver:resolver.py:315 test-pkg: all 3 candidate(s) of test-pkg are older than 241 days, keeping all to avoid empty resolution\n=========================== short test summary info ============================\nPASSED tests/test_cooldown.py::test_cooldown_filters_recent_version\nPASSED tests/test_cooldown.py::test_cooldown_disabled_selects_latest\nPASSED tests/test_cooldown.py::test_cooldown_all_blocked_raises_informative_error\nPASSED tests/test_cooldown.py::test_cooldown_rejects_candidate_without_upload_time\nPASSED tests/test_cooldown.py::test_cooldown_missing_timestamp_error_message\nPASSED tests/test_cooldown.py::test_cooldown_applied_automatically_via_ctx\nPASSED tests/test_cooldown.py::test_toplevel_equality_pin_bypasses_cooldown_via_resolve\nPASSED tests/test_cooldown.py::test_cooldown_applied_via_get_source_provider\nPASSED tests/test_cooldown.py::test_non_pypi_index_allows_without_upload_time\nPASSED tests/test_cooldown.py::test_resolve_package_cooldown_inherits_global\nPASSED tests/test_cooldown.py::test_resolve_package_cooldown_disabled_per_package\nPASSED tests/test_cooldown.py::test_resolve_package_cooldown_disabled_no_global\nPASSED tests/test_cooldown.py::test_resolve_package_cooldown_override_days\nPASSED tests/test_cooldown.py::test_resolve_package_cooldown_override_no_global\nPASSED tests/test_cooldown.py::test_per_package_cooldown_disable_via_ctx\nPASSED tests/test_cooldown.py::test_gitlab_cooldown_filters_recent_tag\nPASSED tests/test_cooldown.py::test_gitlab_cooldown_disabled_selects_latest\nPASSED tests/test_cooldown.py::test_gitlab_cooldown_no_upload_time_fails_closed\nPASSED tests/test_cooldown.py::test_github_cooldown_skips_with_warning\nPASSED tests/test_cooldown.py::test_local_wheel_server_allows_without_upload_time\nPASSED tests/test_cooldown.py::test_max_release_age_filters_old_versions\nPASSED tests/test_cooldown.py::test_max_release_age_keeps_only_recent\nPASSED tests/test_cooldown.py::test_max_release_age_disabled_returns_all\nPASSED tests/test_cooldown.py::test_max_release_age_all_too_old_keeps_all\nPASSED tests/test_cooldown.py::test_max_release_age_candidates_without_upload_time_pass_through\nPASSED tests/test_cooldown.py::test_max_release_age_combined_with_cooldown\nPASSED tests/test_cooldown.py::test_compute_max_age_cutoff_with_cooldown\nPASSED tests/test_cooldown.py::test_compute_max_age_cutoff_without_cooldown\nPASSED tests/test_cooldown.py::test_compute_max_age_cutoff_disabled\nFAILED tests/test_cooldown.py::test_resolve_package_cooldown_exempt_toplevel_equality_pin\nFAILED tests/test_cooldown.py::test_resolve_package_cooldown_enforced_transitive_equality_pin\nFAILED tests/test_cooldown.py::test_resolve_package_cooldown_enforced_toplevel_no_pin\nFAILED tests/test_cooldown.py::test_resolve_package_cooldown_none_req_type_not_exempt\nFAILED tests/test_cooldown.py::test_resolve_package_cooldown_toplevel_wildcard_equality_not_exempt\nFAILED tests/test_cooldown.py::test_resolve_package_cooldown_toplevel_compound_specifier_not_exempt\n========================= 6 failed, 29 passed in 0.19s =========================\nPW_REBENCH_RC=1\n",
+      "stderr": "WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.\n"
+    }
+  }
+}

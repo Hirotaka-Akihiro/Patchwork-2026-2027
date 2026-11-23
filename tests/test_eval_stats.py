@@ -29,7 +29,10 @@ from typing import Any
 import pytest
 from benchmarks.eval.stats import (
     PAIR_CONTRASTS,
+    _bash_edit_count,
+    _metric_by_arm,
     benjamini_hochberg,
+    bootstrap_factorial,
     cliffs_delta,
     cochran_q,
     compute_statistics_report,
@@ -45,6 +48,7 @@ from scipy import stats
 
 WORKSPACE_ROOT = Path(__file__).resolve().parents[1]
 FINAL1_RESULTS = WORKSPACE_ROOT / "benchmarks" / "results" / "final1_dual_tool_factorial.json"
+REBENCH_RESULTS = WORKSPACE_ROOT / "benchmarks" / "results" / "final1_rebench_factorial.json"
 
 # A minimal but complete 3-instance x 4-arm payload for structural checks.
 SAMPLE_PAYLOAD: dict[str, Any] = {
@@ -77,8 +81,11 @@ SAMPLE_PAYLOAD: dict[str, Any] = {
                         "view_unit_expansions": 2,
                         "boundary_rejections": 3,
                         "finish_length_hits": 4,
-                        "bash_tracked_edits_count": 5,
                     },
+                    # dual-tool-v3 schema: the full list of out-of-/tmp bash
+                    # commands lives at the *top level* of the arm outcome, and
+                    # the reported counter is ``len(bash_tracked_edits)``.
+                    "bash_tracked_edits": [f"sed -i 'x' src/f{i}.py"],
                 },
             },
         }
@@ -350,7 +357,8 @@ def test_report_structure_and_additive_telemetry() -> None:
     assert a7["telemetry"]["view_unit_expansions"] == 6
     assert a7["telemetry"]["boundary_rejections"] == 9
     assert a7["telemetry"]["finish_length_hits"] == 12
-    assert a7["telemetry"]["bash_tracked_edits_count"] == 15
+    # 1 bash command per A7 arm instance x 3 instances (top-level list).
+    assert a7["telemetry"]["bash_tracked_edits_count"] == 3
     # Literal arms never saw the additive counters.
     assert report["arm_summary"]["A1_react"]["telemetry"]["view_summaries"] == 0
     # Binary tests cover all six contrasts plus Cochran's Q.
@@ -382,6 +390,59 @@ def test_report_structure_and_additive_telemetry() -> None:
                 assert ci[0] <= ci[1]
 
 
+def test_bash_edit_count_reads_top_level_arm_list() -> None:
+    """The bash-edit counter must be ``len(arm["bash_tracked_edits"])``.
+
+    Regression: the dual-tool-v3 harness stores the full list of out-of-/tmp
+    bash commands as a *top-level* field on the arm outcome (see
+    ``benchmarks/eval/runner.py``), not as an ``editor_telemetry`` counter.
+    Reading the absent ``editor_telemetry["bash_tracked_edits_count"]`` key
+    silently reported ``bash_edits = 0`` for every arm (the §2 bug).
+    """
+    row = {
+        "editor_telemetry": {},  # no bash_tracked_edits_count key anywhere
+        "bash_tracked_edits": ["cd /testbed && cat > /tmp/repro.py", "sed -i 'x' src/a.py"],
+    }
+    assert _bash_edit_count(row) == 2
+
+
+def test_bash_edit_count_falls_back_to_tel_counter() -> None:
+    """Older payloads that stamp an explicit integer counter still work."""
+    row = {"editor_telemetry": {"bash_tracked_edits_count": 7}}
+    assert _bash_edit_count(row) == 7
+    # An explicit top-level list takes precedence over a stale counter.
+    row2 = {
+        "editor_telemetry": {"bash_tracked_edits_count": 7},
+        "bash_tracked_edits": ["a", "b", "c"],
+    }
+    assert _bash_edit_count(row2) == 3
+    # Absent everywhere -> 0.
+    assert _bash_edit_count({"editor_telemetry": {}}) == 0
+
+
+def test_bash_edit_total_on_real_rebench_payload() -> None:
+    """The 40-rollout rebench payload reports real bash-edit counts per arm.
+
+    Ground truth (independent of ``stats.py``): the payload carries a top-level
+    ``bash_tracked_edits`` list on each arm; summing ``len(...)`` across the
+    10 instances must equal 58/99/64/86 for A1/A5/A3/A7 respectively, and the
+    same totals must appear in the report's per-arm telemetry.
+    """
+    if not REBENCH_RESULTS.is_file():
+        pytest.skip("rebench payload not present")
+    payload = json.loads(REBENCH_RESULTS.read_text(encoding="utf-8"))
+    expected = {arm: 0 for arm in ("A1_react", "A5_context", "A3_edit", "A7_patchwork")}
+    for inst in payload["instances"]:
+        for arm in expected:
+            row = inst["arms"].get(arm)
+            if row:
+                expected[arm] += len(row.get("bash_tracked_edits") or [])
+    assert expected == {"A1_react": 58, "A5_context": 99, "A3_edit": 64, "A7_patchwork": 86}
+    report = compute_statistics_report(payload, bootstrap_iters=50, seed=42)
+    for arm, want in expected.items():
+        assert report["arm_summary"][arm]["telemetry"]["bash_tracked_edits_count"] == want
+
+
 def test_bootstrap_reproducible_same_seed() -> None:
     first = compute_statistics_report(SAMPLE_PAYLOAD, bootstrap_iters=500, seed=42)
     second = compute_statistics_report(SAMPLE_PAYLOAD, bootstrap_iters=500, seed=42)
@@ -391,6 +452,107 @@ def test_bootstrap_reproducible_same_seed() -> None:
     # A different seed produces a different draw (with overwhelming probability).
     other = compute_statistics_report(SAMPLE_PAYLOAD, bootstrap_iters=500, seed=7)
     assert json.dumps(first["factorial_effects"]) != json.dumps(other["factorial_effects"])
+
+
+def test_bootstrap_ci_uses_alpha_half_tail_quantiles() -> None:
+    """The ``alpha = 0.05`` bootstrap CI must be the 2.5th/97.5th percentiles.
+
+    Regressions: a symmetric-quantile bug computing
+    ``(1 - alpha)/2 = 0.475`` / ``1 - (1 - alpha)/2 = 0.525`` yields a degenerate
+    5% central slice, not the 95% interval. The independent oracle is a direct
+    ``np.quantile`` of the same effect values, recomputed here from the same
+    resample draws (seed 42) without calling the implementation's CI code path.
+    """
+    import numpy as np
+
+    # Distinct per-arm SLOPE for every EFFECT_METRIC. The differing slopes
+    # (1,2,3,5 across A1,A5,A3,A7) are essential: they make the
+    # resample-composition term (mean of the drawn indices) survive in the
+    # effect contrasts, so every effect has real across-resample variance.
+    # (A uniform additive offset would cancel in every difference and yield
+    # zero-width CIs under *both* quantile conventions, defeating the check.)
+    arms = ("A1_react", "A5_context", "A3_edit", "A7_patchwork")
+    slopes = (1.0, 2.0, 3.0, 5.0)
+    bases = {
+        "total_tokens": (100.0, 110.0, 120.0, 130.0),
+        "completion_tokens": (40.0, 45.0, 50.0, 60.0),
+        "reasoning_tokens": (5.0, 6.0, 7.0, 8.0),
+        "turns": (20.0, 21.0, 22.0, 23.0),
+        "wall_s": (100.0, 105.0, 110.0, 120.0),
+        "f2p_pass_rate": (0.5, 0.6, 0.55, 0.7),
+    }
+    metric_keys = tuple(bases)
+    records = [
+        {
+            "instance_id": f"inst-{i}",
+            "arms": {
+                arm: {
+                    **{m: bases[m][j] + slopes[j] * i for m in metric_keys},
+                    "resolved": (2 * i + j) % 2,
+                }
+                for j, arm in enumerate(arms)
+            },
+        }
+        for i in range(12)
+    ]
+    metric = "total_tokens"
+    iters, seed = 2000, 42
+
+    result = bootstrap_factorial(records, iters, seed)
+    block = result[metric]["bootstrap"]
+    assert block["meta"]["iters"] == iters
+    assert block["meta"]["seed"] == seed
+
+    # Independent oracle: reproduce the exact resample draws (same RNG seed) and
+    # compute each effect on every resample, then take the direct quantiles.
+    rng = np.random.default_rng(seed)
+    indices = rng.integers(0, len(records), size=(iters, len(records)))
+
+    def _effects(sample: list[dict[str, Any]]) -> dict[str, float | None]:
+        metric_by_arm = _metric_by_arm(sample, metric)
+        assert metric_by_arm is not None
+        return factorial_effects(metric_by_arm)
+
+    series: dict[str, list[float]] = {}
+    for row in indices:
+        sample = [records[int(i)] for i in row]
+        effects = _effects(sample)
+        for key, value in effects.items():
+            if value is not None:
+                series.setdefault(key, []).append(float(value))
+
+    for key in ("delta_R", "delta_E", "delta_RE", "did_RE", "joint_vs_A1"):
+        arr = np.asarray(series[key], dtype=float)
+        lo_q, hi_q = 0.05 / 2.0, 1.0 - 0.05 / 2.0  # 2.5th / 97.5th percentiles
+        direct = (float(np.quantile(arr, lo_q)), float(np.quantile(arr, hi_q)))
+        ci = block[key]["ci95"]
+        assert ci == pytest.approx(direct), f"{key}: ci95 {ci} != direct quantile {direct}"
+        # The 95% interval must span a non-degenerate width (the old bug would
+        # collapse to the 5% central slice with width far too small).
+        assert ci[1] - ci[0] > 0.0
+
+
+def test_bootstrap_ci_wider_than_central_slice() -> None:
+    """Guard that the alpha=0.05 CI is a true 95% interval, not a 5% central slice.
+
+    For a distribution with meaningful variance, the 2.5th/97.5th percentile
+    width must be strictly wider than the 47.5th/52.5th (buggy) width. Uses a
+    fixed hand-drawn sample of bootstrap effect values whose quantiles can be
+    reasoned about: a wide CI (correct) vs. a near-zero central slice (buggy).
+    """
+    import numpy as np
+
+    # 200 resampled delta_R values drawn from a wide uniform-ish spread.
+    values = list(np.linspace(-4.0, 4.0, 200))
+    correct_lo, correct_hi = (float(q) for q in np.quantile(values, [0.025, 0.975]))
+    buggy_lo, buggy_hi = (float(q) for q in np.quantile(values, [0.475, 0.525]))
+    # The correct 95% width is far larger than the degenerate buggy width.
+    assert (correct_hi - correct_lo) > 5.0
+    assert (buggy_hi - buggy_lo) < 1.0
+    # Sanity: the two quantile conventions differ, so a CI computed with the
+    # wrong convention cannot equal the correct one.
+    assert correct_lo != pytest.approx(buggy_lo)
+    assert correct_hi != pytest.approx(buggy_hi)
 
 
 def test_format_markdown_sections_and_table_shape() -> None:

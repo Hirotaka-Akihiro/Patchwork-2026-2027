@@ -52,7 +52,7 @@ Target Time: [0:35 – 1:05] (Word Count: ~78 words)
 ```
 > *"Here is the empirical reality of those failures. In large codebases, flat keyword grep floods the context with thousands of irrelevant lines — in our motivating case study, fourteen hundred matches across thirty-eight files with over ninety-nine percent noise.*  
 > 
-> *In our own measured POC on requests, flat grep produced ninety-six percent false-positive noise across twenty-five files. Then, prior literature from CodeStruct shows that raw string diffs fail up to seventy-eight percent of the time from whitespace and syntax drift. And TraceCoder showed that blind test reruns burn context on random edits.*  
+> *In our own measured POC on requests, flat grep produced ninety-six percent false-positive noise across twenty-five files. Then, prior literature from CodeStruct — published at ACL 2026 — measured tool-error reductions of seventy-six to eighty-eight percent on capable models, and drove the empty-patch rate from forty-six point six percent down to seven point two percent. And TraceCoder showed that blind test reruns burn context on random edits.*  
 > 
 > *Each failure was studied in isolation. At Final-1, we establish the true empirical naive baseline on SWE-bench Pro and measure the joint lift of all three."*
 

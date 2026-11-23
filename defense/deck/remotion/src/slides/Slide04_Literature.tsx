@@ -23,7 +23,7 @@ export const Slide04_Literature: React.FC = () => {
       venue: 'ACM TOSEM · ACL · ICLR 2023–2026',
       papers: 'CodeStruct (ACL 2026), LibCST (Meta 2020), CodeAct (ICLR 2024), CodeEditor (ACL 2023)',
       color: THEME.orange,
-      finding: 'Concrete Syntax Trees (LibCST) preserve formatting and comments losslessly. Immediate compile(code) gates block syntax malformations before disk write, cutting syntax errors by 78%.',
+      finding: 'Concrete Syntax Trees (LibCST) preserve formatting and comments losslessly. Immediate compile(code) gates block syntax malformations before disk write — CodeStruct (ACL 2026) measured -76.2% to -87.8% tool-error reductions on capable models (empty-patch 46.6% -> 7.2%).',
       gap: 'CodeStruct evaluation used naive grep retrieval, concealing whether AST editing still helps when retrieval is exact.',
     },
     {

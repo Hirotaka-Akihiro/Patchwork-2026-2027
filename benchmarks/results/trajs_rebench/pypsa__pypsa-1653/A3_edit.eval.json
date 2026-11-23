@@ -1,0 +1,221 @@
+{
+  "arm": "A3_edit",
+  "regime": {
+    "R": 0,
+    "E": 1,
+    "editor_mode": "structured",
+    "V": 0
+  },
+  "cache_config": {
+    "bridge_contract": "dual-tool-v3",
+    "model": "qwen3.8-27b",
+    "step_limit": 45,
+    "reasoning_effort": "medium",
+    "r1_max_tokens": 2500,
+    "r1_max_nodes": 15,
+    "benchmark": "swe-rebench",
+    "v_factor": 0,
+    "tokenizer_backend": "vllm_tokenize",
+    "temperature": 1.0,
+    "top_p": 0.95,
+    "top_k": 20,
+    "seed": 42
+  },
+  "instance_id": "pypsa__pypsa-1653",
+  "turns": 45,
+  "exit_status": "LimitsExceeded",
+  "prompt_tokens": 1130385,
+  "completion_tokens": 25341,
+  "reasoning_tokens": 18110,
+  "total_tokens": 1155726,
+  "agent_wall_s": 315.474133,
+  "wall_s": 346.413223,
+  "m1_wall_s": 0.0,
+  "m2_wall_s": 0.0,
+  "r1_context_meta": null,
+  "editor_telemetry": {
+    "mode": "structured",
+    "edit_calls": 6,
+    "view_calls": 0,
+    "create_calls": 0,
+    "str_replace_calls": 6,
+    "insert_calls": 0,
+    "applied": 6,
+    "changed": 6,
+    "indent_rescues": 0,
+    "compile_gate_rejections": 0,
+    "structural_rejections": 0,
+    "errors": 0,
+    "view_summaries": 0,
+    "view_unit_expansions": 0,
+    "boundary_rejections": 0,
+    "events": [
+      {
+        "command": "str_replace",
+        "path": "pypsa/statistics/expressions.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "match_strategy": "exact",
+        "gate_rejected": false,
+        "structural_rejected": false,
+        "view_summary_used": false,
+        "view_unit_expanded": false,
+        "boundary_rejected": false,
+        "error_kind": null,
+        "touched_nodes": [
+          "pypsa/statistics/expressions.py#StatisticsAccessor",
+          "pypsa/statistics/expressions.py#StatisticsAccessor._aggregate_components_groupby"
+        ],
+        "post_nodes": [
+          "pypsa/statistics/expressions.py#StatisticsAccessor",
+          "pypsa/statistics/expressions.py#StatisticsAccessor._aggregate_components_groupby"
+        ]
+      },
+      {
+        "command": "str_replace",
+        "path": "pypsa/statistics/grouping.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "match_strategy": "exact",
+        "gate_rejected": false,
+        "structural_rejected": false,
+        "view_summary_used": false,
+        "view_unit_expanded": false,
+        "boundary_rejected": false,
+        "error_kind": null,
+        "touched_nodes": [
+          "pypsa/statistics/grouping.py#Groupers",
+          "pypsa/statistics/grouping.py#Groupers.name"
+        ],
+        "post_nodes": [
+          "pypsa/statistics/grouping.py#Groupers",
+          "pypsa/statistics/grouping.py#Groupers.name"
+        ]
+      },
+      {
+        "command": "str_replace",
+        "path": "pypsa/statistics/grouping.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "match_strategy": "exact",
+        "gate_rejected": false,
+        "structural_rejected": false,
+        "view_summary_used": false,
+        "view_unit_expanded": false,
+        "boundary_rejected": false,
+        "error_kind": null,
+        "touched_nodes": [
+          "pypsa/statistics/grouping.py#Groupers",
+          "pypsa/statistics/grouping.py#Groupers.name"
+        ],
+        "post_nodes": [
+          "pypsa/statistics/grouping.py#Groupers",
+          "pypsa/statistics/grouping.py#Groupers.name"
+        ]
+      },
+      {
+        "command": "str_replace",
+        "path": "pypsa/statistics/expressions.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "match_strategy": "exact",
+        "gate_rejected": false,
+        "structural_rejected": false,
+        "view_summary_used": false,
+        "view_unit_expanded": false,
+        "boundary_rejected": false,
+        "error_kind": null,
+        "touched_nodes": [
+          "pypsa/statistics/expressions.py#StatisticsAccessor",
+          "pypsa/statistics/expressions.py#StatisticsAccessor._aggregate_components_groupby"
+        ],
+        "post_nodes": [
+          "pypsa/statistics/expressions.py#StatisticsAccessor",
+          "pypsa/statistics/expressions.py#StatisticsAccessor._aggregate_components_groupby"
+        ]
+      },
+      {
+        "command": "str_replace",
+        "path": "pypsa/statistics/expressions.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "match_strategy": "exact",
+        "gate_rejected": false,
+        "structural_rejected": false,
+        "view_summary_used": false,
+        "view_unit_expanded": false,
+        "boundary_rejected": false,
+        "error_kind": null,
+        "touched_nodes": [
+          "pypsa/statistics/expressions.py#StatisticsAccessor",
+          "pypsa/statistics/expressions.py#StatisticsAccessor._aggregate_components_groupby"
+        ],
+        "post_nodes": [
+          "pypsa/statistics/expressions.py#StatisticsAccessor",
+          "pypsa/statistics/expressions.py#StatisticsAccessor._aggregate_components_groupby"
+        ]
+      },
+      {
+        "command": "str_replace",
+        "path": "pypsa/statistics/expressions.py",
+        "ok": true,
+        "applied": true,
+        "changed": true,
+        "match_strategy": "exact",
+        "gate_rejected": false,
+        "structural_rejected": false,
+        "view_summary_used": false,
+        "view_unit_expanded": false,
+        "boundary_rejected": false,
+        "error_kind": null,
+        "touched_nodes": [
+          "pypsa/statistics/expressions.py#StatisticsAccessor",
+          "pypsa/statistics/expressions.py#StatisticsAccessor._aggregate_components_groupby"
+        ],
+        "post_nodes": [
+          "pypsa/statistics/expressions.py#StatisticsAccessor",
+          "pypsa/statistics/expressions.py#StatisticsAccessor._aggregate_components_groupby"
+        ]
+      }
+    ]
+  },
+  "m4_telemetry": null,
+  "finish_length_hits": 0,
+  "bash_tracked_edits": [
+    "cd /testbed && cat > /tmp/repro.py <<'EOF'\nimport pandas as pd\nimport pypsa\n\nn = pypsa.Network()\nn.snapshots = pd.date_range(\"2023-01-01\", periods=3, freq=\"h\")\nn.add(\"Carrier\", [\"AC\", \"gas\", \"wind\"])\nn.add(\"Bus\", [\"b1\", \"b2\"], carrier=[\"AC\", \"AC\"])\nn.add(\"Generator\", \"g1\", bus=\"b1\", carrier=\"gas\", p_nom=100, marginal_cost=50, capital_cost=1000)\nn.add(\"Generator\", \"g2\", bus=\"b2\", carrier=\"wind\", p_nom=50, marginal_cost=0, capital_cost=2000)\nn.add(\"Load\", \"l1\", bus=\"b1\", p_set=30)\n\nnc = pypsa.NetworkCollection([n, n], index=pd.Index([\"base\", \"variant\"], name=\"scenario\"))\ntry:\n    print(nc.statistics.opex(groupby=\"name\"))\nexcept Exception as e:\n    print(f\"single groupby: {type(e).__name__}: {e}\")\ntry:\n    print(nc.statistics.opex(groupby=[\"name\", \"carrier\"]))\nexcept Exception as e:\n    print(f\"multi groupby: {type(e).__name__}: {e}\")\nEOF\npython /tmp/repro.py",
+    "cd /testbed && cat > /tmp/repro2.py <<'EOF'\nimport pandas as pd\nimport traceback\nimport pypsa\n\nn = pypsa.Network()\nn.snapshots = pd.date_range(\"2023-01-01\", periods=3, freq=\"h\")\nn.add(\"Carrier\", [\"AC\", \"gas\", \"wind\"])\nn.add(\"Bus\", [\"b1\", \"b2\"], carrier=[\"AC\", \"AC\"])\nn.add(\"Generator\", \"g1\", bus=\"b1\", carrier=\"gas\", p_nom=100, marginal_cost=50, capital_cost=1000)\nn.add(\"Load\", \"l1\", bus=\"b1\", p_set=30)\n\nnc = pypsa.NetworkCollection([n, n], index=pd.Index([\"base\", \"variant\"], name=\"scenario\"))\ntry:\n    nc.statistics.opex(groupby=\"name\")\nexcept Exception:\n    traceback.print_exc()\nEOF\npython /tmp/repro2.py 2>&1 | tail -30",
+    "cd /testbed && cat > /tmp/check.py <<'EOF'\nimport pandas as pd\nimport pypsa\n\nn = pypsa.Network()\nn.snapshots = pd.date_range(\"2023-01-01\", periods=3, freq=\"h\")\nn.add(\"Carrier\", [\"AC\", \"gas\", \"wind\"])\nn.add(\"Bus\", [\"b1\", \"b2\"], carrier=[\"AC\", \"AC\"])\nn.add(\"Generator\", \"g1\", bus=\"b1\", carrier=\"gas\", p_nom=100, marginal_cost=50, capital_cost=1000)\nnc = pypsa.NetworkCollection([n, n], index=pd.Index([\"base\", \"variant\"], name=\"scenario\"))\nprint(\"NC gen index:\", repr(nc.c[\"Generator\"].static.index))\nprint(\"single net gen index:\", repr(n.c[\"Generator\"].static.index))\nmi = nc.c[\"Generator\"].static.index\nprint(\"to_series:\", mi.to_series().tolist())\nprint(\"name grouper:\", pypsa.statistics.groupers[\"name\"](nc, \"Generator\"))\nEOF\npython /tmp/check.py",
+    "cd /testbed && python -c \"import pandas; print(pandas.__version__)\" && sed -n '4225,4250p' /opt/conda/envs/testbed/lib/python3.13/site-packages/pandas/core/indexes/base.py",
+    "cd /testbed && cat > /tmp/dbg1.py <<'EOF'\nimport pandas as pd\nimport numpy as np\nimport pypsa\n\nn = pypsa.Network()\nn.snapshots = pd.date_range(\"2023-01-01\", periods=3, freq=\"h\")\nn.add(\"Carrier\", [\"AC\", \"gas\", \"wind\"])\nn.add(\"Bus\", [\"b1\", \"b2\"], carrier=[\"AC\", \"AC\"])\nn.add(\"Generator\", \"g1\", bus=\"b1\", carrier=\"gas\", p_nom=100, marginal_cost=50, capital_cost=1000)\nn.add(\"Load\", \"l1\", bus=\"b1\", p_set=30)\nnc = pypsa.NetworkCollection([n, n], index=pd.Index([\"base\", \"variant\"], name=\"scenario\"))\n\ns = nc.c[\"Generator\"].static.index.to_series().rename(\"name\")\nprint(\"s.index:\\n\", s.index)\nprint(\"unique?\", s.index.is_unique, s.index.has_duplicates)\nprint(nc.c[\"Generator\"].static.index.equals(s.index))\n\n# manual groupby test\ndf = nc.c[\"Generator\"].static[[\"marginal_cost\"]]\nprint(df.index)\ndf2 = df.assign(name=s)\nprint(df2)\ntry:\n    r = df2.groupby([pd.Grouper(level=\"scenario\"), \"name\"]).sum()\n    print(r)\nexcept Exception as e:\n    import traceback; traceback.print_exc()\nEOF\npython /tmp/dbg1.py",
+    "cd /testbed && cat > /tmp/dbg2.py <<'EOF'\nimport pandas as pd\nimport pypsa\nfrom pypsa.statistics.grouping import groupers\n\nn = pypsa.Network()\nn.snapshots = pd.date_range(\"2023-01-01\", periods=3, freq=\"h\")\nn.add(\"Carrier\", [\"AC\", \"gas\", \"wind\"])\nn.add(\"Bus\", [\"b1\", \"b2\"], carrier=[\"AC\", \"AC\"])\nn.add(\"Generator\", \"g1\", bus=\"b1\", carrier=\"gas\", p_nom=100, marginal_cost=50, capital_cost=1000)\nn.add(\"Load\", \"l1\", bus=\"b1\", p_set=30)\nnc = pypsa.NetworkCollection([n, n], index=pd.Index([\"base\", \"variant\"], name=\"scenario\"))\n\ng = groupers[\"name\"](nc, \"Generator\", \"\", True)\nprint(\"grouper index:\\n\", repr(g.index))\nvals = nc.c[\"Generator\"].static[[\"marginal_cost\"]]\nprint(\"vals index:\\n\", repr(vals.index))\n# simulate opex per-component series\ntry:\n    df = vals.assign(**{\"name\": g})\n    print(df)\nexcept Exception:\n    import traceback; traceback.print_exc()\nEOF\npython /tmp/dbg2.py",
+    "cd /testbed && cat > /tmp/repro3.py <<'EOF'\nimport pandas as pd\nimport pypsa\n\nn = pypsa.Network()\nn.snapshots = pd.date_range(\"2023-01-01\", periods=3, freq=\"h\")\nn.add(\"Carrier\", [\"AC\", \"gas\", \"wind\"])\nn.add(\"Bus\", [\"b1\", \"b2\"], carrier=[\"AC\", \"AC\"])\nn.add(\"Generator\", \"g1\", bus=\"b1\", carrier=\"gas\", p_nom=100, marginal_cost=50, capital_cost=1000)\nn.add(\"Generator\", \"g2\", bus=\"b2\", carrier=\"wind\", p_nom=50, marginal_cost=0, capital_cost=2000)\nn.add(\"Load\", \"l1\", bus=\"b1\", p_set=30)\nn.c.generators.dynamic[\"p\"] = pd.DataFrame(\n    {\"g1\": [10, 20, 30], \"g2\": [1, 2, 3]}, index=n.snapshots\n)\nnc = pypsa.NetworkCollection([n, n], index=pd.Index([\"base\", \"variant\"], name=\"scenario\"))\n\nprint(\"--- groupby='name' opex ---\")\nprint(nc.statistics.opex(groupby=\"name\"))\nprint(\"--- groupby=['name','carrier'] opex ---\")\nprint(nc.statistics.opex(groupby=[\"name\", \"carrier\"]))\nprint(\"--- groupby='carrier' (regression) ---\")\nprint(nc.statistics.opex(groupby=\"carrier\"))\nprint(\"--- groupby=False ---\")\nprint(nc.statistics.opex(groupby=False))\nprint(\"--- installed_capacity groupby='name' ---\")\nprint(nc.statistics.installed_capacity(groupby=\"name\"))\nEOF\npython /tmp/repro3.py",
+    "cd /testbed && cat > /tmp/dbg3.py <<'EOF'\nimport pandas as pd\nimport pypsa\nfrom pypsa.statistics.grouping import groupers\n\nn = pypsa.Network()\nn.snapshots = pd.date_range(\"2023-01-01\", periods=3, freq=\"h\")\nn.add(\"Carrier\", [\"AC\", \"gas\", \"wind\"])\nn.add(\"Bus\", [\"b1\", \"b2\"], carrier=[\"AC\", \"AC\"])\nn.add(\"Generator\", \"g1\", bus=\"b1\", carrier=\"gas\", p_nom=100, marginal_cost=50, capital_cost=1000)\nn.add(\"Generator\", \"g2\", bus=\"b2\", carrier=\"wind\", p_nom=50, marginal_cost=0, capital_cost=2000)\nn.add(\"Load\", \"l1\", bus=\"b1\", p_set=30)\nn.c.generators.dynamic[\"p\"] = pd.DataFrame({\"g1\": [10,20,30], \"g2\":[1,2,3]}, index=n.snapshots)\nnc = pypsa.NetworkCollection([n, n], index=pd.Index([\"base\", \"variant\"], name=\"scenario\"))\n\nby = groupers[\"name\"](nc, \"Generator\", \"\", True)\nprint(type(by))\nprint(repr(by.index))\nprint(by)\ngdf = by.to_frame()\nprint(gdf.columns)\nEOF\npython /tmp/dbg3.py",
+    "cd /testbed && cat > /tmp/dbg4.py <<'EOF'\nimport pandas as pd\nimport pypsa\nimport pypsa.statistics.expressions as ex\n\norig = ex.StatisticsAccessor._aggregate_components_groupby\ndef patched(self, vals, grouping, agg, c):\n    print(\"VALS index:\", repr(vals.index) if not isinstance(vals, pd.DataFrame) else repr(vals.index))\n    print(\"VALS type:\", type(vals))\n    by = grouping[\"by\"]\n    print(\"BY type:\", type(by))\n    if isinstance(by, pd.Series):\n        print(\"BY name:\", by.name, \"index:\", repr(by.index))\n    elif isinstance(by, list):\n        for s in by:\n            print(\"BY elem name:\", s.name, \"index:\", repr(s.index))\n    return orig(self, vals, grouping, agg, c)\nex.StatisticsAccessor._aggregate_components_groupby = patched\n\nn = pypsa.Network()\nn.snapshots = pd.date_range(\"2023-01-01\", periods=3, freq=\"h\")\nn.add(\"Carrier\", [\"AC\", \"gas\", \"wind\"])\nn.add(\"Bus\", [\"b1\", \"b2\"], carrier=[\"AC\", \"AC\"])\nn.add(\"Generator\", \"g1\", bus=\"b1\", carrier=\"gas\", p_nom=100, marginal_cost=50, capital_cost=1000)\nn.add(\"Generator\", \"g2\", bus=\"b2\", carrier=\"wind\", p_nom=50, marginal_cost=0, capital_cost=2000)\nn.add(\"Load\", \"l1\", bus=\"b1\", p_set=30)\nn.c.generators.dynamic[\"p\"] = pd.DataFrame({\"g1\": [10,20,30], \"g2\":[1,2,3]}, index=n.snapshots)\nnc = pypsa.NetworkCollection([n, n], index=pd.Index([\"base\", \"variant\"], name=\"scenario\"))\nprint(nc.statistics.opex(groupby=\"name\"))\nEOF\npython /tmp/dbg4.py 2>&1 | head -30"
+  ],
+  "patch_bytes": 2492,
+  "patch_diff": "diff --git a/pypsa/statistics/expressions.py b/pypsa/statistics/expressions.py\nindex 78b36b0a..be128040 100644\n--- a/pypsa/statistics/expressions.py\n+++ b/pypsa/statistics/expressions.py\n@@ -456,6 +456,29 @@ class StatisticsAccessor(AbstractStatisticsAccessor):\n             if isinstance(vals, pd.Series):\n                 vals = vals.rename(\"value\").to_frame()\n                 was_series = True\n+            # Pandas does not allow grouping by a label that is both an\n+            # index level and a column (e.g. the \"name\" level of a\n+            # NetworkCollection when grouping by the \"name\" grouper).\n+            # Temporarily rename the colliding index levels to avoid the\n+            # ambiguity; the renamed levels are not kept in the result\n+            # since they are not part of the groupby keys.\n+            colliding_kept_levels = [\n+                l for l in keep_levels if l is not None and l in grouping_df.columns\n+            ]\n+            if colliding_kept_levels:\n+                msg = (\n+                    \"Cannot group by both an index level and a column with the \"\n+                    f\"same name: {colliding_kept_levels}\"\n+                )\n+                raise ValueError(msg)\n+            new_levels = [\n+                f\"__{l}__\"\n+                if (l is not None and l in grouping_df.columns)\n+                else l\n+                for l in levels\n+            ]\n+            if new_levels != list(levels):\n+                vals.index = vals.index.set_names(new_levels)\n             res = (\n                 vals.assign(**grouping_df)\n                 .groupby([*keep_levels, *grouping_df.columns])\ndiff --git a/pypsa/statistics/grouping.py b/pypsa/statistics/grouping.py\nindex 3f9520c6..1f209e13 100644\n--- a/pypsa/statistics/grouping.py\n+++ b/pypsa/statistics/grouping.py\n@@ -412,7 +412,14 @@ class Groupers:\n             Series with the component names.\n \n         \"\"\"\n-        return n.c[c].static.index.to_series().rename(\"name\")\n+        index = n.c[c].static.index\n+        if isinstance(index, pd.MultiIndex):\n+            # For a NetworkCollection, the component index is multi-indexed\n+            # (e.g., scenario levels plus the component name); use the\n+            # component name level only as the values while keeping the\n+            # full index for alignment.\n+            return pd.Series(index.get_level_values(-1), index=index).rename(\"name\")\n+        return index.to_series().rename(\"name\")\n \n \n groupers = Groupers()\n",
+  "grade": {
+    "resolved": true,
+    "patch_empty": false,
+    "image": "swerebench/sweb.eval.x86_64.pypsa_1776_pypsa-1653:latest",
+    "fail_to_pass_passed": 1,
+    "fail_to_pass_total": 1,
+    "pass_to_pass_passed": 25,
+    "pass_to_pass_total": 25,
+    "sandbox_outcome": {
+      "status": "passed",
+      "pass_count": 26,
+      "fail_count": 0,
+      "failure_summary": "",
+      "exit_code": 0,
+      "duration_s": 6.390593,
+      "stdout": " df[key].reindex(sub_weights.index).fillna(0)\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n==================================== PASSES ====================================\n___________________ test_network_collection_statistics_basic ___________________\n------------------------------ Captured log setup ------------------------------\nWARNING  pypsa.network.io:io.py:1350 Importing network from PyPSA version v0.34.0 while current version is v1.1.2. Read the release notes at `https://go.pypsa.org/release-notes` to prepare your network for import.\n_________________ test_network_collection_bus_carrier_grouper __________________\n------------------------------ Captured log setup ------------------------------\nWARNING  pypsa.network.io:io.py:1350 Importing network from PyPSA version v0.34.0 while current version is v1.1.2. Read the release notes at `https://go.pypsa.org/release-notes` to prepare your network for import.\n_____________ test_network_collection_carrier_bus_carrier_grouper ______________\n------------------------------ Captured log setup ------------------------------\nWARNING  pypsa.network.io:io.py:1350 Importing network from PyPSA version v0.34.0 while current version is v1.1.2. Read the release notes at `https://go.pypsa.org/release-notes` to prepare your network for import.\n__________________ test_network_collection_multiple_groupers ___________________\n------------------------------ Captured log setup ------------------------------\nWARNING  pypsa.network.io:io.py:1350 Importing network from PyPSA version v0.34.0 while current version is v1.1.2. Read the release notes at `https://go.pypsa.org/release-notes` to prepare your network for import.\n_____________________ test_network_collection_name_grouper _____________________\n------------------------------ Captured log setup ------------------------------\nWARNING  pypsa.network.io:io.py:1350 Importing network from PyPSA version v0.34.0 while current version is v1.1.2. Read the release notes at `https://go.pypsa.org/release-notes` to prepare your network for import.\n_________________ test_network_collection_multiindex_scenarios _________________\n------------------------------ Captured log setup ------------------------------\nWARNING  pypsa.network.io:io.py:1350 Importing network from PyPSA version v0.34.0 while current version is v1.1.2. Read the release notes at `https://go.pypsa.org/release-notes` to prepare your network for import.\n__________________ test_network_collection_vs_single_network ___________________\n------------------------------ Captured log setup ------------------------------\nWARNING  pypsa.network.io:io.py:1350 Importing network from PyPSA version v0.34.0 while current version is v1.1.2. Read the release notes at `https://go.pypsa.org/release-notes` to prepare your network for import.\n____________________ test_network_collection_empty_results _____________________\n------------------------------ Captured log setup ------------------------------\nWARNING  pypsa.network.io:io.py:1350 Importing network from PyPSA version v0.34.0 while current version is v1.1.2. Read the release notes at `https://go.pypsa.org/release-notes` to prepare your network for import.\n____________________ test_network_collection_custom_grouper ____________________\n------------------------------ Captured log setup ------------------------------\nWARNING  pypsa.network.io:io.py:1350 Importing network from PyPSA version v0.34.0 while current version is v1.1.2. Read the release notes at `https://go.pypsa.org/release-notes` to prepare your network for import.\n____________ test_network_collection_default_energy_balance_groupby ____________\n------------------------------ Captured log setup ------------------------------\nWARNING  pypsa.network.io:io.py:1350 Importing network from PyPSA version v0.34.0 while current version is v1.1.2. Read the release notes at `https://go.pypsa.org/release-notes` to prepare your network for import.\n____________________ test_network_collection_opex_and_capex ____________________\n------------------------------ Captured log setup ------------------------------\nWARNING  pypsa.network.io:io.py:1350 Importing network from PyPSA version v0.34.0 while current version is v1.1.2. Read the release notes at `https://go.pypsa.org/release-notes` to prepare your network for import.\n_____________________ test_network_collection_transmission _____________________\n------------------------------ Captured log setup ------------------------------\nWARNING  pypsa.network.io:io.py:1350 Importing network from PyPSA version v0.34.0 while current version is v1.1.2. Read the release notes at `https://go.pypsa.org/release-notes` to prepare your network for import.\n_______________________ test_network_collection_revenue ________________________\n------------------------------ Captured log setup ------------------------------\nWARNING  pypsa.network.io:io.py:1350 Importing network from PyPSA version v0.34.0 while current version is v1.1.2. Read the release notes at `https://go.pypsa.org/release-notes` to prepare your network for import.\n__________________ test_network_collection_bus_carrier_filter __________________\n------------------------------ Captured log setup ------------------------------\nWARNING  pypsa.network.io:io.py:1350 Importing network from PyPSA version v0.34.0 while current version is v1.1.2. Read the release notes at `https://go.pypsa.org/release-notes` to prepare your network for import.\n=========================== short test summary info ============================\nPASSED test/test_collection_statistics.py::TestNetworkCollectionIndexValidation::test_single_index_without_name_gets_default\nPASSED test/test_collection_statistics.py::TestNetworkCollectionIndexValidation::test_multiindex_without_names_raises_error\nPASSED test/test_collection_statistics.py::TestNetworkCollectionIndexValidation::test_multiindex_with_partial_names_raises_error\nPASSED test/test_collection_statistics.py::test_network_collection_statistics_basic\nPASSED test/test_collection_statistics.py::test_network_collection_bus_carrier_grouper\nPASSED test/test_collection_statistics.py::test_network_collection_carrier_bus_carrier_grouper\nPASSED test/test_collection_statistics.py::test_network_collection_carrier_nice_names\nPASSED test/test_collection_statistics.py::test_network_collection_country_grouper\nPASSED test/test_collection_statistics.py::test_network_collection_location_grouper\nPASSED test/test_collection_statistics.py::test_network_collection_unit_grouper\nPASSED test/test_collection_statistics.py::test_network_collection_multiple_groupers\nPASSED test/test_collection_statistics.py::test_network_collection_name_grouper\nPASSED test/test_collection_statistics.py::test_network_collection_multiindex_scenarios\nPASSED test/test_collection_statistics.py::test_network_collection_vs_single_network\nPASSED test/test_collection_statistics.py::test_network_collection_empty_results\nPASSED test/test_collection_statistics.py::test_network_collection_custom_grouper\nPASSED test/test_collection_statistics.py::test_network_collection_get_transmission_branches\nPASSED test/test_collection_statistics.py::test_network_collection_get_transmission_carriers\nPASSED test/test_collection_statistics.py::test_network_collection_default_energy_balance_groupby\nPASSED test/test_collection_statistics.py::test_network_collection_opex_and_capex\nPASSED test/test_collection_statistics.py::test_network_collection_transmission\nPASSED test/test_collection_statistics.py::test_network_collection_revenue\nPASSED test/test_collection_statistics.py::test_network_collection_bus_carrier_filter\nPASSED test/test_collection_statistics.py::test_network_collection_different_snapshots\nPASSED test/test_collection_statistics.py::test_network_collection_overlapping_snapshots\nPASSED test/test_collection_statistics.py::test_network_collection_different_snapshot_weightings\n======================= 26 passed, 48 warnings in 3.62s ========================\nPW_REBENCH_RC=0\n",
+      "stderr": "WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.\n"
+    }
+  }
+}

@@ -16,6 +16,9 @@ is pure computation).
 from __future__ import annotations
 
 import json
+import os
+import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -1055,3 +1058,44 @@ class TestSummarizeByArm:
         assert a3["boundary_rejections"] == 1
         assert a3["finish_length_hits_total"] == 1
         assert a3["bash_tracked_edits_total"] == 1
+
+
+# ---------------------------------------------------------------------------
+# final1_eval CLI smoke test (no LLM calls, no Docker, no data artifacts)
+# ---------------------------------------------------------------------------
+
+
+class TestFinal1EvalCli:
+    def _run_cli(self, *extra: str) -> subprocess.CompletedProcess[str]:
+        env = dict(os.environ)
+        env["TMPDIR"] = "/tmp"
+        env["PYTHONPATH"] = str(_WORKSPACE) + (
+            os.pathsep + env["PYTHONPATH"] if env.get("PYTHONPATH") else ""
+        )
+        return subprocess.run(
+            [sys.executable, "-m", "benchmarks.final1_eval", *extra],
+            cwd=_WORKSPACE,
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=120,
+            check=False,
+        )
+
+    def test_help_exits_zero_without_import_error(self) -> None:
+        proc = self._run_cli("--help")
+        assert proc.returncode == 0, f"stderr: {proc.stderr[-2000:]}"
+        assert "Traceback" not in proc.stderr
+        assert "final1_eval" in proc.stdout
+        assert "--contract" in proc.stdout
+        assert BRIDGE_CONTRACT_VERSION_V3 in proc.stdout
+
+    def test_parse_swe_rebench_dual_tool_v3_arm(self) -> None:
+        import benchmarks.final1_eval as cli
+
+        args = cli.build_parser().parse_args(
+            ["--benchmark", "swe-rebench", "--contract", "dual-tool-v3", "--arms", "A1_react"]
+        )
+        assert args.benchmark == "swe-rebench"
+        assert args.contract == BRIDGE_CONTRACT_VERSION_V3
+        assert args.arms == "A1_react"

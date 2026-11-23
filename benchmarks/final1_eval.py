@@ -9,6 +9,14 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
+# Allow direct script execution (``python benchmarks/final1_eval.py``) without
+# requiring the repo root on ``PYTHONPATH``; the module form
+# (``python -m benchmarks.final1_eval``) is unaffected.
+if __package__ in (None, ""):
+    import sys
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 from benchmarks.eval import (
     BRIDGE_CONTRACT_VERSION,
     BRIDGE_CONTRACT_VERSION_V3,

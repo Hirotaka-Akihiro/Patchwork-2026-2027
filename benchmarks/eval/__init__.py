@@ -25,6 +25,7 @@ from benchmarks.eval.bundle import (
 from benchmarks.eval.factorial import (
     ARM_FACTORS,
     BRIDGE_CONTRACT_VERSION,
+    BRIDGE_CONTRACT_VERSION_V3,
     FACTORIAL_ARMS,
     build_evaluation_report,
     compute_factorial_effects,
@@ -71,6 +72,7 @@ from benchmarks.eval.vllm import (
 __all__ = [
     "ARM_FACTORS",
     "BRIDGE_CONTRACT_VERSION",
+    "BRIDGE_CONTRACT_VERSION_V3",
     "DEFAULT_METRICS_URL",
     "DEFAULT_MODEL_NAME",
     "DEFAULT_PYTHON",

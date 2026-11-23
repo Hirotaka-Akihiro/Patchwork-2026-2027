@@ -62,34 +62,43 @@ _REBENCH_ROOT_CANDIDATES: tuple[str, ...] = ("/repo", "/testbed", "/app")
 _DIFF_PREFIX_RE = re.compile(r"^[ab]/")
 _UNTRACKED_MARKER = "/dev/null"
 
-# ``bash`` tool-call write verbs that mutate the filesystem (for out-of-/tmp audit).
-_WRITE_VERBS = (
-    "mv",
-    "cp",
-    "cat",
-    "dd",
-    "install",
-    "touch",
-    "ln",
-    "mkdir",
-    "chmod",
-    "chown",
-    "chgrp",
-    "rm",
-    "rmdir",
-    "rsync",
-    "tee",
-    "patch",
-    "sed",
-    "git",
-    "python",
-    "python3",
-    "pip",
-    "pip3",
-    "uv",
-    "make",
-    "cmake",
-)
+# ``bash`` tool-call file-mutation audit vocabulary (out-of-/tmp provenance check).
+# ``patch`` / ``dd`` / ``install`` / ``rsync`` always mutate; ``mv``/``cp``/``rm``/
+# ``rmdir``/``touch``/``ln``/``tee`` take a target path; ``git apply``/``checkout``/
+# ``restore``/``reset``/``mv``/``rm`` mutate; ``sed -i`` mutates in place. Read-only
+# verbs (``grep``/``rg``/``find``/``cat``/``sed -n``/``git status|log|diff``/
+# ``pytest``/``git stash``) are never treated as file mutations.
+_ALWAYS_MUTATING_VERBS = frozenset({"patch", "dd", "install", "rsync"})
+_TARGET_VERBS = frozenset({"mv", "cp", "rm", "rmdir", "touch", "ln", "tee"})
+_GIT_MUTATING_SUBCOMMANDS = frozenset({"apply", "checkout", "restore", "reset", "mv", "rm"})
+
+
+def _output_redirect_targets(cmd: str) -> list[str]:
+    """Return the target paths of genuine output redirects (``>``/``>>``).
+
+    A redirect is *genuine* (a file write) only when the character immediately
+    before the ``>`` is **not** a digit (``2>``/``3>`` file-descriptor redirects)
+    and not ``&`` (``&>`` / ``&>>`` / ``2>&1``-style fd dups). Heredoc markers
+    (``<<``) are never ``>`` and are ignored. This deliberately uses a manual
+    preceding-character check rather than a variable-width lookbehind regex.
+    """
+    targets: list[str] = []
+    for m in re.finditer(r">>?", cmd):
+        s = m.start()
+        prev = cmd[s - 1] if s > 0 else ""
+        if prev.isdigit() or prev == "&":
+            continue  # fd redirect / fd dup (2>, 2>&1, &>, &>>)
+        rest = cmd[m.end() :].lstrip()
+        if not rest:
+            continue
+        targets.append(rest.split()[0])
+    return targets
+
+
+def _under_tmp_or_dev(path: str) -> bool:
+    """True if ``path`` is a temporary location (``/tmp``) or a device (``/dev``)."""
+    p = path.lstrip()
+    return p.startswith("/tmp/") or p == "/tmp" or p.startswith("/dev/")
 
 
 # ---------------------------------------------------------------------------
@@ -1210,13 +1219,19 @@ def extract_finish_length_hits(messages: Sequence[Mapping[str, Any]]) -> int:
 def extract_bash_tracked_edits(
     messages: Sequence[Mapping[str, Any]],
 ) -> list[str]:
-    """Return ``bash`` tool-call commands that write or modify files outside ``/tmp/``.
+    """Return ``bash`` tool-call commands that genuinely mutate files outside ``/tmp/``.
 
-    Flags commands that use a write verb (``sed -i``, ``cat >``, ``>>``, ``mv``,
-    ``cp``, ``rm``, ``touch``, ``ln``, ``tee``, ``git``, ``python -c``, ...) whose
-    target is NOT under ``/tmp/``. This is a heuristic provenance audit for the
-    dual-tool harness: it records out-of-``/tmp/`` mutations so a reviewer can
-    confirm edits went through the editor tool rather than ad-hoc shell writes.
+    A command is flagged only when it performs a *real* file mutation targeting
+    a path outside ``/tmp/``: ``sed -i``, ``patch``/``git apply``, an output
+    redirect (``>``/``>>``; fd redirects such as ``2>&1`` and ``/dev/null`` are
+    not writes), ``python``/``python3`` invoked with ``-c`` or a ``<<`` heredoc
+    *and* an output redirect, or ``mv``/``cp``/``rm``/``rmdir``/``touch``/``ln``/
+    ``tee`` with a path argument outside ``/tmp/``. Commands whose mutations all
+    target ``/tmp/`` (or ``/dev/null``) are ignored, as are read-only commands
+    (``pytest``, ``git status``/``log``/``diff``, ``git stash``, ``sed -n``,
+    ``grep``/``rg``/``find``). This is a provenance audit for the dual-tool
+    harness: it records out-of-``/tmp/`` mutations so a reviewer can confirm
+    edits went through the editor tool rather than ad-hoc shell writes.
     """
     flagged: list[str] = []
     for msg in messages:
@@ -1238,69 +1253,61 @@ def extract_bash_tracked_edits(
 
 
 def _writes_outside_tmp(cmd: str) -> bool:
-    """Heuristic: does ``cmd`` write/modify a file outside ``/tmp/``?
+    """Heuristic: does ``cmd`` genuinely mutate a file outside ``/tmp/``?
 
-    Two signals: (1) an output redirect (``>``/``>>``, not ``2>``/``2>&1``) whose
-    target is not under ``/tmp/``; (2) a write verb whose target is outside
-    ``/tmp/`` (or, for verbs that always mutate -- ``git``/``pip``/``python``/
-    ``sed -i``/... -- any invocation). Read-only commands (``grep``, ``ls``) and
-    ``/tmp/`` writes are not flagged.
+    Flags *file-mutating* commands only: (1) an output redirect (``>``/``>>``;
+    fd redirects such as ``2>&1`` and writes to ``/dev/null`` are not writes);
+    (2) ``sed -i`` / ``patch`` / ``git apply``; (3) ``mv``/``cp``/``rm``/``rmdir``/
+    ``touch``/``ln``/``tee`` with a path argument outside ``/tmp/``; (4) ``dd`` /
+    ``install`` / ``rsync`` invocations; (5) ad-hoc ``python``/``python3``
+    execution (``-c`` inline code or a ``<<`` heredoc), which can only write
+    files through the interpreter. Read-only commands (``pytest``, ``git
+    status``/``log``/``diff``, ``git stash``, ``sed -n``, ``grep``/``rg``/
+    ``find``, bare ``python /tmp/script.py``) and mutations that target only
+    ``/tmp/`` are **not** flagged.
     """
     cmd = cmd.strip()
     if not cmd:
         return False
 
-    # (1) output redirects (allow a space between the operator and the target)
-    for m in re.finditer(r"(?<![0-9])(>>?)\s*(\S+)", cmd):
-        target = m.group(2)
-        if target == "&1" or target == "&2":
-            continue
-        if not _under_tmp(target):
-            return True
-
     tokens = cmd.split()
+
+    # (1) output redirects: flag only if some target is outside /tmp/ and
+    # /dev/ (fd redirects like ``2>&1`` and ``/dev/null`` writes are excluded
+    # by ``_output_redirect_targets``; a command whose redirects all target
+    # /tmp//dev/ does not mutate the repo).
+    redirect_flags = [not _under_tmp_or_dev(t) for t in _output_redirect_targets(cmd)]
+    if any(redirect_flags):
+        return True
+
+    has_heredoc = "<<" in cmd
+
     for i, tok in enumerate(tokens):
         base = tok.rsplit("/", 1)[-1]
-        if base in _WRITE_VERBS:
-            if base in (
-                "python",
-                "python3",
-                "pip",
-                "pip3",
-                "uv",
-                "make",
-                "cmake",
-                "patch",
-                "dd",
-                "git",
-            ):
+        if base in _ALWAYS_MUTATING_VERBS:
+            return True
+        if base == "git":
+            sub = next((t for t in tokens[i + 1 :] if not t.startswith("-")), "")
+            if sub in _GIT_MUTATING_SUBCOMMANDS:
                 return True
-            if base == "sed":
-                if "-i" in tokens:
-                    return True
-                continue
-            # target-based verbs: flag if any non-flag argument is outside /tmp
-            if base in (
-                "mv",
-                "cp",
-                "rm",
-                "rmdir",
-                "touch",
-                "ln",
-                "tee",
-                "install",
-                "mkdir",
-                "rsync",
-            ):
-                targets = [t for t in tokens[i + 1 :] if not t.startswith("-")]
-                if any(not _under_tmp(t) for t in targets):
-                    return True
+        if base == "sed":
+            # ``-i`` / ``-i[.bak]`` are real in-place mutations; ``-n``/``-e``/
+            # ``-E`` style options (read-only prints) stay unflagged.
+            if any(t.startswith("-i") for t in tokens[i + 1 :]):
+                return True
+        if base in ("python", "python3"):
+            # Ad-hoc script execution (``-c`` inline code or a ``<<`` heredoc) is
+            # the tracked-edit pattern the audit targets: such code can only
+            # write files via the interpreter, so any invocation is flagged.
+            # A bare script-file invocation (``python /tmp/repro.py``) is not an
+            # ad-hoc write and stays unflagged.
+            if ("-c" in tokens[i + 1 :]) or has_heredoc:
+                return True
+        if base in _TARGET_VERBS:
+            targets = [t for t in tokens[i + 1 :] if not t.startswith("-")]
+            if any(not _under_tmp_or_dev(t) for t in targets):
+                return True
     return False
-
-
-def _under_tmp(path: str) -> bool:
-    p = path.lstrip()
-    return p.startswith("/tmp/") or p == "/tmp"
 
 
 # Re-export for convenience in tests / harness wiring.

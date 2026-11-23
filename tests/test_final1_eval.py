@@ -14,6 +14,8 @@ import pyarrow.parquet as pq  # type: ignore[import-untyped]
 import pytest
 from benchmarks.eval import (
     ARM_FACTORS,
+    BRIDGE_CONTRACT_VERSION,
+    BRIDGE_CONTRACT_VERSION_V3,
     FACTORIAL_ARMS,
     EvalHarnessError,
     V2TaskBundle,
@@ -483,6 +485,111 @@ class TestFactorialEffectsCheckpointAndRunner:
             == 1
         )
         assert out_report.is_file()
+
+    def test_run_agent_arm_threads_sampling_into_cmd_and_cache_config(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """dual-tool-v3 resolves ``temperature=None`` -> ``1.0`` and threads the
+        sampling params into both the ``build_agent_cmd`` CLI and the cache
+        config; the legacy ``dual-tool-v2`` contract stays greedy ``0.0`` and
+        keeps the exact 6-key cache config."""
+        import benchmarks.eval.runner as runner
+
+        ws = tmp_path / "repo"
+        ws.mkdir()
+        (ws / "foo.py").write_text("def x():\n    return 1\n", encoding="utf-8")
+        bundle = V2TaskBundle(
+            instance_id="instance_org__repo-2-v1",
+            base_commit="1",
+            image="img:2",
+            instruction_md="Fix x",
+            pr_description="Fix x",
+            workspace_dir=ws,
+            tests_dir=tmp_path,
+            fail_to_pass=("t1",),
+            pass_to_pass=(),
+            selected_test_files=(),
+        )
+
+        seen_cmds: list[list[str]] = []
+
+        def fake_subproc_run(cmd: list[str], **kwargs: Any) -> SimpleNamespace:
+            seen_cmds.append(cmd)
+            out_idx = cmd.index("--out") + 1
+            Path(cmd[out_idx]).write_text(
+                json.dumps(
+                    {
+                        "exit_status": "Submitted",
+                        "turns": 1,
+                        "prompt_tokens": 10,
+                        "completion_tokens": 5,
+                        "reasoning_tokens": 3,
+                        "total_tokens": 18,
+                        "agent_wall_s": 0.5,
+                        "patch_diff": "diff --git a/foo.py b/foo.py\n",
+                        "editor_telemetry": {},
+                    }
+                ),
+                encoding="utf-8",
+            )
+            return SimpleNamespace(returncode=0, stdout="", stderr="")
+
+        def fake_grade(b, diff, *, timeout_s=240.0):
+            return grade_patch_v2_ok(b.image)
+
+        monkeypatch.setattr(runner.subprocess, "run", fake_subproc_run)
+        monkeypatch.setattr(runner, "grade_patch_v2", fake_grade)
+        monkeypatch.setattr(runner, "DEFAULT_PYTHON", Path(runner.sys.executable))
+
+        # dual-tool-v3 arms resolve the tokenizer backend before building the
+        # cache config, so supply a counter that reports ``vllm_tokenize``.
+        tok_stats = {"backend": "vllm_tokenize"}
+
+        # --- dual-tool-v3: temperature=None must resolve to 1.0 ---
+        out3 = runner.run_agent_arm(
+            bundle,
+            arm_name="A1_react",
+            benchmark="swe-rebench",
+            bridge_contract=BRIDGE_CONTRACT_VERSION_V3,
+            token_counter=lambda s: 1,
+            tok_stats=tok_stats,
+            temperature=None,  # resolves to 1.0 under v3
+        )
+        cmd3 = seen_cmds[-1]
+        assert cmd3[cmd3.index("--temperature") + 1] == "1.0"
+        assert cmd3[cmd3.index("--top-p") + 1] == "0.95"
+        assert cmd3[cmd3.index("--top-k") + 1] == "20"
+        assert cmd3[cmd3.index("--seed") + 1] == "42"
+        # The v3 cache config is stamped with the resolved sampling values.
+        cc3 = out3["cache_config"]
+        assert cc3["temperature"] == 1.0
+        assert cc3["top_p"] == 0.95
+        assert cc3["top_k"] == 20
+        assert cc3["seed"] == 42
+        assert cc3["tokenizer_backend"] == "vllm_tokenize"
+
+        # --- legacy dual-tool-v2: temperature=None must resolve to 0.0 ---
+        out2 = runner.run_agent_arm(
+            bundle,
+            arm_name="A1_react",
+            bridge_contract=BRIDGE_CONTRACT_VERSION,
+            token_counter=lambda s: 1,
+            tok_stats=tok_stats,
+            temperature=None,  # resolves to 0.0 under v2 (greedy)
+        )
+        cmd2 = seen_cmds[-1]
+        assert cmd2[cmd2.index("--temperature") + 1] == "0.0"
+        # v2 cache config must be the exact legacy 6-key schema (no sampling keys).
+        for k in ("temperature", "top_p", "top_k", "seed", "benchmark", "v_factor"):
+            assert k not in out2["cache_config"], f"{k} leaked into v2 cache_config"
+        assert set(out2["cache_config"]) == {
+            "bridge_contract",
+            "model",
+            "step_limit",
+            "reasoning_effort",
+            "r1_max_tokens",
+            "r1_max_nodes",
+        }
 
 
 def grade_patch_v2_ok(image: str) -> Any:

@@ -159,6 +159,10 @@ def run_agent_arm(
     benchmark: str = BENCHMARK_SWEBENCH_PRO_V2,
     bridge_contract: str = BRIDGE_CONTRACT_VERSION,
     allow_tokenizer_fallback: bool = False,
+    temperature: float | None = None,
+    top_p: float = 0.95,
+    top_k: int = 20,
+    seed: int | None = 42,
 ) -> dict[str, Any]:
     """Execute one matched 2x2 factorial arm via ``benchmarks/mswea_bridge.py`` and grade.
 
@@ -167,6 +171,13 @@ def run_agent_arm(
     ``dual-tool-v3`` contract the resolved tokenizer backend (``vllm_tokenize``
     vs ``heuristic_fallback``) and the ``v_factor`` are stamped into the cache
     config so a backend change invalidates the checkpoint.
+
+    ``temperature`` resolves to ``0.0`` under the legacy ``dual-tool-v2``
+    contract (greedy) and to ``1.0`` under ``dual-tool-v3`` when left ``None``
+    (matching the Qwen3.8-27B Thinking-Mode ``generation_config.json``); the
+    sampling parameters are threaded to ``build_agent_cmd`` and stamped into
+    the ``dual-tool-v3`` cache config (``top_p``/``top_k``/``seed`` default to
+    the same ``generation_config.json`` values).
     """
     if arm_name not in ARM_FACTORS:
         raise EvalHarnessError(
@@ -179,6 +190,9 @@ def run_agent_arm(
 
     v3 = bridge_contract == BRIDGE_CONTRACT_VERSION_V3
     v_factor = int(regime.get("V", 0))
+
+    if temperature is None:
+        temperature = 1.0 if v3 else 0.0
 
     if cache_config is not None:
         resolved_cache_cfg = dict(cache_config)
@@ -233,6 +247,10 @@ def run_agent_arm(
             benchmark=benchmark,
             v_factor=v_factor,
             tokenizer_backend=backend,
+            temperature=temperature,
+            top_p=top_p,
+            top_k=top_k,
+            seed=seed,
         )
 
     if resume:
@@ -307,6 +325,10 @@ def run_agent_arm(
             command_timeout_s=command_timeout_s,
             reasoning_effort=reasoning_effort,
             editor_mode=editor_mode,
+            temperature=temperature,
+            top_p=top_p,
+            top_k=top_k,
+            seed=seed,
             trajectory_out=trajectory_file,
         )
         repo_root = str(bridge.resolve().parents[1])
@@ -426,8 +448,16 @@ def evaluate_instance(
     benchmark: str = BENCHMARK_SWEBENCH_PRO_V2,
     bridge_contract: str = BRIDGE_CONTRACT_VERSION,
     allow_tokenizer_fallback: bool = False,
+    temperature: float | None = None,
+    top_p: float = 0.95,
+    top_k: int = 20,
+    seed: int | None = 42,
 ) -> dict[str, Any]:
-    """Evaluate all selected factorial arms sequentially for a single task bundle."""
+    """Evaluate all selected factorial arms sequentially for a single task bundle.
+
+    ``temperature`` is resolved per arm in :func:`run_agent_arm` (``0.0`` for the
+    legacy ``dual-tool-v2`` contract, ``1.0`` for ``dual-tool-v3``) when ``None``.
+    """
     out: dict[str, Any] = {
         "instance_id": bundle.instance_id,
         "base_commit": bundle.base_commit,
@@ -496,6 +526,10 @@ def evaluate_instance(
             benchmark=benchmark,
             bridge_contract=bridge_contract,
             allow_tokenizer_fallback=allow_tokenizer_fallback,
+            temperature=temperature,
+            top_p=top_p,
+            top_k=top_k,
+            seed=seed,
         )
         arm_res = out["arms"][arm_name]
         _LOGGER.info(
@@ -532,6 +566,10 @@ def run_evaluation(
     rebench_workspaces: Path = DEFAULT_REBENCH_WORKSPACES,
     max_instances: int | None = None,
     allow_tokenizer_fallback: bool = False,
+    temperature: float | None = None,
+    top_p: float = 0.95,
+    top_k: int = 20,
+    seed: int | None = 42,
 ) -> dict[str, Any]:
     """Run matched 2x2 factorial arms sequentially across ``instance_ids``.
 
@@ -540,7 +578,14 @@ def run_evaluation(
     rows (``load_rebench_row`` + ``build_rebench_bundle``), ensures the Docker
     image, and lazily extracts the workspace from the image. ``bridge_contract``
     selects the cache-config schema and tokenizer stamping (dual-tool-v3).
+
+    ``temperature`` resolves to ``0.0`` under the legacy ``dual-tool-v2``
+    contract and ``1.0`` under ``dual-tool-v3`` when ``None`` (matching the
+    Qwen3.8-27B Thinking-Mode ``generation_config.json``); the sampling
+    parameters are stamped into the ``dual-tool-v3`` cache config.
     """
+    if temperature is None:
+        temperature = 1.0 if bridge_contract == BRIDGE_CONTRACT_VERSION_V3 else 0.0
     selected_arms = tuple(arms)
     if not selected_arms:
         raise EvalHarnessError("at least one factorial arm must be selected")
@@ -623,14 +668,27 @@ def run_evaluation(
         benchmark=benchmark,
         v_factor=0,
         tokenizer_backend=backend,
+        temperature=temperature,
+        top_p=top_p,
+        top_k=top_k,
+        seed=seed,
     )
     if bridge_contract == BRIDGE_CONTRACT_VERSION:
         # dual-tool-v2 cache schema is exactly the legacy six keys; do not leak
-        # v3 keys into archived checkpoints.
+        # v3 keys (including the sampling parameters) into archived checkpoints.
         cache_config = {
             k: v
             for k, v in cache_config.items()
-            if k not in ("benchmark", "v_factor", "tokenizer_backend")
+            if k
+            not in (
+                "benchmark",
+                "v_factor",
+                "tokenizer_backend",
+                "temperature",
+                "top_p",
+                "top_k",
+                "seed",
+            )
         }
 
     metrics_before = scrape_vllm_metrics(metrics_url, vllm_base_url=vllm_base_url)
@@ -659,6 +717,10 @@ def run_evaluation(
                 benchmark=benchmark,
                 bridge_contract=bridge_contract,
                 allow_tokenizer_fallback=allow_tokenizer_fallback,
+                temperature=temperature,
+                top_p=top_p,
+                top_k=top_k,
+                seed=seed,
             )
         )
         if out_path is not None:

@@ -290,9 +290,18 @@ def build_agent_cmd(
     command_timeout_s: int,
     reasoning_effort: str,
     editor_mode: str,
+    temperature: float = 1.0,
+    top_p: float = 0.95,
+    top_k: int = 20,
+    seed: int | None = 42,
     trajectory_out: Path | None = None,
 ) -> list[str]:
-    """Construct the ``benchmarks/mswea_bridge.py`` CLI command for any factorial arm."""
+    """Construct the ``benchmarks/mswea_bridge.py`` CLI command for any factorial arm.
+
+    Sampling parameters (``temperature``/``top_p``/``top_k``/``seed``) default to the
+    Qwen3.8-27B Thinking-Mode ``generation_config.json`` values; ``top_k`` is omitted
+    when non-positive and ``seed`` when negative (mirroring the bridge's own guards).
+    """
     cmd = [
         str(python_exe),
         str(bridge),
@@ -314,7 +323,15 @@ def build_agent_cmd(
         reasoning_effort,
         "--editor-mode",
         editor_mode,
+        "--temperature",
+        str(temperature),
+        "--top-p",
+        str(top_p),
     ]
+    if top_k is not None and top_k > 0:
+        cmd.extend(["--top-k", str(top_k)])
+    if seed is not None and seed >= 0:
+        cmd.extend(["--seed", str(seed)])
     if trajectory_out is not None:
         cmd.extend(["--trajectory-out", str(trajectory_out)])
     return cmd

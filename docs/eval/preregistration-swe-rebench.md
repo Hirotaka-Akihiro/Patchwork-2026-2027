@@ -388,3 +388,48 @@ vendored, and the per-instance upstream repositories are pulled only as **epheme
 images** (`swerebench/sweb.eval.*`) that are never committed. Each instance's task content
 remains subject to its upstream repository's own licence; this evaluation produces no
 redistribution of that code.
+
+## Addendum (2026-11-23): Sampling-Parameter Alignment
+
+Dated addendum per the deviation policy above (no silent edit of the frozen body; this
+section only). **Scope:** sampling parameters only. The frozen pools, instance selection,
+`step_limit`, `wall_time_limit`, `max_tokens`, `r1_max_tokens`/`r1_max_nodes`, `V=0` regime,
+and the frozen statistical analysis plan are **unchanged**.
+
+**Finding.** The initial `dual-tool-v3` SWE-rebench rollouts were run with the frozen
+`temperature = 0.0` (greedy) sampling. On this local `Qwen3.8-27B` checkpoint, greedy
+Thinking-Mode sampling degenerated into **repetition loops**: the archived factorial run
+(`scratch/archive_temp0_rebench/final1_rebench_factorial.json`) shows **identical
+`2,091,537`-token loops** on `pipecat-ai__pipecat-4283` (arms `A5_context` **and**
+`A7_patchwork` both hit exactly `2,091,537` total tokens at the 45-step limit), with
+`A1_react` at `1,970,995` and `A3_edit` at `1,890,552` — all well past the `16384`-token
+per-completion cap, i.e. the model was looping, not solving. The `temp=0.0` run was
+**aborted** and archived under `scratch/archive_temp0_rebench/` (factorial/smoke/calib
+reports + per-instance trajectories) and is reported here as exploratory only.
+
+**Change.** `dual-tool-v3` sampling is now aligned to the local checkpoint's
+`generation_config.json` (`do_sample=true`, `temperature=1.0`, `top_p=0.95`, `top_k=20`)
+and the official `Qwen/Qwen3.8-27B` Thinking-Mode recommendation, with `seed=42` for
+determinism: **`temperature=1.0, top_p=0.95, top_k=20, seed=42`** (negative `seed`
+disables seeding). The frozen `dual-tool-v3` protocol line "`max_tokens = 16384`;
+`temperature = 0.0`" above is thereby **superseded for `dual-tool-v3` runs** by this
+addendum; the legacy `dual-tool-v2` contract remains `temperature = 0.0` (greedy) for
+back-compatibility with its archived caches.
+
+**Mechanism.** `benchmarks/eval/factorial.py` `make_arm_cache_config` now stamps
+`temperature`, `top_p`, `top_k`, and `seed` into the `dual-tool-v3` cache fingerprint
+(the legacy `dual-tool-v2` fingerprint stays the exact 6-key dict), so the `temp=0.0`
+archived caches are **automatically invalidated** by `--resume` and cannot be mixed with
+the new sampling regime. `benchmarks/mswea_bridge.py`, `benchmarks/eval/vllm.py`
+(`build_agent_cmd`), and `benchmarks/eval/runner.py`/`benchmarks/final1_eval.py` thread the
+parameters through. The `extract_bash_tracked_edits` M4 audit was tightened in the same
+commit to flag only genuine out-of-`/tmp/` file mutations (no longer flagging read-only
+`pytest`/`git log`/`sed -n`/`grep`/`rg`/`find` or `/tmp`-only heredocs).
+
+**Consequence.** Affected `temp=0.0` `dual-tool-v3` SWE-rebench results (the archived
+`scratch/archive_temp0_rebench/` runs) are **exploratory**; the confirmatory 4-arm
+factorial is re-run under the corrected sampling with a live 1-token vLLM acceptance check
+confirming the exact `model_kwargs` (HTTP 200, no dropped-param failure). This addendum is
+an amendment recorded before the corrected rollout, not a post-hoc tuning of a held-out
+result.
+

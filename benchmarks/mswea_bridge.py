@@ -497,13 +497,19 @@ def run_bridge(args: argparse.Namespace) -> dict[str, Any]:
         "api_base": args.vllm_base_url,
         "api_key": "EMPTY",
         "drop_params": True,
-        "temperature": 0.0,
+        "temperature": args.temperature,
+        "top_p": args.top_p,
         "max_tokens": args.max_tokens,
     }
+    if args.seed is not None and args.seed >= 0:
+        model_kwargs["seed"] = int(args.seed)
+    extra_body: dict[str, Any] = {}
+    if args.top_k is not None and args.top_k > 0:
+        extra_body["top_k"] = int(args.top_k)
     if args.reasoning_effort and args.reasoning_effort != "default":
-        model_kwargs["extra_body"] = {
-            "chat_template_kwargs": {"reasoning_effort": args.reasoning_effort}
-        }
+        extra_body["chat_template_kwargs"] = {"reasoning_effort": args.reasoning_effort}
+    if extra_body:
+        model_kwargs["extra_body"] = extra_body
 
     model_cfg: dict[str, Any] = {
         "model_name": args.model,
@@ -675,6 +681,30 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--wall-time-limit", type=int, default=1800)
     parser.add_argument("--max-tokens", type=int, default=16384)
     parser.add_argument("--reasoning-effort", default="medium")
+    parser.add_argument(
+        "--temperature",
+        type=float,
+        default=1.0,
+        help="Sampling temperature (dual-tool-v3 Qwen3.8 Thinking-Mode default 1.0)",
+    )
+    parser.add_argument(
+        "--top-p",
+        type=float,
+        default=0.95,
+        help="Sampling nucleus threshold (default 0.95)",
+    )
+    parser.add_argument(
+        "--top-k",
+        type=int,
+        default=20,
+        help="Sampling top-k cutoff (default 20; 0 or negative disables)",
+    )
+    parser.add_argument(
+        "--seed",
+        type=int,
+        default=42,
+        help="Sampling seed (default 42; negative disables seeding)",
+    )
     parser.add_argument(
         "--editor-mode",
         choices=("literal", "structured"),

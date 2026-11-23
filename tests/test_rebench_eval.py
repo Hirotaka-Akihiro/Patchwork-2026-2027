@@ -46,6 +46,7 @@ from benchmarks.eval.rebench import (
     parse_rebench_pytest_statuses,
     select_preregistered_candidates,
 )
+from benchmarks.eval.vllm import build_agent_cmd
 
 _WORKSPACE = Path(__file__).resolve().parents[1]
 REBENCH_PARQUET = _WORKSPACE / "data" / "swe-rebench" / "raw" / "leaderboard-2026_03.parquet"
@@ -749,7 +750,7 @@ class TestCachedArmBackCompat:
         )
         assert load_valid_cached_arm(tmp_path, "iid-2", "A1_react", expected_config=cfg) is None
 
-    def test_v3_config_adds_three_keys(self) -> None:
+    def test_v3_config_adds_sampling_keys(self) -> None:
         cfg = make_arm_cache_config(
             model_name="m1",
             step_limit=30,
@@ -765,6 +766,12 @@ class TestCachedArmBackCompat:
         assert cfg["benchmark"] == "swe-rebench"
         assert cfg["v_factor"] == 1
         assert cfg["tokenizer_backend"] == "vllm"
+        # Sampling parameters default to the Qwen3.8 Thinking-Mode values and are
+        # stamped into the v3 fingerprint (so a sampling change invalidates resume).
+        assert cfg["temperature"] == 1.0
+        assert cfg["top_p"] == 0.95
+        assert cfg["top_k"] == 20
+        assert cfg["seed"] == 42
         assert set(cfg) == {
             "bridge_contract",
             "model",
@@ -775,7 +782,88 @@ class TestCachedArmBackCompat:
             "benchmark",
             "v_factor",
             "tokenizer_backend",
+            "temperature",
+            "top_p",
+            "top_k",
+            "seed",
         }
+
+    def test_v3_temperature_and_seed_change_invalidate_resume(self, tmp_path: Path) -> None:
+        arm = "A7_patchwork"
+        good = make_arm_cache_config(
+            model_name="m1",
+            step_limit=30,
+            reasoning_effort="medium",
+            r1_max_tokens=2500,
+            r1_max_nodes=15,
+            bridge_contract=BRIDGE_CONTRACT_VERSION_V3,
+            benchmark="swe-rebench",
+            v_factor=0,
+            tokenizer_backend="vllm",
+        )
+        bad_temp = make_arm_cache_config(
+            model_name="m1",
+            step_limit=30,
+            reasoning_effort="medium",
+            r1_max_tokens=2500,
+            r1_max_nodes=15,
+            bridge_contract=BRIDGE_CONTRACT_VERSION_V3,
+            benchmark="swe-rebench",
+            v_factor=0,
+            tokenizer_backend="vllm",
+            temperature=0.0,  # old greedy run -> stale
+        )
+        bad_seed = make_arm_cache_config(
+            model_name="m1",
+            step_limit=30,
+            reasoning_effort="medium",
+            r1_max_tokens=2500,
+            r1_max_nodes=15,
+            bridge_contract=BRIDGE_CONTRACT_VERSION_V3,
+            benchmark="swe-rebench",
+            v_factor=0,
+            tokenizer_backend="vllm",
+            seed=7,  # different seed -> stale
+        )
+        self._write_eval(tmp_path, arm, "iid-sampling", good)
+        assert (
+            load_valid_cached_arm(tmp_path, "iid-sampling", arm, expected_config=good) is not None
+        )
+        assert (
+            load_valid_cached_arm(tmp_path, "iid-sampling", arm, expected_config=bad_temp) is None
+        )
+        assert (
+            load_valid_cached_arm(tmp_path, "iid-sampling", arm, expected_config=bad_seed) is None
+        )
+
+    def test_v2_stays_exactly_six_keys_ignoring_sampling(self) -> None:
+        # Even when sampling params are passed, the legacy v2 contract must not
+        # leak them into the fingerprint (100% back-compat with archived caches).
+        cfg = make_arm_cache_config(
+            model_name="m1",
+            step_limit=30,
+            reasoning_effort="medium",
+            r1_max_tokens=2500,
+            r1_max_nodes=15,
+            bridge_contract=BRIDGE_CONTRACT_VERSION,
+            temperature=0.0,
+            seed=7,
+        )
+        assert set(cfg) == {
+            "bridge_contract",
+            "model",
+            "step_limit",
+            "reasoning_effort",
+            "r1_max_tokens",
+            "r1_max_nodes",
+        }
+        assert cfg == make_arm_cache_config(
+            model_name="m1",
+            step_limit=30,
+            reasoning_effort="medium",
+            r1_max_tokens=2500,
+            r1_max_nodes=15,
+        )
 
     def test_v3_valid_then_invalidated_by_tokenizer(self, tmp_path: Path) -> None:
         arm = "A7_patchwork"
@@ -921,6 +1009,141 @@ class TestM4TelemetryExtractors:
             }
         ]
         assert extract_bash_tracked_edits(msgs) == []
+
+    def test_bash_tracked_edits_tightened_read_only_and_tmp_not_flagged(self) -> None:
+        # Read-only inspection / test / version-control commands that previously
+        # tripped the loose verb table, plus /tmp-only and /dev/null writes,
+        # must all be IGNORED by the tightened audit.
+        msgs = [
+            _bash_cmd("sed -n '100,220p' src/foo.py"),
+            _bash_cmd("pytest -q tests/test_a.py"),
+            _bash_cmd("python -m pytest tests/test_a.py::t"),
+            _bash_cmd("git log --oneline -5"),
+            _bash_cmd("git status"),
+            _bash_cmd("git diff"),
+            _bash_cmd("git stash"),
+            _bash_cmd("grep -rn TODO src/"),
+            _bash_cmd("rg -n foo src/"),
+            _bash_cmd("find . -name '*.py'"),
+            _bash_cmd("cat > /tmp/repro.py"),
+            _bash_cmd("cat >> /tmp/repro.py"),
+            _bash_cmd("python3 /tmp/repro.py 2>&1"),
+            _bash_cmd("python3 /tmp/repro.py >/dev/null 2>&1"),
+            _bash_cmd("echo done >/dev/null"),
+        ]
+        assert extract_bash_tracked_edits(msgs) == []
+
+    def test_bash_tracked_edits_tightened_genuine_mutations_flagged(self) -> None:
+        # Only genuine out-of-/tmp/ file mutations are flagged.
+        msgs = [
+            _bash_cmd("sed -n '100,220p' src/foo.py"),  # read-only: ignored
+            _bash_cmd("pytest -q tests/"),  # read-only: ignored
+            _bash_cmd("git log -1"),  # read-only: ignored
+            _bash_cmd("sed -i 's/a/b/' src/a.py"),  # in-place edit: flagged
+            _bash_cmd("cat > src/a.py"),  # redirect to repo file: flagged
+            _bash_cmd("tee pkg/b.py < /tmp/x"),  # tee to repo file: flagged
+            _bash_cmd("cp /tmp/repro.py src/c.py"),  # cp into repo: flagged
+            _bash_cmd("git apply /pw/candidate.patch"),  # git apply: flagged
+        ]
+        flagged = extract_bash_tracked_edits(msgs)
+        assert flagged == [
+            "sed -i 's/a/b/' src/a.py",
+            "cat > src/a.py",
+            "tee pkg/b.py < /tmp/x",
+            "cp /tmp/repro.py src/c.py",
+            "git apply /pw/candidate.patch",
+        ]
+
+    def test_bash_tracked_edits_python_adhoc_flagged_script_file_ignored(self) -> None:
+        msgs = [
+            _bash_cmd("python3 /tmp/repro.py 2>&1"),  # bare script file: ignored
+            _bash_cmd(
+                'python3 -c \'import pathlib; pathlib.Path("src/x.py").write_text("1")\''
+            ),  # ad-hoc -c write: flagged
+        ]
+        assert extract_bash_tracked_edits(msgs) == [
+            'python3 -c \'import pathlib; pathlib.Path("src/x.py").write_text("1")\''
+        ]
+
+
+# ---------------------------------------------------------------------------
+# build_agent_cmd: emits the dual-tool-v3 sampling flags cleanly
+# ---------------------------------------------------------------------------
+
+
+class TestBuildAgentCmd:
+    def test_emits_sampling_flags(self) -> None:
+        cmd = build_agent_cmd(
+            python_exe=Path("/usr/bin/python3"),
+            bridge=Path("/repo/benchmarks/mswea_bridge.py"),
+            image="swerebench/sweb.eval.x:latest",
+            instruction_file=Path("/tmp/inst.md"),
+            out_json=Path("/tmp/out.json"),
+            vllm_base_url="http://127.0.0.1:18020/v1",
+            model_name="qwen3.8-27b",
+            step_limit=45,
+            command_timeout_s=60,
+            reasoning_effort="medium",
+            editor_mode="structured",
+        )
+        assert cmd.index("--temperature") + 1 < len(cmd)
+        assert cmd[cmd.index("--temperature") + 1] == "1.0"
+        assert cmd[cmd.index("--top-p") + 1] == "0.95"
+        assert cmd[cmd.index("--top-k") + 1] == "20"
+        assert cmd[cmd.index("--seed") + 1] == "42"
+        # Sampling flags come before the trailing --trajectory-out when set.
+        assert (
+            cmd.index("--temperature")
+            < cmd.index("--top-p")
+            < cmd.index("--top-k")
+            < cmd.index("--seed")
+        )
+
+    def test_sampling_flags_custom_values(self) -> None:
+        cmd = build_agent_cmd(
+            python_exe=Path("/p"),
+            bridge=Path("/b"),
+            image="img",
+            instruction_file=Path("/i"),
+            out_json=Path("/o"),
+            vllm_base_url="http://127.0.0.1:18020/v1",
+            model_name="qwen3.8-27b",
+            step_limit=10,
+            command_timeout_s=30,
+            reasoning_effort="default",
+            editor_mode="literal",
+            temperature=0.7,
+            top_p=0.9,
+            top_k=40,
+            seed=7,
+        )
+        assert cmd[cmd.index("--temperature") + 1] == "0.7"
+        assert cmd[cmd.index("--top-p") + 1] == "0.9"
+        assert cmd[cmd.index("--top-k") + 1] == "40"
+        assert cmd[cmd.index("--seed") + 1] == "7"
+
+    def test_nonpositive_top_k_and_negative_seed_omitted(self) -> None:
+        cmd = build_agent_cmd(
+            python_exe=Path("/p"),
+            bridge=Path("/b"),
+            image="img",
+            instruction_file=Path("/i"),
+            out_json=Path("/o"),
+            vllm_base_url="http://127.0.0.1:18020/v1",
+            model_name="qwen3.8-27b",
+            step_limit=10,
+            command_timeout_s=30,
+            reasoning_effort="default",
+            editor_mode="literal",
+            top_k=0,
+            seed=-1,
+        )
+        assert "--top-k" not in cmd
+        assert "--seed" not in cmd
+        # temperature / top-p are always emitted
+        assert "--temperature" in cmd and "--top-p" in cmd
+        assert cmd[cmd.index("--temperature") + 1] == "1.0"
+        assert cmd[cmd.index("--top-p") + 1] == "0.95"
 
 
 # ---------------------------------------------------------------------------
@@ -1089,6 +1312,8 @@ class TestFinal1EvalCli:
         assert "final1_eval" in proc.stdout
         assert "--contract" in proc.stdout
         assert BRIDGE_CONTRACT_VERSION_V3 in proc.stdout
+        for flag in ("--temperature", "--top-p", "--top-k", "--seed"):
+            assert flag in proc.stdout, f"{flag} missing from --help"
 
     def test_parse_swe_rebench_dual_tool_v3_arm(self) -> None:
         import benchmarks.final1_eval as cli
@@ -1099,3 +1324,37 @@ class TestFinal1EvalCli:
         assert args.benchmark == "swe-rebench"
         assert args.contract == BRIDGE_CONTRACT_VERSION_V3
         assert args.arms == "A1_react"
+
+    def test_parse_sampling_args(self) -> None:
+        import benchmarks.final1_eval as cli
+
+        args = cli.build_parser().parse_args(
+            [
+                "--contract",
+                "dual-tool-v3",
+                "--temperature",
+                "0.7",
+                "--top-p",
+                "0.9",
+                "--top-k",
+                "40",
+                "--seed",
+                "7",
+            ]
+        )
+        assert args.temperature == 0.7
+        assert args.top_p == 0.9
+        assert args.top_k == 40
+        assert args.seed == 7
+
+    def test_sampling_defaults(self) -> None:
+        import benchmarks.final1_eval as cli
+
+        args = cli.build_parser().parse_args([])
+        # final1_eval defers temperature resolution to run_evaluation, so the
+        # CLI default is None (resolved to 1.0 for v3 / 0.0 for v2 downstream);
+        # the other three sampling params carry the generation_config defaults.
+        assert args.temperature is None
+        assert args.top_p == 0.95
+        assert args.top_k == 20
+        assert args.seed == 42

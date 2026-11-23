@@ -107,6 +107,28 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--react-step-limit", type=int, default=45)
     parser.add_argument("--command-timeout", type=int, default=60)
     parser.add_argument("--reasoning-effort", default="medium")
+    parser.add_argument(
+        "--temperature",
+        type=float,
+        default=None,
+        help=(
+            "Sampling temperature; defaults to 1.0 for --contract dual-tool-v3 "
+            "(Qwen3.8 Thinking-Mode generation_config.json) and 0.0 for dual-tool-v2"
+        ),
+    )
+    parser.add_argument("--top-p", type=float, default=0.95)
+    parser.add_argument(
+        "--top-k",
+        type=int,
+        default=20,
+        help="Sampling top-k cutoff (0 or negative disables)",
+    )
+    parser.add_argument(
+        "--seed",
+        type=int,
+        default=42,
+        help="Sampling seed (negative disables seeding)",
+    )
     parser.add_argument("--grader-timeout-s", type=float, default=240.0)
     parser.add_argument("--r1-max-tokens", type=int, default=DEFAULT_R1_MAX_TOKENS)
     parser.add_argument("--r1-max-nodes", type=int, default=DEFAULT_R1_MAX_NODES)
@@ -204,6 +226,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         rebench_workspaces=args.rebench_workspaces,
         max_instances=None,
         allow_tokenizer_fallback=args.allow_tokenizer_fallback,
+        temperature=args.temperature,
+        top_p=args.top_p,
+        top_k=args.top_k,
+        seed=args.seed,
     )
     write_atomic_json(args.out, report)
     print(json.dumps(report["summary_by_arm"], indent=2))

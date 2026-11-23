@@ -94,14 +94,21 @@ def make_arm_cache_config(
     benchmark: str | None = None,
     v_factor: int = 0,
     tokenizer_backend: str | None = None,
+    temperature: float = 1.0,
+    top_p: float = 0.95,
+    top_k: int = 20,
+    seed: int | None = 42,
 ) -> dict[str, Any]:
     """Return canonical config fingerprint invalidating stale ``--resume`` checkpoints.
 
     For the legacy ``dual-tool-v2`` contract this returns the exact six-key
     dict produced before ``dual-tool-v3`` existed (100% backward compatible with
-    the 48 archived caches). For ``dual-tool-v3`` it returns those six keys plus
-    ``benchmark``, ``v_factor``, and ``tokenizer_backend`` so a contract,
-    benchmark, view-factor, or tokenizer-backend change invalidates the cache.
+    the 48 archived caches) -- the sampling parameters are **not** stamped into
+    the v2 fingerprint. For ``dual-tool-v3`` it returns those six keys plus
+    ``benchmark``, ``v_factor``, ``tokenizer_backend``, and the sampling
+    parameters (``temperature``, ``top_p``, ``top_k``, ``seed``) so a contract,
+    benchmark, view-factor, tokenizer-backend, or sampling change invalidates
+    the cache.
     """
     base: dict[str, Any] = {
         "bridge_contract": bridge_contract,
@@ -115,6 +122,10 @@ def make_arm_cache_config(
         base["benchmark"] = benchmark
         base["v_factor"] = int(v_factor)
         base["tokenizer_backend"] = tokenizer_backend
+        base["temperature"] = float(temperature)
+        base["top_p"] = float(top_p)
+        base["top_k"] = int(top_k)
+        base["seed"] = int(seed) if (seed is not None and seed >= 0) else None
     return base
 
 

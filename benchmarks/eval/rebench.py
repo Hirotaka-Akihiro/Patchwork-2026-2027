@@ -381,39 +381,73 @@ def extract_patch_paths(patch_text: str) -> tuple[list[str], list[str]]:
     it is "modified or deleted" otherwise (including ``b/ == /dev/null``
     deletions). Paths are returned repo-relative (``a/``/``b/`` prefixes
     stripped, leading ``./`` removed) in first-appearance order, de-duplicated.
+
+    The ``a/`` and ``b/`` sides are read from the block's ``--- a/…`` /
+    ``+++ b/…`` header lines (the canonical unified-diff form, where a new
+    file's ``/dev/null`` marker lives on the ``---`` line, *not* the
+    ``diff --git`` header), falling back to the ``diff --git`` operands when
+    a header line is absent. Reading only the ``diff --git`` line misclassifies
+    every created file (whose marker is on the ``---`` line) as a modification.
     """
     modified: list[str] = []
     created: list[str] = []
     seen_m: set[str] = set()
     seen_c: set[str] = set()
-    for line in (patch_text or "").splitlines():
-        if not line.startswith("diff --git "):
-            continue
-        parts = line.split()
-        if len(parts) < 4:
-            continue
-        raw_a, raw_b = parts[2], parts[3]
-        a = _DIFF_PREFIX_RE.sub("", raw_a)
-        b = _DIFF_PREFIX_RE.sub("", raw_b)
-        b = b.lstrip("./") if b.startswith("./") else b
-        a = a.lstrip("./") if a.startswith("./") else a
-        if a == _UNTRACKED_MARKER:
-            # new file (a/ side is /dev/null)
-            path = b
-            if path and path not in seen_c:
-                seen_c.add(path)
-                created.append(path)
-        elif b == _UNTRACKED_MARKER:
-            # deleted file
-            path = a
-            if path and path not in seen_m:
-                seen_m.add(path)
-                modified.append(path)
+
+    def _clean(p: str) -> str:
+        p = _DIFF_PREFIX_RE.sub("", p.strip())
+        if p.startswith("./"):
+            p = p.lstrip("./")
+        return p
+
+    cur_a: str | None = None
+    cur_b: str | None = None
+    in_header = False
+
+    def _flush() -> None:
+        nonlocal cur_a, cur_b, in_header
+        a = cur_a or ""
+        b = cur_b or ""
+        a_null = a == _UNTRACKED_MARKER
+        b_null = b == _UNTRACKED_MARKER
+        if a_null and not b_null:
+            # new file (a-side /dev/null)
+            if b and b not in seen_c:
+                seen_c.add(b)
+                created.append(b)
+        elif not a_null and b_null:
+            # deleted file (b-side /dev/null)
+            if a and a not in seen_m:
+                seen_m.add(a)
+                modified.append(a)
         else:
+            # modified (both sides real files)
             path = b or a
             if path and path not in seen_m:
                 seen_m.add(path)
                 modified.append(path)
+        cur_a = None
+        cur_b = None
+        in_header = False
+
+    for line in (patch_text or "").splitlines():
+        if line.startswith("diff --git "):
+            if cur_a is not None or cur_b is not None:
+                _flush()
+            parts = line.split()
+            if len(parts) >= 4:
+                cur_a = _clean(parts[2])
+                cur_b = _clean(parts[3])
+            in_header = True
+        elif in_header:
+            if line.startswith("--- "):
+                cur_a = _clean(line[4:])
+            elif line.startswith("+++ "):
+                cur_b = _clean(line[4:])
+            elif line.startswith("@@"):
+                in_header = False
+    if cur_a is not None or cur_b is not None:
+        _flush()
     return modified, created
 
 
@@ -847,38 +881,57 @@ def _detect_repo_root_cmd() -> str:
     return 'REPO_ROOT=""; ' + inner
 
 
-def _reset_test_files_cmd(test_paths: Sequence[str]) -> str:
-    """Shell snippet that resets tracked test paths and removes newly-created ones.
+def _reset_test_files_cmd(test_patch: str) -> str:
+    """Shell snippet that restores every test file to the state the ``test_patch`` expects.
 
-    For each path: ``git checkout --`` (restore tracked content), ``git clean -f``
-    (remove untracked), and ``rm -f`` (belt-and-suspenders for paths not tracked
-    at HEAD). This neutralises any candidate edits to test files before the
-    bundle ``test_patch`` is applied.
+    The reset must leave each test file in exactly the state the official
+    ``test_patch`` will be applied from, so the candidate's edits to test files
+    never leak into grading. The required action depends on the test file's
+    role *in the test_patch* (recomputed via ``extract_patch_paths``):
+
+    * **modified** (``a/`` side is a real file): the file exists at the base
+      commit and the test_patch *changes* it. It must be restored to its base
+      content (``git checkout --``) and any candidate copy cleaned
+      (``git clean -f``) but **must survive**: deleting it makes the
+      subsequent ``git apply``/``patch`` fail with "No such file or directory"
+      (rc 124) — the exact failure this snippet used to cause.
+    * **created** (``a/`` side is ``/dev/null``): the file does not exist at
+      the base and the test_patch *adds* it. Any copy the candidate created
+      must be removed (``rm -f``) so the create applies cleanly.
+
+    (A ``b/``-side ``/dev/null`` entry — a file the test_patch *deletes* — is a
+    "modified" entry and is correctly handled by the restore path above.)
     """
-    if not test_paths:
-        return "true"
+    modified, created = extract_patch_paths(test_patch)
     cmds: list[str] = []
-    for p in test_paths:
+    for p in modified:
         escaped = p.replace("'", "'\\''")
         cmds.append(f"git checkout -- '{escaped}' 2>/dev/null || true")
         cmds.append(f"git clean -f -- '{escaped}' 2>/dev/null || true")
+    for p in created:
+        escaped = p.replace("'", "'\\''")
         cmds.append(f"rm -f -- '{escaped}' 2>/dev/null || true")
-    return " && ".join(cmds)
+    return " && ".join(cmds) if cmds else "true"
 
 
-def _grade_container_script(bundle: RebenchTaskBundle, *, apply_candidate: bool) -> str:
+def _grade_container_script(bundle: RebenchTaskBundle, *, apply_candidate: bool = True) -> str:
     """Compose the container-side grading script for SWE-rebench.
+
+    ``apply_candidate`` (default True) selects whether a candidate-patch step is
+    emitted. The empty/verification leg calls it with ``apply_candidate=False``
+    so the script resets the tree, applies only the ``test_patch``, and runs
+    ``test_cmd`` — measuring the base+``test_patch`` outcome directly.
 
     The script reads a single stdin stream delimited by sentinel markers,
     splitting it into the candidate patch and the test patch. It then detects
     the repo root (``/repo`` -> ``/testbed`` -> ``/app`` where ``.git`` exists),
     resets the repo to a clean tree, optionally applies the candidate patch
-    (``git apply --whitespace=nowarn`` else ``patch -p1``), performs a strict
-    test-file reset, applies the test patch, and runs ``test_cmd`` via
-    ``/bin/bash -lc`` with ``set +u`` and guaranteed ``-rA``.
+    (``git apply --whitespace=nowarn`` else ``patch -p1``; skipped when
+    ``apply_candidate`` is False), performs a role-aware test-file reset,
+    applies the test patch, and runs ``test_cmd`` via ``/bin/bash -lc`` with
+    ``set +u`` and guaranteed ``-rA``.
     """
-    test_paths = bundle.selected_test_files
-    reset_cmd = _reset_test_files_cmd(test_paths)
+    reset_cmd = _reset_test_files_cmd(bundle.test_patch)
     test_cmd = _ensure_pytest_rA(bundle.test_cmd)
 
     candidate_block = ""
@@ -925,29 +978,41 @@ def grade_patch_rebench(
     timeout_s: float = 240.0,
     memory_limit: str = "4g",
     cpus: float = 2.0,
+    apply_candidate: bool = True,
 ) -> V2GradeResult:
     """Grade ``patch_text`` inside the official SWE-rebench instance container.
 
     Uses ``--rm -i --network none --memory <limit> --cpus <cpus>``. The script
-    detects the repo root dynamically, applies the candidate patch (``git apply
-    --whitespace=nowarn`` falling back to ``patch -p1``), performs a strict
-    test-file reset, applies the bundle ``test_patch``, and runs ``test_cmd``
-    via ``/bin/bash -lc`` with ``set +u`` and guaranteed ``-rA``.
+    detects the repo root dynamically, optionally applies the candidate patch
+    (``git apply --whitespace=nowarn`` falling back to ``patch -p1``; skipped
+    when ``apply_candidate`` is False), performs a role-aware test-file reset,
+    applies the bundle ``test_patch``, and runs ``test_cmd`` via ``/bin/bash -lc``
+    with ``set +u`` and guaranteed ``-rA``.
+
+    An empty ``patch_text`` with ``apply_candidate=False`` (the gold/empty
+    verification "empty" leg) is still **run in the container** so the real
+    base+``test_patch`` outcome is measured — not a short-circuited fabricated
+    ``0``-count result.
     """
     if not patch_text.strip():
-        return V2GradeResult(
-            resolved=False,
-            sandbox_outcome=SandboxOutcome(
-                status="failed",
-                failure_summary="empty patch diff generated by agent",
-            ),
-            fail_to_pass_passed=0,
-            fail_to_pass_total=len(bundle.fail_to_pass),
-            pass_to_pass_passed=0,
-            pass_to_pass_total=len(bundle.pass_to_pass),
-            image=bundle.image,
-            patch_empty=True,
-        )
+        if apply_candidate:
+            # A candidate agent that produced no patch cannot resolve.
+            return V2GradeResult(
+                resolved=False,
+                sandbox_outcome=SandboxOutcome(
+                    status="failed",
+                    failure_summary="empty patch diff generated by agent",
+                ),
+                fail_to_pass_passed=0,
+                fail_to_pass_total=len(bundle.fail_to_pass),
+                pass_to_pass_passed=0,
+                pass_to_pass_total=len(bundle.pass_to_pass),
+                image=bundle.image,
+                patch_empty=True,
+            )
+        # ``apply_candidate=False`` with an empty patch is the explicit
+        # base+test_patch verification run: fall through and execute the
+        # container without any candidate-patch step.
 
     available, detail = is_docker_available()
     if not available:
@@ -959,17 +1024,18 @@ def grade_patch_rebench(
             pass_to_pass_passed=0,
             pass_to_pass_total=len(bundle.pass_to_pass),
             image=bundle.image,
-            patch_empty=False,
+            patch_empty=not patch_text.strip(),
         )
 
     docker_bin = shutil.which("docker") or "docker"
     cname = f"pw-rebench-{uuid.uuid4().hex[:12]}"
-    container_script = _grade_container_script(bundle, apply_candidate=True)
+    container_script = _grade_container_script(bundle, apply_candidate=apply_candidate)
 
     with tempfile.TemporaryDirectory(prefix="pw-rebench-") as td:
         td_path = Path(td)
-        cand_file = td_path / "candidate.patch"
-        cand_file.write_text(patch_text, encoding="utf-8")
+        if apply_candidate:
+            cand_file = td_path / "candidate.patch"
+            cand_file.write_text(patch_text, encoding="utf-8")
         test_file = td_path / "test_patch.diff"
         test_file.write_text(bundle.test_patch, encoding="utf-8")
 
@@ -992,7 +1058,7 @@ def grade_patch_rebench(
         fail_to_pass=bundle.fail_to_pass,
         pass_to_pass=bundle.pass_to_pass,
         image=bundle.image,
-        patch_empty=False,
+        patch_empty=not patch_text.strip(),
         timed_out=proc.timed_out,
         timeout_s=timeout_s,
     )
@@ -1106,12 +1172,13 @@ def verify_rebench_gold_and_empty(
     """Verify gold-patch resolution and empty-patch rejection for a bundle.
 
     Confirms the task is well-formed for evaluation: the gold ``patch`` (plus
-    ``test_patch``) must resolve (``resolved=True``) while an empty candidate
-    patch with ``test_patch`` applied must fail (``resolved=False``). Returns a
-    structured verification dict.
+    ``test_patch``) must resolve (``resolved=True``) while the base commit with
+    only the ``test_patch`` applied (no candidate patch — run for real, not
+    short-circuited) must **fail** at least one ``FAIL_TO_PASS`` test
+    (``empty_resolved=False``). Returns a structured verification dict.
     """
     gold_grade = grade_patch_rebench(bundle, bundle.patch, timeout_s=timeout_s)
-    empty_grade = grade_patch_rebench(bundle, "", timeout_s=timeout_s)
+    empty_grade = grade_patch_rebench(bundle, "", timeout_s=timeout_s, apply_candidate=False)
 
     return {
         "instance_id": bundle.instance_id,

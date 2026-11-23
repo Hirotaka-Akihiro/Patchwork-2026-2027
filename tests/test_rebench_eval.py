@@ -32,6 +32,9 @@ from benchmarks.eval.factorial import (
 )
 from benchmarks.eval.rebench import (
     _collapse_bracket_spaces,
+    _grade_container_script,
+    _reset_test_files_cmd,
+    build_rebench_bundle,
     compose_rebench_instruction,
     extract_bash_tracked_edits,
     extract_finish_length_hits,
@@ -331,6 +334,64 @@ class TestExtractPatchPaths:
         assert extract_patch_paths("") == ([], [])
         assert extract_patch_paths("   \n") == ([], [])
 
+    def test_created_file_marker_on_minus_line(self) -> None:
+        # Canonical ``git diff``: a new file's ``/dev/null`` is on the ``---``
+        # line, NOT the ``diff --git`` header. A parser reading only the
+        # ``diff --git`` operands misclassifies this as a modification.
+        patch = (
+            "diff --git a/tests/new_test.py b/tests/new_test.py\n"
+            "new file mode 100644\n"
+            "index 0000000..e69de29\n"
+            "--- /dev/null\n"
+            "+++ b/tests/new_test.py\n"
+            "@@ -0,0 +1 @@\n"
+            "+def t(): ...\n"
+        )
+        modified, created = extract_patch_paths(patch)
+        assert modified == []
+        assert created == ["tests/new_test.py"]
+
+    def test_modified_file_has_both_sides_real(self) -> None:
+        patch = (
+            "diff --git a/tests/t.py b/tests/t.py\n"
+            "--- a/tests/t.py\n"
+            "+++ b/tests/t.py\n"
+            "@@ -1 +1 @@\n"
+            "-a\n"
+            "+b\n"
+        )
+        modified, created = extract_patch_paths(patch)
+        assert modified == ["tests/t.py"]
+        assert created == []
+
+    def test_mixed_created_and_modified_same_block_stream(self) -> None:
+        patch = (
+            "diff --git a/src/f.py b/src/f.py\n"
+            "--- a/src/f.py\n"
+            "+++ b/src/f.py\n"
+            "@@ -1 +1 @@\n"
+            "-x\n"
+            "+y\n"
+            "diff --git a/tests/n.py b/tests/n.py\n"
+            "new file mode 100644\n"
+            "index 0000000..1111111\n"
+            "--- /dev/null\n"
+            "+++ b/tests/n.py\n"
+            "@@ -0,0 +1 @@\n"
+            "+n\n"
+        )
+        modified, created = extract_patch_paths(patch)
+        assert modified == ["src/f.py"]
+        assert created == ["tests/n.py"]
+
+    def test_truncated_block_without_hunk_still_classified(self) -> None:
+        # ``diff --git`` + ``---``/``+++`` present but no ``@@`` hunk (e.g. a
+        # mode-only change): still classified from the header lines.
+        patch = "diff --git a/tests/m.py b/tests/m.py\nold mode 100644\nnew mode 100755\n"
+        modified, created = extract_patch_paths(patch)
+        assert modified == ["tests/m.py"]
+        assert created == []
+
 
 # ---------------------------------------------------------------------------
 # parse_rebench_pytest_statuses: -rA / verbose / brackets / ./ / at-setup-of
@@ -482,6 +543,118 @@ class TestGraderGating:
         assert g.resolved is False
         assert g.fail_to_pass_total == 0
         assert g.sandbox_outcome.status == "failed"
+
+
+# ---------------------------------------------------------------------------
+# Test-file reset: role-aware restore (regression guard for rc=124 "No such
+# file or directory" when a test_patch modifies an existing file).
+#
+# Oracle provenance: the unified-diff format itself (a unified diff whose
+# ``a/`` side is a real path *modifies* an existing file; a ``/dev/null``
+# ``a/`` side *creates* a file). The reset must therefore restore modified
+# test files to their base content without deleting them (deletion breaks
+# the subsequent ``git apply`` of the test_patch), while deleting only
+# candidate copies of *created* test files. These assertions are hand
+# oracles over the generated shell text, not echoes of the implementation.
+# ---------------------------------------------------------------------------
+
+
+def _test_patch_modified(path: str, content_a: str = "line1\n", content_b: str = "line2\n") -> str:
+    return (
+        f"diff --git a/{path} b/{path}\n"
+        f"--- a/{path}\n"
+        f"+++ b/{path}\n"
+        f"@@ -1 +1 @@\n"
+        f"-{content_a}"
+        f"+{content_b}"
+    )
+
+
+def _test_patch_created(path: str, content: str = "new test\n") -> str:
+    return (
+        f"diff --git a/{path} b/{path}\n"
+        "new file mode 100644\n"
+        "index 0000000..e69de29\n"
+        "--- /dev/null\n"
+        f"+++ b/{path}\n"
+        f"@@ -0,0 +1 @@\n"
+        f"+{content}"
+    )
+
+
+class TestResetTestFiles:
+    def test_modified_file_restored_not_deleted(self) -> None:
+        cmd = _reset_test_files_cmd(_test_patch_modified("tests/t1.py"))
+        assert "git checkout -- 'tests/t1.py'" in cmd
+        assert "git clean -f -- 'tests/t1.py'" in cmd
+        # Regression guard: the old code ``rm -f``'d modified test files here,
+        # which made the subsequent test_patch apply fail (rc 124).
+        assert "rm -f" not in cmd
+
+    def test_created_file_removed(self) -> None:
+        cmd = _reset_test_files_cmd(_test_patch_created("tests/t2.py"))
+        assert "rm -f -- 'tests/t2.py'" in cmd
+        assert "git checkout -- 'tests/t2.py'" not in cmd
+
+    def test_mixed_modified_and_created_roles(self) -> None:
+        cmd = _reset_test_files_cmd(
+            _test_patch_modified("tests/m.py") + "\n" + _test_patch_created("tests/c.py")
+        )
+        assert "git checkout -- 'tests/m.py'" in cmd
+        assert "rm -f -- 'tests/c.py'" in cmd
+        assert "rm -f -- 'tests/m.py'" not in cmd
+        assert "git checkout -- 'tests/c.py'" not in cmd
+
+    def test_single_quote_path_is_escaped(self) -> None:
+        cmd = _reset_test_files_cmd(_test_patch_modified("tests/it's.py"))
+        assert "git checkout -- 'tests/it'\\''s.py'" in cmd
+        assert "rm -f" not in cmd
+
+    def test_empty_test_patch_is_noop(self) -> None:
+        assert _reset_test_files_cmd("") == "true"
+
+
+class TestGradeContainerScript:
+    def _bundle(self, test_patch: str, apply_candidate: bool = True) -> Any:
+        row = {
+            "repo": "org/x",
+            "instance_id": "x-1",
+            "base_commit": "abc",
+            "created_at": "2026-01-01 00:00:00",
+            "docker_image": "img:1",
+            "problem_statement": "s",
+            "hints_text": "",
+            "interface": "",
+            "patch": "diff --git a/src/f.py b/src/f.py\n--- a/src/f.py\n+++ b/src/f.py",
+            "test_patch": test_patch,
+            "FAIL_TO_PASS": ["tests/t.py::t1"],
+            "PASS_TO_PASS": [],
+            "install_config": {"test_cmd": "pytest", "log_parser": "p"},
+            "meta": {},
+        }
+        return build_rebench_bundle(row, workspace_dir=Path("/tmp/ws"))
+
+    def test_modified_test_file_never_rm_before_test_patch_apply(self) -> None:
+        script = _grade_container_script(self._bundle(_test_patch_modified("tests/t1.py")))
+        # The reset (pre-apply) must restore, not delete: a bare ``rm -f`` of
+        # a file the test_patch modifies breaks the apply (rc 124).
+        assert "rm -f -- 'tests/t1.py'" not in script
+        assert "git checkout -- 'tests/t1.py'" in script
+        # ... and the restore must happen before the test patch is applied.
+        assert script.index("git checkout -- 'tests/t1.py'") < script.index(
+            "git apply --whitespace=nowarn /pw/test_patch.diff"
+        )
+
+    def test_no_candidate_block_when_apply_candidate_false(self) -> None:
+        script = _grade_container_script(
+            self._bundle(_test_patch_modified("tests/t1.py")), apply_candidate=False
+        )
+        assert "/pw/candidate.patch" not in script
+        assert "git apply --whitespace=nowarn /pw/test_patch.diff" in script
+
+    def test_candidate_block_present_when_apply_candidate_true(self) -> None:
+        script = _grade_container_script(self._bundle(_test_patch_modified("tests/t1.py")))
+        assert "git apply --whitespace=nowarn /pw/candidate.patch" in script
 
 
 # ---------------------------------------------------------------------------

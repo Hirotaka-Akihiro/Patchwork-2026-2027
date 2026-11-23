@@ -1,4 +1,4 @@
-"""Matched 2x2 factorial evaluation CLI across SWE-bench Pro V2 tasks."""
+"""Matched 2x2 factorial evaluation CLI across SWE-bench Pro V2 and SWE-rebench tasks."""
 
 from __future__ import annotations
 
@@ -7,8 +7,11 @@ import json
 import logging
 from collections.abc import Sequence
 from pathlib import Path
+from typing import Any
 
 from benchmarks.eval import (
+    BRIDGE_CONTRACT_VERSION,
+    BRIDGE_CONTRACT_VERSION_V3,
     DEFAULT_METRICS_URL,
     DEFAULT_MODEL_NAME,
     DEFAULT_PYTHON,
@@ -16,11 +19,25 @@ from benchmarks.eval import (
     DEFAULT_R1_MAX_TOKENS,
     DEFAULT_TRAJECTORY_DIR,
     DEFAULT_VLLM_BASE_URL,
+    EvalHarnessError,
     resolve_arms_arg,
     resolve_instance_arg,
     run_evaluation,
     write_atomic_json,
 )
+from benchmarks.eval.rebench import (
+    DEFAULT_REBENCH_PARQUET,
+    DEFAULT_REBENCH_WORKSPACES,
+    verify_rebench_gold_and_empty,
+)
+from benchmarks.eval.runner import (
+    BENCHMARK_SWE_REBENCH,
+    BENCHMARK_SWEBENCH_PRO_V2,
+    ensure_rebench_bundle,
+)
+
+BENCHMARKS = (BENCHMARK_SWEBENCH_PRO_V2, BENCHMARK_SWE_REBENCH)
+CONTRACTS = (BRIDGE_CONTRACT_VERSION, BRIDGE_CONTRACT_VERSION_V3)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -34,6 +51,46 @@ def build_parser() -> argparse.ArgumentParser:
         "--arms",
         default="all",
         help="'all', 'both', or comma-separated subset of FACTORIAL_ARMS",
+    )
+    parser.add_argument(
+        "--benchmark",
+        choices=BENCHMARKS,
+        default=BENCHMARK_SWEBENCH_PRO_V2,
+        help="Task source: 'swebench-pro-v2' (official V2 bundles) or 'swe-rebench' "
+        "(SWE-rebench leaderboard rows)",
+    )
+    parser.add_argument(
+        "--contract",
+        choices=CONTRACTS,
+        default=BRIDGE_CONTRACT_VERSION,
+        help="Bridge contract: 'dual-tool-v2' (legacy six-key cache) or "
+        "'dual-tool-v3' (cache + benchmark + v_factor + tokenizer_backend)",
+    )
+    parser.add_argument(
+        "--rebench-parquet",
+        type=Path,
+        default=DEFAULT_REBENCH_PARQUET,
+        help="SWE-rebench leaderboard parquet (with --benchmark swe-rebench)",
+    )
+    parser.add_argument(
+        "--rebench-workspaces",
+        type=Path,
+        default=DEFAULT_REBENCH_WORKSPACES,
+        help="Directory for cached SWE-rebench workspaces extracted from images",
+    )
+    parser.add_argument(
+        "--verify-gold",
+        action=argparse.BooleanOptionalAction,
+        default=False,
+        help="Grade the gold patch and an empty patch on the requested instances and "
+        "print a JSON summary (no LLM calls); exit non-zero if any instance is "
+        "not valid (gold must resolve, empty must not)",
+    )
+    parser.add_argument(
+        "--max-instances",
+        type=int,
+        default=None,
+        help="Cap the number of instances to evaluate (useful for smoke runs)",
     )
     parser.add_argument("--vllm-base-url", default=DEFAULT_VLLM_BASE_URL)
     parser.add_argument("--metrics-url", default=DEFAULT_METRICS_URL)
@@ -58,11 +115,42 @@ def build_parser() -> argparse.ArgumentParser:
         help="Reuse existing per-arm checkpoints matching the current model and harness config",
     )
     parser.add_argument(
+        "--allow-tokenizer-fallback",
+        action=argparse.BooleanOptionalAction,
+        default=False,
+        help="With --contract dual-tool-v3, permit the heuristic tokenizer fallback "
+        "instead of failing when vLLM /tokenize is unreachable",
+    )
+    parser.add_argument(
         "--out",
         type=Path,
         default=Path("scratch/final1-eval-report.json"),
     )
     return parser
+
+
+def _verify_gold(args: argparse.Namespace, instance_ids: list[str]) -> int:
+    """Grade gold + empty patches per instance; print a JSON summary (no LLM calls)."""
+    summary: dict[str, Any] = {"instances": []}
+    for iid in instance_ids:
+        try:
+            bundle, _ = ensure_rebench_bundle(
+                iid,
+                parquet_path=args.rebench_parquet,
+                workspaces_dir=args.rebench_workspaces,
+                pull_image=True,
+                grader_timeout_s=args.grader_timeout_s,
+            )
+            result = verify_rebench_gold_and_empty(bundle, timeout_s=args.grader_timeout_s)
+        except (EvalHarnessError, OSError) as exc:
+            result = {"instance_id": iid, "error": str(exc), "valid": False}
+        summary["instances"].append(result)
+        print(f"[verify-gold] {iid}: valid={result.get('valid')}")
+    summary["all_valid"] = bool(summary["instances"]) and all(
+        r.get("valid") for r in summary["instances"]
+    )
+    print(json.dumps(summary, indent=2))
+    return 0 if summary["all_valid"] else 1
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -77,6 +165,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         arms = resolve_arms_arg(args.arms)
     except ValueError as exc:
         parser.error(str(exc))
+    if args.max_instances is not None and args.max_instances > 0:
+        instance_ids = instance_ids[: args.max_instances]
+
+    if args.benchmark == BENCHMARK_SWE_REBENCH and args.verify_gold:
+        return _verify_gold(args, instance_ids)
+
+    if not instance_ids:
+        parser.error("--instances must select at least one instance (or a valid preset)")
 
     report = run_evaluation(
         instance_ids,
@@ -94,6 +190,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         trajectory_dir=args.trajectory_dir,
         resume=args.resume,
         out_path=args.out,
+        benchmark=args.benchmark,
+        bridge_contract=args.contract,
+        rebench_parquet=args.rebench_parquet,
+        rebench_workspaces=args.rebench_workspaces,
+        max_instances=None,
+        allow_tokenizer_fallback=args.allow_tokenizer_fallback,
     )
     write_atomic_json(args.out, report)
     print(json.dumps(report["summary_by_arm"], indent=2))

@@ -1,4 +1,4 @@
-"""Sequential evaluation runner across SWE-bench Pro V2 factorial arms."""
+"""Sequential evaluation runner across SWE-bench Pro V2 and SWE-rebench factorial arms."""
 
 from __future__ import annotations
 
@@ -23,6 +23,8 @@ from benchmarks.eval.bundle import (
 )
 from benchmarks.eval.factorial import (
     ARM_FACTORS,
+    BRIDGE_CONTRACT_VERSION,
+    BRIDGE_CONTRACT_VERSION_V3,
     FACTORIAL_ARMS,
     build_evaluation_report,
     load_valid_cached_arm,
@@ -35,6 +37,16 @@ from benchmarks.eval.r1_context import (
     DEFAULT_R1_MAX_NODES,
     DEFAULT_R1_MAX_TOKENS,
     build_r1_structural_context_block,
+)
+from benchmarks.eval.rebench import (
+    DEFAULT_REBENCH_PARQUET,
+    DEFAULT_REBENCH_WORKSPACES,
+    RebenchTaskBundle,
+    build_rebench_bundle,
+    extract_workspace_from_image,
+    grade_patch_rebench,
+    load_rebench_row,
+    select_preregistered_candidates,
 )
 from benchmarks.eval.vllm import (
     DEFAULT_METRICS_URL,
@@ -50,11 +62,80 @@ from patchwork.m1_graph import build_graph
 
 DEFAULT_PYTHON = Path(os.environ.get("PW_AGENT_PYTHON", sys.executable))
 
+# Task bundles share a structural interface (``instance_id``, ``base_commit``,
+# ``image``, ``instruction_md``, ``pr_description``, ``workspace_dir``,
+# ``fail_to_pass``, ``pass_to_pass``, ``selected_test_files``) so both SWE-bench
+# Pro V2 and SWE-rebench bundles flow through the same arm/eval helpers.
+TaskBundle = V2TaskBundle | RebenchTaskBundle
+
+BENCHMARK_SWEBENCH_PRO_V2 = "swebench-pro-v2"
+BENCHMARK_SWE_REBENCH = "swe-rebench"
+
 _LOGGER = logging.getLogger("patchwork.eval.runner")
 
 
+def ensure_rebench_bundle(
+    instance_id: str,
+    *,
+    parquet_path: Path = DEFAULT_REBENCH_PARQUET,
+    workspaces_dir: Path = DEFAULT_REBENCH_WORKSPACES,
+    pull_image: bool = True,
+    grader_timeout_s: float = 240.0,
+) -> tuple[RebenchTaskBundle, dict[str, Any]]:
+    """Resolve one SWE-rebench instance to a :class:`RebenchTaskBundle`.
+
+    Builds the bundle from the leaderboard parquet, ensures the Docker image
+    is present, and lazily extracts (and caches) the repo workspace from the
+    image on first use. Returns ``(bundle, image_pull_info)``.
+    """
+    row = load_rebench_row(parquet_path, instance_id)
+    image = str(row.get("docker_image") or row.get("image_name") or "")
+    if not image:
+        raise EvalHarnessError(f"SWE-rebench row has no docker_image: {instance_id}")
+    pull_info = ensure_v2_image(image) if pull_image else {"image": image, "pulled": False}
+    workspace_dir = workspaces_dir / instance_id
+    extract_workspace_from_image(image, workspace_dir)
+    bundle = build_rebench_bundle(row, workspace_dir=workspace_dir)
+    return bundle, pull_info
+
+
+def _grade_bundle(bundle: TaskBundle, patch_text: str, *, grader_timeout_s: float) -> Any:
+    """Dispatch to the benchmark-appropriate Docker grader."""
+    if isinstance(bundle, RebenchTaskBundle):
+        return grade_patch_rebench(bundle, patch_text, timeout_s=grader_timeout_s)
+    return grade_patch_v2(bundle, patch_text, timeout_s=grader_timeout_s)
+
+
+def _resolve_tokenizer_backend(
+    token_counter: Callable[[str], int] | None,
+    tok_stats: dict[str, Any] | None,
+    *,
+    resolve: bool = False,
+    allowed: tuple[str, ...] = ("vllm_tokenize",),
+) -> str:
+    """Return the token-counter backend, optionally forcing one probe call.
+
+    ``resolve=True`` triggers a non-empty probe count so a lazily-falling-back
+    counter (initially labelled ``vllm_tokenize``) reports its real backend
+    before the contract config is stamped. Raises :class:`EvalHarnessError`
+    when the resolved backend is not in ``allowed``.
+    """
+    backend = str((tok_stats or {}).get("backend") or "")
+    if resolve and token_counter is not None:
+        token_counter("x")
+        if tok_stats is not None:
+            backend = str(tok_stats.get("backend") or "")
+    if backend not in allowed:
+        raise EvalHarnessError(
+            f"R=1 token counter fell back to backend {backend!r}; "
+            f"expected one of {list(allowed)} -- the vLLM /tokenize endpoint "
+            f"must be reachable for exact R=1 budgets"
+        )
+    return backend
+
+
 def run_agent_arm(
-    bundle: V2TaskBundle,
+    bundle: TaskBundle,
     *,
     arm_name: str,
     r1_context_block: str | None = None,
@@ -64,6 +145,7 @@ def run_agent_arm(
     r1_max_tokens: int = DEFAULT_R1_MAX_TOKENS,
     r1_max_nodes: int = DEFAULT_R1_MAX_NODES,
     token_counter: Callable[[str], int] | None = None,
+    tok_stats: dict[str, Any] | None = None,
     vllm_base_url: str = DEFAULT_VLLM_BASE_URL,
     model_name: str = DEFAULT_MODEL_NAME,
     python_exe: Path = DEFAULT_PYTHON,
@@ -74,23 +156,85 @@ def run_agent_arm(
     trajectory_dir: Path | None = None,
     resume: bool = False,
     cache_config: Mapping[str, Any] | None = None,
+    benchmark: str = BENCHMARK_SWEBENCH_PRO_V2,
+    bridge_contract: str = BRIDGE_CONTRACT_VERSION,
+    allow_tokenizer_fallback: bool = False,
 ) -> dict[str, Any]:
-    """Execute one matched 2x2 factorial arm via ``benchmarks/mswea_bridge.py`` and grade."""
+    """Execute one matched 2x2 factorial arm via ``benchmarks/mswea_bridge.py`` and grade.
+
+    ``benchmark`` selects the grader (SWE-bench Pro V2 vs SWE-rebench);
+    ``bridge_contract`` selects the cache-config schema. Under the
+    ``dual-tool-v3`` contract the resolved tokenizer backend (``vllm_tokenize``
+    vs ``heuristic_fallback``) and the ``v_factor`` are stamped into the cache
+    config so a backend change invalidates the checkpoint.
+    """
     if arm_name not in ARM_FACTORS:
         raise EvalHarnessError(
             f"unknown factorial arm {arm_name!r}; expected one of {tuple(ARM_FACTORS.keys())}"
         )
 
-    resolved_cache_cfg = dict(
-        cache_config
-        or make_arm_cache_config(
+    regime = dict(ARM_FACTORS[arm_name])
+    is_r1 = regime["R"] == 1
+    editor_mode = str(regime["editor_mode"])
+
+    v3 = bridge_contract == BRIDGE_CONTRACT_VERSION_V3
+    v_factor = int(regime.get("V", 0))
+
+    if cache_config is not None:
+        resolved_cache_cfg = dict(cache_config)
+        if v3 and is_r1:
+            # The v3 stamp was resolved before the cache_config was built;
+            # verify the live counter still agrees so a vLLM outage cannot
+            # silently mix tokenization backends inside one evaluation.
+            allowed = (
+                ("vllm_tokenize", "heuristic_fallback")
+                if allow_tokenizer_fallback
+                else ("vllm_tokenize",)
+            )
+            live = _resolve_tokenizer_backend(
+                token_counter, tok_stats, resolve=False, allowed=allowed
+            )
+            stamped = str(resolved_cache_cfg.get("tokenizer_backend") or "")
+            if stamped and live != stamped:
+                raise EvalHarnessError(
+                    f"{arm_name}: tokenizer backend drift: cache_config stamp "
+                    f"{stamped!r} but live counter backend is {live!r}"
+                )
+    else:
+        if v3:
+            allowed = (
+                ("vllm_tokenize", "heuristic_fallback")
+                if allow_tokenizer_fallback
+                else ("vllm_tokenize",)
+            )
+            # Resolve before building the config: a probe call makes a
+            # lazily-falling-back counter report its real backend.
+            backend = _resolve_tokenizer_backend(
+                token_counter, tok_stats, resolve=is_r1, allowed=allowed
+            )
+            if tok_stats is not None and tok_stats.get("backend") != "vllm_tokenize":
+                _LOGGER.warning(
+                    "[%s] %s: R=1 tokenizer backend fell back to %s (vLLM "
+                    "/tokenize unreachable); exact R=1 token budgets are now "
+                    "heuristic",
+                    bundle.instance_id[:35],
+                    arm_name,
+                    backend,
+                )
+        else:
+            backend = None
+        resolved_cache_cfg = make_arm_cache_config(
             model_name=model_name,
             step_limit=step_limit,
             reasoning_effort=reasoning_effort,
             r1_max_tokens=r1_max_tokens,
             r1_max_nodes=r1_max_nodes,
+            bridge_contract=bridge_contract,
+            benchmark=benchmark,
+            v_factor=v_factor,
+            tokenizer_backend=backend,
         )
-    )
+
     if resume:
         cached = load_valid_cached_arm(
             trajectory_dir,
@@ -107,10 +251,6 @@ def run_agent_arm(
     bridge = Path(__file__).resolve().parents[1] / "mswea_bridge.py"
     if not bridge.is_file():
         raise EvalHarnessError(f"mswea_bridge.py not found: {bridge}")
-
-    regime = dict(ARM_FACTORS[arm_name])
-    is_r1 = regime["R"] == 1
-    editor_mode = str(regime["editor_mode"])
 
     t_total_0 = time.monotonic()
 
@@ -195,7 +335,7 @@ def run_agent_arm(
         bridge_data = json.loads(out_json.read_text(encoding="utf-8"))
 
     candidate_diff = str(bridge_data.get("patch_diff") or "")
-    grade = grade_patch_v2(bundle, candidate_diff, timeout_s=grader_timeout_s)
+    grade = _grade_bundle(bundle, candidate_diff, grader_timeout_s=grader_timeout_s)
     total_wall_s = round(time.monotonic() - t_total_0, 6)
 
     arm_outcome: dict[str, Any] = {
@@ -215,6 +355,9 @@ def run_agent_arm(
         "m2_wall_s": resolved_m2_wall_s,
         "r1_context_meta": resolved_r1_meta,
         "editor_telemetry": bridge_data.get("editor_telemetry"),
+        "m4_telemetry": None,
+        "finish_length_hits": int(bridge_data.get("finish_length_hits") or 0),
+        "bash_tracked_edits": list(bridge_data.get("bash_tracked_edits") or []),
         "patch_bytes": len(candidate_diff.encode("utf-8")),
         "patch_diff": candidate_diff,
         "grade": grade.to_dict(),
@@ -230,7 +373,7 @@ def run_agent_arm(
 
 
 def run_react_arm(
-    bundle: V2TaskBundle,
+    bundle: TaskBundle,
     *,
     vllm_base_url: str = DEFAULT_VLLM_BASE_URL,
     model_name: str = DEFAULT_MODEL_NAME,
@@ -241,6 +384,8 @@ def run_react_arm(
     grader_timeout_s: float = 240.0,
     trajectory_dir: Path | None = None,
     resume: bool = False,
+    benchmark: str = BENCHMARK_SWEBENCH_PRO_V2,
+    bridge_contract: str = BRIDGE_CONTRACT_VERSION,
 ) -> dict[str, Any]:
     """Execute ``A1_react`` (``R=0``, ``E=0`` literal editor control)."""
     return run_agent_arm(
@@ -255,11 +400,13 @@ def run_react_arm(
         grader_timeout_s=grader_timeout_s,
         trajectory_dir=trajectory_dir,
         resume=resume,
+        benchmark=benchmark,
+        bridge_contract=bridge_contract,
     )
 
 
 def evaluate_instance(
-    bundle: V2TaskBundle,
+    bundle: TaskBundle,
     *,
     arms: Sequence[str],
     vllm_base_url: str,
@@ -272,15 +419,20 @@ def evaluate_instance(
     r1_max_tokens: int,
     r1_max_nodes: int,
     token_counter: Callable[[str], int] | None,
+    tok_stats: dict[str, Any] | None = None,
     trajectory_dir: Path | None,
     resume: bool,
     cache_config: Mapping[str, Any],
+    benchmark: str = BENCHMARK_SWEBENCH_PRO_V2,
+    bridge_contract: str = BRIDGE_CONTRACT_VERSION,
+    allow_tokenizer_fallback: bool = False,
 ) -> dict[str, Any]:
     """Evaluate all selected factorial arms sequentially for a single task bundle."""
     out: dict[str, Any] = {
         "instance_id": bundle.instance_id,
         "base_commit": bundle.base_commit,
         "image": bundle.image,
+        "benchmark": benchmark,
         "arms": {},
     }
     short_id = bundle.instance_id[:35]
@@ -330,6 +482,7 @@ def evaluate_instance(
             r1_max_tokens=r1_max_tokens,
             r1_max_nodes=r1_max_nodes,
             token_counter=token_counter,
+            tok_stats=tok_stats,
             vllm_base_url=vllm_base_url,
             model_name=model_name,
             python_exe=python_exe,
@@ -340,6 +493,9 @@ def evaluate_instance(
             trajectory_dir=trajectory_dir,
             resume=resume,
             cache_config=cache_config,
+            benchmark=benchmark,
+            bridge_contract=bridge_contract,
+            allow_tokenizer_fallback=allow_tokenizer_fallback,
         )
         arm_res = out["arms"][arm_name]
         _LOGGER.info(
@@ -370,8 +526,21 @@ def run_evaluation(
     trajectory_dir: Path | None = None,
     resume: bool = False,
     out_path: Path | None = None,
+    benchmark: str = BENCHMARK_SWEBENCH_PRO_V2,
+    bridge_contract: str = BRIDGE_CONTRACT_VERSION,
+    rebench_parquet: Path = DEFAULT_REBENCH_PARQUET,
+    rebench_workspaces: Path = DEFAULT_REBENCH_WORKSPACES,
+    max_instances: int | None = None,
+    allow_tokenizer_fallback: bool = False,
 ) -> dict[str, Any]:
-    """Run matched 2x2 factorial arms sequentially across ``instance_ids``."""
+    """Run matched 2x2 factorial arms sequentially across ``instance_ids``.
+
+    ``benchmark`` selects the task source: ``swebench-pro-v2`` resolves official
+    V2 bundles (``ensure_v2_task_bundle``); ``swe-rebench`` resolves leaderboard
+    rows (``load_rebench_row`` + ``build_rebench_bundle``), ensures the Docker
+    image, and lazily extracts the workspace from the image. ``bridge_contract``
+    selects the cache-config schema and tokenizer stamping (dual-tool-v3).
+    """
     selected_arms = tuple(arms)
     if not selected_arms:
         raise EvalHarnessError("at least one factorial arm must be selected")
@@ -380,14 +549,69 @@ def run_evaluation(
         raise EvalHarnessError(
             f"unknown factorial arm(s) {unknown_arms!r}; expected subset of {tuple(ARM_FACTORS)}"
         )
+    if benchmark not in (BENCHMARK_SWEBENCH_PRO_V2, BENCHMARK_SWE_REBENCH):
+        raise EvalHarnessError(
+            f"unknown benchmark {benchmark!r}; expected 'swebench-pro-v2' or 'swe-rebench'"
+        )
 
-    commits = resolve_base_commit_map()
-    bundles: list[V2TaskBundle] = []
-    image_pulls: list[dict[str, Any]] = []
-    for iid in instance_ids:
-        bundle = ensure_v2_task_bundle(iid, base_commit_map=commits)
-        bundles.append(bundle)
-        image_pulls.append(ensure_v2_image(bundle.image))
+    ids = [iid for iid in instance_ids]
+    if max_instances is not None:
+        ids = ids[: max(0, int(max_instances))]
+
+    if benchmark == BENCHMARK_SWE_REBENCH:
+        if not ids:
+            ids = [str(c["instance_id"]) for c in select_preregistered_candidates(rebench_parquet)]
+            if max_instances is not None:
+                ids = ids[: max(0, int(max_instances))]
+        bundles: list[TaskBundle] = []
+        image_pulls: list[dict[str, Any]] = []
+        for iid in ids:
+            bundle, pull_info = ensure_rebench_bundle(
+                iid,
+                parquet_path=rebench_parquet,
+                workspaces_dir=rebench_workspaces,
+                pull_image=True,
+                grader_timeout_s=grader_timeout_s,
+            )
+            bundles.append(bundle)
+            image_pulls.append(pull_info)
+    else:
+        commits = resolve_base_commit_map()
+        bundles = []
+        image_pulls = []
+        for iid in ids:
+            bundle = ensure_v2_task_bundle(iid, base_commit_map=commits)
+            bundles.append(bundle)
+            image_pulls.append(ensure_v2_image(bundle.image))
+
+    token_counter, tok_stats = make_vllm_token_counter(
+        vllm_base_url=vllm_base_url,
+        model_name=model_name,
+    )
+
+    if bridge_contract == BRIDGE_CONTRACT_VERSION_V3:
+        # Verify/resolve the tokenizer backend before building the cache config:
+        # a probe call forces a lazily-falling-back counter to report its real
+        # backend so the v3 stamp (and thus resume checks) is exact.
+        allowed = (
+            ("vllm_tokenize", "heuristic_fallback")
+            if allow_tokenizer_fallback
+            else ("vllm_tokenize",)
+        )
+        backend = _resolve_tokenizer_backend(
+            token_counter,
+            tok_stats,
+            resolve=True,
+            allowed=allowed,
+        )
+        if tok_stats is not None and tok_stats.get("backend") != "vllm_tokenize":
+            _LOGGER.warning(
+                "R=1 tokenizer backend fell back to %s (vLLM /tokenize "
+                "unreachable); exact R=1 token budgets are now heuristic",
+                backend,
+            )
+    else:
+        backend = None
 
     cache_config = make_arm_cache_config(
         model_name=model_name,
@@ -395,11 +619,20 @@ def run_evaluation(
         reasoning_effort=reasoning_effort,
         r1_max_tokens=r1_max_tokens,
         r1_max_nodes=r1_max_nodes,
+        bridge_contract=bridge_contract,
+        benchmark=benchmark,
+        v_factor=0,
+        tokenizer_backend=backend,
     )
-    token_counter, tok_stats = make_vllm_token_counter(
-        vllm_base_url=vllm_base_url,
-        model_name=model_name,
-    )
+    if bridge_contract == BRIDGE_CONTRACT_VERSION:
+        # dual-tool-v2 cache schema is exactly the legacy six keys; do not leak
+        # v3 keys into archived checkpoints.
+        cache_config = {
+            k: v
+            for k, v in cache_config.items()
+            if k not in ("benchmark", "v_factor", "tokenizer_backend")
+        }
+
     metrics_before = scrape_vllm_metrics(metrics_url, vllm_base_url=vllm_base_url)
 
     t0 = time.monotonic()
@@ -419,9 +652,13 @@ def run_evaluation(
                 r1_max_tokens=r1_max_tokens,
                 r1_max_nodes=r1_max_nodes,
                 token_counter=token_counter,
+                tok_stats=tok_stats,
                 trajectory_dir=trajectory_dir,
                 resume=resume,
                 cache_config=cache_config,
+                benchmark=benchmark,
+                bridge_contract=bridge_contract,
+                allow_tokenizer_fallback=allow_tokenizer_fallback,
             )
         )
         if out_path is not None:
@@ -432,6 +669,8 @@ def run_evaluation(
                 selected_arms=selected_arms,
                 total_wall_s=time.monotonic() - t0,
                 results=results,
+                bridge_contract=bridge_contract,
+                benchmark=benchmark,
             )
             write_atomic_json(out_path, partial)
 
@@ -449,4 +688,6 @@ def run_evaluation(
         image_pulls=image_pulls,
         vllm_metrics_delta=metrics_delta,
         tokenizer_stats=tok_stats,
+        bridge_contract=bridge_contract,
+        benchmark=benchmark,
     )

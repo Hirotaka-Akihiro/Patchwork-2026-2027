@@ -27,6 +27,7 @@ def short_instance_slug(instance_id: str) -> str:
 
 
 BRIDGE_CONTRACT_VERSION = "dual-tool-v2"
+BRIDGE_CONTRACT_VERSION_V3 = "dual-tool-v3"
 
 FACTORIAL_ARMS: tuple[str, ...] = (
     "A1_react",
@@ -36,10 +37,10 @@ FACTORIAL_ARMS: tuple[str, ...] = (
 )
 
 ARM_FACTORS: dict[str, dict[str, Any]] = {
-    "A1_react": {"R": 0, "E": 0, "editor_mode": "literal"},
-    "A5_context": {"R": 1, "E": 0, "editor_mode": "literal"},
-    "A3_edit": {"R": 0, "E": 1, "editor_mode": "structured"},
-    "A7_patchwork": {"R": 1, "E": 1, "editor_mode": "structured"},
+    "A1_react": {"R": 0, "E": 0, "editor_mode": "literal", "V": 0},
+    "A5_context": {"R": 1, "E": 0, "editor_mode": "literal", "V": 0},
+    "A3_edit": {"R": 0, "E": 1, "editor_mode": "structured", "V": 0},
+    "A7_patchwork": {"R": 1, "E": 1, "editor_mode": "structured", "V": 0},
 }
 
 _TELEMETRY_COUNTER_KEYS: tuple[str, ...] = (
@@ -54,6 +55,14 @@ _TELEMETRY_COUNTER_KEYS: tuple[str, ...] = (
     "compile_gate_rejections",
     "structural_rejections",
     "errors",
+)
+
+# Structured-mode (E=1) M4 view/boundary telemetry counters, summed
+# additively in summaries; absent from dual-tool-v2 caches (default 0).
+_VIEW_TELEMETRY_KEYS: tuple[str, ...] = (
+    "view_summaries",
+    "view_unit_expansions",
+    "boundary_rejections",
 )
 
 
@@ -81,16 +90,32 @@ def make_arm_cache_config(
     reasoning_effort: str,
     r1_max_tokens: int,
     r1_max_nodes: int,
+    bridge_contract: str = BRIDGE_CONTRACT_VERSION,
+    benchmark: str | None = None,
+    v_factor: int = 0,
+    tokenizer_backend: str | None = None,
 ) -> dict[str, Any]:
-    """Return canonical config fingerprint invalidating stale ``--resume`` checkpoints."""
-    return {
-        "bridge_contract": BRIDGE_CONTRACT_VERSION,
+    """Return canonical config fingerprint invalidating stale ``--resume`` checkpoints.
+
+    For the legacy ``dual-tool-v2`` contract this returns the exact six-key
+    dict produced before ``dual-tool-v3`` existed (100% backward compatible with
+    the 48 archived caches). For ``dual-tool-v3`` it returns those six keys plus
+    ``benchmark``, ``v_factor``, and ``tokenizer_backend`` so a contract,
+    benchmark, view-factor, or tokenizer-backend change invalidates the cache.
+    """
+    base: dict[str, Any] = {
+        "bridge_contract": bridge_contract,
         "model": model_name,
         "step_limit": int(step_limit),
         "reasoning_effort": reasoning_effort,
         "r1_max_tokens": int(r1_max_tokens),
         "r1_max_nodes": int(r1_max_nodes),
     }
+    if bridge_contract != BRIDGE_CONTRACT_VERSION:
+        base["benchmark"] = benchmark
+        base["v_factor"] = int(v_factor)
+        base["tokenizer_backend"] = tokenizer_backend
+    return base
 
 
 def summarize_by_arm(
@@ -105,11 +130,18 @@ def summarize_by_arm(
         n_resolved = sum(1 for row in arm_rows if row["grade"]["resolved"])
         total_tokens = sum(int(row.get("total_tokens") or 0) for row in arm_rows)
         tel_totals = {key: 0 for key in _TELEMETRY_COUNTER_KEYS}
+        view_totals = {key: 0 for key in _VIEW_TELEMETRY_KEYS}
+        finish_hits_total = 0
+        bash_edits_total = 0
         for row in arm_rows:
             tel = row.get("editor_telemetry") or {}
             if isinstance(tel, Mapping):
                 for key in _TELEMETRY_COUNTER_KEYS:
                     tel_totals[key] += int(tel.get(key) or 0)
+                for key in _VIEW_TELEMETRY_KEYS:
+                    view_totals[key] += int(tel.get(key) or 0)
+            finish_hits_total += int(row.get("finish_length_hits") or 0)
+            bash_edits_total += len(row.get("bash_tracked_edits") or [])
 
         summary_by_arm[arm_name] = {
             "n_instances": n,
@@ -136,6 +168,11 @@ def summarize_by_arm(
                 round(sum(int(row.get("turns") or 0) for row in arm_rows) / n, 3) if n else 0.0
             ),
             "editor_telemetry_totals": tel_totals,
+            "view_summaries": view_totals["view_summaries"],
+            "view_unit_expansions": view_totals["view_unit_expansions"],
+            "boundary_rejections": view_totals["boundary_rejections"],
+            "finish_length_hits_total": finish_hits_total,
+            "bash_tracked_edits_total": bash_edits_total,
         }
     return summary_by_arm
 
@@ -223,13 +260,15 @@ def build_evaluation_report(
     image_pulls: list[dict[str, Any]] | None = None,
     vllm_metrics_delta: dict[str, Any] | None = None,
     tokenizer_stats: dict[str, Any] | None = None,
+    bridge_contract: str = BRIDGE_CONTRACT_VERSION,
+    benchmark: str | None = None,
 ) -> dict[str, Any]:
     """Compose the canonical evaluation report with arm summaries and factorial effects."""
     summary = summarize_by_arm(results, selected_arms)
     effects = compute_factorial_effects(summary)
     report: dict[str, Any] = {
         "generated_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-        "bridge_contract": BRIDGE_CONTRACT_VERSION,
+        "bridge_contract": bridge_contract,
         "model": model_name,
         "vllm_base_url": vllm_base_url,
         "e1_note": e1_note,
@@ -240,6 +279,8 @@ def build_evaluation_report(
         "factorial_effects": effects,
         "instances": results,
     }
+    if benchmark is not None:
+        report["benchmark"] = benchmark
     if image_pulls is not None:
         report["image_info"] = image_pulls
     if vllm_metrics_delta is not None:
@@ -281,10 +322,20 @@ def load_valid_cached_arm(
         if not isinstance(cached, dict):
             return None
         grade = cached.get("grade")
+
+        # The additive ``V`` factor is not part of the arm's effective 2x2
+        # regime; strip it from *both* sides so dual-tool-v2 archives (no ``V``
+        # key) still validate against ARM_FACTORS (which now records ``V: 0``)
+        # while a genuine R/E/editor_mode mismatch still invalidates the cache.
+        def _strip_v(regime: Any) -> Any:
+            if isinstance(regime, Mapping):
+                return {k: v for k, v in regime.items() if k != "V"}
+            return regime
+
         if (
             cached.get("arm") != arm_name
             or cached.get("instance_id") != instance_id
-            or cached.get("regime") != ARM_FACTORS[arm_name]
+            or _strip_v(cached.get("regime")) != _strip_v(ARM_FACTORS[arm_name])
             or not isinstance(grade, dict)
             or "wall_s" not in cached
             or (grade.get("sandbox_outcome") or {}).get("status") == "unavailable"

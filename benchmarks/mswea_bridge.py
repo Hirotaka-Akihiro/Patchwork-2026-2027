@@ -27,6 +27,10 @@ from typing import Any
 from jinja2 import StrictUndefined, Template
 
 from benchmarks.bridge.container_client import write_container_client
+from benchmarks.eval.rebench import (
+    extract_bash_tracked_edits,
+    extract_finish_length_hits,
+)
 
 __all__ = [
     "DUAL_TOOL_FORMAT_ERROR_TEMPLATE",
@@ -575,11 +579,28 @@ def run_bridge(args: argparse.Namespace) -> dict[str, Any]:
             run_args=run_args,
         )
         t0 = time.monotonic()
+        # Probe the repo root: search /repo, /testbed, /app for a .git dir first,
+        # then any existing candidate dir, falling back to "/". The last line of
+        # output is the single `pwd` of the resolved root, stable across
+        # SWE-bench Pro (typically /app or /testbed) and SWE-rebench (typically
+        # /repo or /testbed) images.
         probe = env.execute(
-            {"command": "cd /app 2>/dev/null || cd /testbed 2>/dev/null || cd /; pwd"}
+            {
+                "command": (
+                    'target=""; '
+                    "for d in /repo /testbed /app; do "
+                    'if [ -d "$d/.git" ]; then target="$d"; break; fi; done; '
+                    'if [ -z "$target" ]; then '
+                    "for d in /repo /testbed /app; do "
+                    'if [ -d "$d" ]; then target="$d"; break; fi; done; '
+                    "fi; "
+                    'if [ -z "$target" ]; then target="/"; fi; '
+                    'cd "$target" 2>/dev/null || cd /; pwd'
+                )
+            }
         )
-        probe_lines = (probe.get("output") or "").strip().splitlines()
-        repo_cwd = probe_lines[-1].strip() if probe_lines else "/app"
+        probe_lines = [ln.strip() for ln in (probe.get("output") or "").strip().splitlines()]
+        repo_cwd = next((ln for ln in reversed(probe_lines) if ln), "/app")
         if not repo_cwd.startswith("/"):
             repo_cwd = "/app"
         env.config.cwd = repo_cwd
@@ -606,6 +627,12 @@ def run_bridge(args: argparse.Namespace) -> dict[str, Any]:
         patch_diff = str(diff_out.get("output") or "")
         prompt_tok, completion_tok, reasoning_tok, total_tok = extract_token_details(agent.messages)
 
+        # M4 telemetry: count assistant turns that hit the output token limit
+        # and audit bash tool calls that write outside /tmp (provenance check
+        # that edits flowed through the editor tool rather than ad-hoc shell).
+        finish_length_hits = extract_finish_length_hits(agent.messages)
+        bash_tracked_edits = extract_bash_tracked_edits(agent.messages)
+
         edit_telemetry = _shutdown_worker(worker_proc, bridge_dir)
         worker_proc = None
 
@@ -621,6 +648,8 @@ def run_bridge(args: argparse.Namespace) -> dict[str, Any]:
             "repo_cwd": repo_cwd,
             "patch_diff": patch_diff,
             "editor_telemetry": edit_telemetry,
+            "finish_length_hits": finish_length_hits,
+            "bash_tracked_edits": bash_tracked_edits,
         }
     finally:
         if env is not None:

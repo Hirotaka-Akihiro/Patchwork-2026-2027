@@ -11,12 +11,14 @@ Patchwork's verification suite tests observable behavioral invariants, failure p
 \end{enumerate}
 
 \section{Test Levels and Suite Distribution}
-The active regression suite contains \textbf{386 automated tests} spanning all modules:
+The active regression suite contains \textbf{496 automated tests} spanning all modules:
 \begin{itemize}[noitemsep,topsep=2pt]
-\item \textbf{M1 (\path{tests/m1/}, 36 tests):} Builder/C3 MRO (17), Graph \& \texttt{OSError}/symlink skips (10), Merge collision (5), Golden build determinism (3), M1 mutation adequacy (1).
-\item \textbf{M2 (\path{tests/m2/}, 98 tests):} Seeds/sanitization (29), RRF ranking (17), F6 Unicode/BOM/CRLF contracts (16), Context budgeting (14), Metrics (6), Prep/Eval errors (10), NetworkX parity (4), E1 acceptance (1), M2 mutation adequacy (1).
-\item \textbf{M3 (\path{tests/m3/}, 71 tests):} LibCST transforms (18), CPython compile gate (17), Hardening invariants (17), Docker sandbox (9), Structure-backed \texttt{str\_\allowbreak replace\_\allowbreak editor} (7), \texttt{m3 mutate} CLI (2), M3 mutation adequacy (1 = 14/14 checks).
-\item \textbf{Evaluation, CLI, Bridge \& Demo (181 tests):} EvalCorpus suite (115), Citation validator (22), CLI error containment (21), Final-1 eval \& demo harness (10), Visualizer (7), M3 RPC bridge (6).
+\item \textbf{M1 (\path{tests/m1/}, 36 tests):} Tree-sitter CPG extraction, C3 MRO resolution, \texttt{OSError}/symlink skips, golden SHA-256 determinism, and M1 mutation adequacy.
+\item \textbf{M2 (\path{tests/m2/}, 98 tests):} Seeds/sanitization, RRF ($k=60$) ranking, F6 Unicode/BOM/CRLF contracts, \texttt{/tokenize} context budgeting, NetworkX parity, E1 acceptance, and M2 mutation adequacy.
+\item \textbf{M3 (\path{tests/m3/}, 88 tests):} Six exact F6 LibCST transforms, CodeStruct Alg~1--2 (\texttt{view} expansion + AST-boundary guards), CPython compile gate, \texttt{SiblingScopeGuard}, Docker sandbox, \texttt{m3 mutate/edit} CLI, and 14/14 M3 mutation adequacy.
+\item \textbf{EvalCorpus (\path{tests/evalcorpus/}, 113 tests):} Held-out synthetic and real-world localization/edit fixture tests.
+\item \textbf{Reporting (\path{tests/reporting/}, 22 tests):} Report artifact consistency, schema, and summary table checks.
+\item \textbf{Integration, Statistical, CLI \& Evaluation Suites (139 tests):} \path{test_rebench_eval.py} (66), \path{test_eval_stats.py} (25), \path{test_cli_errors.py} (21), \path{test_final1_eval.py} (9), \path{test_m3_bridge.py} (7), \path{test_visualize.py} (7), \path{test_final1_demo.py} (2), \path{test_smoke.py} (2).
 \end{itemize}
 
 \section{Verification Gates and Empirical Summary}
@@ -27,11 +29,13 @@ The active regression suite contains \textbf{386 automated tests} spanning all m
 Lockfile & \texttt{uv.lock} verified (114 packages)\\
 Static Lint \& Format & \texttt{ruff check} / \texttt{ruff format --check}: 0 errors\\
 Static Types & \texttt{pyright} \& \texttt{pyright benchmarks}: 0 errors, 0 warnings\\
-Automated Test Suite & 386 passed, 0 failed (100\%)\\
+Automated Test Suite & 496 passed, 0 failed (100\%)\\
 Requests Reference Graph (current / hist.) & 1,273 nodes, 3,921 edges / 1,282 nodes, 3,900 edges\\
 Held-out Localization (SWE-bench Pro, $n=79$) & File@10 = 0.785 [0.696, 0.873]; MRR = 0.394 [0.303, 0.487]\\
 Diagnostic Sanity (Requests E1, $n=10$) & File@1 = 0.70 [0.40, 0.90]; Func-MRR = 0.525 [0.258, 0.792]\\
-Iteration-2 2$\times$2 Dual-Tool Evaluation & 12 instances $\times$ 4 arms (48 rollouts): 11/12 per arm; 0 editor errors\\
+SWE-bench Pro V2 Sweep (\texttt{dual-tool-v2}) & 12 instances $\times$ 4 arms (48 rollouts): 11/12 per arm; 0 editor errors\\
+SWE-rebench 2026\_03 (\texttt{dual-tool-v3}) & 10 instances $\times$ 4 arms (40 rollouts): 3/6/4/4 resolved; F2P sums 32/41/38/32 of 49\\
+Exploratory $k=3$ Verification (Seeds 42--44) & 4 discordant instances $\times$ 4 arms $\times$ 3 seeds (48 pooled): \texttt{A5} 6/12 (F2P 45/60); 0 P2P regressions\\
 Offline Panel Demo \& Live Docker Probe & \texttt{final1\_demo.py --docker}: all guards verified; sandbox \texttt{passed} (exit 0)\\\bottomrule
 \end{longtable}
 

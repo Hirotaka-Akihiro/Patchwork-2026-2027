@@ -21,7 +21,7 @@ Ranking Engine (M2) & Computes lexical, Personalized PageRank ($\alpha=0.85$), f
 Context Packer (M2) & Formats ranked source blocks within bounded token ceilings via offline regex estimation or injected \texttt{vLLM /tokenize} exact callbacks.\\
 Structure-Backed Editor \& Transforms (M3) & Executes parity \texttt{str\_replace\_editor} (\textit{literal} vs.\ \textit{structured} with indent rescue), CPython \texttt{compile\_gate}, LibCST \texttt{SiblingScopeGuard}, 6 F6 node transforms (\texttt{mutate}), and atomic BOM/CRLF I/O.\\
 Docker Sandbox (M3) & Runs candidate patches inside \texttt{patchwork-sandbox:final1} with read-only \path{/src_ro}, \texttt{--network none}, bounded CPU/RAM, and structured \texttt{SandboxOutcome} reporting.\\
-Factorial Harness \& Demo & Executes sequential matched-budget 2$\times$2 rollouts (\texttt{dual-tool-v2}) via host RPC \path{/pw} workers and provides an offline panel demo (\path{benchmarks/final1_demo.py}).\\
+Factorial Harness \& Demo & Executes sequential matched-budget 2$\times$2 rollouts (\texttt{dual-tool-v2} / \texttt{dual-tool-v3}) via host RPC \path{/pw} workers, runs parametric/non-parametric statistical inference (\path{stats.py}), and provides an offline panel demo (\path{benchmarks/final1_demo.py}).\\
 Visualizer & Exports self-contained interactive vis-network HTML explorers (\texttt{patchwork visualize}).\\\bottomrule
 \end{longtable}
 

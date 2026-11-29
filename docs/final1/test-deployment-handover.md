@@ -1,74 +1,54 @@
-# Patchwork Final-1 Test, Deployment, Rollback & Handover Plan
+# Test, Deployment, and Handover Specification (Exit Gate 3)
 
-| Field | Value |
-|---|---|
-| **Document ID** | PW-TDHP |
-| **Version** | 2.0 (FYP-1 Exit Gate 3 Deliverable per *FYP Handbook 2026* Table C.5.1, p. 57) |
-| **Date** | 2026-11-19 |
-| **Supersedes** | [`docs/mid1/deployment.md`](../mid1/deployment.md) |
+- **Document ID**: `PW-TDH-FINAL1`
+- **Version**: `2.1` (`29 November 2026`)
+- **Compliance**: FAST *FYP Handbook 2026* Exit Gate 3 (Verification, Deployment, Rollback, and FYP-2 Handover)
 
-## 1. Test & Verification Strategy
+## 1. Automated Verification Strategy & Observed Suite Coverage
 
-Patchwork validates behavior across three independent strata rather than trusting happy-path demos:
-1. **Unit, Contract & Boundary Suites (`386` tests)**: Cover decoding/syntax/stat/read `OSError` containment (`tests/m1`), NetworkX PageRank parity and F6 Unicode/BOM/CRLF coordinate round-trips (`tests/m2`), and pre-write `compile_gate`, LibCST transforms, sibling-scope guards, RPC bridge parity, CLI exit-code containment, and visualizer export (`tests/m3`, `tests/`).
-2. **Mutation Adequacy Verification (`test_mutation_adequacy.py` across M1, M2, M3)**: Deliberately inject boundary, off-by-one, dangling-mass, scope-shift, and syntax-gate faults to verify test suites reject non-equivalent mutants rather than acting as tautological green assertions (`AGENTS.md §6`).
-3. **End-to-End Factorial Evaluation & Live Demo (`benchmarks/final1_eval.py`, `benchmarks/final1_demo.py`)**: Isolated Docker grading against 12 held-out SWE-bench Pro V2 instances (`48` sequential rollouts recorded in `benchmarks/results/final1_dual_tool_factorial.json`) plus deterministic zero-GPU walkthrough for panel defense.
+Every code change must satisfy four automated quality gates executed inside the pinned Linux environment (`.venv-linux`):
 
-### Defect Severity Classification (Exit Gate 3)
+| Gate | Command | Required Outcome | Verified State |
+|---|---|---|---|
+| **Static Type Check** | `.venv-linux/bin/pyright` and `.venv-linux/bin/pyright benchmarks` | `0` errors, `0` warnings | Clean |
+| **Lint & Format** | `.venv-linux/bin/ruff check .` and `.venv-linux/bin/ruff format --check .` | `0` diagnostics | Clean |
+| **Full Automated Test Suite** | `.venv-linux/bin/python -m pytest -q` | `100%` pass (`0` failures/skips) | **`496` passed** |
+| **Deterministic Graph & Demo** | `.venv-linux/bin/python benchmarks/final1_demo.py --docker` | Exit `0`, SHA-256 parity & sandbox probe pass | Verified |
 
-| Severity | Definition | Release / Acceptance Rule |
+### Per-Module Automated Test Distribution (`496` Tests Total)
+
+| Test Suite | Count | Covered Invariants |
 |---|---|---|
-| **S1 — Critical** | Uncaught crash on malformed/unreadable repo input, corrupt disk write on rejected edit, silent container network leak, or benchmark solution leakage | **0 open S1 allowed.** Immediate stop-ship and blocker fix before any gate signoff. |
-| **S2 — High** | Broken CLI contract (non-2 failure exit), factorial arm prompt/schema confound (`E=0` vs `E=1` mismatch), wrong metric calculation, or Pyright/Ruff/CI gate failure | **0 open S2 allowed.** Must be fixed or receive explicit documented disposition before Final-1 acceptance. |
-| **S3 — Medium** | Bounded edge-case miss (e.g., partial fix inclusion on 2/10 E1 issues; unresolved multi-constraint bug `qutebrowser-35168ad` awaiting M4) with preserved containment and zero corruption | Documented in limitations / carried cleanly to FYP-2 roadmap (`M4` / `M5`). |
-| **S4 — Low** | Cosmetic doc wording, non-functional formatting lint inside excluded scratch outputs | Resolved opportunistically during PR review. |
+| `tests/m1/` | `36` | Tree-sitter extraction, C3 diamond MRO, `OSError`/bad-UTF-8/symlink skips, SHA-256 golden hashes |
+| `tests/m2/` | `98` | Query cleaning, BM25F field scoring, PPR/NetworkX parity (`<= 1e-4`), RRF `k=60`, E1 gates, BOM/CRLF spans |
+| `tests/m3/` | `88` | Invisible `str_replace_editor`, CodeStruct Alg 1+2 (`view` expansion + AST boundary guard), CPython compile gate, `SiblingScopeGuard`, 14/14 mutants, Docker sandbox |
+| `tests/evalcorpus/` | `113` | Reproducible synthetic and real-world localization/edit fixture verification |
+| `tests/reporting/` | `22` | Factorial artifact schema integrity, summary tables, JSON serialization |
+| Root integration suites | `139` | `test_rebench_eval.py` (`66`), `test_eval_stats.py` (`25`), `test_cli_errors.py` (`21`), `test_final1_eval.py` (`9`), `test_m3_bridge.py` (`7`), `test_visualize.py` (`7`), `test_final1_demo.py` (`2`), `test_smoke.py` (`2`) |
 
-### Final-1 Release Criteria (Exit Gate 3)
-- `uv lock --check`, `uv run ruff check .`, `uv run ruff format --check .`, `uv run pyright`, and `uv run pyright benchmarks` exit `0` with zero warnings.
-- `uv run pytest -q` achieves `100%` pass rate (`386` tests, no skipped or weakened assertions).
-- Offline demo (`uv run python benchmarks/final1_demo.py`) executes end-to-end without GPU or external network dependencies.
-- All external dependencies follow MIT/BSD-3 runtime hygiene; GPL benchmark corpora remain non-distributed evaluation inputs only.
+## 2. Deployment & Runtime Environment
 
-## 2. Clean-Machine Deployment Topology & Off-Machine Setup
+### Local Development & Evaluation Host
+- **OS & Environment**: Windows 11 host executing Python workloads inside **WSL2 (`Ubuntu`)** using `UV_PROJECT_ENVIRONMENT=.venv-linux uv sync --frozen --all-extras` (`Python >= 3.12`). Running Linux `.venv` binaries directly from Windows cmd/PowerShell is unsupported due to Linux symlink layout.
+- **Container Engine**: **WSL2 Docker Engine** (`docker` daemon running inside Ubuntu WSL2; not Windows Docker Desktop). Builds and executes `patchwork-sandbox:final1` (`--network none`, read-only source mount `/src_ro:ro` copied to `/work`) plus prebuilt SWE-bench Pro and `SWE-rebench 2026_03` instance images.
+- **Local LLM Serving (`vLLM`)**: Single NVIDIA RTX 3090 (24 GB VRAM) launched via `~/qwen-serving/launchers/start_swarm.sh` serving `qwen3.8-27b` (`MAX_LEN=150000`, `MAX_SEQS=4`, `SPEC=mtp`, `GPU_UTIL=0.84`) at `http://127.0.0.1:18020/v1`.
+  - **Shared-GPU Constraint**: Local Castor coworker workflows share the RTX 3090 GPU with FYP inference. During live benchmark sweeps (`benchmarks/final1_eval.py`), operators must keep Castor idle (`0` active GPU requests) to avoid OOM or latency interference.
+- **Tokenizer Enforcement (`dual-tool-v3`)**: Context packing (`M2`) and container runner budget tracking require a reachable vLLM `/tokenize` endpoint (`http://127.0.0.1:18020/tokenize`). If `/tokenize` fails or returns non-200, `dual-tool-v3` **aborts rather than silently degrading** unless `--allow-tokenizer-fallback` is explicitly passed for offline testing.
 
-No component assumes the original developer laptop; the entire stack installs deterministically from locked metadata or Docker:
+## 3. Defect Severity Classification & Release Criteria
 
-### 2.1 Local / Evaluator Python Environment (Offline M1–M3 + Visualizer + Demo)
-1. Install Python `3.12` (`.python-version`) and `uv`.
-2. Reproduce the exact locked environment off-machine:
-   ```bash
-   git clone <repo-url> Patchwork-2026-2027 && cd Patchwork-2026-2027
-   uv sync --frozen --all-extras
-   ```
-3. Run static analysis, retrieval, guarded editing, and live panel demo offline:
-   ```bash
-   uv run patchwork --help
-   uv run patchwork m1 build benchmarks/corpora/requests --out /tmp/req.graph.json
-   uv run patchwork m2 eval --graph /tmp/req.graph.json --e1 benchmarks/e1
-   uv run python benchmarks/final1_demo.py --out docs/final1/demo/demo_walkthrough.json
-   ```
+| Severity | Definition | Release Gate Policy |
+|---|---|---|
+| **Sev-1 (Blocker)** | Disk corruption without revert, sandbox network leak, cross-arm prompt/budget confound, or non-deterministic hash mismatch | Blocks merge & benchmark launch immediately (`0` permitted) |
+| **Sev-2 (Critical)** | Failing M1/M2 acceptance gate, silent `/tokenize` failure in `dual-tool-v3`, unhandled crash bypassing CLI exit-code-2 contract | Must resolve before milestone freeze (`0` permitted) |
+| **Sev-3 (Major)** | Missing telemetry field, non-blocking grader edge-case handling, documentation drift | Tracked in GitHub Issues; resolved before report sign-off |
+| **Sev-4 (Minor)** | Cosmetic formatting, redundant test fixtures, non-functional log verbosity | Cleared via `ruff format` and PR cleanup |
 
-### 2.2 Isolated Container Profile (`patchwork-sandbox:final1`)
-- Definition: `src/patchwork/m3_editing/sandbox/Dockerfile` (`python:3.12-slim` + `git`, `patch`, clean `pip install --no-cache-dir . pytest`, `TMPDIR=/tmp`, `patchwork --help` image check).
-- Runtime invariants enforced in `src/patchwork/m3_editing/sandbox/run.py`:
-  - Read-only source mount (`-v <workspace>:/src_ro:ro`) copied inside the container to `/tmp/workspace` (preventing host filesystem mutation and avoiding Windows/WSL2 9p `O_TMPFILE` errors).
-  - Network air-gapped (`--network none`), bounded compute (`--memory 4g`, `--cpus 2.0`, 45-minute timeout cap `[SDS-DECISION-F2]`), automatic `docker rm -f` cleanup on timeout.
-- **Host Windows/WSL2 `TMPDIR` note**: When running `pytest` directly under WSL2 on Windows `/mnt/d` (`9p`/`drvfs`), `TMPDIR` may need a writable non-9p or explicit `.scratch/tmp` directory to avoid `pytest` temp-dir `O_TMPFILE` failures.
+## 4. Rollback & FYP-2 Handover Protocol
 
-### 2.3 Optional Live LLM Factorial Profile (`benchmarks/final1_eval.py`)
-- Requires local GPU serving OpenAI-compatible vLLM (`qwen3.8-27b`, `/v1/chat/completions`, `/tokenize`, `/metrics`) plus Docker Desktop running cached SWE-bench Pro V2 instance images.
-- Sequential execution (`dual-tool-v2`, `step_limit=45`, `wall_time_limit=1800`s, `max_tokens=16384`) eliminates cross-rollout KV-cache contention and measures exact `/metrics` prefix-cache hit rates.
-
-## 3. Rollback & Degraded Fallback Modes
-
-| Failure condition | Automated system behavior / rollback |
-|---|---|
-| Invalid candidate Python edit (`SyntaxError`, indentation shift across sibling definitions) | `compile_gate` or `SiblingScopeGuard` rejects before write (`applied=False, changed=False`); original file bytes (including BOM/CRLF) remain bit-identical on disk. |
-| vLLM `/tokenize` endpoint unreachable | Context packer falls back deterministically to `estimate_tokens` (`fallback` counter incremented transparently, never fabricated as `/tokenize`). |
-| Docker daemon absent or image missing | `run_sandbox` returns `SandboxOutcome(status="unavailable", failure_summary=...)` instead of raising an unhandled crash or fabricating pass/fail results. |
-| Turn generation hits `max_tokens` ceiling (`finish_reason=length`) | `mswea_bridge.py` injects bounded conciseness nudge cleanly without corrupting workspace diff; edits remain atomic in container working tree. |
-| Inaccessible host/WSL symlink during ingestion | `m1_graph/ingest.py` logs `SkippedFile(..., "unreadable")` and continues ingesting valid files without halting build. |
-
-## 4. Handover to FYP-2 (`M4` & `M5`)
-- **M4 (`src/patchwork/m4_repair/`)**: Inherits `Graph.node_at`, `refresh_definition_span`, `execute_editor_command`, and `run_sandbox` as frozen building blocks to implement traceback frame parsing and `<= 3`-iteration bounded repair.
-- **M5 (`src/patchwork/m5_harness/`)**: Scales the verified `dual-tool-v2` sequential runner (`benchmarks/`) from 4 `(R, E)` arms × 12 cached instances to 8 `(R, E, V)` arms × `N=40` stratified instances in SQLite prior to GLMM/ANOVA analysis.
+- **Rollback Procedure**: Benchmark runs are isolated on feature branches (`feat/*`) and never mutate `main` or frozen `docs/mid1/`. If a bridge or serving change causes `errors > 0` or container instability, revert the active feature commit (`git revert`) and restore `--resume` evaluation from persisted per-instance trajectory files (`*.traj.json`).
+- **FYP-2 Handover Checklist (`V=1` + `2^3` Scaling)**:
+  1. Preserve `V=0` parity baseline (`dual-tool-v3`) cleanly as the control surface.
+  2. Mitigate the `86.4%` (`1,043` `bash` reads vs `164` `view` calls) tool-bypass confound by tightening symmetric prompt preference toward `str_replace_editor view` across all arms (`R` and `E` remain identical).
+  3. Implement `M4` (`m4_repair/`) traceback parsing + `Graph.node_at` frame mapping + `<= 3` bounded retries (`V=1`).
+  4. Require minimum `k >= 3` seeds on all comparative factorial runs under `SWE-rebench 2026_03` (`N=40`, 320 rollouts with $k \ge 1$ per cell or multi-seed budget allocation).

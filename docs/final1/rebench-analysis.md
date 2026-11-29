@@ -1,129 +1,82 @@
-# Factorial Evaluation Statistics — qwen3.8-27b
+# SWE-rebench (`2026_03`) `dual-tool-v3` Empirical & Forensic Analysis
 
-Bridge contract `dual-tool-v3` over 10 instances; arms A1_react, A5_context, A3_edit, A7_patchwork.
+- **Artifacts**: [`benchmarks/results/final1_rebench_factorial.json`](../../benchmarks/results/final1_rebench_factorial.json), [`benchmarks/results/final1_rebench_stats.json`](../../benchmarks/results/final1_rebench_stats.json), [`benchmarks/results/trajs_rebench/`](../../benchmarks/results/trajs_rebench/)
+- **Preregistration**: [`docs/eval/preregistration-swe-rebench.md`](../eval/preregistration-swe-rebench.md)
+- **Model & Serving**: `qwen3.8-27b` (`T=1.0`, `top_p=0.95`, `top_k=20`, `max_tokens=16384`, `step_limit=45`, `seed=42`, `V=0`, exact `/tokenize` budgets)
+- **Execution Wall Time**: `11,074.093 s` (~3.08 hours runner wall; `12,816.4 s` summed arm wall across 40 rollouts)
 
-## 1. Arm Summary
+## 1. Confirmatory Aggregate Results ($N=10$ Instances, $40$ Rollouts)
 
-| Arm | n | resolved | resolve rate | Wilson 95% CI | f2p mean | total tok (mean) | completion (mean) | reasoning (mean) | turns (mean) | wall_s (mean) |
-|---|---|---|---|---|---|---|---|---|---|---|
-| A1_react | 10 | 3 | 0.3 | 0.1078 / 0.6032 | 0.5739 | 1.001e+06 | 1.984e+04 | 12918 | 37.3 | 321.5 |
-| A5_context | 10 | 6 | 0.6 | 0.3127 / 0.8318 | 0.765 | 1.335e+06 | 2.031e+04 | 1.249e+04 | 41.5 | 332.2 |
-| A3_edit | 10 | 4 | 0.4 | 0.1682 / 0.6873 | 0.7239 | 1.051e+06 | 1.925e+04 | 1.298e+04 | 37.7 | 296.2 |
-| A7_patchwork | 10 | 4 | 0.4 | 0.1682 / 0.6873 | 0.5993 | 1.285e+06 | 1.999e+04 | 1.282e+04 | 40.1 | 331.7 |
+Evaluating strictly on the pre-registered `N=10`, `seed=42` pool reveals sharp variance between arms without reaching statistical significance under small-sample multiple testing:
 
-## 2. M3 Telemetry & Fairness Audit (per-arm totals)
-
-| Arm | edit | view | str_repl | insert | indent_rescue | compile_rej | struct_rej | errors | view_summ | view_unit | boundary_rej | finish_len | bash_edits |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| A1_react | 85 | 24 | 56 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 58 |
-| A5_context | 119 | 52 | 59 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 99 |
-| A3_edit | 117 | 43 | 68 | 0 | 0 | 0 | 0 | 0 | 3 | 5 | 0 | 0 | 64 |
-| A7_patchwork | 108 | 45 | 57 | 0 | 0 | 0 | 0 | 0 | 1 | 4 | 0 | 0 | 86 |
-
-## 3. Montgomery 2×2 Factorial Effects (instance-cluster bootstrap)
-
-| Metric | ΔR | CI(ΔR) | ΔE | CI(ΔE) | ΔR×E | CI(ΔR×E) | joint vs A1 | CI(joint) |
-|---|---|---|---|---|---|---|---|---|
-| resolve_rate | 0.15 | 0 / 0.4 | -0.05 | -0.15 / 2.776e-17 | -0.15 | -0.4 / 0 | 0.1 | 0 / 0.3 |
-| f2p_pass_rate | 0.03321 | -0.05073 / 0.1118 | -0.007857 | -0.1186 / 0.08 | -0.1579 | -0.3864 / 0.025 | 0.02536 | -0.1693 / 0.1868 |
-| total_tokens | 2.839e+05 | 4.648e+04 / 5.624e+05 | 417.1 | -8.344e+04 / 7.506e+04 | -4.972e+04 | -2.875e+05 / 1.084e+05 | 2.843e+05 | 7.309e+04 / 5.23e+05 |
-| completion_tokens | 605.2 | -3,067 / 4,371 | -454.4 | -2,393 / 1,881 | 143.2 | -4,393 / 4,090 | 150.8 | -4,400 / 4,781 |
-| reasoning_tokens | -290.1 | -3,261 / 2,624 | 195.8 | -1,626 / 2,207 | 134.1 | -3,440 / 3,607 | -94.3 | -4,340 / 4,274 |
-| turns | 3.3 | 0.9 / 6.05 | -0.5 | -2.4 / 0.8 | -0.9 | -2.65 / 0.4 | 2.8 | 0.6 / 5.4 |
-| wall_s | 23.08 | -45.9 / 100.7 | -12.97 | -66.25 / 32.18 | 12.39 | -35.72 / 52.37 | 10.12 | -75.56 / 102.1 |
-
-## 4. Matched Binary Tests (resolved)
-
-### 4.1 McNemar (exact binomial, BH-FDR q = 0.05)
-
-| Contrast | n | n₁₁ | n₁₀ | n₀₁ | n₀₀ | discordant OR | p | p (BH) |
-|---|---|---|---|---|---|---|---|---|
-| A5_context_vs_A1_react | 10 | 3 | 3 | 0 | 4 | inf | 0.25 | 1 |
-| A3_edit_vs_A1_react | 10 | 3 | 1 | 0 | 6 | inf | 1 | 1 |
-| A7_patchwork_vs_A1_react | 10 | 3 | 1 | 0 | 6 | inf | 1 | 1 |
-| A7_patchwork_vs_A5_context | 10 | 4 | 0 | 2 | 4 | inf | 0.5 | 1 |
-| A7_patchwork_vs_A3_edit | 10 | 3 | 1 | 1 | 5 | 1 | 1 | 1 |
-| A5_context_vs_A3_edit | 10 | 4 | 2 | 0 | 4 | inf | 0.5 | 1 |
-
-### 4.2 Cochran's Q (all four arms, 10 matched subjects)
-
-Q = **5.182** (df = 3), p = **0.159**.
-
-## 5. Within-Instance 2×2 Repeated-Measures ANOVA
-
-| Metric | F(R) | p(R) | η²(R) | F(E) | p(E) | η²(E) | F(R×E) | p(R×E) | η²(R×E) |
+| Arm | Factors | Resolved | Wilson 95% CI | F2P Sum (Micro) | F2P Mean (Macro) | P2P Sum | Mean Turns | Mean Tokens | Mean Wall (s) |
 |---|---|---|---|---|---|---|---|---|---|
-| f2p_pass_rate | 0.1871 | 0.6687 | 0.001687 | 0.01047 | 0.9192 | 9.443e-05 | 4.227 | 0.04957 | 0.03811 |
-| total_tokens | 7.043 | 0.01317 | 0.07927 | 1.52e-05 | 0.9969 | 1.711e-07 | 0.216 | 0.6458 | 0.002431 |
-| completion_tokens | 0.1038 | 0.7498 | 0.001231 | 0.05852 | 0.8107 | 0.0006942 | 0.005812 | 0.9398 | 6.895e-05 |
-| reasoning_tokens | 0.03532 | 0.8523 | 0.0004144 | 0.01609 | 0.9 | 0.0001887 | 0.007544 | 0.9314 | 8.851e-05 |
-| turns | 9.379 | 0.004927 | 0.05967 | 0.2153 | 0.6464 | 0.00137 | 0.6976 | 0.4109 | 0.004438 |
-| wall_s | 0.5615 | 0.4601 | 0.008213 | 0.1772 | 0.6771 | 0.002592 | 0.1619 | 0.6906 | 0.002368 |
+| `A1_react` | `(R=0, E=0)` | **3/10 (30.0%)** | `[0.108, 0.603]` | **32/49 (65.31%)** | `0.5739` | `278/287 (96.86%)` | `37.3` | `1,001,108.8` | `321.55` |
+| `A5_context` | `(R=1, E=0)` | **6/10 (60.0%)** | `[0.313, 0.832]` | **41/49 (83.67%)** | `0.7650` | `278/287 (96.86%)` | `41.5` | `1,334,764.0` | `332.24` |
+| `A3_edit` | `(R=0, E=1)` | **4/10 (40.0%)** | `[0.168, 0.687]` | **38/49 (77.55%)** | `0.7239` | `278/287 (96.86%)` | `37.7` | `1,051,249.6` | `296.19` |
+| `A7_patchwork` | `(R=1, E=1)` | **4/10 (40.0%)** | `[0.168, 0.687]` | **32/49 (65.31%)** | `0.5993` | `230/287 (80.14%)` | `40.1` | `1,285,457.4` | `331.66` |
 
-## 6. Paired Contrasts (Wilcoxon signed-rank / paired t, BH-FDR q = 0.05)
+### Factorial Contrast & Hypothesis Testing Summary
 
-### f2p_pass_rate
+- **Omnibus Binary Test (Cochran's $Q$)**: $Q = 5.182$, $\text{df} = 3$, $p = 0.1590$ (non-significant).
+- **Pairwise McNemar Exact Tests**: Lowest raw contrast is `A5_context vs A1_react` (`3` vs `0` discordant pairs, $p = 0.25$, $p_{\text{FDR}} = 1.0$). All FDR-adjusted $p$-values equal `1.0`.
+- **$2\times 2$ Repeated-Measures ANOVA**:
+  - **`f2p_pass_rate`**: Main effect of $R$ ($F(1,27)=0.187$, $p=0.669$) and $E$ ($F(1,27)=0.010$, $p=0.919$) are non-significant; the interaction term shows $F(1,27)=4.227$, $p=0.0496$, $\eta_p^2=0.0381$ (`did_RE = -0.3157` on macro F2P pass rate, `-0.30` on resolve rate).
+  - **`total_tokens` & `turns`**: $R=1$ reliably increases token usage ($+283{,}931.5$ mean tokens/rollout, $F(1,27)=7.043$, $p=0.0132$) and turn counts ($+3.30$ mean turns, $F(1,27)=9.379$, $p=0.0049$) due to injected `<repository_context>` blocks (`~2.5k` initial prompt tokens) and broader multi-file edits.
+- **Note on P2P Drops (`278/287` vs `230/287`)**: Across all 35 non-empty patch rollouts, **100%** of executed P2P tests pass. The `0/9` P2P score on `spack-52244` (`A1`, `A5`, `A3`) and `0/57` on `sqlglot-7457` (`A7`) come from `patch_empty=True` (`patch_bytes=0` under `LimitsExceeded`), where the grader skips running pytest cleanly rather than regressions introduced by candidate patches.
 
-| Contrast | n | W p | W p (BH) | t | t p | t p (BH) | Cliff's Δ | d_z |
+## 2. Per-Instance F2P/P2P & Telemetry Matrix (`seed=42`)
+
+| Instance ID | `A1_react` | `A5_context` | `A3_edit` | `A7_patchwork` | Exit Pattern (`LimitsExceeded`) |
+|---|---|---|---|---|---|
+| `nesquena__hermes-webui-2056` | `0` (`0/3`, `P54/54`) | `0` (`0/3`, `P54/54`) | `0` (`0/3`, `P54/54`) | `0` (`0/3`, `P54/54`) | `0/4` `LimitsExceeded` |
+| `python-wheel-build__fromager-1124` | `0` (`6/7`, `P28/28`) | **`1` (`7/7`, `P28/28`)** | `0` (`6/7`, `P28/28`) | `0` (`1/7`, `P28/28`) | `0/4` `LimitsExceeded` |
+| `pallets-eco__wtforms-892_interface` | `0` (`4/10`, `P0/0`) | `0` (`9/10`, `P0/0`) | `0` (`9/10`, `P0/0`) | `0` (`6/10`, `P0/0`) | `0/4` `LimitsExceeded` |
+| `celestoai__smolvm-172` | `0` (`5/8`, `P94/94`) | `0` (`6/8`, `P94/94`) | `0` (`5/8`, `P94/94`) | `0` (`6/8`, `P94/94`) | `3/4` (`A5,A3,A7`) |
+| `pipecat-ai__pipecat-4283` | `1` (`1/1`, `P20/20`) | `1` (`1/1`, `P20/20`) | `1` (`1/1`, `P20/20`) | `1` (`1/1`, `P20/20`) | `1/4` (`A5`) |
+| `pypsa__pypsa-1653` | `1` (`1/1`, `P25/25`) | `1` (`1/1`, `P25/25`) | `1` (`1/1`, `P25/25`) | `1` (`1/1`, `P25/25`) | `4/4` `LimitsExceeded` |
+| `spack__spack-52244` | `0` (`0/2`, empty) | `0` (`0/2`, empty) | `0` (`0/2`, empty) | `0` (`1/2`, `P9/9`) | `4/4` `LimitsExceeded` |
+| `graphistry__pygraphistry-1107_interface` | `0` (`6/7`, `P0/0`) | **`1` (`7/7`, `P0/0`)** | `0` (`6/7`, `P0/0`) | **`1` (`7/7`, `P0/0`)** | `0/4` `LimitsExceeded` |
+| `tobymao__sqlglot-7457` | `0` (`0/1`, `P57/57`) | **`1` (`1/1`, `P57/57`)** | **`1` (`1/1`, `P57/57`)** | `0` (`0/1`, empty) | `4/4` `LimitsExceeded` |
+| `python-scim__scim2-models-139_interface` | `1` (`9/9`, `P0/0`) | `1` (`9/9`, `P0/0`) | `1` (`9/9`, `P0/0`) | `1` (`9/9`, `P0/0`) | `3/4` (`A5,A3,A7`) |
+
+Overall, **`19/40` rollouts hit `LimitsExceeded`** at `step_limit=45`, showing that the step ceiling binds heavily on multi-file repositories (`smolvm`, `pypsa`, `spack`, `sqlglot`, `scim2-models`), even when edits are correct.
+
+## 3. Forensic Root-Cause Findings: Why `A7_patchwork` Lagged `A5_context`
+
+A direct inspection of all 40 serialized trajectories (`benchmarks/results/trajs_rebench/`) rules out structural editing regressions or context overflow as causes of the negative interaction (`did_RE = -0.30`):
+
+1. **Zero Triggered `E=1` Guard Events**: Across all 20 `E=1` rollouts (`A3_edit` + `A7_patchwork`), `errors = 0`, `indent_rescues = 0`, `compile_gate_rejections = 0`, `structural_rejections = 0`, and `boundary_rejections = 0`. In fact, Alg 1 (`view` summaries/expansions) fired only **`4` summaries and `9` unit expansions** across 20 rollouts (`view_calls = 43` in `A3`, `45` in `A7`).
+2. **`86.4%` `bash` Read Bypass**: Matching assistant `bash` tool calls containing file-reading commands (`sed -n`, `cat`, `head`, `tail`, `nl`) reveals **`1,043` bash reads vs. only `164` `str_replace_editor view` calls** (`86.4%` bypass) across all 40 rollouts. Because M3 CodeStruct Alg 1 executes only on `str_replace_editor view`, the agent routinely bypassed the structured viewer.
+3. **Early Turn 1–2 Stochastic Divergence Under `T=1.0`, `n=1`**:
+   - In every discordant `A5 vs A7` pair (`fromager-1124`, `wtforms-892`, `sqlglot-7457`), **system and initial user prompts were byte-identical**, and **divergence occurred at Turn 1 with `0` prior `str_replace_editor` calls and `0` prior tool output differences**.
+   - On `fromager-1124` (`A7` `1/7` vs `A5` `7/7`) and `sqlglot-7457` (`A7` `0/1` empty vs `A5` `1/1`), **`A7_patchwork` recorded `view_calls = 0`**—the M3 code-struct viewer never executed once, meaning `E=1` code had zero causal exposure to the exploration failure.
+   - Similarly, on `spack-52244`, `A1_react` and `A3_edit` produced **identical** 45-turn trajectories through turn 45 (`tot_tok = 1,011,414`, `0` edits), while `A7_patchwork` was the *only* arm to generate a working partial patch (`1/2` F2P, `9/9` P2P).
+4. **No Context Saturation Collapse**: Maximum single-turn prompt tokens reached `31k–79k` across rollouts—well below `qwen3.8-27b`'s `150,000`-token context limit (`start_swarm.sh`).
+
+## 4. Exploratory Multi-Seed Verification (`k=3`: Seeds `42, 43, 44`)
+
+- **Protocol Status**: Per the deviation policy in [`docs/eval/preregistration-swe-rebench.md`](../eval/preregistration-swe-rebench.md), confirmatory `N=10, seed=42` statistics above remain unmodified. An exploratory `k=3` (`seeds 42, 43, 44`) paired sweep over the four discordant instances (`fromager-1124`, `wtforms-892_interface`, `spack-52244`, `sqlglot-7457`; `32` new rollouts across seeds `43`–`44` combined with seed `42` for `48` paired trajectories total) is recorded in [`benchmarks/results/final1_rebench_multiseed_verification.json`](../../benchmarks/results/final1_rebench_multiseed_verification.json).
+
+### Pooled `k=3` Results (`12` Instance-Seed Pairs per Arm)
+
+| Arm | Factors | Resolved (`12` pairs) | F2P Sum (Micro, `/60`) | F2P Mean (Macro) | P2P Sum (`/282`) | `view` Calls | `bash` Reads (`Bypass %`) | `E=1` Faults / Guards Fired |
 |---|---|---|---|---|---|---|---|---|
-| A5_context_vs_A1_react | 10 | 0.0625 | 0.3782 | 1.868 | 0.09456 | 0.3782 | 0.32 | 0.5908 |
-| A3_edit_vs_A1_react | 10 | 0.5 | 0.6667 | 1.406 | 0.1934 | 0.5428 | 0.21 | 0.4445 |
-| A7_patchwork_vs_A1_react | 10 | 0.625 | 0.6818 | 0.2641 | 0.7977 | 0.7977 | 0.06 | 0.08351 |
-| A7_patchwork_vs_A5_context | 10 | 0.375 | 0.5883 | -1.172 | 0.2714 | 0.5428 | -0.23 | -0.3705 |
-| A7_patchwork_vs_A3_edit | 10 | 0.5625 | 0.675 | -0.8988 | 0.3922 | 0.5883 | -0.14 | -0.2842 |
-| A5_context_vs_A3_edit | 10 | 0.25 | 0.5428 | 1.959 | 0.08182 | 0.3782 | 0.17 | 0.6194 |
+| `A1_react` | `(0,0)` | `4/12` (`33.3%`) | `36/60` (`60.0%`) | `0.5881` | `273/282` | `40` | `347` (`89.7%`) | `1` editor error |
+| `A5_context` | `(1,0)` | **`6/12` (`50.0%`)** | **`45/60` (`75.0%`)** | **`0.6583`** | `159/282` | `51` | `375` (`88.0%`) | `0` errors |
+| `A3_edit` | `(0,1)` | `3/12` (`25.0%`) | `40/60` (`66.7%`) | `0.5464` | `216/282` | `43` | `333` (`88.6%`) | `0` errors, `0` rescues/rejects |
+| `A7_patchwork` | `(1,1)` | `4/12` (`33.3%`) | `34/60` (`56.7%`) | `0.5036` | `168/282` | `41` | `381` (`90.3%`) | `0` errors, `0` rescues/rejects |
 
-### total_tokens
+### Cross-Seed Per-Instance Outcomes (`seed 42 / 43 / 44`)
 
-| Contrast | n | W p | W p (BH) | t | t p | t p (BH) | Cliff's Δ | d_z |
-|---|---|---|---|---|---|---|---|---|
-| A5_context_vs_A1_react | 10 | 0.1309 | 0.2243 | 1.427 | 0.1872 | 0.2809 | 0.34 | 0.4514 |
-| A3_edit_vs_A1_react | 10 | 1 | 1 | 0.503 | 0.627 | 0.7949 | 0.01 | 0.1591 |
-| A7_patchwork_vs_A1_react | 10 | 0.06445 | 0.1934 | 2.312 | 0.04606 | 0.1934 | 0.4 | 0.7312 |
-| A7_patchwork_vs_A5_context | 10 | 0.6953 | 0.7949 | -0.3579 | 0.7286 | 0.7949 | 0.04 | -0.1132 |
-| A7_patchwork_vs_A3_edit | 10 | 0.04883 | 0.1934 | 2.294 | 0.04745 | 0.1934 | 0.3 | 0.7255 |
-| A5_context_vs_A3_edit | 10 | 0.1055 | 0.2243 | 1.686 | 0.126 | 0.2243 | 0.26 | 0.5333 |
+| Instance ID | `A1_react` | `A5_context` | `A3_edit` | `A7_patchwork` |
+|---|---|---|---|---|
+| `python-wheel-build__fromager-1124` | `6/7`, **`7/7`**, **`7/7`** (`2/3`) | **`7/7`**, **`7/7`**, **`7/7`** (`3/3`) | `6/7`, **`7/7`**, **`7/7`** (`2/3`) | `1/7`, **`7/7`**, **`7/7`** (`2/3`) |
+| `pallets-eco__wtforms-892_interface` | `4/10`, `4/10`, `4/10` (`0/3`) | `9/10`, `4/10`, `6/10` (`0/3`) | `9/10`, `4/10`, `4/10` (`0/3`) | `6/10`, `4/10`, `4/10` (`0/3`) |
+| `spack__spack-52244` | `0/2`, `1/2`, `1/2` (`0/3`) | `0/2`, **`2/2`**, **`2/2`** (`2/3`) | `0/2`, `1/2`, `1/2` (`0/3`) | `1/2`, **`2/2`**, **`2/2`** (`2/3`) |
+| `tobymao__sqlglot-7457` | `0/1`, **`1/1`**, **`1/1`** (`2/3`) | **`1/1`**, `0/1`, `0/1` (`1/3`) | **`1/1`**, `0/1`, `0/1` (`1/3`) | `0/1`, `0/1`, `0/1` (`0/3`) |
 
-### completion_tokens
-
-| Contrast | n | W p | W p (BH) | t | t p | t p (BH) | Cliff's Δ | d_z |
-|---|---|---|---|---|---|---|---|---|
-| A5_context_vs_A1_react | 10 | 0.625 | 1 | 0.1425 | 0.8898 | 1 | -0.06 | 0.04505 |
-| A3_edit_vs_A1_react | 10 | 0.6523 | 1 | -0.2636 | 0.798 | 1 | -0.09 | -0.08335 |
-| A7_patchwork_vs_A1_react | 10 | 0.9219 | 1 | 0.05959 | 0.9538 | 1 | 0 | 0.01884 |
-| A7_patchwork_vs_A5_context | 10 | 0.5566 | 1 | -0.1131 | 0.9125 | 1 | 0.04 | -0.03575 |
-| A7_patchwork_vs_A3_edit | 10 | 1 | 1 | 0.2647 | 0.7972 | 1 | 0.14 | 0.08371 |
-| A5_context_vs_A3_edit | 10 | 0.8457 | 1 | 0.4883 | 0.637 | 1 | 0.14 | 0.1544 |
-
-### reasoning_tokens
-
-| Contrast | n | W p | W p (BH) | t | t p | t p (BH) | Cliff's Δ | d_z |
-|---|---|---|---|---|---|---|---|---|
-| A5_context_vs_A1_react | 10 | 0.6953 | 0.9762 | -0.1844 | 0.8578 | 0.9762 | -0.1 | -0.0583 |
-| A3_edit_vs_A1_react | 10 | 0.8203 | 0.9762 | 0.03066 | 0.9762 | 0.9762 | -0.09 | 0.009697 |
-| A7_patchwork_vs_A1_react | 10 | 0.8457 | 0.9762 | -0.0402 | 0.9688 | 0.9762 | -0.1 | -0.01271 |
-| A7_patchwork_vs_A5_context | 10 | 0.625 | 0.9762 | 0.1468 | 0.8866 | 0.9762 | -0.02 | 0.04641 |
-| A7_patchwork_vs_A3_edit | 10 | 0.625 | 0.9762 | -0.05955 | 0.9538 | 0.9762 | 0 | -0.01883 |
-| A5_context_vs_A3_edit | 10 | 0.6953 | 0.9762 | -0.3591 | 0.7278 | 0.9762 | 0.04 | -0.1136 |
-
-### turns
-
-| Contrast | n | W p | W p (BH) | t | t p | t p (BH) | Cliff's Δ | d_z |
-|---|---|---|---|---|---|---|---|---|
-| A5_context_vs_A1_react | 10 | 0.01562 | 0.1862 | 2.418 | 0.03876 | 0.1862 | 0.4 | 0.7645 |
-| A3_edit_vs_A1_react | 10 | 0.6875 | 0.75 | 0.3015 | 0.7699 | 0.7699 | 0.12 | 0.09535 |
-| A7_patchwork_vs_A1_react | 10 | 0.04688 | 0.1862 | 2.129 | 0.06207 | 0.1862 | 0.27 | 0.6734 |
-| A7_patchwork_vs_A5_context | 10 | 0.5 | 0.6 | -1.264 | 0.238 | 0.3173 | -0.12 | -0.3997 |
-| A7_patchwork_vs_A3_edit | 10 | 0.1875 | 0.2812 | 1.562 | 0.1527 | 0.2617 | 0.12 | 0.494 |
-| A5_context_vs_A3_edit | 10 | 0.125 | 0.25 | 1.939 | 0.08442 | 0.2026 | 0.22 | 0.6132 |
-
-### wall_s
-
-| Contrast | n | W p | W p (BH) | t | t p | t p (BH) | Cliff's Δ | d_z |
-|---|---|---|---|---|---|---|---|---|
-| A5_context_vs_A1_react | 10 | 0.625 | 1 | 0.1892 | 0.8541 | 1 | -0.06 | 0.05984 |
-| A3_edit_vs_A1_react | 10 | 0.4922 | 1 | -0.7024 | 0.5002 | 1 | -0.14 | -0.2221 |
-| A7_patchwork_vs_A1_react | 10 | 1 | 1 | 0.2089 | 0.8392 | 1 | 0.08 | 0.06605 |
-| A7_patchwork_vs_A5_context | 10 | 0.8457 | 1 | -0.01654 | 0.9872 | 1 | 0.1 | -0.005229 |
-| A7_patchwork_vs_A3_edit | 10 | 0.3223 | 1 | 1.063 | 0.3157 | 1 | 0.2 | 0.336 |
-| A5_context_vs_A3_edit | 10 | 0.6953 | 1 | 0.7625 | 0.4653 | 1 | 0.12 | 0.2411 |
+### Verification Conclusions
+1. **Confirmatory Signal Replicated**: Across 3 independent seeds, `A5_context` leads on both binary resolution (`6/12 = 50.0%`) and summed micro F2P tests (`45/60 = 75.0%`), ahead of `A1_react` (`4/12`, `36/60`), `A7_patchwork` (`4/12`, `34/60`), and `A3_edit` (`3/12`, `40/60`).
+2. **Stochastic Outlier Confirmed on `fromager-1124` + Replicated `R=1` Lift on `spack-52244`**: On `seeds 43` and `44`, all four arms resolved `fromager-1124` (`7/7`), proving the `seed=42` `A7` `1/7` result was single-seed sampling noise. Conversely, on `spack-52244`, both `R=1` arms (`A5_context`, `A7_patchwork`) resolved **`2/2` cleanly on both `seed 43` and `seed 44`** (`2/3` overall), whereas both `R=0` arms solved **`0/3`** seeds.
+3. **Invariant Telemetry Across All 48 Pooled Rollouts**: Non-empty candidate patches produced **0 P2P regressions** (`p2p_regression=[]`) across every rollout (lower P2P sums stem strictly from `patch_empty=True` short-circuits on `spack` `seed=42` and `sqlglot` `seeds 42–44`). Overall `bash` file reads totaled `1,436` vs. `175` `str_replace_editor view` calls (`89.1%` bypass), and `E=1` triggered `0` errors, rescues, compile rejections, scope rejections, or boundary rejections across all 24 `E=1` rollouts.

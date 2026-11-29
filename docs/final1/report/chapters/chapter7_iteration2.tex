@@ -40,6 +40,7 @@ To satisfy strict experimental validity under Factor~$E$, both control ($E=0$, \
 \item \textbf{LibCST Sibling-Scope-Shift Guard (\texttt{\_check\_structural\_safety}):} Uses \texttt{libcst.metadata.MetadataWrapper} and \texttt{PositionProvider} to check whether any untouched class or function definition strictly below the edit region silently changed enclosing AST parent scope---catching valid-Python indentation mistakes (such as replacing a \texttt{class} header with an \texttt{if} block) that bypass CPython syntax checks.
 \item \textbf{Exact F6 Node Transformations (\path{m3_editing/transform.py}):} Supports six coordinate-addressed node mutators (\texttt{replace\_node}, \texttt{replace\_body}, \texttt{update\_\allowbreak signature}, \texttt{insert\_\allowbreak statement}, \texttt{remove\_statement}, \texttt{rebind\_attribute}) aligned across UTF-8 bytes and Unicode columns via \texttt{col\_to\_byte}/\texttt{byte\_to\_col}, exposed cleanly through \texttt{patchwork m3 mutate} and \texttt{patchwork m3 edit}.
 \item \textbf{Isolated Sandbox Execution (\path{m3_editing/sandbox/}):} Container profile \texttt{patchwork-sandbox:final1} mounts workspaces read-only at \path{/src_ro:ro}, copies into \path{/tmp/workspace} inside the container, disables networking (\texttt{--network none}), caps CPU/memory/runtime, and returns structured \texttt{SandboxOutcome} diagnostics.
+\item \textbf{CodeStruct Symbolic View \& AST-Boundary Invariants (\path{m3_editing/editor.py}, \texttt{CHG-07}):} Under \texttt{dual-tool-v3} ($E=1$), \texttt{str\_replace\_editor view} adds symbolic entity expansion and file-level structural summaries (Algorithm~1), while \texttt{str\_replace} and \texttt{insert} enforce CST/AST entity-boundary validation prior to the CPython compile and sibling-scope checks (Algorithm~2), rejecting malformed structural boundaries cleanly without disk writes.
 \end{enumerate}
 
 \section{Hardening of M1 and M2 Interfaces}
@@ -71,6 +72,46 @@ Three empirical findings characterize Iteration~2 behavior cleanly without overc
 \item \textbf{Fail-Safe Invariance vs.\ Output Efficiency:} Across 53--55 \texttt{str\_replace} edits per arm (75--82 total editor calls), Qwen~3.8 27B committed zero syntax, indentation, or scoping errors (\texttt{errors=0}, \texttt{compile\_gate\_rejections=0}, \texttt{structural\_rejections=0}), leaving resolve rate equal across arms ($\Delta R = \Delta E = 0.0$). Joint treatment \texttt{A7\_patchwork} nonetheless posted the lowest completion tokens (169,169), lowest reasoning tokens (112,081), and fastest mean wall clock (240.2\,s), whereas step variance tracked stochastic \texttt{max\_tokens=16384} (\texttt{finish\_reason=length}) hits (12 total across 48 runs, including step~16 on \texttt{qutebrowser-6b320dc/A3\_edit}). Across the 36 newly executed sweep rollouts, vLLM \path{/metrics} logged a prefix-cache hit rate of 0.88331 and zero preemptions.
 \item \textbf{Failure Case Motivating FYP-2 M4 (\texttt{qutebrowser-35168ad}):} On every arm, the agent edited both true files (\path{config.py} and \path{jinja.py}, ranked \#1--\#2 by M2) cleanly with zero editor errors, passing 9/9 regression tests while failing 3--4 of 7 Jinja2 AST expression test cases (\texttt{func1(conf.aaa)}, nested indexing, arithmetic expressions). This demonstrates empirically that localization plus safe editing hits a structural ceiling unless runtime failure tracebacks guide bounded iterative repair (M4 in FYP-2).
 \end{enumerate}
+
+\section{Confirmatory SWE-rebench Evaluation (\texttt{dual-tool-v3})}
+Because the cached SWE-bench Pro V2 pool saturated at 11/12 across all four arms, we preregistered and executed a confirmatory $2\times 2$ sweep on 10 held-out \texttt{SWE-rebench 2026\_03} issues (40 rollouts; \texttt{seed=42}, $T=1.0$, $\text{top\_p}=0.95$, $\text{top\_k}=20$, \texttt{max\_tokens=16384}, \texttt{step\_limit=45}; strict \path{/tokenize} enforcement; \path{benchmarks/results/final1_rebench_factorial.json}). Table~\ref{tab:rebench-factorial} reports aggregate resolve rates alongside micro and macro Fail-to-Pass (\texttt{F2P}) and Pass-to-Pass (\texttt{P2P}) sub-test totals.
+
+\begin{table}[H]\centering
+\caption{Confirmatory \texttt{dual-tool-v3} $2\times 2$ evaluation on \texttt{SWE-rebench 2026\_03} ($N=10$, 40 rollouts, \texttt{seed=42}).}\label{tab:rebench-factorial}
+{\small\setlength{\tabcolsep}{3pt}%
+\begin{tabularx}{\linewidth}{@{}l c c c c c >{\centering\arraybackslash}X r@{}}
+\toprule Arm & $(R,E)$ & Resolved & \shortstack{F2P Sum\\(Micro)} & \shortstack{F2P Mean\\(Macro)} & P2P Sum & \shortstack{Mean Turns /\\Mean Tokens} & \shortstack{Mean\\Wall (s)}\\\midrule
+\texttt{A1\_react} & $(0,0)$ & 3/10 (0.30) & 32/49 (65.3\%) & 0.5739 & 278/287 & 37.3 / 1,001,109 & 321.5\\
+\texttt{A5\_context} & $(1,0)$ & 6/10 (0.60) & 41/49 (83.7\%) & 0.7650 & 278/287 & 41.5 / 1,334,764 & 332.2\\
+\texttt{A3\_edit} & $(0,1)$ & 4/10 (0.40) & 38/49 (77.6\%) & 0.7239 & 278/287 & 37.7 / 1,051,250 & 296.2\\
+\texttt{A7\_patchwork} & $(1,1)$ & 4/10 (0.40) & 32/49 (65.3\%) & 0.5993 & 230/287 & 40.1 / 1,285,457 & 331.7\\\bottomrule
+\end{tabularx}}
+\end{table}
+
+\paragraph{Inferential Statistics and Forensic Root-Cause Findings.}
+Inferential modeling (\path{benchmarks/eval/stats.py}, \path{final1_rebench_stats.json}) and full trajectory audits establish three concrete mechanisms explaining these numbers:
+\begin{enumerate}[noitemsep,topsep=2pt]
+\item \textbf{Small-Sample Hypothesis Tests:} Omnibus binary Cochran's $Q=5.182$ ($\text{df}=3, p=0.1590$) and all Benjamini--Hochberg FDR-corrected pairwise McNemar tests ($p_{\text{FDR}}=1.0$; strongest raw contrast \texttt{A5\_context vs A1\_react}, 3 vs.\ 0 discordant pairs, $p=0.25$) remain non-significant at $N=10$. Under $2\times 2$ repeated-measures ANOVA, $R=1$ increases \texttt{total\_tokens} ($+283{,}932$, $F(1,27)=7.043, p=0.0132$) and \texttt{turns} ($+3.30$, $F(1,27)=9.379, p=0.0049$), while \texttt{f2p\_pass\_rate} shows a negative interaction term ($F(1,27)=4.227, p=0.0496$, $\text{did}_{RE}=-0.3157$).
+\item \textbf{Zero $E=1$ Guard Faults and 86.4\% Tool Bypass:} Across all 20 $E=1$ rollouts, M3 recorded zero errors, zero indentation rescues, zero compile rejections, zero scope rejections, and zero AST-boundary rejections, firing CodeStruct Alg~1 only 4 times as summaries and 9 times as unit expansions. Inspecting raw tool calls reveals 1,043 file-reading \texttt{bash} invocations (\texttt{sed -n}, \texttt{cat}, \texttt{head}, \texttt{tail}, \texttt{nl}) versus 164 \texttt{str\_replace\_editor view} calls---an 86.4\% bypass of the instrumented viewer.
+\item \textbf{Early Turn~1--2 Stochastic Divergence Under $T=1.0$:} On discordant \texttt{A5} vs.\ \texttt{A7} pairs (\texttt{fromager-1124}, \texttt{wtforms-892}, \texttt{sqlglot-7457}), system and initial user prompts are byte-identical and trajectories split at Assistant Turn~1 with zero prior editor calls. On both \texttt{fromager-1124} (\texttt{A7} 1/7 vs.\ \texttt{A5} 7/7) and \texttt{sqlglot-7457} (\texttt{A7} empty vs.\ \texttt{A5} 1/1), \texttt{A7\_patchwork} logged \texttt{view\_calls=0}, establishing $T=1.0$ ($n=1$) trajectory variance rather than structural guard interference as the causal driver. All 35 non-empty patches across arms passed 100\% of executed P2P regression tests (P2P drops reflect \texttt{patch\_empty=True} short-circuits on \texttt{spack-52244} and \texttt{sqlglot-7457/A7}), while 19/40 rollouts reached \texttt{LimitsExceeded} at 45 turns.
+\end{enumerate}
+
+\subsection{Exploratory Multi-Seed Verification ($k=3$: Seeds 42, 43, 44)}
+To separate single-seed stochastic variance from stable factor behavior without altering confirmatory inference, we replicated the four discordant instances (\texttt{fromager-1124}, \texttt{wtforms-892\_interface}, \texttt{spack-52244}, \texttt{sqlglot-7457}) across seeds 43 and 44 (32 new rollouts pooled with seed~42 for 48 paired rollouts total; \path{benchmarks/results/final1_rebench_multiseed_verification.json}).
+
+\begin{table}[H]\centering
+\caption{Pooled $k=3$ (seeds 42, 43, 44) exploratory verification on the four discordant \texttt{SWE-rebench} instances (12 pairs per arm).}\label{tab:rebench-multiseed}
+{\small\setlength{\tabcolsep}{3pt}%
+\begin{tabularx}{\linewidth}{@{}l c c c >{\centering\arraybackslash}X r@{}}
+\toprule Arm & Resolved & \shortstack{F2P Sum\\(Micro)} & \shortstack{F2P Mean\\(Macro)} & \shortstack{\texttt{view} / \texttt{bash} Reads\\(Bypass \%)} & \shortstack{$E=1$ Guards /\\Errors}\\\midrule
+\texttt{A1\_react} & 4/12 (33.3\%) & 36/60 (60.0\%) & 0.5881 & 40 / 347 (89.7\%) & 1 err\\
+\texttt{A5\_context} & \textbf{6/12 (50.0\%)} & \textbf{45/60 (75.0\%)} & \textbf{0.6583} & 51 / 375 (88.0\%) & 0 err\\
+\texttt{A3\_edit} & 3/12 (25.0\%) & 40/60 (66.7\%) & 0.5464 & 43 / 333 (88.6\%) & 0 err, 0 guards\\
+\texttt{A7\_patchwork} & 4/12 (33.3\%) & 34/60 (56.7\%) & 0.5036 & 41 / 381 (90.3\%) & 0 err, 0 guards\\\bottomrule
+\end{tabularx}}
+\end{table}
+
+Across three seeds, \texttt{A5\_context} retains the lead (6/12 resolved, 45/60 micro F2P). On \texttt{fromager-1124}, all four arms resolved 7/7 on both seeds~43 and~44, confirming seed~42's \texttt{A7} drop as sampling variance. On \texttt{spack-52244}, both $R=1$ arms (\texttt{A5\_context} and \texttt{A7\_patchwork}) resolved 2/2 cleanly on both seeds~43 and~44 (2/3 overall vs.\ 0/3 under $R=0$). Across all 48 pooled rollouts, non-empty patches caused zero P2P regressions, while overall \texttt{bash} file-read bypass reached 89.1\% (1,436 \texttt{bash} reads vs.\ 175 \texttt{view} calls), explaining why $E=1$ invariants remained unexercised (\texttt{errors=0}, \texttt{rescues=0}, \texttt{rejections=0}).
 
 \section{Iteration Outcome}
 Iteration~2 satisfies all Final-1 code, sandbox, documentation versioning, and empirical baseline criteria. Standalone offline execution of the complete M1--M3 pipeline (including fault skips, C3 MRO resolution, parity rescue, compile/scope gate rejections, and containerized pytest verification) is reproducible via \texttt{uv run python benchmarks/final1\_demo.py}.

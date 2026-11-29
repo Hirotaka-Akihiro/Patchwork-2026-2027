@@ -1,38 +1,32 @@
-# Final-1 Submission Set (FYP-1 Exit Gate — Core Build Accepted)
+# Patchwork FYP-1 Final Documentation Package (`docs/final1/`)
 
-Versioned Final-1 submission set per *FAST FYP Handbook 2026* (Table 1a Row 5, Form 4, Form 5, Forms 10–13, and Table C.5.1 Exit Gate 3; 50 marks = 50% of FYP-1).
-Historical Week-8 Mid-1 baseline deliverables remain preserved unchanged under [`docs/mid1/`](../mid1/README.md) (`C.5.1`: *version documents rather than overwrite them*).
+Active Final-1 engineering specifications, empirical analyses, governance disclosures, and thesis report deliverables for **Patchwork** (Group `F26-008`: M. Abdullah Ali `23i-2523`, M. Abdullah Aamir `23i-2538`, M. Ibrahim Kiani `23i-2536`; Supervisor: Ms. Saira Qamar).
+
+> **Archival Boundary:** [`docs/mid1/`](../mid1/) is **frozen** as the historical Week-8 Mid-1 archival baseline per *FYP Handbook 2026* §C.5.1. All active specifications and evaluation records reside under `docs/final1/`.
 
 ## Document Index
 
-| Artifact | Purpose | Handbook Mapping |
+| Artifact | Scope & Role | Status |
 |---|---|---|
-| [`srs.md`](srs.md) | Software Requirements Specification (v2.0, measured FR/NFR status) | Table 1a, Form 5 Item 2 |
-| [`sds.md`](sds.md) | Software Design Specification (v2.0, M1–M3 architecture, ADRs, dual-tool bridge) | Table 1a, Form 5 Item 3 |
-| [`traceability.md`](traceability.md) | Requirement -> Design -> Code -> Test traceability (`386` tests + factorial baseline) | Table C.5.1, Form 5 Item 2 |
-| [`test-deployment-handover.md`](test-deployment-handover.md) | Clean-machine deployment, rollback triggers, defect severity definitions, release & handover criteria | Table C.5.1 Gate 3, Form 4 Item 7, Form 5 Item 4 |
-| [`form12-change-log.md`](form12-change-log.md) | Controlled design evolution log (`Mid-1 -> Final-1` rationale & evidence) | Form 12, C.5.3, Form 4 Item 6 |
-| [`panel-actions.md`](panel-actions.md) | Form 10 Panel Action Register carried through Final-1 | Form 10, Form 4 Item 2 |
-| [`ownership.md`](ownership.md) | Module -> requirement -> member ownership & `C.14.1` defense checklist | Form 11, Form 4 Item 9, Stage 2 |
-| [`dependency-register.md`](dependency-register.md) | Exact `uv.lock` dependencies, licenses, and GPL corpus boundary | NFR-6, C.14 |
-| [`form13-disclosure.md`](form13-disclosure.md) | External Tool / API / GenAI Disclosure Sheet (v2.0.0) | Form 13, Form 4 Item 8, Form 5 Item 7 |
-| [`ai-usage-log.md`](ai-usage-log.md) | Running AI-assisted engineering & verification log | C.8.4, Form 5 Item 7 |
-| [`case-study.md`](case-study.md) | Detailed SWE-bench Pro V2 trace & failure analysis (`openlibrary-111347e`, `qutebrowser-6b320dc`, `qutebrowser-35168ad`) | Form 4 Items 4–5, Form 5 Items 5–6 |
-| [`report/`](report/README.md) | FYP-1 Final Report v2.0 (`main.tex` + compiled PDF) | Table 1a, Form 5 |
-| [`demo/`](demo/demo_walkthrough.json) | Reproducible offline live-demo output & interactive Requests graph visualizer (`benchmarks/final1_demo.py`) | Form 4 Items 3–5, Stage 2 |
+| [`srs.md`](srs.md) | **PW-SRS v2.1** — Prioritized functional (`FR-1`..`FR-8`) and non-functional (`NFR-1`..`NFR-6`) requirements with measurable gates | Synchronized |
+| [`sds.md`](sds.md) | **PW-SDS v2.1** — System architecture (`M1`–`M3`, `dual-tool-v2`/`v3` ACI, CodeStruct Alg 1+2, failure containment, `M4`/`M5` interfaces) | Synchronized |
+| [`traceability.md`](traceability.md) | **PW-RTM v2.1** — Requirements-to-code-and-test traceability matrix (`496` tests) | Synchronized |
+| [`test-deployment-handover.md`](test-deployment-handover.md) | Exit Gate 3 verification plan, WSL2 runtime/Docker deployment, rollback, and FYP-2 handover | Synchronized |
+| [`rebench-analysis.md`](rebench-analysis.md) | Confirmatory `dual-tool-v3` (`SWE-rebench 2026_03`, `N=10`, 40 rollouts) statistics, sub-test sums, trace forensics, and exploratory `k=3` verification | Synchronized (`k=3` Complete) |
+| [`case-study.md`](case-study.md) | Empirical case studies across `dual-tool-v2` (11/12 SWE-bench Pro ceiling) and `dual-tool-v3` (`SWE-rebench 2026_03` discordant trajectories) | Synchronized (`k=3` Complete) |
+| [`form12-change-log.md`](form12-change-log.md) | Form 12 architectural change control log (`Mid-1 -> Final-1`: `CHG-01`..`CHG-08`) | Synchronized |
+| [`form13-disclosure.md`](form13-disclosure.md) | Form 13 external OSS library, benchmark dataset, local LLM (`qwen3.8-27b`), and AI coding-tool disclosure | Synchronized |
+| [`dependency-register.md`](dependency-register.md) | Locked package versions (`.venv-linux`), licenses, datasets, and build/test tooling | Synchronized |
+| [`ownership.md`](ownership.md) | Module, evaluation, governance, and defense action ownership matrix | Synchronized |
+| [`panel-actions.md`](panel-actions.md) | Form 10 Proposal Defense panel action register (`P1`–`P3`) | Synchronized |
+| [`ai-usage-log.md`](ai-usage-log.md) | Verifiable repository engineering and AI-assisted session ledger | Synchronized |
+| [`demo/demo_walkthrough.json`](demo/demo_walkthrough.json) | Reproducible offline M1→M2→M3 + sandbox probe JSON walkthrough (`benchmarks/final1_demo.py`) | Verified |
+| [`report/F26_008_i232523_i232538_i232536_Final1.pdf`](report/F26_008_i232523_i232538_i232536_Final1.pdf) | Compiled FYP-1 Final Technical Report (`docs/final1/report/main.tex` via XeLaTeX) | Compiled (`v2.1`) |
 
-> **Master Roadmap & Issues**: Live task tracking stays on GitHub Issue [#3](https://github.com/Hirotaka-Akihiro/Patchwork-2026-2027/issues/3).
+## Verified Baseline Summary
 
-## Reproducing Final-1 Verification & Live Demo (Off-Machine Quickstart)
-
-```bash
-uv sync --frozen --all-extras
-uv run ruff check .
-uv run ruff format --check .
-uv run pyright
-uv run pyright benchmarks
-uv run pytest -q
-uv run python benchmarks/final1_demo.py --out docs/final1/demo/demo_walkthrough.json
-```
-
-**Administrative signoff status**: Technical documentation, code, tests, demo artifacts, and empirical results are verified at `main` (`feat/final1-docs-and-demo` target). Physical signatures on `form13-disclosure.md` / `ai-usage-log.md` and supervisor Week-8 Form 10 notes remain human-completed at evaluation time.
+- **Automated Verification Suite**: `496` pytest cases passing (`tests/m1`: 36, `tests/m2`: 98, `tests/m3`: 88, `tests/evalcorpus`: 113, `tests/reporting`: 22, root test modules: 139), plus clean `ruff check`, `ruff format --check`, `pyright`, and `pyright benchmarks`.
+- **Static Localization Gates**: Requests E1 (`n=10`) achieves `File@1 = 0.70` (gate `>= 2/3`) and `Func MRR = 0.525` (gate `>= 0.50`); 79-instance held-out SWE-bench Pro achieves `File@10 = 0.785` and `Func MRR = 0.394` (`N_boot = 1,000`).
+- **Live $2\times 2$ $(R, E)$ Evaluations (`qwen3.8-27b`, local RTX 3090)**:
+  - `dual-tool-v2` (SWE-bench Pro, `N=12`, 48 rollouts): `11/12` (`91.7%`) resolved on all four arms (`A1_react`, `A5_context`, `A3_edit`, `A7_patchwork`), establishing prompt/ACI parity and task ceiling.
+  - `dual-tool-v3` (`SWE-rebench 2026_03`, `N=10`, 40 rollouts, `seed=42`, `T=1.0`): `A1_react` `3/10`, `A5_context` `6/10`, `A3_edit` `4/10`, `A7_patchwork` `4/10` (`F2P` sum `32/49`, `41/49`, `38/49`, `32/49`), corroborated by an exploratory `k=3` (`seeds 42, 43, 44`, `48` pooled rollouts) verification on the four discordant issues (`A5_context` `6/12 = 50.0%`, `F2P 45/60 = 75.0%` vs `A1` `4/12`, `A3` `3/12`, `A7` `4/12`).

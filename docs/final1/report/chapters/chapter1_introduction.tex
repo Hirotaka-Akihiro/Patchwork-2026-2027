@@ -25,7 +25,7 @@ Project objectives span Iterations~1--2 (FYP-1) and Iterations~3--4 (FYP-2):
 \end{enumerate}
 
 \section{Project Scope}
-FYP-1 completes Iteration~1 (M1 Code Property Graphs and M2 four-channel RRF retrieval/localization) and Iteration~2 (M3 invisible structure-backed \texttt{str\_replace\_editor}, six F6 LibCST transforms, CPython compile gate, sibling-scope guard, Docker sandbox \texttt{patchwork-sandbox:final1}, and a 48-rollout sequential $2\times 2$ parity baseline). FYP-2 extends the frozen core build with execution traceback parsing and bounded retries (M4) and the full 320-rollout $2^3$ factorial study with Binomial GLMM/ANOVA analysis (M5). Multi-language extraction and hosted cloud services remain outside the committed scope.
+FYP-1 completes Iteration~1 (M1 Code Property Graphs and M2 four-channel RRF retrieval/localization) and Iteration~2 (M3 invisible structure-backed \texttt{str\_replace\_editor} with CodeStruct Alg~1--2 invariants, six F6 LibCST transforms, CPython compile gate, sibling-scope guard, Docker sandbox \texttt{patchwork-sandbox:final1}, a 48-rollout \texttt{dual-tool-v2} SWE-bench Pro V2 parity sweep, and a 40-rollout \texttt{dual-tool-v3} \texttt{SWE-rebench 2026\_03} $2\times 2$ evaluation). FYP-2 extends the frozen core build with execution traceback parsing and bounded retries (M4) and the full 320-rollout $2^3$ factorial study with Binomial GLMM/ANOVA analysis (M5). Multi-language extraction and hosted cloud services remain outside the committed scope.
 
 \section{Project Modules}
 \begin{table}[H]\centering
@@ -34,9 +34,9 @@ FYP-1 completes Iteration~1 (M1 Code Property Graphs and M2 four-channel RRF ret
 \toprule Module & Core Responsibilities & Lifecycle Status\\\midrule
 M1 & Tree-sitter CPG extraction, C3 MRO resolution, JSON/SHA-256 export & Complete (Hardened Final-1)\\
 M2 & Query cleaning, BM25F seeds, PPR diffusion, RRF fusion, \texttt{/tokenize} packing & Complete (Hardened Final-1)\\
-M3 & Invisible \texttt{str\_replace\_editor}, F6 LibCST ops, compile/scope gates, Docker sandbox & Complete (Final-1)\\
+M3 & Invisible \texttt{str\_replace\_editor} (CodeStruct Alg~1--2), F6 LibCST ops, compile/scope gates, Docker sandbox & Complete (Final-1)\\
 M4 & Traceback parsing, graph line mapping, $\leq 3$ bounded repair retries & Scheduled FYP-2 (Mid-2)\\
-M5 & Sequential $2\times 2$ $(R,E)$ baseline (Final-1) $\rightarrow$ 320-rollout $2^3$ GLMM (FYP-2) & $2\times 2$ Baseline Done; $2^3$ Scheduled\\\bottomrule
+M5 & Sequential $2\times 2$ $(R,E)$ evaluations (\texttt{v2} 48 + \texttt{v3} 40 rollouts) $\rightarrow$ 320-rollout $2^3$ GLMM (FYP-2) & $2\times 2$ Baselines Done; $2^3$ Scheduled\\\bottomrule
 \end{tabularx}
 \end{table}
 
@@ -44,7 +44,7 @@ M5 & Sequential $2\times 2$ $(R,E)$ baseline (Final-1) $\rightarrow$ 320-rollout
 Primary stakeholders are empirical software engineering researchers and autonomous coding-agent developers. Research operators run the CLI (\texttt{m1 build}, \texttt{m2 rank/eval}, \texttt{m3 mutate/edit}, \texttt{visualize}) and factorial harness under strict reproducibility controls, while autonomous agent loops consume bounded \texttt{<repository\_context>} blocks and invoke \texttt{bash} + \texttt{str\_replace\_editor} cleanly without tool-branding leakage.
 
 \section{Success Criteria}
-Final-1 core-build acceptance requires: (1) deterministic graph hashes and skip resilience across malformed/unreadable paths; (2) M2 regression gates ($\text{File@1}\geq 2/3$, $\text{MRR}\geq 0.50$ on E1); (3) zero disk corruption on malformed or scope-shifted M3 edits (14/14 mutation adequacy); (4) sequential 2$\times$2 SWE-bench Pro V2 parity execution without cross-arm prompt confounds; and (5) 100\% passing suite (386 tests) with zero Ruff or Pyright diagnostics.
+Final-1 core-build acceptance requires: (1) deterministic graph hashes and skip resilience across malformed/unreadable paths; (2) M2 regression gates ($\text{File@1}\geq 2/3$, $\text{MRR}\geq 0.50$ on E1); (3) zero disk corruption on malformed or scope-shifted M3 edits (14/14 mutation adequacy); (4) sequential 2$\times$2 SWE-bench Pro V2 parity and \texttt{SWE-rebench 2026\_03} factorial execution without cross-arm prompt confounds; and (5) 100\% passing suite (496 tests) with zero Ruff or Pyright diagnostics.
 
 \section{Constraints and Assumptions}
 The runtime requires Python~3.12+ with locked dependencies via \texttt{uv}. Static analysis, retrieval, guarded editing, and demo suites run offline without external APIs. Live factorial inference runs locally on an NVIDIA RTX~3090 (24\,GB VRAM) serving \texttt{qwen3.8-27b} under sequential scheduling (\texttt{step\_limit=45}, \texttt{max\_tokens=16384}, 30\,min/45\,min container caps).

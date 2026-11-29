@@ -1,42 +1,33 @@
-# Patchwork — Final-1 Dependency Register
+# Dependency & Infrastructure Register (Final-1 Baseline)
 
-| Field | Value |
-|---|---|
-| **Document ID** | PW-DEP-02 |
-| **Version** | 2.0 (Final-1 Baseline; synchronized with `pyproject.toml` and `uv.lock` on `1a90959`) |
-| **Date** | 2026-11-19 |
-| **Authors** | M. Abdullah Ali (`23i-2523`), M. Abdullah Aamir (`23i-2538`), M. Ibrahim Kiani (`23i-2536`) |
-| **Status** | ACTIVE (FYP-1 Exit Gate 3) |
+- **Environment**: Python `>= 3.12` managed via `uv` (`pyproject.toml` + `uv.lock`, synced in `.venv-linux` under WSL2 Ubuntu).
 
-> **Rule (NFR-6)**: Runtime dependencies must remain free of copyleft (`GPL`/`AGPL`) or non-commercial licenses. Any GPL contact stays isolated inside non-distributed evaluation corpora.
+## 1. Python Runtime & Development Dependencies (Exact Installed Versions)
 
-## 1. Runtime Dependencies (Packaged inside `patchwork` wheel)
+| Package | Installed Version | Spec in `pyproject.toml` | License | Role in Patchwork | Disclosure Status |
+|---|---|---|---|---|---|
+| `tree-sitter` | `0.26.0` | `>=0.23` | MIT | High-throughput CST parsing engine (`M1`) | Disclosed (Form 13) |
+| `tree-sitter-python` | `0.25.0` | `>=0.23` | MIT | Python grammar bindings for `M1` | Disclosed (Form 13) |
+| `libcst` | `1.9.0` | `>=1.1.0` | MIT | Trivia-preserving CST surgery, AST-boundary validation & `SiblingScopeGuard` (`M3`) | Disclosed (Form 13) |
+| `pyvis` | `0.3.2` | `>=0.3.2` | BSD-3-Clause | Interactive HTML CPG visualizer (`visualize.py`) | Disclosed (Form 13) |
+| `networkx` | `3.7` | `>=3.0` (dev) | BSD-3-Clause | Analytical PageRank oracle parity verification (`tests/m2/`) | Disclosed (Form 13) |
+| `scipy` | `1.18.1` | `>=1.12` (dev) | BSD-3-Clause | Exact McNemar, Cochran's Q, Wilcoxon, paired $t$, and ANOVA distributions (`benchmarks/eval/stats.py`) | Disclosed (Form 13) |
+| `numpy` | `2.5.3` | transitive (`scipy`/`pyarrow`) | BSD-3-Clause | Array arithmetic & bootstrap statistical resampling | Disclosed (Form 13) |
+| `pyarrow` | `26.0.0` | `>=16.0` (dev) | Apache-2.0 | Reading `SWE-rebench 2026_03` Parquet benchmark splits | Disclosed (Form 13) |
+| `unidiff` | `1.0.1` | `>=1.0` (dev) | MIT | Unified diff parsing & patch manipulation for evaluation grading | Disclosed (Form 13) |
+| `mini-swe-agent` | `2.4.6` | `>=2.4.0` (dev) | MIT | Paired baseline agent loop & Docker environment wrapper (`benchmarks/mswea_bridge.py`) | Disclosed (Form 13) |
+| `pytest` | `9.1.1` | `>=8.0` (dev) | MIT | Automated verification runner (`496` tests) | Disclosed (Form 13) |
+| `ruff` | `0.16.9` | `>=0.5` (dev) | MIT | Lint (`E,F,I,UP,B`) & code formatting gate | Disclosed (Form 13) |
+| `pyright` | `1.1.414` | `>=1.1` (dev) | MIT | Strict static type checker across `src/`, `tests/`, and `benchmarks/` | Disclosed (Form 13) |
 
-| Package | Locked Version (`uv.lock`) | License | Form 13 Category | Role in Patchwork |
+## 2. External Containers, Datasets & Local Serving Tools
+
+| Component | Version / Pin | License | Role | Notes |
 |---|---|---|---|---|
-| `tree-sitter` | `0.26.0` | MIT | Support | M1 incremental Python AST/CST parsing |
-| `tree-sitter-python` | `0.25.0` | MIT | Support | M1 Python grammar bindings |
-| `pyvis` | `0.3.2` | BSD-3-Clause | Support | Offline interactive vis-network graph HTML export (`patchwork visualize`) |
-| `libcst` | `1.9.0` | MIT (select files dual PSF/Apache-2.0) | Support | M3 node-level source surgery (`transform.py`), sibling-scope guard (`editor.py`), and F6 span checks |
+| **vLLM (`qwen3.8-27b`)** | Local RTX 3090 (`start_swarm.sh`, `MAX_LEN=150000`) | Apache-2.0 | Local agent inference & exact `/tokenize` callbacks | No external commercial inference APIs used |
+| **WSL2 Docker Engine** | `patchwork-sandbox:final1` + benchmark images | Apache-2.0 | `--network none` sandbox execution & SWE-bench grading | Isolated inside Ubuntu WSL2 daemon |
+| **SWE-bench Pro V2** | Local cached evaluation subset (`N=12`) | MIT | Held-out parity benchmark (`dual-tool-v2`) | No external runtime access required |
+| **SWE-rebench (`2026_03`)** | Frozen `N=10` subset (`pyarrow` parquet + Docker images) | Apache-2.0 | Primary Final-1 $2\times 2$ benchmark (`dual-tool-v3`) | See `docs/eval/preregistration-swe-rebench.md` |
+| **MiKTeX (`xelatex`)** | Windows x64 `xelatex.exe` | LPPL | Compiles `docs/final1/report/main.tex` to PDF | Required for FAST formatting compliance |
 
-## 2. Development & Evaluation Dependencies (`[dev]` extra / dependency-group only)
-
-| Package | Locked Version (`uv.lock`) | License | Form 13 Category | Role |
-|---|---|---|---|---|
-| `pytest` | `9.1.1` | MIT | Support | Unit, integration, contract, and mutation test suite (`386` tests + sandbox runs) |
-| `ruff` | `0.16.9` | MIT | Support | Static lint and formatting verification in CI |
-| `pyright` | `1.1.414` | MIT | Support | Strict static type checker across `src/`, `tests/`, `benchmarks/` |
-| `networkx` | `3.7` | BSD-3-Clause | Support | Reference `pagerank` parity oracle (`tests/m2/test_networkx_parity.py`) |
-| `scipy` | `1.18.1` | BSD-3-Clause | Support | Linear-algebra backend for `networkx.pagerank` parity verification |
-| `pyarrow` | `26.0.0` | Apache-2.0 | Support | Parquet corpus inspection (`evalcorpus/` and `benchmarks/eval/`) |
-| `unidiff` | `1.0.1` | MIT | Support | Unified-diff patch parsing for evaluation fixtures |
-| `mini-swe-agent` | `2.4.6` | MIT | Support | Container execution & OpenAI-compatible `bash` + `str_replace_editor` dual-tool runner (`benchmarks/mswea_bridge.py`) |
-
-## 3. Infrastructure, Container Images & Benchmark Corpora (Not Shipped in Wheel)
-
-| Artifact | Source / Version | License | Form 13 Category | Isolation & Distribution Boundary |
-|---|---|---|---|---|
-| `patchwork-sandbox:final1` | `src/patchwork/m3_editing/sandbox/Dockerfile` (`python:3.12-slim` + `git`, `patch`, `pytest`, `patchwork` wheel) | PSF / Apache-2.0 / GPLv2 (OS userland inside local Docker image only) | Support | Containerized `--network none`, read-only `/src_ro:ro` execution profile |
-| SWE-bench Pro harness + V2 images | `ScaleAI/SWE-bench_Pro` (`v1.0`/`v2.0` Docker images) | MIT harness; upstream repo licenses (`GPL-3.0` `qutebrowser`, `AGPL-3.0` `openlibrary`) | Support | Evaluation-only Docker containers; zero GPL/AGPL code copied into `src/` or Python wheel |
-| Corpus-A (`benchmarks/corpora/requests`) | `psf/requests` `2.34.2` (vendored 37 `.py` files) | Apache-2.0 | Support | Component diagnostic & acceptance sanity corpus; contamination declared in `benchmarks/README.md` |
-| `Qwen3.8-27B` (local vLLM) | Open-weights local serving on RTX 3090 | Evaluated under local weights license | Core-assist (System Subject) | Subject LLM agent under evaluation; offline M1/M2/M3 and `final1_demo.py` operate without vLLM |
+> **Isolation Note:** Non-permissive copyleft test corpora (`Qutebrowser` GPLv3, `OpenLibrary` AGPLv3) are benchmark evaluation inputs only and are never linked, bundled, or redistributed in `src/patchwork/`.

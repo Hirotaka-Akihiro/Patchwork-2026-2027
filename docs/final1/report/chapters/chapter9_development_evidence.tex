@@ -7,7 +7,7 @@ Across Iterations~1 and~2, Patchwork delivers the complete FYP-1 core system:
 \item \textbf{M1 Code Property Graph Engine:} Tree-sitter Python extraction, C3 superclass linearization (\texttt{\_c3\_mro}), ternary call resolution, canonical SHA-256 export, and \texttt{OSError}/syntax/decode skip containment (verified up to 9.6k Qutebrowser and 7.4k OpenLibrary nodes).
 \item \textbf{M2 Retrieval \& Exact Budgeting:} Four-channel RRF ($k=60$) combining BM25F seeds, Personalized PageRank ($\alpha=0.85$), file locality, and explicit mentions, paired with fenced-code/URL sanitization and injected vLLM \path{/tokenize} callbacks.
 \item \textbf{M3 Structure-Backed Editor \& Sandbox:} Invisible \texttt{str\_replace\_editor} (\textit{literal} vs.\ \textit{structured} modes), indentation rescue, pre-write CPython compilation gate, LibCST sibling-scope-shift guard, six F6 node mutators (\texttt{mutate}), atomic BOM/CRLF I/O, and \texttt{patchwork-sandbox:final1} container verification.
-\item \textbf{Iteration-2 2$\times$2 Parity Evaluation \& Offline Demo:} Executed 48 sequential SWE-bench Pro V2 rollouts across \texttt{A1}, \texttt{A5}, \texttt{A3}, and \texttt{A7} (11/12 resolved per arm, zero editor errors), plus offline reproducible live demo (\path{benchmarks/final1_demo.py}) and HTML explorer.
+\item \textbf{Iteration-2 Dual-Tool Evaluation \& Offline Demo:} Executed 48 sequential SWE-bench Pro V2 rollouts (\texttt{dual-tool-v2}: 11/12 per arm) and 40 sequential \texttt{SWE-rebench 2026\_03} rollouts (\texttt{dual-tool-v3}: 3/6/4/4) with \path{stats.py} analysis, trace forensics, reproducible offline demo (\path{benchmarks/final1_demo.py}), and HTML explorer.
 \end{enumerate}
 
 \section{Work Remaining for FYP-2}
@@ -24,7 +24,7 @@ Across Iterations~1 and~2, Patchwork delivers the complete FYP-1 core system:
 \toprule Member & Assigned Scope & Delivered FYP-1 Artifacts \& FYP-2 Forward Lead\\\midrule
 M.~Abdullah Ali\newline 23i-2523 & System Architecture; M1--M2, CLI, Vis & Delivered Tree-sitter CPG, C3 MRO, symlink containment, four-channel RRF, exact \path{/tokenize} packing, CLI, and interactive HTML visualizer. Next: M1/M2 scaling across 40 instances.\\
 M.~Abdullah Aamir\newline 23i-2538 & Methodology; M3 Editor \& Sandbox & Delivered invisible \texttt{str\_replace\_editor} (\textit{literal}/\textit{structured}), 6 F6 LibCST transforms, compile gate, sibling-scope guard, and \texttt{patchwork-sandbox:final1}. Next: M3/M4 retry boundaries.\\
-M.~Ibrahim Kiani\newline 23i-2536 & Evaluation; Demo \& M4--M5 & Delivered E1 \& $n=79$ benchmarks, sequential \texttt{dual-tool-v2} 48-rollout study, offline demo/case study, and 386-test CI verification. Next: M4 traceback loop, SQLite DB, and M5 GLMM/ANOVA.\\\bottomrule
+M.~Ibrahim Kiani\newline 23i-2536 & Evaluation; Stats, Trace Forensics \& M4--M5 & Delivered E1 \& $n=79$ benchmarks, \texttt{dual-tool-v2} (48) and \texttt{dual-tool-v3} (40) sweeps, \path{stats.py}, trace forensics, offline demo/case study, and 496-test CI verification. Next: M4 traceback loop, SQLite DB, and M5 $2^3$ GLMM.\\\bottomrule
 \end{tabularx}
 \end{table}
 
@@ -39,7 +39,8 @@ Following FAST Handbook \S C.5.1, Week-8 Mid-1 submission artifacts remain froze
 PR~\#26 \& PR~\#28 & F6 Unicode/BOM spans, 6 LibCST ops, compile gate \& \texttt{patchwork-sandbox:final1}. & M3 unit, Docker sandbox, and 14/14 mutation checks.\\
 PR~\#33 (\texttt{b856119}) & C3 MRO, \path{/tokenize}, invisible \texttt{str\_replace\_editor}, sequential bridge parity. & 383 tests passing; zero Pyright/Ruff errors.\\
 PR~\#34 (\texttt{1a90959}) & Symlink \texttt{OSError} resilience \& 48-rollout \texttt{dual-tool-v2} SWE-bench Pro V2 baseline. & 11/12 resolved per arm; 384 tests; 0 editor errors.\\
-Final-1 Package & Frozen Mid-1 archival snapshot, \path{docs/final1/} v2.0 specs, case study, live demo \& Report v2.0. & 386 tests passing; live Docker demo verified.\\\bottomrule
+\texttt{e155e11}--\texttt{ba93c59} & CodeStruct Alg~1--2, \texttt{SWE-rebench 2026\_03} adapter + \path{stats.py}, and 40-rollout \texttt{dual-tool-v3} sweep. & 496 tests passing; 3/6/4/4 resolved; F2P sums 32/41/38/32 of 49.\\
+Final-1 Package (v2.1) & Frozen Mid-1 baseline, scrubbed \path{docs/final1/} v2.1 specs, trace forensics, multi-seed check \& Report v2.1. & 496 tests passing; live Docker demo verified.\\\bottomrule
 \end{tabularx}
 \end{table}
 

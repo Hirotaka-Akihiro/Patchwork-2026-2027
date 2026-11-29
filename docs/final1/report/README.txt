@@ -1,4 +1,4 @@
-Patchwork FYP-1 Final Report (Version 2.0) — XeLaTeX Build Package
+Patchwork FYP-1 Final Report (Version 2.1) — XeLaTeX Build Package
 ====================================================================
 
 Baseline & Scope
@@ -6,8 +6,8 @@ Baseline & Scope
 - Project: Patchwork (Group ID F26_008) — Stream A Academic R&D, FAST-NUCES Islamabad
 - Members: M. Abdullah Ali (23i-2523), M. Abdullah Aamir (23i-2538), M. Ibrahim Kiani (23i-2536)
 - Supervisor: Ms. Saira Qamar
-- Baseline: main@1a90959 (Final-1 M1+M2+M3 build + feat/final1-docs-and-demo)
-- Archival Freeze: docs/mid1/ remains frozen at Week-8 commit 8fa3386 per FAST FYP Handbook Section C.5.1; all active v2.0 artifacts reside under docs/final1/.
+- Baseline: feat/final1-codestruct-rebench (Final-1 M1+M2+M3, CodeStruct Alg 1-2, dual-tool-v2 + dual-tool-v3)
+- Archival Freeze: docs/mid1/ remains frozen at Week-8 commit 8fa3386 per FAST FYP Handbook Section C.5.1; all active v2.1 artifacts reside under docs/final1/.
 
 Build Instructions (Windows / MiKTeX XeLaTeX)
 ---------------------------------------------
@@ -23,7 +23,5 @@ Compiled Output
 Structure
 ---------
 - `main.tex`, `fast-nuces-bs.cls`, `tikz-uml.sty`
-- `frontmatter/`: `01_titlepage.tex` .. `07_list_of_abbreviations.tex` (updated for Final-1 v2.0)
-- `chapters/`: `chapter1_introduction.tex` .. `chapter10_deployment_handover.tex`, `conclusion.tex` (includes `chapter7_iteration2.tex`)
-- `appendices/`: `appendix_requirements.tex` .. `appendix_compliance_matrix.tex`
-- `references/bibliography.tex`, `diagrams/`, `ThesisFigs/`
+- `chapters/`: front matter (`01_*`..`07_*`), chapters (`chapter1_*`..`chapter10_*`, `conclusion.tex`), and appendices (`appendix_*.tex`)
+- `evidence/`, `diagrams/`, `ThesisFigs/`, `references/bibliography.tex`

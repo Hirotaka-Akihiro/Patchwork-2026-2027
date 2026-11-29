@@ -35,7 +35,7 @@ Held-out Localization (SWE-bench Pro, $n=79$) & File@10 = 0.785 [0.696, 0.873]; 
 Diagnostic Sanity (Requests E1, $n=10$) & File@1 = 0.70 [0.40, 0.90]; Func-MRR = 0.525 [0.258, 0.792]\\
 SWE-bench Pro V2 Sweep (\texttt{dual-tool-v2}) & 12 instances $\times$ 4 arms (48 rollouts): 11/12 per arm; 0 editor errors\\
 SWE-rebench 2026\_03 (\texttt{dual-tool-v3}) & 10 instances $\times$ 4 arms (40 rollouts): 3/6/4/4 resolved; F2P sums 32/41/38/32 of 49\\
-Exploratory $k=3$ Verification (Seeds 42--44) & 4 discordant instances $\times$ 4 arms $\times$ 3 seeds (48 pooled): \texttt{A5} 6/12 (F2P 45/60); 0 P2P regressions\\
+Full Multi-Seed Sweep (Seeds 42--44) & 10 instances $\times$ 4 arms $\times$ 3 seeds (120 rollouts): \texttt{A5} 17/30, \texttt{A7} 15/30, \texttt{A1} 14/30, \texttt{A3} 12/30 ($\text{did}_{RE}=0.0000$)\\
 Offline Panel Demo \& Live Docker Probe & \texttt{final1\_demo.py --docker}: all guards verified; sandbox \texttt{passed} (exit 0)\\\bottomrule
 \end{longtable}
 

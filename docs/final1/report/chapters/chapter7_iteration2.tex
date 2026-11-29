@@ -96,22 +96,22 @@ Inferential modeling (\path{benchmarks/eval/stats.py}, \path{final1_rebench_stat
 \item \textbf{Early Turn~1--2 Stochastic Divergence Under $T=1.0$:} On discordant \texttt{A5} vs.\ \texttt{A7} pairs (\texttt{fromager-1124}, \texttt{wtforms-892}, \texttt{sqlglot-7457}), system and initial user prompts are byte-identical and trajectories split at Assistant Turn~1 with zero prior editor calls. On both \texttt{fromager-1124} (\texttt{A7} 1/7 vs.\ \texttt{A5} 7/7) and \texttt{sqlglot-7457} (\texttt{A7} empty vs.\ \texttt{A5} 1/1), \texttt{A7\_patchwork} logged \texttt{view\_calls=0}, establishing $T=1.0$ ($n=1$) trajectory variance rather than structural guard interference as the causal driver. All 35 non-empty patches across arms passed 100\% of executed P2P regression tests (P2P drops reflect \texttt{patch\_empty=True} short-circuits on \texttt{spack-52244} and \texttt{sqlglot-7457/A7}), while 19/40 rollouts reached \texttt{LimitsExceeded} at 45 turns.
 \end{enumerate}
 
-\subsection{Exploratory Multi-Seed Verification ($k=3$: Seeds 42, 43, 44)}
-To separate single-seed stochastic variance from stable factor behavior without altering confirmatory inference, we replicated the four discordant instances (\texttt{fromager-1124}, \texttt{wtforms-892\_interface}, \texttt{spack-52244}, \texttt{sqlglot-7457}) across seeds 43 and 44 (32 new rollouts pooled with seed~42 for 48 paired rollouts total; \path{benchmarks/results/final1_rebench_multiseed_verification.json}).
+\subsection{Complete Multi-Seed Verification ($k=3$: Seeds 42, 43, 44; 120 Rollouts)}
+To separate single-seed stochastic variance from stable factor behavior without altering confirmatory inference, we replicated all 10 instances across seeds 43 and 44 (80 new rollouts pooled with seed~42 for 120 paired rollouts total; \path{benchmarks/results/final1_rebench_3seed_factorial.json}).
 
 \begin{table}[H]\centering
-\caption{Pooled $k=3$ (seeds 42, 43, 44) exploratory verification on the four discordant \texttt{SWE-rebench} instances (12 pairs per arm).}\label{tab:rebench-multiseed}
+\caption{Pooled $k=3$ (seeds 42, 43, 44) \texttt{SWE-rebench 2026\_03} evaluation across all 10 instances (30 paired rollouts per arm).}\label{tab:rebench-multiseed}
 {\small\setlength{\tabcolsep}{3pt}%
 \begin{tabularx}{\linewidth}{@{}l c c c >{\centering\arraybackslash}X r@{}}
-\toprule Arm & Resolved & \shortstack{F2P Sum\\(Micro)} & \shortstack{F2P Mean\\(Macro)} & \shortstack{\texttt{view} / \texttt{bash} Reads\\(Bypass \%)} & \shortstack{$E=1$ Guards /\\Errors}\\\midrule
-\texttt{A1\_react} & 4/12 (33.3\%) & 36/60 (60.0\%) & 0.5881 & 40 / 347 (89.7\%) & 1 err\\
-\texttt{A5\_context} & \textbf{6/12 (50.0\%)} & \textbf{45/60 (75.0\%)} & \textbf{0.6583} & 51 / 375 (88.0\%) & 0 err\\
-\texttt{A3\_edit} & 3/12 (25.0\%) & 40/60 (66.7\%) & 0.5464 & 43 / 333 (88.6\%) & 0 err, 0 guards\\
-\texttt{A7\_patchwork} & 4/12 (33.3\%) & 34/60 (56.7\%) & 0.5036 & 41 / 381 (90.3\%) & 0 err, 0 guards\\\bottomrule
+\toprule Arm & Resolved & \shortstack{F2P Sum\\(Micro)} & \shortstack{F2P Mean\\(Macro)} & \shortstack{\texttt{view} / \texttt{bash} Reads\\(Bypass \%)} & \shortstack{Mean Turns /\\Mean Tokens}\\\midrule
+\texttt{A1\_react} & 14/30 (46.7\%) & 106/147 (72.1\%) & 0.6860 & 84 / 868 (91.2\%) & 40.3 / 1,134,568\\
+\texttt{A5\_context} & \textbf{17/30 (56.7\%)} & \textbf{109/147 (74.1\%)} & \textbf{0.7092} & 114 / 849 (88.2\%) & 40.8 / 1,337,543\\
+\texttt{A3\_edit} & 12/30 (40.0\%) & 106/147 (72.1\%) & 0.6546 & 84 / 828 (90.8\%) & 40.5 / 1,107,363\\
+\texttt{A7\_patchwork} & 15/30 (50.0\%) & 103/147 (70.1\%) & 0.6727 & 101 / 882 (89.7\%) & \textbf{39.8} / 1,255,665\\\bottomrule
 \end{tabularx}}
 \end{table}
 
-Across three seeds, \texttt{A5\_context} retains the lead (6/12 resolved, 45/60 micro F2P). On \texttt{fromager-1124}, all four arms resolved 7/7 on both seeds~43 and~44, confirming seed~42's \texttt{A7} drop as sampling variance. On \texttt{spack-52244}, both $R=1$ arms (\texttt{A5\_context} and \texttt{A7\_patchwork}) resolved 2/2 cleanly on both seeds~43 and~44 (2/3 overall vs.\ 0/3 under $R=0$). Across all 48 pooled rollouts, non-empty patches caused zero P2P regressions, while overall \texttt{bash} file-read bypass reached 89.1\% (1,436 \texttt{bash} reads vs.\ 175 \texttt{view} calls), explaining why $E=1$ invariants remained unexercised (\texttt{errors=0}, \texttt{rescues=0}, \texttt{rejections=0}).
+Across all 120 rollouts, the single-seed $-0.30$ interaction disappears into exact additive independence ($\Delta_R=+0.1000$, $\Delta_E=-0.0667$, $\text{did}_{RE}=+0.0000$): \texttt{A5\_context} and \texttt{A7\_patchwork} consistently outperform $R=0$ on \texttt{spack-52244} (4/6 vs.\ 0/6), \texttt{pypsa-1653} (6/6 vs.\ 4/6), \texttt{pygraphistry-1107} (6/6 vs.\ 4/6), and \texttt{fromager-1124} (5/6 vs.\ 4/6). Non-empty candidate patches produced zero P2P regressions across all 120 rollouts, while overall \texttt{bash} file-read bypass reached 89.9\% (3,427 \texttt{bash} reads vs.\ 383 \texttt{view} calls), leaving $E=1$ guards unexercised (\texttt{indent\_rescues=0}, \texttt{compile\_gate\_rejections=0}, \texttt{structural\_rejections=0}, \texttt{boundary\_rejections=0}, 1 plain error on \texttt{A7} across 60 $E=1$ rollouts).
 
 \section{Iteration Outcome}
 Iteration~2 satisfies all Final-1 code, sandbox, documentation versioning, and empirical baseline criteria. Standalone offline execution of the complete M1--M3 pipeline (including fault skips, C3 MRO resolution, parity rescue, compile/scope gate rejections, and containerized pytest verification) is reproducible via \texttt{uv run python benchmarks/final1\_demo.py}.

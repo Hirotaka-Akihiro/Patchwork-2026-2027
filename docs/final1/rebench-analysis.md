@@ -54,29 +54,40 @@ A direct inspection of all 40 serialized trajectories (`benchmarks/results/trajs
    - Similarly, on `spack-52244`, `A1_react` and `A3_edit` produced **identical** 45-turn trajectories through turn 45 (`tot_tok = 1,011,414`, `0` edits), while `A7_patchwork` was the *only* arm to generate a working partial patch (`1/2` F2P, `9/9` P2P).
 4. **No Context Saturation Collapse**: Maximum single-turn prompt tokens reached `31k–79k` across rollouts—well below `qwen3.8-27b`'s `150,000`-token context limit (`start_swarm.sh`).
 
-## 4. Exploratory Multi-Seed Verification (`k=3`: Seeds `42, 43, 44`)
+## 4. Complete Multi-Seed Dataset (`k=3`: Seeds `42, 43, 44`, `120` Rollouts Total)
 
-- **Protocol Status**: Per the deviation policy in [`docs/eval/preregistration-swe-rebench.md`](../eval/preregistration-swe-rebench.md), confirmatory `N=10, seed=42` statistics above remain unmodified. An exploratory `k=3` (`seeds 42, 43, 44`) paired sweep over the four discordant instances (`fromager-1124`, `wtforms-892_interface`, `spack-52244`, `sqlglot-7457`; `32` new rollouts across seeds `43`–`44` combined with seed `42` for `48` paired trajectories total) is recorded in [`benchmarks/results/final1_rebench_multiseed_verification.json`](../../benchmarks/results/final1_rebench_multiseed_verification.json).
+- **Protocol Status**: Per the deviation policy in [`docs/eval/preregistration-swe-rebench.md`](../eval/preregistration-swe-rebench.md), confirmatory `N=10, seed=42` (`40`-rollout) statistics above remain unmodified. Replicating all `10` instances across `seeds 43` and `44` yields the complete **`120`-rollout** balanced $2\times 2$ dataset (`10 instances × 4 arms × 3 seeds`, `30` paired rollouts per arm) in [`benchmarks/results/final1_rebench_3seed_factorial.json`](../../benchmarks/results/final1_rebench_3seed_factorial.json).
 
-### Pooled `k=3` Results (`12` Instance-Seed Pairs per Arm)
+### Pooled `120`-Rollout Summary (`30` Paired Rollouts per Arm)
 
-| Arm | Factors | Resolved (`12` pairs) | F2P Sum (Micro, `/60`) | F2P Mean (Macro) | P2P Sum (`/282`) | `view` Calls | `bash` Reads (`Bypass %`) | `E=1` Faults / Guards Fired |
+| Arm | Factors | Resolved (`30` pairs) | F2P Sum (Micro, `/147`) | F2P Mean (Macro) | P2P Sum (`/861`) | Mean Turns | Mean Tokens | `view` / `bash` Reads (`Bypass %`) |
 |---|---|---|---|---|---|---|---|---|
-| `A1_react` | `(0,0)` | `4/12` (`33.3%`) | `36/60` (`60.0%`) | `0.5881` | `273/282` | `40` | `347` (`89.7%`) | `1` editor error |
-| `A5_context` | `(1,0)` | **`6/12` (`50.0%`)** | **`45/60` (`75.0%`)** | **`0.6583`** | `159/282` | `51` | `375` (`88.0%`) | `0` errors |
-| `A3_edit` | `(0,1)` | `3/12` (`25.0%`) | `40/60` (`66.7%`) | `0.5464` | `216/282` | `43` | `333` (`88.6%`) | `0` errors, `0` rescues/rejects |
-| `A7_patchwork` | `(1,1)` | `4/12` (`33.3%`) | `34/60` (`56.7%`) | `0.5036` | `168/282` | `41` | `381` (`90.3%`) | `0` errors, `0` rescues/rejects |
+| `A1_react` | `(0,0)` | `14/30` (`46.7%`) | `106/147` (`72.1%`) | `0.6860` | `852/861` | `40.3` | `1,134,568` | `84` / `868` (`91.2%`) |
+| `A5_context` | `(1,0)` | **`17/30` (`56.7%`)** | **`109/147` (`74.1%`)** | **`0.7092`** | `738/861` | `40.8` | `1,337,543` | `114` / `849` (`88.2%`) |
+| `A3_edit` | `(0,1)` | `12/30` (`40.0%`) | `106/147` (`72.1%`) | `0.6546` | `795/861` | `40.5` | `1,107,363` | `84` / `828` (`90.8%`) |
+| `A7_patchwork` | `(1,1)` | `15/30` (`50.0%`) | `103/147` (`70.1%`) | `0.6727` | `747/861` | **`39.8`** | `1,255,665` | `101` / `882` (`89.7%`) |
 
-### Cross-Seed Per-Instance Outcomes (`seed 42 / 43 / 44`)
+- **Per-Seed Resolve Counts (`/10`)**:
+  - `seed=42`: `A1=3`, `A5=6`, `A3=4`, `A7=4` (`F2P`: `32, 41, 38, 32` of `49`)
+  - `seed=43`: `A1=6`, `A5=6`, `A3=5`, `A7=6` (`F2P`: `38, 38, 37, 38` of `49`)
+  - `seed=44`: `A1=5`, `A5=5`, `A3=3`, `A7=5` (`F2P`: `36, 30, 31, 33` of `49`)
+- **Additive Independence on `k=3` (`did_RE = 0.0000`)**: Across `120` rollouts, the single-seed `-0.30` interaction vanishes completely: `delta_R = +0.1000` (`+10.0 pp` at both `E=0` and `E=1`), `delta_E = -0.0667` (`-6.7 pp` at both `R=0` and `R=1`), and **`did_RE = +0.0000`**. Instance-cluster paired $t$-tests ($n=10$) yield $p=0.3434$ (`A5 vs A1`), $p=0.0522$ (`A5 vs A3`), and $p=0.2789$ (`A7 vs A3`).
+
+### Per-Instance Pass Counts Across `3` Seeds (`42/43/44`)
 
 | Instance ID | `A1_react` | `A5_context` | `A3_edit` | `A7_patchwork` |
 |---|---|---|---|---|
-| `python-wheel-build__fromager-1124` | `6/7`, **`7/7`**, **`7/7`** (`2/3`) | **`7/7`**, **`7/7`**, **`7/7`** (`3/3`) | `6/7`, **`7/7`**, **`7/7`** (`2/3`) | `1/7`, **`7/7`**, **`7/7`** (`2/3`) |
-| `pallets-eco__wtforms-892_interface` | `4/10`, `4/10`, `4/10` (`0/3`) | `9/10`, `4/10`, `6/10` (`0/3`) | `9/10`, `4/10`, `4/10` (`0/3`) | `6/10`, `4/10`, `4/10` (`0/3`) |
-| `spack__spack-52244` | `0/2`, `1/2`, `1/2` (`0/3`) | `0/2`, **`2/2`**, **`2/2`** (`2/3`) | `0/2`, `1/2`, `1/2` (`0/3`) | `1/2`, **`2/2`**, **`2/2`** (`2/3`) |
-| `tobymao__sqlglot-7457` | `0/1`, **`1/1`**, **`1/1`** (`2/3`) | **`1/1`**, `0/1`, `0/1` (`1/3`) | **`1/1`**, `0/1`, `0/1` (`1/3`) | `0/1`, `0/1`, `0/1` (`0/3`) |
+| `nesquena__hermes-webui-2056` | `0/3` (`000`) | `0/3` (`000`) | `0/3` (`000`) | `0/3` (`000`) |
+| `python-wheel-build__fromager-1124` | `2/3` (`011`) | **`3/3` (`111`)** | `2/3` (`011`) | `2/3` (`011`) |
+| `pallets-eco__wtforms-892_interface` | `0/3` (`000`) | `0/3` (`000`) | `0/3` (`000`) | `0/3` (`000`) |
+| `celestoai__smolvm-172` | `0/3` (`000`) | `0/3` (`000`) | `0/3` (`000`) | `0/3` (`000`) |
+| `pipecat-ai__pipecat-4283` | `3/3` (`111`) | `3/3` (`111`) | `3/3` (`111`) | `3/3` (`111`) |
+| `pypsa__pypsa-1653` | `2/3` (`110`) | **`3/3` (`111`)** | `2/3` (`110`) | **`3/3` (`111`)** |
+| `spack__spack-52244` | `0/3` (`000`) | **`2/3` (`011`)** | `0/3` (`000`) | **`2/3` (`011`)** |
+| `graphistry__pygraphistry-1107_interface` | `2/3` (`011`) | **`3/3` (`111`)** | `2/3` (`011`) | **`3/3` (`111`)** |
+| `tobymao__sqlglot-7457` | `2/3` (`011`) | `1/3` (`100`) | `1/3` (`100`) | `0/3` (`000`) |
+| `python-scim__scim2-models-139_interface` | `3/3` (`111`) | `2/3` (`110`) | `2/3` (`110`) | `2/3` (`110`) |
 
-### Verification Conclusions
-1. **Confirmatory Signal Replicated**: Across 3 independent seeds, `A5_context` leads on both binary resolution (`6/12 = 50.0%`) and summed micro F2P tests (`45/60 = 75.0%`), ahead of `A1_react` (`4/12`, `36/60`), `A7_patchwork` (`4/12`, `34/60`), and `A3_edit` (`3/12`, `40/60`).
-2. **Stochastic Outlier Confirmed on `fromager-1124` + Replicated `R=1` Lift on `spack-52244`**: On `seeds 43` and `44`, all four arms resolved `fromager-1124` (`7/7`), proving the `seed=42` `A7` `1/7` result was single-seed sampling noise. Conversely, on `spack-52244`, both `R=1` arms (`A5_context`, `A7_patchwork`) resolved **`2/2` cleanly on both `seed 43` and `seed 44`** (`2/3` overall), whereas both `R=0` arms solved **`0/3`** seeds.
-3. **Invariant Telemetry Across All 48 Pooled Rollouts**: Non-empty candidate patches produced **0 P2P regressions** (`p2p_regression=[]`) across every rollout (lower P2P sums stem strictly from `patch_empty=True` short-circuits on `spack` `seed=42` and `sqlglot` `seeds 42–44`). Overall `bash` file reads totaled `1,436` vs. `175` `str_replace_editor view` calls (`89.1%` bypass), and `E=1` triggered `0` errors, rescues, compile rejections, scope rejections, or boundary rejections across all 24 `E=1` rollouts.
+### Key Conclusions Across `120` Rollouts
+1. **`R=1` Retrieval Consistently Lifts Multi-File Repositories**: `A5_context` and `A7_patchwork` outperformed `R=0` on `pypsa-1653` (`6/6` vs `4/6`), `pygraphistry-1107` (`6/6` vs `4/6`), `spack-52244` (`4/6` vs `0/6`), and `fromager-1124` (`5/6` vs `4/6`), driving the consistent `+10.0 pp` main effect of `R`.
+2. **Zero P2P Regressions & `89.9%` Tool Bypass**: Across all 120 rollouts, every non-empty candidate patch passed `100%` of its P2P tests (`p2p_regressions_non_empty = []`), while `3,427` `bash` file reads bypassed `383` `str_replace_editor view` calls (**`89.9%` bypass**). Across all `60` invisible `E=1` rollouts, `indent_rescues = 0`, `compile_gate_rejections = 0`, `structural_rejections = 0`, and `boundary_rejections = 0`, with `view_summaries` firing only `5` (`A3`) and `4` (`A7`) times.

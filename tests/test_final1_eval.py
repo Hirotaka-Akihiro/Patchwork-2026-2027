@@ -17,6 +17,7 @@ from benchmarks.eval import (
     BRIDGE_CONTRACT_VERSION,
     BRIDGE_CONTRACT_VERSION_V3,
     FACTORIAL_ARMS,
+    VISIBLE_ARMS,
     EvalHarnessError,
     V2TaskBundle,
     build_r1_structural_context_block,
@@ -590,6 +591,37 @@ class TestFactorialEffectsCheckpointAndRunner:
             "r1_max_tokens",
             "r1_max_nodes",
         }
+
+        # --- visible M3 arms (A3v_visible_edit / A7v_visible_patchwork) ---
+        assert VISIBLE_ARMS == ("A3v_visible_edit", "A7v_visible_patchwork")
+        assert resolve_arms_arg("visible") == VISIBLE_ARMS
+        assert ARM_FACTORS["A3v_visible_edit"] == {
+            "R": 0,
+            "E": 2,
+            "V": 0,
+            "editor_mode": "visible",
+        }
+        assert ARM_FACTORS["A7v_visible_patchwork"] == {
+            "R": 1,
+            "E": 2,
+            "V": 0,
+            "editor_mode": "visible",
+        }
+        assert FACTORIAL_ARMS == ("A1_react", "A5_context", "A3_edit", "A7_patchwork")
+
+        out_vis = runner.run_agent_arm(
+            bundle,
+            arm_name="A3v_visible_edit",
+            benchmark="swe-rebench",
+            bridge_contract=BRIDGE_CONTRACT_VERSION_V3,
+            token_counter=lambda s: 1,
+            tok_stats=tok_stats,
+            temperature=None,
+        )
+        cmd_vis = seen_cmds[-1]
+        assert cmd_vis[cmd_vis.index("--editor-mode") + 1] == "visible"
+        assert out_vis["regime"] == ARM_FACTORS["A3v_visible_edit"]
+        assert out_vis["cache_config"]["temperature"] == 1.0
 
 
 def grade_patch_v2_ok(image: str) -> Any:

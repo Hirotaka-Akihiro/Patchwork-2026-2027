@@ -23,11 +23,18 @@ from .transform import (
     TransformError,
     mutate,
 )
+from .visible import (
+    EditUnitOp,
+    VisibleToolResult,
+    execute_edit_unit,
+    execute_read_unit,
+)
 
 __all__ = [
     "DEFAULT_SANDBOX_IMAGE",
     "EditInstruction",
     "EditResult",
+    "EditUnitOp",
     "EditorMode",
     "EditorResult",
     "GateVerdict",
@@ -35,9 +42,12 @@ __all__ = [
     "SandboxOutcome",
     "TargetNotFoundError",
     "TransformError",
+    "VisibleToolResult",
     "compile_gate",
     "ensure_sandbox_image",
+    "execute_edit_unit",
     "execute_editor_command",
+    "execute_read_unit",
     "is_docker_available",
     "mutate",
     "run_sandbox",

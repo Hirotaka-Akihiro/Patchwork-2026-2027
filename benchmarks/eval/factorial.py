@@ -36,11 +36,18 @@ FACTORIAL_ARMS: tuple[str, ...] = (
     "A7_patchwork",
 )
 
+VISIBLE_ARMS: tuple[str, ...] = (
+    "A3v_visible_edit",
+    "A7v_visible_patchwork",
+)
+
 ARM_FACTORS: dict[str, dict[str, Any]] = {
     "A1_react": {"R": 0, "E": 0, "editor_mode": "literal", "V": 0},
     "A5_context": {"R": 1, "E": 0, "editor_mode": "literal", "V": 0},
     "A3_edit": {"R": 0, "E": 1, "editor_mode": "structured", "V": 0},
     "A7_patchwork": {"R": 1, "E": 1, "editor_mode": "structured", "V": 0},
+    "A3v_visible_edit": {"R": 0, "E": 2, "editor_mode": "visible", "V": 0},
+    "A7v_visible_patchwork": {"R": 1, "E": 2, "editor_mode": "visible", "V": 0},
 }
 
 _TELEMETRY_COUNTER_KEYS: tuple[str, ...] = (
@@ -71,6 +78,8 @@ def resolve_arms_arg(spec: str) -> tuple[str, ...]:
     cleaned = spec.strip()
     if cleaned == "all":
         return FACTORIAL_ARMS
+    if cleaned == "visible":
+        return VISIBLE_ARMS
     if cleaned == "both":
         return ("A1_react", "A7_patchwork")
     parts = [part.strip() for part in cleaned.split(",") if part.strip()]
@@ -79,7 +88,9 @@ def resolve_arms_arg(spec: str) -> tuple[str, ...]:
     invalid = [part for part in parts if part not in ARM_FACTORS]
     if invalid:
         valid_arms_str = ", ".join(ARM_FACTORS.keys())
-        raise ValueError(f"unknown arm(s) {invalid!r}; valid arms: {valid_arms_str}, 'all', 'both'")
+        raise ValueError(
+            f"unknown arm(s) {invalid!r}; valid arms: {valid_arms_str}, 'all', 'visible', 'both'"
+        )
     return tuple(dict.fromkeys(parts))
 
 

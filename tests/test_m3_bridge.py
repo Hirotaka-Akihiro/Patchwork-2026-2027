@@ -17,8 +17,11 @@ import pytest
 from benchmarks.bridge import EditWorker, write_container_client
 from benchmarks.m3_bridge import main as bridge_cli_main
 from benchmarks.mswea_bridge import (
+    EDIT_UNIT_TOOL,
+    READ_UNIT_TOOL,
     STR_REPLACE_EDITOR_TOOL,
     build_dual_tool_templates,
+    build_visible_tool_templates,
     extract_token_details,
     parse_dual_tool_actions,
 )
@@ -188,6 +191,7 @@ def _run_client_with_worker(
     tool_args: dict[str, Any],
     *,
     mode: str,
+    tool: str | None = None,
 ) -> tuple[subprocess.CompletedProcess[str], dict[str, Any]]:
     client_path = write_container_client(bridge_dir / "editor_client.py")
     worker = EditWorker(bridge_dir, mode=mode)  # type: ignore[arg-type]
@@ -207,8 +211,11 @@ def _run_client_with_worker(
         env = dict(os.environ)
         env["PW_BRIDGE_DIR"] = str(bridge_dir)
         env["PW_REPO_ROOT"] = str(repo)
+        cmd = [sys.executable, str(client_path), "--payload-b64", encoded]
+        if tool is not None:
+            cmd.extend(["--tool", tool])
         proc = subprocess.run(
-            [sys.executable, str(client_path), "--payload-b64", encoded],
+            cmd,
             cwd=str(repo),
             env=env,
             capture_output=True,
@@ -467,3 +474,193 @@ class TestEditWorkerAndClientBridge:
         raw = client.read_bytes()
         assert b"\r\n" not in raw
         assert raw.startswith(b"#!/usr/bin/env python3\n")
+
+
+class TestVisibleCodeStructContractAndRpc:
+    def test_visible_schemas_and_templates_are_fair_and_neutral(self) -> None:
+        for schema in (READ_UNIT_TOOL, EDIT_UNIT_TOOL):
+            raw = json.dumps(schema).lower()
+            assert "patchwork" not in raw
+            assert "str_replace_editor" not in raw
+            assert "semantic" not in raw
+
+        assert READ_UNIT_TOOL["function"]["name"] == "read_unit"
+        assert set(READ_UNIT_TOOL["function"]["parameters"]["properties"]) == {
+            "path",
+            "selector",
+            "line_range",
+        }
+        assert EDIT_UNIT_TOOL["function"]["name"] == "edit_unit"
+        assert EDIT_UNIT_TOOL["function"]["parameters"]["properties"]["operation"]["enum"] == [
+            "replace",
+            "replace_body",
+            "insert_before",
+            "insert_after",
+            "append_member",
+            "remove",
+            "add_import",
+            "create",
+        ]
+
+        templates = build_visible_tool_templates()
+        combined = "\n".join(templates.values())
+        assert "patchwork" not in combined.lower()
+        assert "str_replace_editor" not in combined
+        assert "avoid bash" not in combined.lower()
+        assert "read_unit" in combined
+        assert "edit_unit" in combined
+        assert "COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT" in combined
+
+        rendered_inst = Template(templates["instance_template"], undefined=StrictUndefined).render(
+            task="Fix bug Y"
+        )
+        assert "Fix bug Y" in rendered_inst
+
+        bad_err = Template(templates["format_error_template"], undefined=StrictUndefined).render(
+            finish_reason="stop", has_tool_calls=True, error="bad args"
+        )
+        assert "read_unit" in bad_err
+        assert "edit_unit" in bad_err
+        assert "bash" in bad_err
+        assert "str_replace_editor" not in bad_err
+
+    def test_parse_visible_tool_actions_valid_and_invalid(self) -> None:
+        from minisweagent.exceptions import FormatError  # type: ignore[import-not-found]
+
+        allowed = ("bash", "read_unit", "edit_unit")
+        actions = parse_dual_tool_actions(
+            [
+                _fake_tc("bash", {"command": "pytest -q"}, "v1"),
+                _fake_tc("read_unit", {"path": "pkg/mod.py", "selector": "MyCls.run"}, "v2"),
+                _fake_tc(
+                    "edit_unit",
+                    {
+                        "path": "pkg/mod.py",
+                        "operation": "replace",
+                        "selector": "MyCls.run",
+                        "new_source": "def run(self):\n    return 2\n",
+                    },
+                    "v3",
+                ),
+            ],
+            allowed_tools=allowed,
+        )
+        assert actions == [
+            {"tool": "bash", "command": "pytest -q", "tool_call_id": "v1"},
+            {
+                "tool": "read_unit",
+                "arguments": {"path": "pkg/mod.py", "selector": "MyCls.run"},
+                "tool_call_id": "v2",
+            },
+            {
+                "tool": "edit_unit",
+                "arguments": {
+                    "path": "pkg/mod.py",
+                    "operation": "replace",
+                    "selector": "MyCls.run",
+                    "new_source": "def run(self):\n    return 2\n",
+                },
+                "tool_call_id": "v3",
+            },
+        ]
+
+        # str_replace_editor must be rejected when replaced by read_unit/edit_unit
+        with pytest.raises(FormatError) as exc_unknown:
+            parse_dual_tool_actions(
+                [_fake_tc("str_replace_editor", {"command": "view", "path": "a.py"}, "v4")],
+                allowed_tools=allowed,
+            )
+        assert "Unknown tool" in json.dumps(exc_unknown.value.messages)
+
+        with pytest.raises(FormatError) as exc_src:
+            parse_dual_tool_actions(
+                [
+                    _fake_tc(
+                        "edit_unit",
+                        {"path": "a.py", "operation": "replace", "selector": "fn"},
+                        "v5",
+                    )
+                ],
+                allowed_tools=allowed,
+            )
+        assert "new_source" in json.dumps(exc_src.value.messages)
+
+        with pytest.raises(FormatError) as exc_range:
+            parse_dual_tool_actions(
+                [_fake_tc("read_unit", {"path": "a.py", "line_range": [10]}, "v6")],
+                allowed_tools=allowed,
+            )
+        assert "line_range" in json.dumps(exc_range.value.messages)
+
+    def test_end_to_end_rpc_visible_read_and_edit_unit(self, tmp_path: Path) -> None:
+        repo = tmp_path / "repo"
+        (repo / "pkg").mkdir(parents=True)
+        src = (
+            "class Calc:\n"
+            "    def compute(self, x):\n"
+            "        return x + 1\n\n"
+            "    def helper(self):\n"
+            "        return 0\n"
+        )
+        (repo / "pkg" / "calc.py").write_text(src, encoding="utf-8")
+        bridge_dir = tmp_path / "bridge"
+
+        # 1. read_unit by selector
+        proc_r, _ = _run_client_with_worker(
+            repo,
+            bridge_dir,
+            {"path": "pkg/calc.py", "selector": "Calc.compute"},
+            mode="visible",
+            tool="read_unit",
+        )
+        assert proc_r.returncode == 0
+        assert "def compute(self, x):" in proc_r.stdout
+        assert "def helper" not in proc_r.stdout
+
+        # 2. edit_unit replace with auto-indent normalization
+        proc_e, tel_e = _run_client_with_worker(
+            repo,
+            bridge_dir,
+            {
+                "path": "pkg/calc.py",
+                "operation": "replace",
+                "selector": "Calc.compute",
+                "new_source": "def compute(self, x):\n    return x * 2",
+            },
+            mode="visible",
+            tool="edit_unit",
+        )
+        assert proc_e.returncode == 0
+        updated = (repo / "pkg" / "calc.py").read_text(encoding="utf-8")
+        assert "return x * 2" in updated
+        assert tel_e["edit_unit_calls"] == 1
+        assert tel_e["applied"] == 1
+        assert tel_e["changed"] == 1
+
+        # 3. edit_unit compile gate rejection leaves file intact
+        proc_bad, tel_bad = _run_client_with_worker(
+            repo,
+            tmp_path / "bridge_bad",
+            {
+                "path": "pkg/calc.py",
+                "operation": "replace",
+                "selector": "Calc.helper",
+                "new_source": "def helper(self):\n    return (",
+            },
+            mode="visible",
+            tool="edit_unit",
+        )
+        assert proc_bad.returncode == 1
+        assert tel_bad["compile_gate_rejections"] == 1
+        assert (repo / "pkg" / "calc.py").read_text(encoding="utf-8") == updated
+
+        # 4. read_unit missing selector records selector_not_found
+        proc_miss, tel_miss = _run_client_with_worker(
+            repo,
+            tmp_path / "bridge_miss",
+            {"path": "pkg/calc.py", "selector": "Calc.nonexistent"},
+            mode="visible",
+            tool="read_unit",
+        )
+        assert proc_miss.returncode == 1
+        assert tel_miss["selector_not_found"] == 1

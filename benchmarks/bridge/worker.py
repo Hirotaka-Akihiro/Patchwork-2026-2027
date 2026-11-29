@@ -17,9 +17,18 @@ import tempfile
 import time
 from collections.abc import Sequence
 from pathlib import Path, PurePosixPath
-from typing import Any
+from typing import Any, Literal
 
-from patchwork.m3_editing import EditorMode, EditorResult, execute_editor_command
+from patchwork.m3_editing import (
+    EditorMode,
+    EditorResult,
+    VisibleToolResult,
+    execute_edit_unit,
+    execute_editor_command,
+    execute_read_unit,
+)
+
+WorkerMode = EditorMode | Literal["visible"]
 
 DEFAULT_POLL_INTERVAL_S = 0.01
 DEFAULT_RPC_TIMEOUT_S = 60.0
@@ -74,13 +83,13 @@ def _error_response(
 class EditWorker:
     """Host polling RPC worker serving container editor commands."""
 
-    def __init__(self, bridge_dir: Path, *, mode: EditorMode = "structured") -> None:
-        if mode not in ("literal", "structured"):
+    def __init__(self, bridge_dir: Path, *, mode: WorkerMode = "structured") -> None:
+        if mode not in ("literal", "structured", "visible"):
             raise ValueError(
-                f"unsupported editor mode {mode!r}; expected 'literal' or 'structured'"
+                f"unsupported editor mode {mode!r}; expected 'literal', 'structured', or 'visible'"
             )
         self.bridge_dir = Path(bridge_dir)
-        self.mode: EditorMode = mode
+        self.mode: WorkerMode = mode
         self.req_dir = self.bridge_dir / "requests"
         self.resp_dir = self.bridge_dir / "responses"
         self.ready_file = self.bridge_dir / "worker.ready"
@@ -109,6 +118,11 @@ class EditWorker:
             "view_summaries": 0,
             "view_unit_expansions": 0,
             "boundary_rejections": 0,
+            "read_unit_calls": 0,
+            "edit_unit_calls": 0,
+            "selector_not_found": 0,
+            "ambiguous_selector": 0,
+            "fuzzy_matches": 0,
             "events": [],
         }
 
@@ -158,10 +172,59 @@ class EditWorker:
             }
         )
 
+    def _record_visible_telemetry(self, res: VisibleToolResult) -> None:
+        self._stats["edit_calls"] += 1
+        if res.tool == "read_unit":
+            self._stats["read_unit_calls"] += 1
+            self._stats["view_calls"] += 1
+        else:
+            self._stats["edit_unit_calls"] += 1
+            if res.operation == "create":
+                self._stats["create_calls"] += 1
+        op_key = f"{res.operation}_calls"
+        self._stats[op_key] = int(self._stats.get(op_key) or 0) + 1
+        if res.applied:
+            self._stats["applied"] += 1
+        if res.changed:
+            self._stats["changed"] += 1
+        if res.gate_rejected:
+            self._stats["compile_gate_rejections"] += 1
+        if res.structural_rejected:
+            self._stats["structural_rejections"] += 1
+        if res.view_summary_used:
+            self._stats["view_summaries"] += 1
+        if res.match_strategy == "fuzzy":
+            self._stats["fuzzy_matches"] += 1
+        if res.error_kind == "selector_not_found":
+            self._stats["selector_not_found"] += 1
+        elif res.error_kind == "ambiguous_selector":
+            self._stats["ambiguous_selector"] += 1
+        if not res.ok:
+            self._stats["errors"] += 1
+        self._stats["events"].append(
+            {
+                "tool": res.tool,
+                "command": res.operation,
+                "path": res.path,
+                "ok": res.ok,
+                "applied": res.applied,
+                "changed": res.changed,
+                "view_mode": res.view_mode,
+                "selector": res.selector,
+                "matched_selectors": list(res.matched_selectors),
+                "match_strategy": res.match_strategy,
+                "gate_rejected": res.gate_rejected,
+                "structural_rejected": res.structural_rejected,
+                "view_summary_used": res.view_summary_used,
+                "error_kind": res.error_kind,
+            }
+        )
+
     def handle_request(self, req: dict[str, Any]) -> dict[str, Any]:
         """Process a single editor RPC payload and return response dictionary."""
         req_id = str(req.get("id") or "")
-        command = str(req.get("command") or "")
+        tool_name = str(req.get("tool") or "str_replace_editor")
+        command = str(req.get("command") or req.get("operation") or "")
         raw_path = str(req.get("rel_path") or req.get("path") or "")
 
         try:
@@ -175,9 +238,16 @@ class EditWorker:
         view_range: Sequence[int] | None = (
             [int(x) for x in view_range_raw] if isinstance(view_range_raw, list) else None
         )
+        line_range_raw = req.get("line_range")
+        line_range: Sequence[int] | None = (
+            [int(x) for x in line_range_raw] if isinstance(line_range_raw, list) else None
+        )
         file_text = req.get("file_text")
         old_str = req.get("old_str")
         new_str = req.get("new_str")
+        new_source = req.get("new_source")
+        selector = req.get("selector")
+        operation = str(req.get("operation") or command)
         insert_line_raw = req.get("insert_line")
         insert_line = (
             int(insert_line_raw)
@@ -213,11 +283,44 @@ class EditWorker:
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(base64.b64decode(file_b64.encode("ascii")))
 
+            if tool_name == "read_unit":
+                vres = execute_read_unit(
+                    stage_root,
+                    rel_path,
+                    selector=str(selector) if selector is not None else None,
+                    line_range=line_range,
+                )
+                self._record_visible_telemetry(vres)
+                payload = vres.to_dict()
+                payload["id"] = req_id
+                payload["modified_b64"] = None
+                return payload
+            if tool_name == "edit_unit":
+                vres = execute_edit_unit(
+                    stage_root,
+                    rel_path,
+                    operation=operation,
+                    selector=str(selector) if selector is not None else None,
+                    new_source=str(new_source) if new_source is not None else None,
+                    file_text=str(file_text) if file_text is not None else None,
+                    write=True,
+                )
+                self._record_visible_telemetry(vres)
+                payload = vres.to_dict()
+                payload["id"] = req_id
+                payload["modified_b64"] = (
+                    base64.b64encode(target.read_bytes()).decode("ascii")
+                    if vres.applied and target.is_file()
+                    else None
+                )
+                return payload
+
+            editor_mode: EditorMode = "literal" if self.mode == "literal" else "structured"
             res = execute_editor_command(
                 stage_root,
                 command,
                 rel_path,
-                mode=self.mode,
+                mode=editor_mode,
                 view_range=view_range,
                 file_text=str(file_text) if file_text is not None else None,
                 old_str=str(old_str) if old_str is not None else None,

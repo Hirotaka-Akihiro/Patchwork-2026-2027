@@ -21,7 +21,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     serve_p = sub.add_parser("serve", help="Run the host polling editor RPC worker")
     serve_p.add_argument("--bridge-dir", type=Path, required=True)
-    serve_p.add_argument("--mode", choices=("literal", "structured"), default="structured")
+    serve_p.add_argument(
+        "--mode", choices=("literal", "structured", "visible"), default="structured"
+    )
     serve_p.add_argument("--poll-interval", type=float, default=DEFAULT_POLL_INTERVAL_S)
 
     write_p = sub.add_parser("write-client", help="Write the container editor_client.py script")

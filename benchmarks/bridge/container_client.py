@@ -94,13 +94,19 @@ def _rpc_call(bridge_dir: Path, payload: dict[str, object], timeout_s: float = 6
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--payload-b64", required=True, help="Base64-encoded JSON tool arguments")
+    parser.add_argument(
+        "--tool",
+        default="str_replace_editor",
+        choices=("str_replace_editor", "read_unit", "edit_unit"),
+        help="Tool name being forwarded over the bridge",
+    )
     args = parser.parse_args(argv)
 
     bridge_dir = Path(os.environ.get("PW_BRIDGE_DIR", "/pw"))
     repo_root = Path(os.environ.get("PW_REPO_ROOT") or os.getcwd())
     tool_args = json.loads(base64.b64decode(args.payload_b64.encode("ascii")).decode("utf-8"))
 
-    command = str(tool_args.get("command") or "")
+    command = str(tool_args.get("command") or tool_args.get("operation") or "")
     raw_path = str(tool_args.get("path") or "")
     try:
         target, rel_path = _resolve_repo_path(repo_root, raw_path)
@@ -118,16 +124,21 @@ def main(argv: list[str] | None = None) -> int:
 
     req_payload = {
         "id": uuid.uuid4().hex,
+        "tool": args.tool,
         "command": command,
+        "operation": tool_args.get("operation"),
         "path": raw_path,
         "rel_path": rel_path,
         "is_dir": is_dir,
         "dir_entries": dir_entries,
         "file_b64": file_b64,
         "view_range": tool_args.get("view_range"),
+        "selector": tool_args.get("selector"),
+        "line_range": tool_args.get("line_range"),
         "file_text": tool_args.get("file_text"),
         "old_str": tool_args.get("old_str"),
         "new_str": tool_args.get("new_str"),
+        "new_source": tool_args.get("new_source"),
         "insert_line": tool_args.get("insert_line"),
     }
 

@@ -37,9 +37,15 @@ __all__ = [
     "DUAL_TOOL_INSTANCE_TEMPLATE",
     "DUAL_TOOL_OBSERVATION_TEMPLATE",
     "DUAL_TOOL_SYSTEM_TEMPLATE",
+    "EDIT_UNIT_TOOL",
+    "READ_UNIT_TOOL",
     "STR_REPLACE_EDITOR_TOOL",
+    "VISIBLE_FORMAT_ERROR_TEMPLATE",
+    "VISIBLE_INSTANCE_TEMPLATE",
+    "VISIBLE_SYSTEM_TEMPLATE",
     "build_dual_tool_templates",
     "build_parser",
+    "build_visible_tool_templates",
     "extract_token_details",
     "main",
     "parse_dual_tool_actions",
@@ -105,6 +111,113 @@ STR_REPLACE_EDITOR_TOOL: dict[str, Any] = {
                 },
             },
             "required": ["command", "path"],
+        },
+    },
+}
+
+READ_UNIT_TOOL: dict[str, Any] = {
+    "type": "function",
+    "function": {
+        "name": "read_unit",
+        "description": (
+            "Structure-aware code reading tool.\n"
+            "* Pass a directory `path` to list entries up to 2 levels deep.\n"
+            "* Pass a file `path` without `selector` or `line_range` to read compact files "
+            "(<= 400 lines) in full or inspect a structural outline of larger Python files.\n"
+            "* Pass `selector` (e.g. `func`, `ClassName.method`, `CONSTANT`, or `__imports__`) "
+            "to retrieve complete Python AST units with exact or fuzzy matching.\n"
+            "* Pass `line_range` `[start_line, end_line]` for an explicit 1-indexed line slice."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "path": {
+                    "type": "string",
+                    "description": (
+                        "Path to file or directory (relative to repository root or absolute)."
+                    ),
+                },
+                "selector": {
+                    "type": "string",
+                    "description": (
+                        "Optional Python AST entity name (`func`, `ClassName.method`, "
+                        "`CONSTANT`, or `__imports__`)."
+                    ),
+                },
+                "line_range": {
+                    "type": "array",
+                    "items": {"type": "integer"},
+                    "description": (
+                        "Optional [start_line, end_line] 1-indexed inclusive line range "
+                        "(use -1 for end_line to read through EOF)."
+                    ),
+                },
+            },
+            "required": ["path"],
+        },
+    },
+}
+
+EDIT_UNIT_TOOL: dict[str, Any] = {
+    "type": "function",
+    "function": {
+        "name": "edit_unit",
+        "description": (
+            "Structure-aware AST editing tool with automatic indentation and pre-write syntax "
+            "verification.\n"
+            "* `replace`: Replace the full AST unit named by `selector` (signature + body) with "
+            "`new_source`.\n"
+            "* `replace_body`: Replace only the suite body inside `selector`, preserving signature "
+            "and decorators.\n"
+            "* `insert_before` / `insert_after`: Insert `new_source` immediately before or after "
+            "`selector` at its scope indentation.\n"
+            "* `append_member`: Append `new_source` inside the body of a class/function "
+            "`selector`.\n"
+            "* `remove`: Remove the AST unit named by `selector`.\n"
+            "* `add_import`: Insert import statement(s) in `new_source` at module import scope.\n"
+            "* `create`: Create a new file with `file_text` (fails if `path` already exists)."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "operation": {
+                    "type": "string",
+                    "enum": [
+                        "replace",
+                        "replace_body",
+                        "insert_before",
+                        "insert_after",
+                        "append_member",
+                        "remove",
+                        "add_import",
+                        "create",
+                    ],
+                    "description": "AST or file operation to perform.",
+                },
+                "path": {
+                    "type": "string",
+                    "description": "Target Python or new file path.",
+                },
+                "selector": {
+                    "type": "string",
+                    "description": (
+                        "Target AST entity selector (`ClassName.method`, `func`, `CONSTANT`) "
+                        "required for entity operations."
+                    ),
+                },
+                "new_source": {
+                    "type": "string",
+                    "description": (
+                        "Replacement or inserted Python source code (auto-indented to match target "
+                        "scope)."
+                    ),
+                },
+                "file_text": {
+                    "type": "string",
+                    "description": "Required file content when `operation` is `create`.",
+                },
+            },
+            "required": ["operation", "path"],
         },
     },
 }
@@ -210,6 +323,84 @@ def build_dual_tool_templates() -> dict[str, str]:
     }
 
 
+VISIBLE_SYSTEM_TEMPLATE = (
+    "You are an autonomous software engineer interacting with a computer environment via:\n"
+    "1. `bash`: Execute shell commands for repository search, running tests, and submitting.\n"
+    "2. `read_unit`: View directories, file outlines, line ranges, or named Python AST entities.\n"
+    "3. `edit_unit`: Create files or apply syntax-validated AST edits (`replace`,\n"
+    "   `replace_body`, `insert_before`, `insert_after`, `append_member`, `remove`,\n"
+    "   `add_import`) by symbol name.\n\n"
+    "Think carefully before acting, inspect code before modifying it, verify changes with tests,\n"
+    "and submit only clean source fixes."
+)
+
+VISIBLE_INSTANCE_TEMPLATE = """\
+{{task}}
+
+<instructions>
+## Workspace & Workflow Guidelines
+
+- You are working inside the repository root inside a Linux container (`bash` commands run in a
+  fresh subshell; prefix with `cd ...` if needed).
+- Use `read_unit` and `edit_unit` to inspect and edit repository source files cleanly.
+- Keep temporary reproduction scripts, debug logs, and scratch files under `/tmp/` so they do
+  not pollute the repository `git diff`.
+- Do NOT modify existing test suites, packaging metadata, or CI/config files unless specifically
+  required by the issue.
+- Do not leave edits in `git stash` or unapplied patches; keep intended fixes in the working tree.
+
+## Recommended Workflow
+
+1. Inspect the relevant source files (`read_unit` and `bash` search commands such as
+   `grep`/`rg`/`find`).
+2. Reproduce the reported issue using existing tests or a temporary script under `/tmp/`.
+3. Apply focused fixes to the source code using `edit_unit`.
+4. Re-run relevant tests and edge cases to verify correctness without regressions.
+5. Check `git status` and `git diff` to confirm only intended source changes exist.
+
+## Submission
+
+When finished and verified, submit by running this exact standalone `bash` command (do not chain it
+with other commands):
+
+```bash
+echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT
+```
+
+After executing that command, you cannot continue working on the task.
+</instructions>"""
+
+VISIBLE_FORMAT_ERROR_TEMPLATE = """\
+{% if finish_reason is defined and (finish_reason == "length" or
+   (finish_reason == "tool_calls" and not has_tool_calls)) -%}
+Your previous response hit the output token limit (finish_reason={{ finish_reason }}) before
+completing a tool call. Respond more concisely and emit a `bash`, `read_unit`, or `edit_unit` call.
+{%- else -%}
+Tool call error:
+
+<error>
+{{error}}
+</error>
+
+Valid tool calls:
+- `bash`: `{"command": "..."}`
+- `read_unit`: `{"path": "...", "selector": "..."}`
+- `edit_unit`: `{"operation": "replace|replace_body|insert_before|...", "path": "...", ...}`
+
+When finished, submit using standalone `bash`: `echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT`.
+{%- endif %}"""
+
+
+def build_visible_tool_templates() -> dict[str, str]:
+    """Return symmetric CodeStruct prompt/observation templates for visible M3 arms."""
+    return {
+        "system_template": VISIBLE_SYSTEM_TEMPLATE,
+        "instance_template": VISIBLE_INSTANCE_TEMPLATE,
+        "observation_template": DUAL_TOOL_OBSERVATION_TEMPLATE,
+        "format_error_template": VISIBLE_FORMAT_ERROR_TEMPLATE,
+    }
+
+
 def _validate_editor_args(args: dict[str, Any]) -> str:
     cmd = args.get("command")
     path = args.get("path")
@@ -244,26 +435,79 @@ def _validate_editor_args(args: dict[str, Any]) -> str:
     return ""
 
 
+def _validate_read_unit_args(args: dict[str, Any]) -> str:
+    path = args.get("path")
+    if not isinstance(path, str) or not path.strip():
+        return "Missing non-empty 'path' argument for read_unit."
+    sel = args.get("selector")
+    if sel is not None and not isinstance(sel, str):
+        return "'selector' must be a string when provided."
+    lr = args.get("line_range")
+    if lr is not None:
+        if (
+            not isinstance(lr, list)
+            or len(lr) != 2
+            or not all(isinstance(x, int) and not isinstance(x, bool) for x in lr)
+        ):
+            return "'line_range' must be a 2-element integer list [start_line, end_line]."
+    return ""
+
+
+def _validate_edit_unit_args(args: dict[str, Any]) -> str:
+    op = args.get("operation")
+    valid_ops = (
+        "replace",
+        "replace_body",
+        "insert_before",
+        "insert_after",
+        "append_member",
+        "remove",
+        "add_import",
+        "create",
+    )
+    if op not in valid_ops:
+        return f"Invalid or missing 'operation' for edit_unit (expected one of {list(valid_ops)})."
+    path = args.get("path")
+    if not isinstance(path, str) or not path.strip():
+        return "Missing non-empty 'path' argument for edit_unit."
+    if op == "create":
+        if not isinstance(args.get("file_text"), str) and not isinstance(
+            args.get("new_source"), str
+        ):
+            return "Missing string 'file_text' argument for edit_unit operation='create'."
+        return ""
+    if op == "add_import":
+        if not isinstance(args.get("new_source"), str) or not args["new_source"].strip():
+            return "Missing non-empty 'new_source' argument for edit_unit operation='add_import'."
+        return ""
+    sel = args.get("selector")
+    if not isinstance(sel, str) or not sel.strip():
+        return f"Missing non-empty 'selector' argument for edit_unit operation={op!r}."
+    if op != "remove" and not isinstance(args.get("new_source"), str):
+        return f"Missing string 'new_source' argument for edit_unit operation={op!r}."
+    return ""
+
+
 def parse_dual_tool_actions(
     tool_calls: Sequence[Any],
     *,
     format_error_template: str = DUAL_TOOL_FORMAT_ERROR_TEMPLATE,
     template_kwargs: dict[str, Any] | None = None,
+    allowed_tools: Sequence[str] = ("bash", "str_replace_editor"),
 ) -> list[dict[str, Any]]:
-    """Parse ``bash`` and ``str_replace_editor`` tool calls or raise ``FormatError``."""
+    """Parse active tool calls or raise ``FormatError``."""
     from minisweagent.exceptions import FormatError  # type: ignore[import-not-found]
 
     extra_kw = template_kwargs or {}
     tmpl = Template(format_error_template, undefined=StrictUndefined)
+    allowed_set = set(allowed_tools)
+    expected_desc = ", ".join(repr(t) for t in allowed_tools)
     if not tool_calls:
         raise FormatError(
             {
                 "role": "user",
                 "content": tmpl.render(
-                    error=(
-                        "No tool calls found in response. Emit a `bash` or "
-                        "`str_replace_editor` tool call."
-                    ),
+                    error=f"No tool calls found in response. Expected one of: {expected_desc}.",
                     actions=[],
                     has_tool_calls=False,
                     **extra_kw,
@@ -286,7 +530,9 @@ def parse_dual_tool_actions(
         if not err and not isinstance(args, dict):
             err = f"Tool arguments must decode to a JSON object, got {type(args).__name__}."
         elif not err:
-            if name == "bash":
+            if name not in allowed_set:
+                err = f"Unknown tool {name!r}; expected one of: {expected_desc}."
+            elif name == "bash":
                 if not isinstance(args.get("command"), str):
                     err = "Missing string 'command' argument in bash tool call."
                 else:
@@ -303,8 +549,28 @@ def parse_dual_tool_actions(
                             "tool_call_id": tc.id,
                         }
                     )
+            elif name == "read_unit":
+                err = _validate_read_unit_args(args)
+                if not err:
+                    actions.append(
+                        {
+                            "tool": "read_unit",
+                            "arguments": dict(args),
+                            "tool_call_id": tc.id,
+                        }
+                    )
+            elif name == "edit_unit":
+                err = _validate_edit_unit_args(args)
+                if not err:
+                    actions.append(
+                        {
+                            "tool": "edit_unit",
+                            "arguments": dict(args),
+                            "tool_call_id": tc.id,
+                        }
+                    )
             else:
-                err = f"Unknown tool {name!r}; expected 'bash' or 'str_replace_editor'."
+                err = f"Unknown tool {name!r}; expected one of: {expected_desc}."
 
         if err:
             raise FormatError(
@@ -406,7 +672,7 @@ def _shutdown_worker(
     return None
 
 
-def _build_dual_tool_classes() -> tuple[type[Any], type[Any]]:
+def _build_dual_tool_classes(*, editor_mode: str = "structured") -> tuple[type[Any], type[Any]]:
     """Build ``DualToolLitellmModel`` and ``DualToolEnvironment`` dynamically."""
     import litellm  # type: ignore[import-not-found]
     from minisweagent.environments.docker import DockerEnvironment  # type: ignore[import-not-found]
@@ -415,13 +681,24 @@ def _build_dual_tool_classes() -> tuple[type[Any], type[Any]]:
         BASH_TOOL,  # type: ignore[import-not-found]
     )
 
+    is_visible = editor_mode == "visible"
+    tools_spec = (
+        [BASH_TOOL, READ_UNIT_TOOL, EDIT_UNIT_TOOL]
+        if is_visible
+        else [BASH_TOOL, STR_REPLACE_EDITOR_TOOL]
+    )
+    allowed_tools: tuple[str, ...] = (
+        ("bash", "read_unit", "edit_unit") if is_visible else ("bash", "str_replace_editor")
+    )
+    forwarded_tools = frozenset({"str_replace_editor", "read_unit", "edit_unit"})
+
     class DualToolLitellmModel(LitellmModel):  # type: ignore[misc]
         def _query(self, messages: list[dict[str, Any]], **kwargs: Any) -> Any:
             try:
                 return litellm.completion(
                     model=self.config.model_name,
                     messages=messages,
-                    tools=[BASH_TOOL, STR_REPLACE_EDITOR_TOOL],
+                    tools=tools_spec,
                     **(self.config.model_kwargs | kwargs),
                 )
             except litellm.exceptions.AuthenticationError as exc:
@@ -434,20 +711,23 @@ def _build_dual_tool_classes() -> tuple[type[Any], type[Any]]:
                 tool_calls,
                 format_error_template=self.config.format_error_template,
                 template_kwargs={"finish_reason": response.choices[0].finish_reason},
+                allowed_tools=allowed_tools,
             )
 
     class DualToolEnvironment(DockerEnvironment):  # type: ignore[misc]
         def execute(
             self, action: dict[str, Any], cwd: str = "", *, timeout: int | None = None
         ) -> dict[str, Any]:
-            if action.get("tool") == "str_replace_editor":
+            tool_name = str(action.get("tool") or "")
+            if tool_name in forwarded_tools:
                 encoded = base64.b64encode(json.dumps(action["arguments"]).encode("utf-8")).decode(
                     "ascii"
                 )
                 cmd = (
                     f"if command -v python3 >/dev/null 2>&1; then "
-                    f"python3 /pw/editor_client.py --payload-b64 '{encoded}'; "
-                    f"else python /pw/editor_client.py --payload-b64 '{encoded}'; fi"
+                    f"python3 /pw/editor_client.py --tool {tool_name} --payload-b64 '{encoded}'; "
+                    f"else python /pw/editor_client.py --tool {tool_name} "
+                    f"--payload-b64 '{encoded}'; fi"
                 )
                 return super().execute({"command": cmd}, cwd=cwd, timeout=timeout)
             return super().execute(action, cwd=cwd, timeout=timeout)
@@ -474,13 +754,16 @@ def run_bridge(args: argparse.Namespace) -> dict[str, Any]:
 
     from minisweagent.agents.default import DefaultAgent  # type: ignore[import-not-found]
 
-    DualToolLitellmModel, DualToolEnvironment = _build_dual_tool_classes()
-    templates = build_dual_tool_templates()
     editor_mode = str(getattr(args, "editor_mode", "structured") or "structured")
-    if editor_mode not in ("literal", "structured"):
+    if editor_mode not in ("literal", "structured", "visible"):
         raise ValueError(
-            f"unsupported editor_mode {editor_mode!r}; expected 'literal' or 'structured'"
+            f"unsupported editor_mode {editor_mode!r}; "
+            "expected 'literal', 'structured', or 'visible'"
         )
+    DualToolLitellmModel, DualToolEnvironment = _build_dual_tool_classes(editor_mode=editor_mode)
+    templates = (
+        build_visible_tool_templates() if editor_mode == "visible" else build_dual_tool_templates()
+    )
 
     agent_cfg: dict[str, Any] = {
         "system_template": templates["system_template"],
@@ -707,9 +990,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--editor-mode",
-        choices=("literal", "structured"),
+        choices=("literal", "structured", "visible"),
         default="structured",
-        help="Backend mode for str_replace_editor: 'literal' (E=0) or 'structured' (E=1)",
+        help=(
+            "Backend mode: 'literal' (E=0), 'structured' (E=1), or 'visible' (CodeStruct AST tools)"
+        ),
     )
     return parser
 

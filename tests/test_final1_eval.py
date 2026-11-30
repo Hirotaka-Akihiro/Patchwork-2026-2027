@@ -431,3 +431,170 @@ class TestGrader:
         assert grade.resolved is False
         assert grade.patch_empty is True
         assert grade.sandbox_outcome.status == "failed"
+
+
+# ---------------------------------------------------------------------------
+# Bug 2 regression: run_agent_arm forwards a real --repo-root for context arms
+# ---------------------------------------------------------------------------
+
+
+def _v2_bundle(tmp_path: Path, *, workspace_dir: Path) -> Any:
+    from benchmarks.eval.bundle import V2TaskBundle
+
+    return V2TaskBundle(
+        instance_id="instance_org__repo-cafebabe-v1",
+        base_commit="cafebabe",
+        image="img:tag",
+        instruction_md="## Problem Statement\n\nFix it.",
+        pr_description="Fix it.",
+        workspace_dir=workspace_dir,
+        tests_dir=Path(tmp_path) / "tests",
+        fail_to_pass=("t::x",),
+        pass_to_pass=(),
+        selected_test_files=(),
+    )
+
+
+def _run_arm_capturing_cmd(tmp_path: Path, **kwargs: Any) -> list[str]:
+    """Run :func:`run_agent_arm` with a stubbed subprocess.run + grader,
+    returning the captured agent command.
+
+    The fake ``subprocess.run`` writes a minimal valid bridge result to the
+    ``--out`` path referenced by the constructed command, so the arm can proceed
+    all the way through grading without touching a real vLLM or Docker.
+    """
+    import json
+
+    import benchmarks.eval.runner as runner_mod
+
+    captured: dict[str, Any] = {}
+
+    def fake_run(cmd, **run_kwargs):
+        captured["cmd"] = cmd
+        out_file = Path(cmd[cmd.index("--out") + 1])
+        out_file.parent.mkdir(parents=True, exist_ok=True)
+        out_file.write_text(
+            json.dumps(
+                {
+                    "exit_status": "Submitted",
+                    "turns": 1,
+                    "prompt_tokens": 0,
+                    "completion_tokens": 0,
+                    "reasoning_tokens": 0,
+                    "total_tokens": 0,
+                    "agent_wall_s": 0.0,
+                    "repo_cwd": "/app",
+                    "patch_diff": "",
+                    "editor_telemetry": {"graph_build_s": 0.5, "tool_calls_by_name": {}},
+                }
+            ),
+            encoding="utf-8",
+        )
+        return _FakeProc(0, "", "")
+
+    orig_run = runner_mod.subprocess.run
+    orig_grade = runner_mod._grade_bundle
+    runner_mod.subprocess.run = fake_run  # type: ignore[assignment]
+    runner_mod._grade_bundle = lambda bundle, patch_text, **kw: _FakeGrade()  # type: ignore[assignment]
+    try:
+        runner_mod.run_agent_arm(**kwargs)
+    finally:
+        runner_mod.subprocess.run = orig_run
+        runner_mod._grade_bundle = orig_grade
+    return captured["cmd"]
+
+
+class _FakeProc:
+    def __init__(self, returncode: int, stdout: str, stderr: str) -> None:
+        self.returncode = returncode
+        self.stdout = stdout
+        self.stderr = stderr
+
+
+class _FakeGrade:
+    resolved = False
+    patch_empty = True
+    sandbox_outcome = type("SO", (), {"status": "failed"})()
+
+    def to_dict(self) -> dict:
+        return {"resolved": self.resolved, "patch_empty": self.patch_empty}
+
+
+class TestRunAgentArmRepoRoot:
+    def test_context_arm_forwards_existing_repo_root(self, tmp_path: Path) -> None:
+        """A2_context must pass a real, existing --repo-root (the bundle
+        workspace_dir) even when the caller passes repo_root=None (Bug 2)."""
+
+        workspace = tmp_path / "ws"
+        (workspace / "src").mkdir(parents=True)
+        (workspace / "src" / "a.py").write_text("x = 1\n", encoding="utf-8")
+
+        cmd = _run_arm_capturing_cmd(
+            tmp_path,
+            bundle=_v2_bundle(tmp_path, workspace_dir=workspace),
+            arm_name="A2_context",
+            repo_root=None,
+        )
+        assert "--repo-root" in cmd
+        assert cmd[cmd.index("--repo-root") + 1] == str(workspace)
+        assert cmd[cmd.index("--mode") + 1] == "context"
+
+    def test_full_arm_forwards_existing_repo_root(self, tmp_path: Path) -> None:
+        """A4_full must also forward a real --repo-root (Bug 2)."""
+        workspace = tmp_path / "ws"
+        (workspace / "src").mkdir(parents=True)
+        (workspace / "src" / "a.py").write_text("x = 1\n", encoding="utf-8")
+
+        cmd = _run_arm_capturing_cmd(
+            tmp_path,
+            bundle=_v2_bundle(tmp_path, workspace_dir=workspace),
+            arm_name="A4_full",
+            repo_root=None,
+        )
+        assert cmd[cmd.index("--repo-root") + 1] == str(workspace)
+        assert cmd[cmd.index("--mode") + 1] == "full"
+
+    def test_context_arm_honours_explicit_repo_root(self, tmp_path: Path) -> None:
+        """When the caller supplies repo_root, it takes precedence."""
+        explicit = tmp_path / "explicit_repo"
+        explicit.mkdir(parents=True)
+        (explicit / "a.py").write_text("x = 1\n", encoding="utf-8")
+        workspace = tmp_path / "ws"
+        workspace.mkdir(parents=True)
+
+        cmd = _run_arm_capturing_cmd(
+            tmp_path,
+            bundle=_v2_bundle(tmp_path, workspace_dir=workspace),
+            arm_name="A2_context",
+            repo_root=explicit,
+        )
+        assert cmd[cmd.index("--repo-root") + 1] == str(explicit)
+
+    def test_react_arm_has_no_repo_root(self, tmp_path: Path) -> None:
+        """A1_react (context==0) must NOT receive a --repo-root."""
+        workspace = tmp_path / "ws"
+        workspace.mkdir(parents=True)
+
+        cmd = _run_arm_capturing_cmd(
+            tmp_path,
+            bundle=_v2_bundle(tmp_path, workspace_dir=workspace),
+            arm_name="A1_react",
+            repo_root=None,
+        )
+        assert "--repo-root" not in cmd
+        assert cmd[cmd.index("--mode") + 1] == "react"
+
+    def test_context_arm_missing_workspace_raises(self, tmp_path: Path) -> None:
+        """A context arm whose workspace_dir does not exist must fail loudly
+        rather than silently run with repo_root=None (Bug 2)."""
+        from benchmarks.eval.bundle import EvalHarnessError
+        from benchmarks.eval.runner import run_agent_arm
+
+        workspace = tmp_path / "does-not-exist"  # not created
+
+        with pytest.raises(EvalHarnessError, match="host workspace"):
+            run_agent_arm(
+                _v2_bundle(tmp_path, workspace_dir=workspace),
+                arm_name="A2_context",
+                repo_root=None,
+            )

@@ -610,7 +610,12 @@ class EditWorker:
     def serve(self, *, poll_interval_s: float = DEFAULT_POLL_INTERVAL_S) -> None:
         """Serve requests until ``shutdown_file`` appears, then write ``telemetry.json``."""
         _atomic_write_json(
-            self.ready_file, {"pid": os.getpid(), "mode": self.mode, "repo_root": self.repo_root}
+            self.ready_file,
+            {
+                "pid": os.getpid(),
+                "mode": self.mode,
+                "repo_root": str(self.repo_root) if self.repo_root is not None else None,
+            },
         )
         _LOGGER.info("EditWorker serving %s in mode=%s", self.bridge_dir, self.mode)
         self._start_mono = time.monotonic()

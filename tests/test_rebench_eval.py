@@ -260,9 +260,22 @@ class TestComposeInstruction:
         out = compose_rebench_instruction("The parser crashes on empty input")
         assert "The parser crashes on empty input" in out
         assert "<problem_statement>" in out and "</problem_statement>" in out
-        assert "container workspace" in out
-        assert "/tmp/" in out
-        assert "existing tests" in out
+        # The rebench instruction must be CRISP: only the framing + wrapped
+        # statement.  Workflow / scratch-dir / submission-protocol guidance is
+        # provided ONCE by the arm-identical UNIFIED_INSTANCE_TEMPLATE in
+        # benchmarks/mswea_bridge.py and must not be duplicated here.
+        assert "A code repository is available in the workspace" in out
+        assert "Resolve the following issue" in out
+        for duplicated in (
+            "container workspace",
+            "scratch",
+            "existing tests",
+            "/tmp/",
+            "Work directly",
+            "COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT",
+            "Keep temporary",
+        ):
+            assert duplicated not in out, f"workflow guidance duplicated: {duplicated!r}"
 
     def test_no_answer_leaking_metadata(self) -> None:
         out = compose_rebench_instruction("The parser crashes on empty input").lower()

@@ -190,20 +190,19 @@ class RebenchTaskBundle:
 
 
 def compose_rebench_instruction(problem_statement: str) -> str:
-    """Wrap ONLY ``problem_statement`` in a neutral SWE-agentic prompt.
+    """Return a crisp, neutral instruction wrapping the ``problem_statement``.
 
-    ``hints_text`` and ``interface`` are intentionally never included here:
-    they are answer-leaking metadata (typed API sketches / hints) and must not
-    appear in any instruction the agent receives.
+    Workflow guidance (working directory, keeping scratch under ``/tmp``, and the
+    ``COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT`` submission protocol) is provided ONCE
+    by the arm-identical ``UNIFIED_INSTANCE_TEMPLATE`` in
+    ``benchmarks/mswea_bridge.py`` and is intentionally NOT duplicated here.
+    ``hints_text`` / ``interface`` are answer-leaking metadata and never appear.
     """
     statement = (problem_statement or "").strip()
     return (
-        "A code repository is available in the container workspace. "
+        "A code repository is available in the workspace. "
         "Resolve the following issue:\n\n"
-        f"<problem_statement>\n{statement}\n</problem_statement>\n\n"
-        "Investigate the repository, implement a focused fix in the source code, "
-        "and verify it with the existing tests. Keep temporary or scratch files "
-        "under /tmp/ so they do not pollute the repository diff."
+        f"<problem_statement>\n{statement}\n</problem_statement>"
     )
 
 

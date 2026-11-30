@@ -51,6 +51,7 @@ __all__ = [
     "UNIFIED_INSTANCE_TEMPLATE",
     "UNIFIED_OBSERVATION_TEMPLATE",
     "UNIFIED_SYSTEM_TEMPLATE",
+    "_executable_command",
     "build_unified_templates",
     "build_parser",
     "normalize_mode",
@@ -399,7 +400,16 @@ def parse_tool_actions(
                 err = _validate_tool_args(name, args)
         if err:
             _raise(err.strip())
-        actions.append({"tool": name, "arguments": dict(args), "tool_call_id": tc.id})
+        action: dict[str, Any] = {"tool": name, "arguments": dict(args), "tool_call_id": tc.id}
+        if name == "bash":
+            # mini-swe-agent's ``DockerEnvironment.execute`` (and the upstream
+            # ``parse_toolcall_actions``) read the command from the TOP-LEVEL
+            # ``"command"`` key, not from ``arguments``. Forward it explicitly
+            # so the real command actually runs (a missing top-level ``command``
+            # would silently execute ``bash -c ""`` and never reach
+            # ``COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT``).
+            action["command"] = args["command"]
+        actions.append(action)
     return actions
 
 
@@ -481,6 +491,35 @@ def _shutdown_worker(
     return None
 
 
+def _executable_command(action: dict[str, Any], *, forwarded_tools: frozenset[str]) -> str:
+    """Return the top-level ``command`` string ``DockerEnvironment.execute`` needs.
+
+    mini-swe-agent's ``DockerEnvironment.execute(action)`` reads the command from
+    the TOP-LEVEL ``action["command"]`` key (and runs it via
+    ``<interpreter> <command>``); it knows nothing about the 4-arm ``tool`` /
+    ``arguments`` envelope.  Two cases:
+
+    * ``bash`` actions already carry a top-level ``command`` (set by
+      :func:`parse_tool_actions`) and pass through unchanged.
+    * every other 4-arm tool (``search_entity`` / ``traverse_graph`` / ``readCode`` /
+      ``editCode``) is an RPC forwarded to the host worker through the container
+      ``/pw/editor_client.py`` script, so the command is that client invocation
+      with the base64-encoded tool payload; the tool's stdout is the agent's
+      observation.
+    """
+    tool_name = str(action.get("tool") or "")
+    if tool_name in forwarded_tools:
+        encoded = base64.b64encode(json.dumps(action["arguments"]).encode("utf-8")).decode("ascii")
+        return (
+            f"if command -v python3 >/dev/null 2>&1; then "
+            f"python3 /pw/editor_client.py --tool {tool_name} --payload-b64 '{encoded}'; "
+            f"else python /pw/editor_client.py --tool {tool_name} "
+            f"--payload-b64 '{encoded}'; fi"
+        )
+    # ``bash`` (and any action already carrying a top-level ``command``) passthrough.
+    return str(action.get("command") or "")
+
+
 def _build_tool_classes(mode: str) -> tuple[type[Any], type[Any]]:
     """Build ``ToolLitellmModel`` and ``ToolEnvironment`` for a canonical ``mode``."""
     import litellm  # type: ignore[import-not-found]
@@ -519,19 +558,15 @@ def _build_tool_classes(mode: str) -> tuple[type[Any], type[Any]]:
         def execute(
             self, action: dict[str, Any], cwd: str = "", *, timeout: int | None = None
         ) -> dict[str, Any]:
-            tool_name = str(action.get("tool") or "")
-            if tool_name in forwarded_tools:
-                encoded = base64.b64encode(json.dumps(action["arguments"]).encode("utf-8")).decode(
-                    "ascii"
-                )
-                cmd = (
-                    f"if command -v python3 >/dev/null 2>&1; then "
-                    f"python3 /pw/editor_client.py --tool {tool_name} --payload-b64 '{encoded}'; "
-                    f"else python /pw/editor_client.py --tool {tool_name} "
-                    f"--payload-b64 '{encoded}'; fi"
-                )
-                return super().execute({"command": cmd}, cwd=cwd, timeout=timeout)
-            return super().execute(action, cwd=cwd, timeout=timeout)
+            # Always hand ``DockerEnvironment.execute`` an action with a TOP-LEVEL
+            # ``command`` key (matching its real signature). ``bash`` forwards its
+            # real command verbatim; other 4-arm tools become an ``editor_client.py``
+            # RPC so their stdout reaches the agent.
+            return super().execute(
+                {"command": _executable_command(action, forwarded_tools=forwarded_tools)},
+                cwd=cwd,
+                timeout=timeout,
+            )
 
         def cleanup(self) -> None:
             cid = getattr(self, "container_id", None)
@@ -617,8 +652,20 @@ def run_bridge(args: argparse.Namespace) -> dict[str, Any]:
     repo_root = Path(__file__).resolve().parents[1]
 
     # Host-side repo root for building the M2 EntityIndex (context/full arms).
+    # These arms REQUIRE a valid host repo root: running without one would
+    # silently serve ``search_entity``/``traverse_graph`` errors (repo_root=None),
+    # so fail loudly instead of degrading.
     host_repo_root = Path(args.repo_root) if getattr(args, "repo_root", None) else None
     need_graph = mode in ("context", "full")
+    if need_graph:
+        if host_repo_root is None or not host_repo_root.is_dir():
+            raise ValueError(
+                f"mode {mode!r} requires a valid host-side --repo-root directory "
+                f"for the M2 EntityIndex (got {host_repo_root!r}); "
+                f"context/full arms cannot run without a repository index."
+            )
+        if not (host_repo_root / ".git").exists() and not any(host_repo_root.iterdir()):
+            raise ValueError(f"host-side --repo-root is empty: {host_repo_root}")
 
     bridge_dir: Path | None = None
     worker_proc: subprocess.Popen[str] | None = None
@@ -641,7 +688,7 @@ def run_bridge(args: argparse.Namespace) -> dict[str, Any]:
             "--mode",
             mode,
         ]
-        if need_graph and host_repo_root is not None:
+        if need_graph:
             worker_cmd += ["--repo-root", str(host_repo_root)]
         worker_proc = subprocess.Popen(
             worker_cmd,
@@ -778,8 +825,8 @@ def build_parser() -> argparse.ArgumentParser:
         type=Path,
         default=None,
         help=(
-            "Host-side repository root for building the M2 EntityIndex (context/full arms). "
-            "Defaults to the patchwork repo root."
+            "Host-side repository root for building the M2 EntityIndex. "
+            "REQUIRED for context/full arms (the bridge fails loudly otherwise)."
         ),
     )
     # Canonical arm selector.

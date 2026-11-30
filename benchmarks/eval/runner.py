@@ -214,11 +214,17 @@ def run_agent_arm(
         if trajectory_file is not None:
             trajectory_file.parent.mkdir(parents=True, exist_ok=True)
 
-        # ``--repo-root`` is forwarded only when the arm needs M1/M2 context
-        # AND a repo root is provided by the caller.
-        effective_repo_root = None
-        if arm.context == 1 and repo_root is not None:
-            effective_repo_root = repo_root
+        # ``--repo-root`` is ALWAYS forwarded for context arms (context == 1):
+        # the bundle's base-commit workspace is the host repo the M2 EntityIndex
+        # is built from. A context arm must never run with a missing repo root.
+        effective_repo_root: Path | None = None
+        if arm.context == 1:
+            effective_repo_root = repo_root if repo_root is not None else bundle.workspace_dir
+            if not effective_repo_root.is_dir():
+                raise EvalHarnessError(
+                    f"{arm_name} requires a host workspace at base_commit for the M2 "
+                    f"EntityIndex, but {effective_repo_root} is missing"
+                )
 
         cmd = build_agent_cmd(
             python_exe=python_exe,

@@ -18,6 +18,8 @@ import json
 import py_compile
 import subprocess
 import sys
+import time
+import uuid
 from pathlib import Path
 from typing import Any
 
@@ -676,3 +678,444 @@ def test_normalize_helper_matches_mswea_bridge() -> None:
     for mode in ALL_MODES:
         assert bridge_normalize(mode) == normalize_mode(mode)
     assert bridge_normalize("nope") is None
+
+
+# ---------------------------------------------------------------------------
+# Bug 1 regression: top-level "command" on bash actions
+# ---------------------------------------------------------------------------
+
+
+def test_parse_bash_action_includes_top_level_command() -> None:
+    """parse_tool_actions must emit a top-level 'command' for bash actions so
+    DockerEnvironment.execute can find it (Bug 1)."""
+    actions = parse_tool_actions(
+        [_tc("bash", '{"command": "echo hello"}')],
+        allowed_tools=["bash"],
+    )
+    action = actions[0]
+    assert action["tool"] == "bash"
+    assert action["arguments"] == {"command": "echo hello"}
+    # THE KEY FIX: top-level "command" must equal arguments["command"].
+    assert action["command"] == "echo hello"
+
+
+def test_parse_non_bash_action_has_no_bogus_command() -> None:
+    """Non-bash tools (search_entity etc.) must NOT get a synthetic top-level 'command'."""
+    actions = parse_tool_actions(
+        [_tc("search_entity", '{"query": "Foo"}')],
+        allowed_tools=["search_entity"],
+    )
+    # search_entity uses arguments["query"], not a bash command.
+    assert "command" not in actions[0]
+
+
+def test_executable_command_bash_passthrough() -> None:
+    """_executable_command returns the original command string for bash actions."""
+    from benchmarks.mswea_bridge import _executable_command
+
+    action = {
+        "tool": "bash",
+        "arguments": {"command": "echo REAL"},
+        "tool_call_id": "t1",
+        "command": "echo REAL",
+    }
+    cmd = _executable_command(action, forwarded_tools=frozenset({"search_entity"}))
+    assert cmd == "echo REAL"
+
+
+def test_executable_command_search_entity_rpc() -> None:
+    """_executable_command wraps search_entity in a /pw/editor_client.py invocation."""
+    from benchmarks.mswea_bridge import _executable_command
+
+    action = {
+        "tool": "search_entity",
+        "arguments": {"query": "Foo"},
+        "tool_call_id": "t2",
+    }
+    forwarded = frozenset({"search_entity", "traverse_graph", "readCode", "editCode"})
+    cmd = _executable_command(action, forwarded_tools=forwarded)
+    assert "editor_client.py" in cmd
+    assert "--tool search_entity" in cmd
+    import base64
+
+    payload = base64.b64encode(json.dumps({"query": "Foo"}).encode()).decode("ascii")
+    assert payload in cmd
+
+
+@pytest.mark.parametrize(
+    ("tool", "args", "needle"),
+    [
+        ("search_entity", {"query": "Foo"}, "--tool search_entity"),
+        ("traverse_graph", {"entity": "Foo"}, "--tool traverse_graph"),
+        ("readCode", {"path": "a/b.py"}, "--tool readCode"),
+        (
+            "editCode",
+            {"path": "a.py", "operation": "replace", "selector": "Foo", "code": "x"},
+            "--tool editCode",
+        ),
+    ],
+)
+def test_executable_command_all_forwarded_tools(tool: str, args: dict, needle: str) -> None:
+    """Every forwarded 4-arm tool produces a /pw/editor_client.py RPC command."""
+    from benchmarks.mswea_bridge import _executable_command
+
+    action = {"tool": tool, "arguments": args, "tool_call_id": "t3"}
+    forwarded = frozenset({"search_entity", "traverse_graph", "readCode", "editCode"})
+    cmd = _executable_command(action, forwarded_tools=forwarded)
+    assert needle in cmd
+
+
+# ---------------------------------------------------------------------------
+# Bug 1 regression: ToolEnvironment.execute forwards top-level command
+# ---------------------------------------------------------------------------
+
+
+def _make_tool_env(mode: str, tool_env_cls: type) -> Any:
+    """Construct a ToolEnvironment without starting a real Docker container."""
+    from minisweagent.environments.docker import DockerEnvironment
+
+    orig_start = DockerEnvironment._start_container
+    DockerEnvironment._start_container = lambda self: None  # type: ignore[assignment]
+    try:
+        return tool_env_cls(
+            image="python:3.12-slim",
+            cwd="/",
+            interpreter=["bash", "-c"],
+            timeout=30,
+            run_args=["--rm"],
+        )
+    finally:
+        DockerEnvironment._start_container = orig_start  # type: ignore[assignment]
+
+
+def test_tool_environment_execute_bash_real_command() -> None:
+    """ToolEnvironment.execute must forward a non-empty top-level 'command' to
+    DockerEnvironment.execute for bash actions (Bug 1)."""
+    from benchmarks.mswea_bridge import _build_tool_classes
+    from minisweagent.environments.docker import DockerEnvironment
+
+    _, ToolEnvironment = _build_tool_classes("react")
+
+    received: list[dict] = []
+
+    def fake_execute(self, action, cwd="", *, timeout=None):
+        received.append(action)
+        return {"output": "ok", "returncode": 0, "exception_info": ""}
+
+    orig_start = DockerEnvironment._start_container
+    orig_exec = DockerEnvironment.execute
+    DockerEnvironment._start_container = lambda self: None
+    DockerEnvironment.execute = fake_execute
+    try:
+        env = _make_tool_env("react", ToolEnvironment)
+        action = {
+            "tool": "bash",
+            "arguments": {"command": "echo REAL"},
+            "tool_call_id": "t1",
+            "command": "echo REAL",
+        }
+        result = env.execute(action)
+    finally:
+        DockerEnvironment._start_container = orig_start
+        DockerEnvironment.execute = orig_exec
+
+    assert len(received) == 1
+    # THE KEY ASSERTION: the forwarded action carries a non-empty top-level command.
+    assert received[0].get("command") == "echo REAL"
+    assert result["output"] == "ok"
+
+
+def test_tool_environment_execute_forwarded_tool() -> None:
+    """ToolEnvironment.execute wraps forwarded tools in a /pw/editor_client.py RPC."""
+    from benchmarks.mswea_bridge import _build_tool_classes
+    from minisweagent.environments.docker import DockerEnvironment
+
+    _, ToolEnvironment = _build_tool_classes("full")
+
+    received: list[dict] = []
+
+    def fake_execute(self, action, cwd="", *, timeout=None):
+        received.append(action)
+        return {"output": "tool-result", "returncode": 0, "exception_info": ""}
+
+    orig_start = DockerEnvironment._start_container
+    orig_exec = DockerEnvironment.execute
+    DockerEnvironment._start_container = lambda self: None
+    DockerEnvironment.execute = fake_execute
+    try:
+        env = _make_tool_env("full", ToolEnvironment)
+        action = {
+            "tool": "search_entity",
+            "arguments": {"query": "Foo"},
+            "tool_call_id": "t2",
+        }
+        result = env.execute(action)
+    finally:
+        DockerEnvironment._start_container = orig_start
+        DockerEnvironment.execute = orig_exec
+
+    assert len(received) == 1
+    cmd = received[0].get("command", "")
+    assert "editor_client.py" in cmd
+    assert "--tool search_entity" in cmd
+    assert result["output"] == "tool-result"
+
+
+# ---------------------------------------------------------------------------
+# Bug 2 regression: run_bridge fails loud for context/full without repo_root
+# ---------------------------------------------------------------------------
+
+
+def test_run_bridge_context_without_repo_root_fails_loud(tmp_path: Path) -> None:
+    """A context arm must fail loudly if --repo-root is not provided (Bug 2)."""
+    import benchmarks.mswea_bridge as bridge_mod
+
+    (tmp_path / "i.md").write_text("Fix something", encoding="utf-8")
+    args = bridge_mod.build_parser().parse_args(
+        [
+            "--image",
+            "python:3.12-slim",
+            "--instruction-file",
+            str(tmp_path / "i.md"),
+            "--out",
+            str(tmp_path / "o.json"),
+            "--mode",
+            "context",
+            # NO --repo-root
+        ]
+    )
+
+    with pytest.raises(ValueError, match=r"repo-root|EntityIndex|repository index"):
+        bridge_mod.run_bridge(args)
+
+
+def test_run_bridge_full_without_repo_root_fails_loud(tmp_path: Path) -> None:
+    """A full arm must fail loudly if --repo-root is not provided (Bug 2)."""
+    import benchmarks.mswea_bridge as bridge_mod
+
+    (tmp_path / "i.md").write_text("Fix something", encoding="utf-8")
+    args = bridge_mod.build_parser().parse_args(
+        [
+            "--image",
+            "python:3.12-slim",
+            "--instruction-file",
+            str(tmp_path / "i.md"),
+            "--out",
+            str(tmp_path / "o.json"),
+            "--mode",
+            "full",
+            # NO --repo-root
+        ]
+    )
+
+    with pytest.raises(ValueError, match=r"repo-root|EntityIndex|repository index"):
+        bridge_mod.run_bridge(args)
+
+
+def test_run_bridge_context_with_missing_repo_root_fails_loud(tmp_path: Path) -> None:
+    """A context arm with a non-existent --repo-root must fail loudly (Bug 2)."""
+    import benchmarks.mswea_bridge as bridge_mod
+
+    (tmp_path / "i.md").write_text("Fix something", encoding="utf-8")
+    missing = tmp_path / "does-not-exist"
+    args = bridge_mod.build_parser().parse_args(
+        [
+            "--image",
+            "python:3.12-slim",
+            "--instruction-file",
+            str(tmp_path / "i.md"),
+            "--out",
+            str(tmp_path / "o.json"),
+            "--mode",
+            "context",
+            "--repo-root",
+            str(missing),
+        ]
+    )
+
+    with pytest.raises(ValueError, match=r"repo-root|EntityIndex|repository index"):
+        bridge_mod.run_bridge(args)
+
+
+# ---------------------------------------------------------------------------
+# Bug 1+2 end-to-end smoke: all 5 tools return real output via real Docker
+# ---------------------------------------------------------------------------
+
+
+def test_e2e_smoke_all_tools_real_docker(tmp_path: Path) -> None:
+    """End-to-end smoke test: all 5 tools (bash, search_entity, traverse_graph,
+    readCode, editCode) return non-empty real output through the real Docker
+    environment and the real worker.
+
+    Uses python:3.12-slim (no LLM needed). Skipped if Docker is unavailable.
+    """
+    import shutil
+    import subprocess
+
+    from benchmarks.bridge import write_container_client
+
+    docker_bin = shutil.which("docker")
+    if docker_bin is None:
+        pytest.skip("docker not available")
+
+    # 1. Create a tiny repo for the graph tools
+    repo_dir = tmp_path / "tiny_repo"
+    (repo_dir / "pkg").mkdir(parents=True)
+    (repo_dir / "pkg" / "a.py").write_text(
+        "class Foo:\n    def bar(self, x):\n        return x + 1\n",
+        encoding="utf-8",
+    )
+    (repo_dir / "pkg" / "b.py").write_text(
+        "from .a import Foo\n\ndef caller():\n    return Foo().bar(1)\n",
+        encoding="utf-8",
+    )
+
+    # 2. Create the bridge directory with the container client
+    bridge_dir = tmp_path / "bridge"
+    bridge_dir.mkdir()
+    (bridge_dir / "requests").mkdir()
+    (bridge_dir / "responses").mkdir()
+    write_container_client(bridge_dir / "editor_client.py")
+
+    # 3. Start the host worker
+    pw_root = Path(__file__).resolve().parents[1]
+    import tempfile as _tempfile
+
+    worker_log = _tempfile.NamedTemporaryFile(prefix="pw-e2e-worker-", suffix=".log", delete=False)
+    worker_proc = subprocess.Popen(
+        [
+            sys.executable,
+            "-m",
+            "benchmarks.m3_bridge",
+            "serve",
+            "--bridge-dir",
+            str(bridge_dir),
+            "--mode",
+            "full",
+            "--repo-root",
+            str(repo_dir),
+        ],
+        cwd=str(pw_root),
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=worker_log,
+        text=True,
+    )
+
+    # Wait for worker to be ready
+    deadline = time.monotonic() + 15.0
+    while time.monotonic() < deadline:
+        if (bridge_dir / "worker.ready").is_file():
+            break
+        if worker_proc.poll() is not None:
+            worker_log.close()
+            stderr_text = Path(worker_log.name).read_text(encoding="utf-8", errors="replace")
+            raise RuntimeError(f"Worker exited before becoming ready.\nSTDERR:\n{stderr_text}")
+        time.sleep(0.05)
+    if not (bridge_dir / "worker.ready").is_file():
+        worker_proc.kill()
+        worker_log.close()
+        stderr_text = Path(worker_log.name).read_text(encoding="utf-8", errors="replace")
+        raise RuntimeError(f"Worker did not become ready in time.\nSTDERR:\n{stderr_text}")
+
+    try:
+        # 4. Start a real Docker container with the bridge dir mounted at /pw and
+        #    the tiny repo mounted at /repo (PW_REPO_ROOT points at it so
+        #    readCode/editCode resolve paths correctly).
+        container_id = subprocess.run(
+            [
+                docker_bin,
+                "run",
+                "-d",
+                "--rm",
+                "--name",
+                f"pw-e2e-smoke-{uuid.uuid4().hex[:6]}",
+                "-v",
+                f"{bridge_dir}:/pw",
+                "-v",
+                f"{repo_dir}:/repo",
+                "-e",
+                "PW_BRIDGE_DIR=/pw",
+                "-e",
+                "PW_REPO_ROOT=/repo",
+                "python:3.12-slim",
+                "sleep",
+                "120",
+            ],
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.strip()
+
+        def docker_exec(cmd: str) -> str:
+            result = subprocess.run(
+                [docker_bin, "exec", container_id, "bash", "-c", cmd],
+                capture_output=True,
+                text=True,
+                timeout=30,
+            )
+            return (result.stdout + result.stderr).strip()
+
+        try:
+            # --- bash: should return real output, not empty string (Bug 1) ---
+            out = docker_exec("echo HELLO_FROM_BASH")
+            assert "HELLO_FROM_BASH" in out, f"bash returned wrong output: {out!r}"
+
+            # --- search_entity: non-empty output via /pw/editor_client.py ---
+            import base64 as b64
+
+            payload = b64.b64encode(json.dumps({"query": "Foo"}).encode("utf-8")).decode("ascii")
+            out = docker_exec(
+                f"python3 /pw/editor_client.py --tool search_entity --payload-b64 '{payload}'"
+            )
+            assert len(out) > 0, "search_entity returned empty output"
+            assert "Foo" in out, f"search_entity output doesn't mention Foo: {out!r}"
+
+            # --- traverse_graph ---
+            payload = b64.b64encode(
+                json.dumps({"entity": "Foo", "hops": 1}).encode("utf-8")
+            ).decode("ascii")
+            out = docker_exec(
+                f"python3 /pw/editor_client.py --tool traverse_graph --payload-b64 '{payload}'"
+            )
+            assert len(out) > 0, "traverse_graph returned empty output"
+            assert "Foo" in out, f"traverse_graph output doesn't mention Foo: {out!r}"
+
+            # --- readCode ---
+            payload = b64.b64encode(json.dumps({"path": "pkg/a.py"}).encode("utf-8")).decode(
+                "ascii"
+            )
+            out = docker_exec(
+                f"python3 /pw/editor_client.py --tool readCode --payload-b64 '{payload}'"
+            )
+            assert len(out) > 0, "readCode returned empty output"
+            assert "class Foo" in out, f"readCode output doesn't show class Foo: {out!r}"
+
+            # --- editCode ---
+            payload = b64.b64encode(
+                json.dumps(
+                    {
+                        "path": "pkg/a.py",
+                        "operation": "replace",
+                        "selector": "Foo.bar",
+                        "code": "def bar(self, x):\n        return x * 2",
+                    }
+                ).encode("utf-8")
+            ).decode("ascii")
+            out = docker_exec(
+                f"python3 /pw/editor_client.py --tool editCode --payload-b64 '{payload}'"
+            )
+            assert len(out) > 0, "editCode returned empty output"
+
+        finally:
+            subprocess.run(
+                [docker_bin, "rm", "-f", container_id],
+                capture_output=True,
+                timeout=10,
+                check=False,
+            )
+    finally:
+        # Shutdown the worker
+        (bridge_dir / "shutdown").write_text("", encoding="utf-8")
+        worker_proc.wait(timeout=15)
+        worker_proc.kill()  # force cleanup

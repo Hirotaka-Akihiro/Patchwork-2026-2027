@@ -111,7 +111,26 @@ To separate single-seed stochastic variance from stable factor behavior without 
 \end{tabularx}}
 \end{table}
 
-Across all 120 rollouts, the single-seed $-0.30$ interaction disappears into exact additive independence ($\Delta_R=+0.1000$, $\Delta_E=-0.0667$, $\text{did}_{RE}=+0.0000$): \texttt{A5\_context} and \texttt{A7\_patchwork} consistently outperform $R=0$ on \texttt{spack-52244} (4/6 vs.\ 0/6), \texttt{pypsa-1653} (6/6 vs.\ 4/6), \texttt{pygraphistry-1107} (6/6 vs.\ 4/6), and \texttt{fromager-1124} (5/6 vs.\ 4/6). Non-empty candidate patches produced zero P2P regressions across all 120 rollouts, while overall \texttt{bash} file-read bypass reached 89.9\% (3,427 \texttt{bash} reads vs.\ 383 \texttt{view} calls), leaving $E=1$ guards unexercised (\texttt{indent\_rescues=0}, \texttt{compile\_gate\_rejections=0}, \texttt{structural\_rejections=0}, \texttt{boundary\_rejections=0}, 1 plain error on \texttt{A7} across 60 $E=1$ rollouts).
+Across all 120 classic rollouts, the single-seed $-0.30$ interaction disappears into exact additive independence ($\Delta_R=+0.1000$, $\Delta_E=-0.0667$, $\text{did}_{RE}=+0.0000$): \texttt{A5\_context} and \texttt{A7\_patchwork} consistently outperform $R=0$ on \texttt{spack-52244} (4/6 vs.\ 0/6), \texttt{pypsa-1653} (6/6 vs.\ 4/6), \texttt{pygraphistry-1107} (6/6 vs.\ 4/6), and \texttt{fromager-1124} (5/6 vs.\ 4/6). Non-empty candidate patches produced zero P2P regressions across all 120 rollouts, while overall \texttt{bash} file-read bypass reached 89.9\% (3,427 \texttt{bash} reads vs.\ 383 \texttt{view} calls), leaving $E=1$ guards unexercised (\texttt{indent\_rescues=0}, \texttt{compile\_gate\_rejections=0}, \texttt{structural\_rejections=0}, \texttt{boundary\_rejections=0}, 1 plain error on \texttt{A7} across 60 $E=1$ rollouts).
+
+\subsection{Visible CodeStruct M3 Comparison ($E=2$: \texttt{read\_unit} / \texttt{edit\_unit}, 180 Rollouts)}
+To test whether replacing \texttt{str\_replace\_editor} directly with standalone CodeStruct-style AST actions (\texttt{read\_unit} and \texttt{edit\_unit} beside \texttt{bash} under an identical zero-hint prompt contract; \path{src/patchwork/m3_editing/visible.py}) resolves tool bypass and alters edit performance, we ran the exact same 10 instances across seeds 42, 43, and 44 on \texttt{A3v\_visible\_edit} ($R=0, E=2$) and \texttt{A7v\_visible\_patchwork} ($R=1, E=2$) (60 additional rollouts pooled into 180 total in \path{benchmarks/results/final1_rebench_6arm_3seed_comparison.json}).
+
+\begin{table}[H]\centering
+\caption{Pooled 6-arm comparison across 10 \texttt{SWE-rebench 2026\_03} instances $\times$ 3 seeds (30 paired rollouts per arm; 180 total).}\label{tab:rebench-visible-6arm}
+{\small\setlength{\tabcolsep}{2.5pt}%
+\begin{tabularx}{\linewidth}{@{}l c c c >{\centering\arraybackslash}X r@{}}
+\toprule Arm & Resolved & \shortstack{F2P Sum\\(Micro)} & \shortstack{F2P / P2P\\Macro / Sum} & \shortstack{Read / \texttt{bash}\\Reads (Bypass)} & \shortstack{Tool Edits / Empty /\\Mean Tokens}\\\midrule
+\texttt{A1\_react} & 14/30 (46.7\%) & 106/147 (72.1\%) & 0.6860 / 852/861 & 84 / 868 (91.2\%) & 232 / 1 / 1,134,568\\
+\texttt{A5\_context} & \textbf{17/30 (56.7\%)} & 109/147 (74.2\%) & \textbf{0.7092} / 738/861 & 114 / 849 (88.2\%) & 241 / 4 / 1,337,543\\
+\texttt{A3\_edit} & 12/30 (40.0\%) & 106/147 (72.1\%) & 0.6546 / 795/861 & 84 / 828 (90.8\%) & 258 / 2 / \textbf{1,107,363}\\
+\texttt{A7\_patchwork} & 15/30 (50.0\%) & 103/147 (70.1\%) & 0.6727 / 747/861 & 101 / 882 (89.7\%) & 238 / 2 / 1,255,665\\
+\texttt{A3v\_visible\_edit} & 13/30 (43.3\%) & 87/147 (59.2\%) & 0.5717 / 738/861 & \textbf{310 / 802 (72.1\%)} & 156 / 5 / 1,417,815\\
+\texttt{A7v\_visible\_patchwork} & 14/30 (46.7\%) & \textbf{110/147 (74.8\%)} & 0.6976 / \textbf{861/861} & 264 / \textbf{710 (72.9\%)} & 191 / \textbf{0} / 1,351,165\\\bottomrule
+\end{tabularx}}
+\end{table}
+
+Visible schemas raised dedicated file reads more than threefold without coaching (310 in \texttt{A3v}, 264 in \texttt{A7v} vs.\ 84--114 under \texttt{str\_replace\_editor}, cutting \texttt{bash} bypass to 72.1\%/72.9\%) and triggered 14 pre-write compile-gate syntax rejections (7 in \texttt{A3v}, 7 in \texttt{A7v}) with zero P2P regressions across all 180 rollouts. Combining $R=1$ with $E=2$ in \texttt{A7v\_visible\_patchwork} eliminated \texttt{LimitsExceeded} empty-patch timeouts (0/30 vs.\ 5/30 in \texttt{A3v} where \texttt{edit\_unit\_calls=0}), reaching 861/861 P2P and the highest micro F2P (110/147 = 74.8\%); nevertheless, binary resolve stays statically neutral (\texttt{A3v vs A3} $p=0.6783$, \texttt{A7v vs A7} $p=0.5911$, \texttt{A7v vs A5} $p=0.0811$), isolating runtime traceback repair (\texttt{M4}) as the primary remaining performance bottleneck.
 
 \section{Iteration Outcome}
 Iteration~2 satisfies all Final-1 code, sandbox, documentation versioning, and empirical baseline criteria. Standalone offline execution of the complete M1--M3 pipeline (including fault skips, C3 MRO resolution, parity rescue, compile/scope gate rejections, and containerized pytest verification) is reproducible via \texttt{uv run python benchmarks/final1\_demo.py}.

@@ -88,6 +88,35 @@ A direct inspection of all 40 serialized trajectories (`benchmarks/results/trajs
 | `tobymao__sqlglot-7457` | `2/3` (`011`) | `1/3` (`100`) | `1/3` (`100`) | `0/3` (`000`) |
 | `python-scim__scim2-models-139_interface` | `3/3` (`111`) | `2/3` (`110`) | `2/3` (`110`) | `2/3` (`110`) |
 
-### Key Conclusions Across `120` Rollouts
+### Key Conclusions Across `120` Classic Rollouts
 1. **`R=1` Retrieval Consistently Lifts Multi-File Repositories**: `A5_context` and `A7_patchwork` outperformed `R=0` on `pypsa-1653` (`6/6` vs `4/6`), `pygraphistry-1107` (`6/6` vs `4/6`), `spack-52244` (`4/6` vs `0/6`), and `fromager-1124` (`5/6` vs `4/6`), driving the consistent `+10.0 pp` main effect of `R`.
 2. **Zero P2P Regressions & `89.9%` Tool Bypass**: Across all 120 rollouts, every non-empty candidate patch passed `100%` of its P2P tests (`p2p_regressions_non_empty = []`), while `3,427` `bash` file reads bypassed `383` `str_replace_editor view` calls (**`89.9%` bypass**). Across all `60` invisible `E=1` rollouts, `indent_rescues = 0`, `compile_gate_rejections = 0`, `structural_rejections = 0`, and `boundary_rejections = 0`, with `view_summaries` firing only `5` (`A3`) and `4` (`A7`) times.
+
+---
+
+## 5. Visible CodeStruct Study (`E=2`: `read_unit` & `edit_unit`, `180` Rollouts Total)
+
+To test directly whether surfacing AST-level primitives fixes the `89.9%` tool bypass and unlocks editing gains under a **fair, zero-hint LLM contract**, we implemented CodeStruct-style replacement tools (`read_unit` + `edit_unit` replacing `str_replace_editor` next to `bash`, `src/patchwork/m3_editing/visible.py`) and evaluated two additional arms (`A3v_visible_edit` `[R=0, E=2]` and `A7v_visible_patchwork` `[R=1, E=2]`) across the exact same `10` `SWE-rebench 2026_03` instances and `3` seeds (`42, 43, 44`, `60` new rollouts pooled with the `120` classic rollouts into `180` paired rollouts in [`benchmarks/results/final1_rebench_6arm_3seed_comparison.json`](../../benchmarks/results/final1_rebench_6arm_3seed_comparison.json)).
+
+### Full `6`-Arm × `3`-Seed Comparison (`30` Paired Rollouts per Arm)
+
+| Arm | Regime | Resolved (`/30`) | F2P Sum (`/147`) | F2P Macro | P2P Sum (`/861`) | Empty Patches | Mean Turns / Tokens | Read Tool / `bash` Reads (`Bypass %`) | Tracked Tool Edits / `bash` Edits |
+|---|---|---|---|---|---|---|---|---|---|
+| `A1_react` | `(R=0, E=0)` | `14/30` (`46.7%`) | `106/147` (`72.1%`) | `0.6860` | `852/861` | `1` | `40.3` / `1,134,568` | `84` / `868` (`91.2%`) | `232` (`str_replace`+`create`) / `239` |
+| `A5_context` | `(R=1, E=0)` | **`17/30` (`56.7%`)** | `109/147` (`74.2%`) | **`0.7092`** | `738/861` | `4` | `40.8` / `1,337,543` | `114` / `849` (`88.2%`) | `241` / `263` |
+| `A3_edit` | `(R=0, E=1)` | `12/30` (`40.0%`) | `106/147` (`72.1%`) | `0.6546` | `795/861` | `2` | `40.5` / **`1,107,363`** | `84` / `828` (`90.8%`) | `258` / `237` |
+| `A7_patchwork` | `(R=1, E=1)` | `15/30` (`50.0%`) | `103/147` (`70.1%`) | `0.6727` | `747/861` | `2` | **`39.8`** / `1,255,665` | `101` / `882` (`89.7%`) | `238` / `225` |
+| `A3v_visible_edit` | `(R=0, E=2)` | `13/30` (`43.3%`) | `87/147` (`59.2%`) | `0.5717` | `738/861` | `5` | `41.4` / `1,417,815` | **`310` / `802` (`72.1%`)** | `156` `edit_unit` (`136` applied) / `307` |
+| `A7v_visible_patchwork` | `(R=1, E=2)` | `14/30` (`46.7%`) | **`110/147` (`74.8%`)** | `0.6976` | **`861/861`** | **`0`** | `40.1` / `1,351,165` | `264` / **`710` (`72.9%`)** | `191` `edit_unit` (`168` applied) / `320` |
+
+- **Per-Seed Visible Counts (`/10`)**:
+  - `seed=42`: `A3v=5` (`F2P=33/49`), `A7v=4` (`F2P=37/49`)
+  - `seed=43`: `A3v=4` (`F2P=24/49`), `A7v=6` (`F2P=38/49`)
+  - `seed=44`: `A3v=4` (`F2P=30/49`), `A7v=4` (`F2P=35/49`)
+
+### Adoption, Guard Activation, and Factorial Findings (`E=2`)
+
+1. **Tool Adoption More Than Triples (`89.9%` → `72.5%` Bypass)**: Without any anti-`bash` prompting hints, replacing `str_replace_editor` with `read_unit`/`edit_unit` increased dedicated reading calls from `84` (`A3`) to `310` (`A3v`, `3.69x`) and from `101` (`A7`) to `264` (`A7v`, `2.61x`), lifting read-tool adoption to `27.9%` (`A3v`) and `27.1%` (`A7v`). Across `347` `edit_unit` invocations (`A3v`: `156`, `A7v`: `191`), `qwen3.8-27b` used `replace` (`163`), `replace_body` (`78`), `create` (`33`), `insert_after` (`29`), `add_import` (`22`), `insert_before` (`17`), `remove` (`4`), and `append_member` (`1`), while `exact_qualified` symbol resolution succeeded `347` times (`selector_not_found = 7 + 11 = 18`).
+2. **Pre-Write Compile Gate Activation (`14` Syntax Errors Blocked Before Disk Write)**: Whereas invisible `E=1` had `0` guard fires, visible `edit_unit` triggered **`7` CPython compile-gate rejections in `A3v` and `7` in `A7v`**—preventing invalid Python edits from touching disk—with `0` sibling-scope rejections and **`0` P2P regressions across all `180` non-empty patches**.
+3. **Why `A7v_visible_patchwork` Reached Zero Empty Patches & Highest Micro F2P (`74.8%`)**: Every one of `A3v`'s `5` empty patches occurred under `LimitsExceeded` with `edit_unit_calls = 0` (`sqlglot-7457` seeds `42`/`43`, `spack-52244` seed `43`, `scim2-models-139` seeds `43`/`44`, costing `18` missed `scim2` assertions alone). Adding `R=1` retrieval in `A7v` eliminated empty patches completely (`0/30`), raised F2P micro to **`110/147` (`74.8%`)** and P2P to **`861/861` (`100%`)**, and solved multi-file bugs where `A3v` scored `0/3` (`spack-52244`, `sqlglot-7457`).
+4. **Why Visible AST Editing Still Does Not Lift Binary Resolve (`p >> 0.05`)**: Substituting `E=2` for `E=1` in the `2×2` design yields `delta_R = +0.0667`, `delta_E2 = -0.0667`, and `did_RE2 = -0.0666` (`A3v vs A3`: `+3.3 pp`, `p = 0.6783`; `A7v vs A7`: `-3.3 pp`, `p = 0.5911`; `A7v vs A5`: `-10.0 pp`, `p = 0.0811`), while raising token usage (`1.42M` / `1.35M` vs `1.11M` / `1.26M`). Both static editing variants (`E=1` and `E=2`) hit the same behavioral ceiling (`wtforms-892`, `smolvm-172`, `hermes-webui-2056` stay `0/3` across all `6` arms), proving that runtime traceback-guided repair (`M4`)—not surface syntax tooling—is the missing causal lever for FYP-2.

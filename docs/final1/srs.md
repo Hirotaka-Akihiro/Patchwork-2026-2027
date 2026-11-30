@@ -34,9 +34,9 @@ Patchwork provides a deterministic static code-graph, structural retrieval, and 
 - **FR-3.2 Exact Tokenizer Contract**: Use live vLLM `/tokenize` callbacks when executing `dual-tool-v2` and `dual-tool-v3` evaluations; in `dual-tool-v3`, fail fast if `/tokenize` is unreachable unless `--allow-tokenizer-fallback` is supplied.
 - **FR-3.3 Coordinate Parity**: Preserve identical span boundaries across UTF-8 BOMs, CRLF endings, and multi-byte Unicode characters.
 
-### M3: Invisible Structure-Backed Guarded Editing (`src/patchwork/m3_editing/`, `src/patchwork/sandbox/`)
-- **FR-4.1 Dual-Tool ACI Parity**: Expose identical `bash` and `str_replace_editor` (`view`, `create`, `str_replace`, `insert`) tool schemas and prompts across `E=0` (`literal`) and `E=1` (`structured`) arms (`V=0` baseline).
-- **FR-4.2 CodeStruct Runtime Invariants (`E=1`)**: Provide symbolic entity expansion and file summaries on `str_replace_editor view` (Algorithm 1), AST-boundary validation on `str_replace`/`insert` (Algorithm 2), LibCST sibling-scope-shift detection (`SiblingScopeGuard`), and a pre-write CPython `compile()` gate rejecting malformed edits before touching disk.
+### M3: Structure-Backed & Visible CodeStruct Guarded Editing (`src/patchwork/m3_editing/`, `src/patchwork/sandbox/`)
+- **FR-4.1 Dual-Tool ACI Parity (`E=0` vs `E=1`) & Visible Replacement (`E=2`)**: Expose identical `bash` and `str_replace_editor` (`view`, `create`, `str_replace`, `insert`) tool schemas and prompts across `E=0` (`literal`) and `E=1` (`structured`) arms (`V=0` baseline), and support an optional `visible` (`E=2`) CodeStruct replacement profile replacing `str_replace_editor` with standalone `read_unit` and `edit_unit` AST tool calls under identical zero-hint workflow contracts.
+- **FR-4.2 CodeStruct Runtime Invariants (`E=1`, `E=2`)**: Provide symbolic entity expansion and file summaries on `str_replace_editor view` / `read_unit` (Algorithm 1), AST-boundary validation and LibCST entity surgery on `str_replace`/`insert`/`edit_unit` (Algorithm 2), LibCST sibling-scope-shift detection (`SiblingScopeGuard`), and a pre-write CPython `compile()` gate rejecting malformed edits before touching disk.
 - **FR-4.3 Exact F6 LibCST Operations & Container Sandbox**: Support six lossless CST transforms (`replace_body`, `insert_statement`, `remove_statement`, `update_signature`, `rebind_attribute`, `add_import`) inside isolated `--network none` containers (`patchwork-sandbox:final1`).
 
 ### M4: Execution Traceback Repair (FYP-2 Target; Hook Live in Final-1)
@@ -45,11 +45,11 @@ Patchwork provides a deterministic static code-graph, structural retrieval, and 
 - **FR-5.3 Bounded Retry Loop**: Enforce `<= 3` failure-guided repair iterations in FYP-2 (`V=1`).
 
 ### M5 & Cross-Cutting Infrastructure (`benchmarks/`, `src/patchwork/cli.py`, `src/patchwork/visualize.py`)
-- **FR-6.1 Controlled $2\times 2$ $(R,E)$ Baseline**: Execute paired arms (`A1_react`, `A5_context`, `A3_edit`, `A7_patchwork`) across SWE-bench Pro (`dual-tool-v2`, `N=12`) and `SWE-rebench 2026_03` (`dual-tool-v3`, `N=10`, `40` rollouts) with identical seeds, sampling parameters (`T=1.0`, `top_p=0.95`, `top_k=20`), and turn/container caps (`step_limit=45`, `max_tokens=16384`).
+- **FR-6.1 Controlled Multi-Arm Baseline**: Execute paired arms (`A1_react`, `A5_context`, `A3_edit`, `A7_patchwork`, plus visible `A3v_visible_edit`, `A7v_visible_patchwork`) across SWE-bench Pro (`dual-tool-v2`, `N=12`) and `SWE-rebench 2026_03` (`dual-tool-v3`, `N=10`, `3` seeds, `180` rollouts) with identical seeds, sampling parameters (`T=1.0`, `top_p=0.95`, `top_k=20`), and turn/container caps (`step_limit=45`, `max_tokens=16384`).
 - **FR-6.2 Non-Parametric & Parametric Statistical Suite**: Compute paired McNemar, Cochran's Q, Wilcoxon signed-rank, paired $t$-tests, $2\times 2$ RM-ANOVA, Benjamini–Hochberg FDR, Wilson CIs, and Cliff's delta (`benchmarks/eval/stats.py`). Full $N=40$, 320-rollout $2^3$ GLMM scheduled FYP-2.
 - **FR-6.3 Offline Demo & Role-Aware Evaluation**: Support reproducible offline demonstration (`benchmarks/final1_demo.py`) and prebuilt benchmark grading (`mini-swe-agent 2.4.6`).
 - **FR-7 CLI Containment**: Return exit code `2` with single-line `error: ...` messages on malformed inputs or missing targets across `m1 build`, `m2 rank/eval`, `m3 mutate/edit`, and `visualize`.
-- **FR-8 Interactive Graph Visualization & Quality Gates**: Generate self-contained HTML vis-network reports and enforce clean `pytest` (`496` tests), `ruff`, and `pyright` checks.
+- **FR-8 Interactive Graph Visualization & Quality Gates**: Generate self-contained HTML vis-network reports and enforce clean `pytest` (`505` tests), `ruff`, and `pyright` checks.
 
 ## 3. Non-Functional Requirements
 

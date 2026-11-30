@@ -1,7 +1,7 @@
 # Test, Deployment, and Handover Specification (Exit Gate 3)
 
 - **Document ID**: `PW-TDH-FINAL1`
-- **Version**: `2.1` (`29 November 2026`)
+- **Version**: `2.2` (`30 November 2026`)
 - **Compliance**: FAST *FYP Handbook 2026* Exit Gate 3 (Verification, Deployment, Rollback, and FYP-2 Handover)
 
 ## 1. Automated Verification Strategy & Observed Suite Coverage
@@ -12,19 +12,19 @@ Every code change must satisfy four automated quality gates executed inside the 
 |---|---|---|---|
 | **Static Type Check** | `.venv-linux/bin/pyright` and `.venv-linux/bin/pyright benchmarks` | `0` errors, `0` warnings | Clean |
 | **Lint & Format** | `.venv-linux/bin/ruff check .` and `.venv-linux/bin/ruff format --check .` | `0` diagnostics | Clean |
-| **Full Automated Test Suite** | `.venv-linux/bin/python -m pytest -q` | `100%` pass (`0` failures/skips) | **`496` passed** |
+| **Full Automated Test Suite** | `.venv-linux/bin/python -m pytest -q` | `100%` pass (`0` failures/skips) | **`505` passed** |
 | **Deterministic Graph & Demo** | `.venv-linux/bin/python benchmarks/final1_demo.py --docker` | Exit `0`, SHA-256 parity & sandbox probe pass | Verified |
 
-### Per-Module Automated Test Distribution (`496` Tests Total)
+### Per-Module Automated Test Distribution (`505` Tests Total)
 
 | Test Suite | Count | Covered Invariants |
 |---|---|---|
 | `tests/m1/` | `36` | Tree-sitter extraction, C3 diamond MRO, `OSError`/bad-UTF-8/symlink skips, SHA-256 golden hashes |
 | `tests/m2/` | `98` | Query cleaning, BM25F field scoring, PPR/NetworkX parity (`<= 1e-4`), RRF `k=60`, E1 gates, BOM/CRLF spans |
-| `tests/m3/` | `88` | Invisible `str_replace_editor`, CodeStruct Alg 1+2 (`view` expansion + AST boundary guard), CPython compile gate, `SiblingScopeGuard`, 14/14 mutants, Docker sandbox |
+| `tests/m3/` | `94` | Invisible `str_replace_editor` & visible CodeStruct (`read_unit`/`edit_unit`), Alg 1+2, CPython compile gate, `SiblingScopeGuard`, 14/14 mutants, Docker sandbox |
 | `tests/evalcorpus/` | `113` | Reproducible synthetic and real-world localization/edit fixture verification |
 | `tests/reporting/` | `22` | Factorial artifact schema integrity, summary tables, JSON serialization |
-| Root integration suites | `139` | `test_rebench_eval.py` (`66`), `test_eval_stats.py` (`25`), `test_cli_errors.py` (`21`), `test_final1_eval.py` (`9`), `test_m3_bridge.py` (`7`), `test_visualize.py` (`7`), `test_final1_demo.py` (`2`), `test_smoke.py` (`2`) |
+| Root integration suites | `142` | `test_rebench_eval.py` (`66`), `test_eval_stats.py` (`25`), `test_cli_errors.py` (`21`), `test_m3_bridge.py` (`10`), `test_final1_eval.py` (`9`), `test_visualize.py` (`7`), `test_final1_demo.py` (`2`), `test_smoke.py` (`2`) |
 
 ## 2. Deployment & Runtime Environment
 

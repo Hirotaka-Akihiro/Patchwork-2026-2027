@@ -24,7 +24,7 @@ Across Iterations~1 and~2, Patchwork delivers the complete FYP-1 core system:
 \toprule Member & Assigned Scope & Delivered FYP-1 Artifacts \& FYP-2 Forward Lead\\\midrule
 M.~Abdullah Ali\newline 23i-2523 & System Architecture; M1--M2, CLI, Vis & Delivered Tree-sitter CPG, C3 MRO, symlink containment, four-channel RRF, exact \path{/tokenize} packing, CLI, and interactive HTML visualizer. Next: M1/M2 scaling across 40 instances.\\
 M.~Abdullah Aamir\newline 23i-2538 & Methodology; M3 Editor \& Sandbox & Delivered invisible \texttt{str\_replace\_editor} (\textit{literal}/\textit{structured}), 6 F6 LibCST transforms, compile gate, sibling-scope guard, and \texttt{patchwork-sandbox:final1}. Next: M3/M4 retry boundaries.\\
-M.~Ibrahim Kiani\newline 23i-2536 & Evaluation; Stats, Trace Forensics \& M4--M5 & Delivered E1 \& $n=79$ benchmarks, \texttt{dual-tool-v2} (48) and \texttt{dual-tool-v3} (40) sweeps, \path{stats.py}, trace forensics, offline demo/case study, and 496-test CI verification. Next: M4 traceback loop, SQLite DB, and M5 $2^3$ GLMM.\\\bottomrule
+M.~Ibrahim Kiani\newline 23i-2536 & Evaluation; Stats, Trace Forensics \& M4--M5 & Delivered E1 \& $n=79$ benchmarks, \texttt{dual-tool-v2} (48) and 6-arm \texttt{dual-tool-v3} (180) sweeps, \path{stats.py}, trace forensics, offline demo/case study, and 505-test CI verification. Next: M4 traceback loop, SQLite DB, and M5 $2^3$ GLMM.\\\bottomrule
 \end{tabularx}
 \end{table}
 
@@ -40,7 +40,7 @@ PR~\#26 \& PR~\#28 & F6 Unicode/BOM spans, 6 LibCST ops, compile gate \& \texttt
 PR~\#33 (\texttt{b856119}) & C3 MRO, \path{/tokenize}, invisible \texttt{str\_replace\_editor}, sequential bridge parity. & 383 tests passing; zero Pyright/Ruff errors.\\
 PR~\#34 (\texttt{1a90959}) & Symlink \texttt{OSError} resilience \& 48-rollout \texttt{dual-tool-v2} SWE-bench Pro V2 baseline. & 11/12 resolved per arm; 384 tests; 0 editor errors.\\
 \texttt{e155e11}--\texttt{ba93c59} & CodeStruct Alg~1--2, \texttt{SWE-rebench 2026\_03} adapter + \path{stats.py}, and 40-rollout \texttt{dual-tool-v3} sweep. & 496 tests passing; 3/6/4/4 resolved; F2P sums 32/41/38/32 of 49.\\
-Final-1 Package (v2.1) & Frozen Mid-1 baseline, scrubbed \path{docs/final1/} v2.1 specs, trace forensics, multi-seed check \& Report v2.1. & 496 tests passing; live Docker demo verified.\\\bottomrule
+Final-1 Package (v2.2) & Frozen Mid-1 baseline, \path{docs/final1/} v2.2 specs, 120-rollout classic + 60-rollout visible-M3 \texttt{SWE-rebench} comparison (180 total) \& Report v2.2. & 505 tests passing; zero P2P regressions across 180 rollouts.\\\bottomrule
 \end{tabularx}
 \end{table}
 

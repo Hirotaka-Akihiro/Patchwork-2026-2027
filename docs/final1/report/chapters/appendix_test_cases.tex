@@ -1,7 +1,7 @@
 \chapter{Detailed Test Cases and Empirical Verification}
 \label{app:tests}
 
-The automated verification suite executes 496 tests with 100\% pass rate alongside Ruff and Pyright gates. Table~\ref{tab:test-cases} summarizes representative verification suites spanning M1--M3, CLI containment, statistical inference, \texttt{SWE-rebench} evaluation, and the offline Final-1 demo.
+The automated verification suite executes 505 tests with 100\% pass rate alongside Ruff and Pyright gates. Table~\ref{tab:test-cases} summarizes representative verification suites spanning M1--M3, CLI containment, statistical inference, \texttt{SWE-rebench} evaluation, and the offline Final-1 demo.
 
 \begin{longtable}{@{}p{0.10\linewidth}p{0.34\linewidth}p{0.48\linewidth}@{}}
 \caption{Representative test cases, fixtures, and Final-1 verification oracles.}\label{tab:test-cases}\\
@@ -17,5 +17,5 @@ TC-14--15 & M3 CPython compile gate \& \texttt{SiblingScopeGuard} & Syntax error
 TC-16--17 & M3 6 F6 LibCST transforms \& 14/14 mutation suite & Byte-exact transforms; wrong F6 span raises \texttt{TargetNotFoundError}; \path{tests/m3/}.\\
 TC-18 & Isolated Docker sandbox (\texttt{patchwork-\allowbreak sandbox:final1}) & \texttt{--network none}, read-only \path{/src_ro:ro} container passes pytest; clean fallback when unavailable.\\
 TC-19 & Offline panel walkthrough (\path{benchmarks/final1_demo.py}) & Verifies M1--M3 failure cases, parity rescue, and Docker probe end-to-end; \path{tests/test_final1_demo.py}.\\
-TC-20 & CodeStruct Alg~1--2, stats \& \texttt{SWE-rebench} adapter & Verified symbol expansion/AST guards, McNemar/Cochran's $Q$/RM-ANOVA/FDR parity, and Parquet/role-aware grading (\path{tests/m3/}, \path{test_eval_stats.py}, \path{test_rebench_eval.py}).\\\bottomrule
+TC-20 & CodeStruct Alg~1--2, visible \texttt{read\_unit}/\texttt{edit\_unit}, stats \& \texttt{SWE-rebench} & Verified symbol expansion/AST guards, visible CodeStruct RPC, McNemar/Cochran's $Q$/RM-ANOVA/FDR parity, and Parquet/role-aware grading (\path{tests/m3/}, \path{test_m3_bridge.py}, \path{test_eval_stats.py}, \path{test_rebench_eval.py}).\\\bottomrule
 \end{longtable}

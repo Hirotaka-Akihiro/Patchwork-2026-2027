@@ -16,7 +16,7 @@
 | `pyarrow` | `26.0.0` | `>=16.0` (dev) | Apache-2.0 | Reading `SWE-rebench 2026_03` Parquet benchmark splits | Disclosed (Form 13) |
 | `unidiff` | `1.0.1` | `>=1.0` (dev) | MIT | Unified diff parsing & patch manipulation for evaluation grading | Disclosed (Form 13) |
 | `mini-swe-agent` | `2.4.6` | `>=2.4.0` (dev) | MIT | Paired baseline agent loop & Docker environment wrapper (`benchmarks/mswea_bridge.py`) | Disclosed (Form 13) |
-| `pytest` | `9.1.1` | `>=8.0` (dev) | MIT | Automated verification runner (`496` tests) | Disclosed (Form 13) |
+| `pytest` | `9.1.1` | `>=8.0` (dev) | MIT | Automated verification runner (`505` tests) | Disclosed (Form 13) |
 | `ruff` | `0.16.9` | `>=0.5` (dev) | MIT | Lint (`E,F,I,UP,B`) & code formatting gate | Disclosed (Form 13) |
 | `pyright` | `1.1.414` | `>=1.1` (dev) | MIT | Strict static type checker across `src/`, `tests/`, and `benchmarks/` | Disclosed (Form 13) |
 

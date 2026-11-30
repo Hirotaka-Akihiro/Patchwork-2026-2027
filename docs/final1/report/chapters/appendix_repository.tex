@@ -8,10 +8,11 @@ Table~\ref{tab:audit-checks} catalogs the primary implementation, test, institut
 \toprule Artifact & Verification Invariant and Artifact Description\\\midrule\endfirsthead
 \toprule Artifact & Verification Invariant and Artifact Description\\\midrule\endhead
 Production Package & \path{src/patchwork/}: M1 (\path{m1_graph}), M2 (\path{m2_retrieval}), M3 (\path{m3_editing} + Docker sandbox), \path{cli.py}, \path{visualize.py}.\\
-Automated Test Suite & \path{tests/}: 496 passing tests (M1: 36, M2: 98, M3: 88, EvalCorpus: 113, Reporting: 22, Root integration/eval/stats/rebench/vis/CLI: 139).\\
+Automated Test Suite & \path{tests/}: 505 passing tests (M1: 36, M2: 98, M3: 94, EvalCorpus: 113, Reporting: 22, Root integration/eval/stats/rebench/vis/CLI: 142).\\
 Final-1 Live Demo & \path{benchmarks/final1_demo.py} \& \path{docs/final1/demo/demo_walkthrough.json} + interactive \path{requests_visualizer.html}.\\
 2$\times$2 Parity Baseline & \path{benchmarks/results/final1_dual_tool_factorial.json}: 12 SWE-bench Pro V2 instances $\times$ 4 arms (48 sequential rollouts, 11/12 resolved per arm, 0 editor errors).\\
+6-Arm \texttt{SWE-rebench} Dataset & \path{benchmarks/results/final1_rebench_6arm_3seed_comparison.json}: 10 instances $\times$ 6 arms $\times$ 3 seeds (180 sequential rollouts comparing classic $E=0/1$ vs.\ visible CodeStruct $E=2$).\\
 Empirical Case Study & \path{docs/final1/case-study.md}: Trace analysis of \texttt{openlibrary-111347e}, \texttt{qutebrowser-6b320dc}, and \texttt{qutebrowser-35168ad}.\\
 Retrieval Benchmarks & \path{benchmarks/results/m2-e1.json} \& \path{docs/eval/swebench-pro-results.json} ($n=79$ held-out Qutebrowser).\\
-Versioned Governance & \path{docs/final1/}: SRS/SDS/RTM v2.1, TDHP, \texttt{rebench-analysis.md}, Form~10/12/13 disclosures, ownership map, and running AI usage log; \path{docs/mid1/} frozen at Week~8.\\\bottomrule
+Versioned Governance & \path{docs/final1/}: SRS/SDS/RTM v2.2, TDHP, \texttt{rebench-analysis.md}, Form~10/12/13 disclosures, ownership map, and running AI usage log; \path{docs/mid1/} frozen at Week~8.\\\bottomrule
 \end{longtable}

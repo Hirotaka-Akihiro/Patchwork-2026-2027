@@ -598,3 +598,293 @@ class TestRunAgentArmRepoRoot:
                 arm_name="A2_context",
                 repo_root=None,
             )
+
+
+# ---------------------------------------------------------------------------
+# Gold-gate verification: a gold-failing instance is excluded and replaced so
+# exactly ``max_instances`` gold-verified instances are evaluated.
+# ---------------------------------------------------------------------------
+
+
+def _rebench_bundle(tmp_path: Path, instance_id: str) -> Any:
+    from benchmarks.eval.rebench import RebenchTaskBundle
+
+    workspaces = tmp_path / "workspaces"
+    workspace_dir = workspaces / instance_id
+    workspace_dir.mkdir(parents=True, exist_ok=True)
+    return RebenchTaskBundle(
+        instance_id=instance_id,
+        repo="org/repo",
+        base_commit="cafebabe",
+        created_at="2026-01-01 00:00:00",
+        image="swerebench/eval.img:latest",
+        instruction_md="A code repository is available. Resolve the issue.",
+        pr_description="Fix it.",
+        workspace_dir=workspace_dir,
+        patch="diff --git a/src/a.py b/src/a.py\n+x",
+        test_patch="diff --git a/tests/t.py b/tests/t.py\n+x",
+        fail_to_pass=("tests/t.py::t",),
+        pass_to_pass=("tests/t.py::p",),
+        test_cmd="python -m pytest -rA",
+        log_parser="parse_log_pytest",
+        num_modified_files=1,
+    )
+
+
+def _arm_result(instance_id: str, resolved: bool) -> dict[str, Any]:
+    """A minimal valid per-instance result (all 4 arms) for the report builder."""
+    arms: dict[str, Any] = {}
+    for name in ("A1_react", "A2_context", "A3_edit", "A4_full"):
+        arms[name] = {
+            "arm": name,
+            "instance_id": instance_id,
+            "steps": 3,
+            "total_tokens": 100,
+            "prompt_tokens": 50,
+            "completion_tokens": 40,
+            "reasoning_tokens": 10,
+            "wall_time_s": 5.0,
+            "graph_build_s": 0.0,
+            "tool_calls_by_name": {},
+            "editor_telemetry": {},
+            "grade": {"resolved": resolved},
+        }
+    return {
+        "instance_id": instance_id,
+        "base_commit": "cafebabe",
+        "image": "swerebench/eval.img:latest",
+        "benchmark": "swe-rebench",
+        "arms": arms,
+    }
+
+
+def _verdict(instance_id: str, *, gold_resolved: bool, empty_resolved: bool) -> dict[str, Any]:
+    """A verification verdict shaped like ``verify_rebench_gold_and_empty``."""
+    sandbox = {"status": "passed" if gold_resolved else "failed"}
+    return {
+        "instance_id": instance_id,
+        "image": "swerebench/eval.img:latest",
+        "gold_resolved": gold_resolved,
+        "empty_resolved": empty_resolved,
+        "gold": {"resolved": gold_resolved, "sandbox_outcome": sandbox},
+        "empty": {"resolved": empty_resolved},
+        "valid": bool(gold_resolved) and (not empty_resolved),
+    }
+
+
+class TestGoldGateVerification:
+    def test_gold_failing_instance_excluded_and_replaced(self, tmp_path: Path, monkeypatch) -> None:
+        """When ``verify_gold=True``, a gold-failing instance is recorded in
+        ``excluded_by_gold_gate`` and replaced by the next preregistered
+        candidate so exactly ``max_instances`` gold-verified instances are
+        evaluated (no pre-truncation to ``max_instances``)."""
+        import benchmarks.eval.runner as runner_mod
+
+        instance_ids = ["i1", "i2", "i3"]
+        # i1 fails the gold gate; i2 and i3 pass.
+        verdicts = {
+            "i1": _verdict("i1", gold_resolved=False, empty_resolved=False),
+            "i2": _verdict("i2", gold_resolved=True, empty_resolved=False),
+            "i3": _verdict("i3", gold_resolved=True, empty_resolved=False),
+        }
+        evaluated: list[str] = []
+
+        # Deterministic preregistered candidate order (NOT pre-truncated):
+        # all three candidates are visible to the gold-gate walk.
+        monkeypatch.setattr(
+            runner_mod,
+            "select_preregistered_candidates",
+            lambda parquet, **kw: [{"instance_id": i} for i in instance_ids],
+        )
+        monkeypatch.setattr(
+            runner_mod,
+            "ensure_rebench_bundle",
+            lambda iid, **kw: (_rebench_bundle(tmp_path, iid), {"image": "img", "pulled": False}),
+        )
+        monkeypatch.setattr(
+            runner_mod,
+            "_run_gold_gate",
+            lambda bundle, **kw: verdicts[bundle.instance_id],
+        )
+
+        def fake_evaluate_instance(bundle, **kw):
+            evaluated.append(bundle.instance_id)
+            return _arm_result(bundle.instance_id, resolved=False)
+
+        monkeypatch.setattr(runner_mod, "evaluate_instance", fake_evaluate_instance)
+        monkeypatch.setattr(runner_mod, "scrape_vllm_metrics", lambda *a, **kw: None)
+        monkeypatch.setattr(runner_mod, "compute_metrics_delta", lambda *a, **kw: None)
+
+        report = runner_mod.run_evaluation(
+            instance_ids,
+            benchmark="swe-rebench",
+            max_instances=2,
+            verify_gold=True,
+            rebench_parquet=tmp_path / "leaderboard.parquet",
+            rebench_workspaces=tmp_path / "workspaces",
+        )
+
+        # i1 (gold-failing) was excluded and never evaluated.
+        assert evaluated == ["i2", "i3"]
+        assert report["excluded_by_gold_gate"] == [
+            {
+                "instance_id": "i1",
+                "repo": "org/repo",
+                "reason": "gold_patch_does_not_resolve",
+                "gold_resolved": False,
+                "empty_f2p_failed": True,
+            }
+        ]
+        # Exactly ``max_instances`` gold-verified instances were evaluated.
+        assert [r["instance_id"] for r in report["instances"]] == ["i2", "i3"]
+        assert len(report["instances"]) == 2
+
+    def test_all_valid_instances_no_exclusions(self, tmp_path: Path, monkeypatch) -> None:
+        """When every candidate passes the gold gate, nothing is excluded and
+        the first ``max_instances`` are evaluated in preregistered order."""
+        import benchmarks.eval.runner as runner_mod
+
+        instance_ids = ["i1", "i2", "i3", "i4"]
+        verdicts = {i: _verdict(i, gold_resolved=True, empty_resolved=False) for i in instance_ids}
+        evaluated: list[str] = []
+
+        monkeypatch.setattr(
+            runner_mod,
+            "select_preregistered_candidates",
+            lambda parquet, **kw: [{"instance_id": i} for i in instance_ids],
+        )
+        monkeypatch.setattr(
+            runner_mod,
+            "ensure_rebench_bundle",
+            lambda iid, **kw: (_rebench_bundle(tmp_path, iid), {"image": "img", "pulled": False}),
+        )
+        monkeypatch.setattr(
+            runner_mod, "_run_gold_gate", lambda bundle, **kw: verdicts[bundle.instance_id]
+        )
+
+        def fake_evaluate_instance(bundle, **kw):
+            evaluated.append(bundle.instance_id)
+            return _arm_result(bundle.instance_id, resolved=False)
+
+        monkeypatch.setattr(runner_mod, "evaluate_instance", fake_evaluate_instance)
+        monkeypatch.setattr(runner_mod, "scrape_vllm_metrics", lambda *a, **kw: None)
+        monkeypatch.setattr(runner_mod, "compute_metrics_delta", lambda *a, **kw: None)
+
+        report = runner_mod.run_evaluation(
+            instance_ids,
+            benchmark="swe-rebench",
+            max_instances=3,
+            verify_gold=True,
+            rebench_parquet=tmp_path / "leaderboard.parquet",
+            rebench_workspaces=tmp_path / "workspaces",
+        )
+
+        assert evaluated == ["i1", "i2", "i3"]
+        assert report.get("excluded_by_gold_gate", []) == []
+        assert [r["instance_id"] for r in report["instances"]] == ["i1", "i2", "i3"]
+
+    def test_empty_patch_passes_all_f2p_excluded(self, tmp_path: Path, monkeypatch) -> None:
+        """An instance whose empty patch already passes all F2P is excluded
+        with the ``empty_patch_passes_all_f2p`` reason and replaced."""
+        import benchmarks.eval.runner as runner_mod
+
+        instance_ids = ["i1", "i2"]
+        # i1: gold resolves but the empty patch ALSO passes all F2P (invalid).
+        # i2: valid.
+        verdicts = {
+            "i1": _verdict("i1", gold_resolved=True, empty_resolved=True),
+            "i2": _verdict("i2", gold_resolved=True, empty_resolved=False),
+        }
+        evaluated: list[str] = []
+
+        monkeypatch.setattr(
+            runner_mod,
+            "select_preregistered_candidates",
+            lambda parquet, **kw: [{"instance_id": i} for i in instance_ids],
+        )
+        monkeypatch.setattr(
+            runner_mod,
+            "ensure_rebench_bundle",
+            lambda iid, **kw: (_rebench_bundle(tmp_path, iid), {"image": "img", "pulled": False}),
+        )
+        monkeypatch.setattr(
+            runner_mod, "_run_gold_gate", lambda bundle, **kw: verdicts[bundle.instance_id]
+        )
+
+        def fake_evaluate_instance(bundle, **kw):
+            evaluated.append(bundle.instance_id)
+            return _arm_result(bundle.instance_id, resolved=False)
+
+        monkeypatch.setattr(runner_mod, "evaluate_instance", fake_evaluate_instance)
+        monkeypatch.setattr(runner_mod, "scrape_vllm_metrics", lambda *a, **kw: None)
+        monkeypatch.setattr(runner_mod, "compute_metrics_delta", lambda *a, **kw: None)
+
+        report = runner_mod.run_evaluation(
+            instance_ids,
+            benchmark="swe-rebench",
+            max_instances=1,
+            verify_gold=True,
+            rebench_parquet=tmp_path / "leaderboard.parquet",
+            rebench_workspaces=tmp_path / "workspaces",
+        )
+
+        assert evaluated == ["i2"]
+        assert report["excluded_by_gold_gate"] == [
+            {
+                "instance_id": "i1",
+                "repo": "org/repo",
+                "reason": "empty_patch_passes_all_f2p",
+                "gold_resolved": True,
+                "empty_f2p_failed": False,
+            }
+        ]
+        assert [r["instance_id"] for r in report["instances"]] == ["i2"]
+
+    def test_candidates_exhausted_before_target(self, tmp_path: Path, monkeypatch) -> None:
+        """If candidates are exhausted before reaching ``max_instances``, the
+        run evaluates however many gold-verified remain and records the rest
+        as excluded (no crash, no fabricated instances)."""
+        import benchmarks.eval.runner as runner_mod
+
+        instance_ids = ["i1", "i2"]
+        verdicts = {
+            "i1": _verdict("i1", gold_resolved=False, empty_resolved=False),
+            "i2": _verdict("i2", gold_resolved=True, empty_resolved=False),
+        }
+        evaluated: list[str] = []
+
+        monkeypatch.setattr(
+            runner_mod,
+            "select_preregistered_candidates",
+            lambda parquet, **kw: [{"instance_id": i} for i in instance_ids],
+        )
+        monkeypatch.setattr(
+            runner_mod,
+            "ensure_rebench_bundle",
+            lambda iid, **kw: (_rebench_bundle(tmp_path, iid), {"image": "img", "pulled": False}),
+        )
+        monkeypatch.setattr(
+            runner_mod, "_run_gold_gate", lambda bundle, **kw: verdicts[bundle.instance_id]
+        )
+
+        def fake_evaluate_instance(bundle, **kw):
+            evaluated.append(bundle.instance_id)
+            return _arm_result(bundle.instance_id, resolved=False)
+
+        monkeypatch.setattr(runner_mod, "evaluate_instance", fake_evaluate_instance)
+        monkeypatch.setattr(runner_mod, "scrape_vllm_metrics", lambda *a, **kw: None)
+        monkeypatch.setattr(runner_mod, "compute_metrics_delta", lambda *a, **kw: None)
+
+        # Target 5, but only 1 candidate survives the gold gate.
+        report = runner_mod.run_evaluation(
+            instance_ids,
+            benchmark="swe-rebench",
+            max_instances=5,
+            verify_gold=True,
+            rebench_parquet=tmp_path / "leaderboard.parquet",
+            rebench_workspaces=tmp_path / "workspaces",
+        )
+
+        assert evaluated == ["i2"]
+        assert [r["instance_id"] for r in report["instances"]] == ["i2"]
+        assert [e["instance_id"] for e in report["excluded_by_gold_gate"]] == ["i1"]

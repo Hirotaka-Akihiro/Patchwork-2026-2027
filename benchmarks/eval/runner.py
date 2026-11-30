@@ -55,6 +55,8 @@ from benchmarks.eval.rebench import (
     extract_workspace_from_image,
     grade_patch_rebench,
     load_rebench_row,
+    select_preregistered_candidates,
+    verify_rebench_gold_and_empty,
 )
 from benchmarks.eval.vllm import (
     DEFAULT_METRICS_URL,
@@ -126,6 +128,49 @@ def _grade_bundle(bundle: TaskBundle, patch_text: str, *, grader_timeout_s: floa
     if isinstance(bundle, RebenchTaskBundle):
         return grade_patch_rebench(bundle, patch_text, timeout_s=grader_timeout_s)
     return grade_patch_v2(bundle, patch_text, timeout_s=grader_timeout_s)
+
+
+# ---------------------------------------------------------------------------
+# Gold-gate helpers (swe-rebench)
+# ---------------------------------------------------------------------------
+
+
+def _gold_check_cache_path(bundle: RebenchTaskBundle) -> Path:
+    """Cache path for an instance's outcome-independent gold+empty verdict."""
+    return bundle.workspace_dir.parent / f".gold_check_{bundle.instance_id}.json"
+
+
+def _gold_gate_reason(verdict: dict[str, Any]) -> str:
+    """Human-readable reason for a gold-gate failure (priority-ordered)."""
+    gold = verdict.get("gold") or {}
+    sandbox = gold.get("sandbox_outcome") or {}
+    if isinstance(sandbox, dict) and sandbox.get("status") == "unavailable":
+        return "docker_image_or_container_failed"
+    if verdict.get("empty_resolved"):
+        return "empty_patch_passes_all_f2p"
+    return "gold_patch_does_not_resolve"
+
+
+def _run_gold_gate(
+    bundle: RebenchTaskBundle,
+    *,
+    grader_timeout_s: float,
+) -> dict[str, Any]:
+    """Run (or load from cache) the outcome-independent gold+empty verification.
+
+    The verdict is cached at ``.gold_check_<instance_id>.json`` in the parent
+    of the bundle's workspace directory, so resumed runs skip the Docker work
+    entirely.
+    """
+    cache_path = _gold_check_cache_path(bundle)
+    if cache_path.is_file():
+        try:
+            return json.loads(cache_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            pass  # corrupt cache — fall through to re-run
+    verdict = verify_rebench_gold_and_empty(bundle, timeout_s=grader_timeout_s)
+    write_atomic_json(cache_path, verdict)
+    return verdict
 
 
 # ---------------------------------------------------------------------------
@@ -346,12 +391,17 @@ def evaluate_instance(
     benchmark: str = BENCHMARK_SWEBENCH_PRO_V2,
     bridge_contract: str = LIT_4ARM_CONTRACT_VERSION,
     instance_idx: int = 0,
+    total_instances: int = 1,
 ) -> dict[str, Any]:
     """Evaluate all selected arms sequentially for a single task bundle.
 
     Arms are executed in :func:`latin_square_arm_order` (rotated by
     ``instance_idx``) to counteract execution-order effects.  Every arm
     receives the exact identical raw problem statement.
+
+    ``total_instances`` is the count of gold-verified instances in the run;
+    it is used only to render the ``[i/N]`` progress prefix so live runs are
+    100% observable (``[i/N] <instance> <arm> pos=<p>: ...``).
     """
     out: dict[str, Any] = {
         "instance_id": bundle.instance_id,
@@ -361,9 +411,13 @@ def evaluate_instance(
         "arms": {},
     }
     short_id = bundle.instance_id[:35]
+    instance_num = instance_idx + 1
+    total = max(total_instances, 1)
 
     ordered = latin_square_arm_order(arms, instance_idx)
     for position, arm_name in enumerate(ordered):
+        prefix = f"[{instance_num}/{total}] {short_id} {arm_name} pos={position}"
+        print(f"{prefix}:", flush=True)
         _LOGGER.info("[%s] >>> Starting %s arm (position %d)...", short_id, arm_name, position)
         out["arms"][arm_name] = run_agent_arm(
             bundle,
@@ -388,12 +442,16 @@ def evaluate_instance(
             bridge_contract=bridge_contract,
         )
         arm_res = out["arms"][arm_name]
+        resolved = arm_res["grade"].get("resolved")
+        steps = arm_res.get("steps")
+        wall = arm_res.get("wall_time_s", 0.0)
+        print(f"{prefix}: resolved={resolved} steps={steps} wall={wall:.1f}s", flush=True)
         _LOGGER.info(
             "[%s] <<< %s finished: resolved=%s, steps=%s, tokens=%s",
             short_id,
             arm_name,
-            arm_res["grade"].get("resolved"),
-            arm_res.get("steps"),
+            resolved,
+            steps,
             arm_res.get("total_tokens"),
         )
     return out
@@ -430,6 +488,7 @@ def run_evaluation(
     rebench_parquet: Path = DEFAULT_REBENCH_PARQUET,
     rebench_workspaces: Path = DEFAULT_REBENCH_WORKSPACES,
     max_instances: int | None = None,
+    verify_gold: bool = False,
 ) -> dict[str, Any]:
     """Run the full 4-arm evaluation over ``instance_ids``.
 
@@ -454,40 +513,22 @@ def run_evaluation(
         bridge_contract: Contract version string.
         rebench_parquet: SWE-rebench leaderboard parquet path.
         rebench_workspaces: SWE-rebench workspaces directory.
-        max_instances: Limit to first N instances (for pilot runs).
+        max_instances: Target number of gold-verified instances to evaluate.
+            With ``verify_gold=True`` this is a target count, not a pre-
+            truncation: the candidate list is walked in deterministic
+            preregistered order until ``max_instances`` gold-verified
+            instances are collected (or candidates are exhausted). Without
+            ``verify_gold`` it truncates the first N candidates.
+        verify_gold: For ``swe-rebench`` only: run the outcome-independent
+            gold+empty verification gate on each candidate before evaluating.
+            Failing instances are skipped and recorded in
+            ``report["excluded_by_gold_gate"]``.
 
     Returns:
         The canonical evaluation report dict.
     """
     selected_arms = list(arms)
-
-    # Determine which instances are SWE-bench Pro V2 vs SWE-rebench.
-    # SWE-bench Pro V2 instances follow the pattern "instance_org__repo-<hash>[-vN]".
-    # SWE-rebench instances are plain strings from the parquet.
     is_rebench = benchmark == BENCHMARK_SWE_REBENCH
-
-    bundles: list[TaskBundle] = []
-    image_pulls: list[dict[str, Any]] = []
-
-    ids = instance_ids
-    if max_instances is not None and max_instances > 0:
-        ids = list(ids)[:max_instances]
-
-    if is_rebench:
-        for iid in ids:
-            bundle, pull_info = ensure_rebench_bundle(
-                iid,
-                parquet_path=rebench_parquet,
-                workspaces_dir=rebench_workspaces,
-            )
-            bundles.append(bundle)
-            image_pulls.append(pull_info)
-    else:
-        commits = resolve_base_commit_map(ids)
-        for iid in ids:
-            bundle = ensure_v2_task_bundle(iid, base_commit_map=commits)
-            bundles.append(bundle)
-            image_pulls.append(ensure_v2_image(bundle.image))
 
     cache_config = make_arm_cache_config(
         model_name=model_name,
@@ -501,8 +542,72 @@ def run_evaluation(
     )
 
     metrics_before = scrape_vllm_metrics(metrics_url, vllm_base_url=vllm_base_url)
-
     t0 = time.monotonic()
+
+    bundles: list[TaskBundle] = []
+    image_pulls: list[dict[str, Any]] = []
+    excluded_by_gold_gate: list[dict[str, Any]] = []
+
+    if verify_gold and is_rebench:
+        # Deterministic preregistered candidate order — NOT pre-truncated.
+        candidates = [
+            c["instance_id"]
+            for c in select_preregistered_candidates(rebench_parquet)
+            if c["instance_id"] in set(instance_ids)
+        ]
+        print(
+            f"[gold-gate] {len(candidates)} preregistered candidates; "
+            f"target {max_instances} gold-verified instances",
+            flush=True,
+        )
+        verified: list[TaskBundle] = []
+        verified_pulls: list[dict[str, Any]] = []
+        for cand_id in candidates:
+            if max_instances is not None and len(verified) >= max_instances:
+                break
+            bundle, pull_info = ensure_rebench_bundle(
+                cand_id,
+                parquet_path=rebench_parquet,
+                workspaces_dir=rebench_workspaces,
+            )
+            print(f"[gold-gate] checking {cand_id} ...", flush=True)
+            verdict = _run_gold_gate(bundle, grader_timeout_s=grader_timeout_s)
+            if verdict.get("valid"):
+                print(f"[gold-gate] PASS {cand_id}", flush=True)
+                verified.append(bundle)
+                verified_pulls.append(pull_info)
+            else:
+                entry = {
+                    "instance_id": cand_id,
+                    "repo": bundle.repo,
+                    "reason": _gold_gate_reason(verdict),
+                    "gold_resolved": bool(verdict.get("gold_resolved")),
+                    "empty_f2p_failed": not bool(verdict.get("empty_resolved")),
+                }
+                excluded_by_gold_gate.append(entry)
+                print(f"[gold-gate] SKIP {cand_id}: {entry['reason']}", flush=True)
+        bundles = verified
+        image_pulls = verified_pulls
+    else:
+        ids = list(instance_ids)
+        if max_instances is not None and max_instances > 0:
+            ids = ids[:max_instances]
+        if is_rebench:
+            for iid in ids:
+                bundle, pull_info = ensure_rebench_bundle(
+                    iid,
+                    parquet_path=rebench_parquet,
+                    workspaces_dir=rebench_workspaces,
+                )
+                bundles.append(bundle)
+                image_pulls.append(pull_info)
+        else:
+            commits = resolve_base_commit_map(ids)
+            for iid in ids:
+                bundle = ensure_v2_task_bundle(iid, base_commit_map=commits)
+                bundles.append(bundle)
+                image_pulls.append(ensure_v2_image(bundle.image))
+
     results: list[dict[str, Any]] = []
     for idx, bundle in enumerate(bundles):
         results.append(
@@ -528,6 +633,7 @@ def run_evaluation(
                 benchmark=benchmark,
                 bridge_contract=bridge_contract,
                 instance_idx=idx,
+                total_instances=len(bundles),
             )
         )
         if out_path is not None:
@@ -547,7 +653,7 @@ def run_evaluation(
     metrics_delta = compute_metrics_delta(metrics_before, metrics_after)
     wall_s = round(time.monotonic() - t0, 3)
 
-    return build_evaluation_report(
+    report = build_evaluation_report(
         model_name=model_name,
         vllm_base_url=vllm_base_url,
         e1_note=E1_DIAGNOSTIC_NOTE,
@@ -559,6 +665,9 @@ def run_evaluation(
         bridge_contract=bridge_contract,
         benchmark=benchmark,
     )
+    if excluded_by_gold_gate:
+        report["excluded_by_gold_gate"] = excluded_by_gold_gate
+    return report
 
 
 # ---------------------------------------------------------------------------
@@ -654,18 +763,25 @@ def main(argv: list[str] | None = None) -> int:
         _LOGGER.error("SWE-bench Pro V2 runner requires --split and tasks dir")
         return 1
 
-    if args.max_instances is not None:
-        all_ids = all_ids[: args.max_instances]
-
     if not all_ids:
         _LOGGER.error("No instances found for split %s", args.split)
         return 1
 
+    # ``--verify-gold`` walks the preregistered candidates in deterministic
+    # order until ``--max-instances`` gold-verified instances are collected,
+    # so the candidate list must NOT be pre-truncated here (that would skip
+    # over gold-failing candidates that a later candidate could replace).
+    if args.max_instances is not None and not args.verify_gold:
+        all_ids = all_ids[: args.max_instances]
+
     _LOGGER.info(
-        "Launching 4-arm evaluation: %d instances, arms=%s, step_limit=%d",
+        "Launching 4-arm evaluation: %d candidates (target %s instances), "
+        "arms=%s, step_limit=%d, verify_gold=%s",
         len(all_ids),
+        args.max_instances if args.max_instances is not None else "all",
         selected_arms,
         args.step_limit,
+        args.verify_gold,
     )
 
     report = run_evaluation(
@@ -676,6 +792,8 @@ def main(argv: list[str] | None = None) -> int:
         trajectory_dir=trajs_dir,
         resume=resume,
         benchmark=args.benchmark,
+        max_instances=args.max_instances,
+        verify_gold=args.verify_gold,
     )
 
     _LOGGER.info(

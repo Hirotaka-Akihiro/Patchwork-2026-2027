@@ -1,12 +1,18 @@
-"""Stdlib-only container client forwarding ``str_replace_editor`` over ``/pw``."""
+"""Stdlib-only container client forwarding the 4-arm tool contract over ``/pw``."""
 
 from __future__ import annotations
 
 import os
 from pathlib import Path
 
+#: Tools that operate on a container file (need path resolution + file staging).
+_FILE_TOOLS = ("readCode", "editCode", "read_unit", "edit_unit", "str_replace_editor")
+#: Tools with no ``path`` argument (forwarded as a bare RPC payload).
+_GRAPH_TOOLS = ("search_entity", "traverse_graph")
+_ALL_TOOLS = _FILE_TOOLS + _GRAPH_TOOLS
+
 EDITOR_CLIENT_SCRIPT = '''#!/usr/bin/env python3
-"""Container-side stdlib client for host-backed str_replace_editor execution."""
+"""Container-side stdlib client forwarding bridge tool calls to the host worker."""
 
 from __future__ import annotations
 
@@ -20,6 +26,23 @@ import uuid
 from pathlib import Path
 
 _MAX_DIR_DEPTH = 2
+
+_FILE_TOOLS = ("readCode", "editCode", "read_unit", "edit_unit", "str_replace_editor")
+_GRAPH_TOOLS = ("search_entity", "traverse_graph")
+
+
+def _atomic_write_bytes(path: Path, data: bytes) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f".{path.name}.pw.{os.getpid()}.tmp")
+    try:
+        tmp.write_bytes(data)
+        os.replace(tmp, path)
+    finally:
+        if tmp.exists():
+            try:
+                tmp.unlink()
+            except OSError:
+                pass
 
 
 def _resolve_repo_path(repo_root: Path, raw_path: str) -> tuple[Path, str]:
@@ -54,32 +77,18 @@ def _collect_dir_entries(target: Path) -> list[str]:
     return entries
 
 
-def _atomic_write_bytes(path: Path, data: bytes) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(f".{path.name}.pw.{os.getpid()}.tmp")
-    try:
-        tmp.write_bytes(data)
-        os.replace(tmp, path)
-    finally:
-        if tmp.exists():
-            try:
-                tmp.unlink()
-            except OSError:
-                pass
-
-
 def _rpc_call(bridge_dir: Path, payload: dict[str, object], timeout_s: float = 60.0) -> dict:
     req_dir = bridge_dir / "requests"
     resp_dir = bridge_dir / "responses"
     req_id = str(payload["id"])
     req_tmp = req_dir / f".{req_id}.tmp"
     req_file = req_dir / f"{req_id}.json"
-    resp_file = resp_dir / f"{req_id}.json"
     req_tmp.write_text(json.dumps(payload), encoding="utf-8")
     os.replace(req_tmp, req_file)
 
     deadline = time.monotonic() + timeout_s
     while time.monotonic() < deadline:
+        resp_file = resp_dir / f"{req_id}.json"
         if resp_file.is_file():
             raw = resp_file.read_text(encoding="utf-8")
             try:
@@ -88,7 +97,7 @@ def _rpc_call(bridge_dir: Path, payload: dict[str, object], timeout_s: float = 6
                 pass
             return json.loads(raw)
         time.sleep(0.01)
-    raise TimeoutError(f"editor bridge timed out after {timeout_s:.1f}s")
+    raise TimeoutError(f"bridge timed out after {timeout_s:.1f}s")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -97,7 +106,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--tool",
         default="str_replace_editor",
-        choices=("str_replace_editor", "read_unit", "edit_unit"),
+        choices=tuple(_FILE_TOOLS) + tuple(_GRAPH_TOOLS),
         help="Tool name being forwarded over the bridge",
     )
     args = parser.parse_args(argv)
@@ -105,46 +114,57 @@ def main(argv: list[str] | None = None) -> int:
     bridge_dir = Path(os.environ.get("PW_BRIDGE_DIR", "/pw"))
     repo_root = Path(os.environ.get("PW_REPO_ROOT") or os.getcwd())
     tool_args = json.loads(base64.b64decode(args.payload_b64.encode("ascii")).decode("utf-8"))
+    req_id = uuid.uuid4().hex
 
-    command = str(tool_args.get("command") or tool_args.get("operation") or "")
-    raw_path = str(tool_args.get("path") or "")
-    try:
-        target, rel_path = _resolve_repo_path(repo_root, raw_path)
-    except Exception as exc:
-        print(f"error: invalid path {raw_path!r}: {exc}")
-        return 1
+    if args.tool in _GRAPH_TOOLS:
+        # Graph tools take no `path` argument: forward the payload directly.
+        resp = _rpc_call(bridge_dir, {"id": req_id, "tool": args.tool, "args": tool_args})
+    else:
+        command = str(tool_args.get("command") or tool_args.get("operation") or "")
+        raw_path = str(tool_args.get("path") or "")
+        try:
+            target, rel_path = _resolve_repo_path(repo_root, raw_path)
+        except Exception as exc:
+            print(f"error: invalid path {raw_path!r}: {exc}")
+            return 1
 
-    is_dir = target.is_dir()
-    file_b64 = None
-    dir_entries = None
-    if is_dir:
-        dir_entries = _collect_dir_entries(target)
-    elif target.is_file():
-        file_b64 = base64.b64encode(target.read_bytes()).decode("ascii")
+        is_dir = target.is_dir()
+        file_b64 = None
+        dir_entries = None
+        if is_dir:
+            dir_entries = _collect_dir_entries(target)
+        elif target.is_file():
+            file_b64 = base64.b64encode(target.read_bytes()).decode("ascii")
 
-    req_payload = {
-        "id": uuid.uuid4().hex,
-        "tool": args.tool,
-        "command": command,
-        "operation": tool_args.get("operation"),
-        "path": raw_path,
-        "rel_path": rel_path,
-        "is_dir": is_dir,
-        "dir_entries": dir_entries,
-        "file_b64": file_b64,
-        "view_range": tool_args.get("view_range"),
-        "selector": tool_args.get("selector"),
-        "line_range": tool_args.get("line_range"),
-        "file_text": tool_args.get("file_text"),
-        "old_str": tool_args.get("old_str"),
-        "new_str": tool_args.get("new_str"),
-        "new_source": tool_args.get("new_source"),
-        "insert_line": tool_args.get("insert_line"),
-    }
+        req_payload = {
+            "id": req_id,
+            "tool": args.tool,
+            "command": command,
+            "operation": tool_args.get("operation"),
+            "path": raw_path,
+            "rel_path": rel_path,
+            "is_dir": is_dir,
+            "dir_entries": dir_entries,
+            "file_b64": file_b64,
+            # Forward every tool argument so the worker can dispatch on them.
+            "args": tool_args,
+            # Legacy flat keys (kept so old workers still work).
+            "selector": tool_args.get("selector"),
+            "start_line": tool_args.get("start_line"),
+            "end_line": tool_args.get("end_line"),
+            "code": tool_args.get("code"),
+            "view_range": tool_args.get("view_range"),
+            "line_range": tool_args.get("line_range"),
+            "file_text": tool_args.get("file_text"),
+            "old_str": tool_args.get("old_str"),
+            "new_str": tool_args.get("new_str"),
+            "new_source": tool_args.get("new_source"),
+            "insert_line": tool_args.get("insert_line"),
+        }
 
-    resp = _rpc_call(bridge_dir, req_payload)
-    if resp.get("applied") and resp.get("modified_b64") is not None:
-        _atomic_write_bytes(target, base64.b64decode(resp["modified_b64"].encode("ascii")))
+        resp = _rpc_call(bridge_dir, req_payload)
+        if resp.get("applied") and resp.get("modified_b64") is not None:
+            _atomic_write_bytes(target, base64.b64decode(resp["modified_b64"].encode("ascii")))
 
     output = str(resp.get("output") or "")
     if output:

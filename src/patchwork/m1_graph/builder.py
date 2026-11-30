@@ -2,8 +2,8 @@
 
 ``build_graph(root)`` ingests Python source files via tree-sitter-python and
 emits a deterministic :class:`~patchwork.m1_graph.graph.Graph` of module, class,
-function, and field nodes linked by ``contains``, ``defines``, ``imports``, and
-``calls`` edges.
+function, and field nodes linked by ``contains``, ``defines``, ``imports``,
+``calls``, and ``inherits`` edges (a class -> each resolved in-repo base class).
 
 Call resolution walks the lexical scope chain (nested function -> enclosing
 function -> enclosing class via C3 MRO [Barrett et al., OOPSLA 1996,
@@ -626,6 +626,22 @@ class _Builder:
             else:
                 self._emit(site.src, self._resolve_attr(site.base, site.name, site.ctx, site.info))
 
+    def _resolve_inherits(self) -> None:
+        """Emit one ``inherits`` edge per resolved in-repo base class.
+
+        Reuses the exact C3 MRO walk of the call resolver
+        (:meth:`_c3_mro`), so the emitted base set is byte-identical to the
+        hierarchy the call resolver follows (external / unresolved bases and
+        self-loops are omitted by the graph's structural dedup and the MRO
+        itself). Emitted after call resolution so it sees the complete
+        module index and is deterministic across builds.
+        """
+        for info in self.modules.values():
+            for class_id in sorted(info.classes.values()):
+                for base_id in self._c3_mro(class_id)[1:]:
+                    if base_id != class_id:
+                        self._add_edge(Edge(class_id, base_id, EdgeKind.INHERITS))
+
     def _emit(self, src: str, result: tuple[CallResolution, str, tuple[str, ...]]) -> None:
         resolution, dst, candidates = result
         self._add_edge(Edge(src, dst, EdgeKind.CALLS, resolution=resolution, candidates=candidates))
@@ -892,6 +908,7 @@ class _Builder:
                 self.report.files_ok += 1
         self._flush_imports()
         self._resolve_all()
+        self._resolve_inherits()
         self.report.timings["total_s"] = round(time.perf_counter() - t0, 6)
         return self.graph, self.report
 

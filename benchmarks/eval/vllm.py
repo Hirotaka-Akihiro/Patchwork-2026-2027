@@ -288,23 +288,33 @@ def build_agent_cmd(
     model_name: str,
     step_limit: int,
     command_timeout_s: int,
+    wall_time_limit_s: int,
     reasoning_effort: str,
-    editor_mode: str,
+    tool_mode: str = "react",
     temperature: float = 1.0,
     top_p: float = 0.95,
     top_k: int = 20,
     seed: int | None = 42,
     trajectory_out: Path | None = None,
+    repo_root: Path | None = None,
 ) -> list[str]:
     """Construct the ``benchmarks/mswea_bridge.py`` CLI command for any factorial arm.
 
-    Sampling parameters (``temperature``/``top_p``/``top_k``/``seed``) default to the
-    Qwen3.8-27B Thinking-Mode ``generation_config.json`` values; ``top_k`` is omitted
-    when non-positive and ``seed`` when negative (mirroring the bridge's own guards).
+    Every arm receives the *exact identical raw problem statement* (no
+    ``<repository_context>`` injection).  The ``--mode`` value selects the
+    bridge tool mode (``react``/``context``/``codestruct``/``full``); the
+    optional ``--repo-root`` is forwarded only for context arms so the
+    bridge can build an M1 graph for M2 tools.
+
+    Sampling parameters default to the Qwen3.8-27B Thinking-Mode
+    ``generation_config.json`` values; ``top_k`` is omitted when non-positive
+    and ``seed`` when negative (mirroring the bridge's own guards).
     """
     cmd = [
         str(python_exe),
         str(bridge),
+        "--mode",
+        tool_mode,
         "--image",
         image,
         "--instruction-file",
@@ -319,10 +329,10 @@ def build_agent_cmd(
         str(step_limit),
         "--command-timeout",
         str(command_timeout_s),
+        "--wall-time-limit",
+        str(wall_time_limit_s),
         "--reasoning-effort",
         reasoning_effort,
-        "--editor-mode",
-        editor_mode,
         "--temperature",
         str(temperature),
         "--top-p",
@@ -334,4 +344,6 @@ def build_agent_cmd(
         cmd.extend(["--seed", str(seed)])
     if trajectory_out is not None:
         cmd.extend(["--trajectory-out", str(trajectory_out)])
+    if repo_root is not None:
+        cmd.extend(["--repo-root", str(repo_root)])
     return cmd

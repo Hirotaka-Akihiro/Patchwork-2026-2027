@@ -1,11 +1,18 @@
-"""Dual-tool (``bash`` + ``str_replace_editor``) mini-swe-agent runner for SWE-bench evaluation.
+"""4-arm mini-swe-agent runner for SWE-bench / SWE-rebench evaluation.
 
-Provides an identical tool schema, prompt contract, Docker environment, and host
-RPC transport across both ``E=0`` (``literal``) and ``E=1`` (``structured``)
-arms. In ``structured`` mode, CodeStruct AST/CST matching guards and pre-write
-CPython compilation run invisibly inside ``str_replace_editor`` on the host
-bridge, returning compiler diagnostics on rejection without exposing custom AST
-DSLs to the model.
+Clean, literature-faithful, prompt-neutral tool contract across four arms
+(CodeStruct §4.3 / SWE-rebench §3.2 — zero arm-specific coaching, zero tool
+advertising, one identical system + instance prompt for every arm):
+
+* ``react``      — ``[bash]`` only (pure mini-swe-agent ReAct baseline).
+* ``context``    — ``[bash, search_entity, traverse_graph]`` (M2 retrieval).
+* ``codestruct`` — ``[bash, readCode, editCode]`` (CodeStruct ACL 2026 Alg. 1 & 2).
+* ``full``       — ``[bash, search_entity, traverse_graph, readCode, editCode]``.
+
+The host RPC bridge (``benchmarks.m3_bridge``) executes ``readCode``/``editCode``
+via :mod:`patchwork.m3_editing.codestruct` and ``search_entity``/``traverse_graph``
+via an :class:`patchwork.m2_retrieval.graph_tools.EntityIndex` built once from
+``--repo-root``.
 """
 
 from __future__ import annotations
@@ -27,494 +34,350 @@ from typing import Any
 from jinja2 import StrictUndefined, Template
 
 from benchmarks.bridge.container_client import write_container_client
+from benchmarks.bridge.worker import normalize_mode
 from benchmarks.eval.rebench import (
     extract_bash_tracked_edits,
     extract_finish_length_hits,
 )
 
 __all__ = [
-    "DUAL_TOOL_FORMAT_ERROR_TEMPLATE",
-    "DUAL_TOOL_INSTANCE_TEMPLATE",
-    "DUAL_TOOL_OBSERVATION_TEMPLATE",
-    "DUAL_TOOL_SYSTEM_TEMPLATE",
-    "EDIT_UNIT_TOOL",
-    "READ_UNIT_TOOL",
-    "STR_REPLACE_EDITOR_TOOL",
-    "VISIBLE_FORMAT_ERROR_TEMPLATE",
-    "VISIBLE_INSTANCE_TEMPLATE",
-    "VISIBLE_SYSTEM_TEMPLATE",
-    "build_dual_tool_templates",
+    "CANONICAL_MODES",
+    "EDITCODE_TOOL",
+    "MODE_ALIASES",
+    "READCODE_TOOL",
+    "SEARCH_ENTITY_TOOL",
+    "TRAVERSE_GRAPH_TOOL",
+    "UNIFIED_FORMAT_ERROR_TEMPLATE",
+    "UNIFIED_INSTANCE_TEMPLATE",
+    "UNIFIED_OBSERVATION_TEMPLATE",
+    "UNIFIED_SYSTEM_TEMPLATE",
+    "build_unified_templates",
     "build_parser",
-    "build_visible_tool_templates",
-    "extract_token_details",
-    "main",
-    "parse_dual_tool_actions",
+    "normalize_mode",
+    "parse_tool_actions",
     "run_bridge",
 ]
 
-STR_REPLACE_EDITOR_TOOL: dict[str, Any] = {
+#: The four canonical arms.
+CANONICAL_MODES: tuple[str, ...] = ("react", "context", "codestruct", "full")
+
+#: Legacy -> canonical alias map (kept so the frozen ``dual-tool`` harness —
+#: which passes ``--editor-mode`` literal/structured/visible — still resolves).
+MODE_ALIASES: dict[str, str] = {
+    "react": "react",
+    "context": "context",
+    "codestruct": "codestruct",
+    "full": "full",
+    "literal": "react",
+    "structured": "codestruct",
+    "visible": "codestruct",
+}
+
+#: Tools advertised per canonical arm (in stable order).
+_ARM_TOOLS: dict[str, tuple[str, ...]] = {
+    "react": ("bash",),
+    "context": ("bash", "search_entity", "traverse_graph"),
+    "codestruct": ("bash", "readCode", "editCode"),
+    "full": ("bash", "search_entity", "traverse_graph", "readCode", "editCode"),
+}
+
+# ---------------------------------------------------------------------------
+# Neutral OpenAI tool JSON schemas (zero promotional language)
+# ---------------------------------------------------------------------------
+
+#: Upstream mini-swe-agent ``bash`` schema (mini-swe-agent ``BASH_TOOL``).
+BASH_TOOL: dict[str, Any] = {
     "type": "function",
     "function": {
-        "name": "str_replace_editor",
-        "description": (
-            "File viewing and editing tool.\n"
-            "* `view`: Read a file with 1-indexed line numbers (use `view_range` for slices) "
-            "or list a directory up to 2 levels deep.\n"
-            "* `create`: Create a new file with `file_text` (fails if `path` already exists).\n"
-            "* `str_replace`: Replace a unique exact `old_str` block in `path` with `new_str`.\n"
-            "* `insert`: Insert `new_str` immediately after 0-indexed `insert_line` "
-            "(use 0 to insert at the top of the file)."
-        ),
+        "name": "bash",
+        "description": "Execute a bash command",
         "parameters": {
             "type": "object",
             "properties": {
-                "command": {
-                    "type": "string",
-                    "enum": ["view", "create", "str_replace", "insert"],
-                    "description": "Editor operation to perform.",
-                },
-                "path": {
-                    "type": "string",
-                    "description": (
-                        "Path to file or directory (relative to repository root or absolute)."
-                    ),
-                },
-                "file_text": {
-                    "type": "string",
-                    "description": "Required file content when `command` is `create`.",
-                },
-                "view_range": {
-                    "type": "array",
-                    "items": {"type": "integer"},
-                    "description": (
-                        "Optional [start_line, end_line] 1-indexed inclusive line range for `view` "
-                        "(use -1 for end_line to read through EOF)."
-                    ),
-                },
-                "old_str": {
-                    "type": "string",
-                    "description": (
-                        "Existing code block to replace when `command` is `str_replace` "
-                        "(include enough surrounding lines to match uniquely)."
-                    ),
-                },
-                "new_str": {
-                    "type": "string",
-                    "description": (
-                        "Replacement text for `str_replace` (empty string to delete) or "
-                        "inserted text for `insert`."
-                    ),
-                },
-                "insert_line": {
-                    "type": "integer",
-                    "description": "0-indexed line number after which `insert` adds `new_str`.",
-                },
+                "command": {"type": "string", "description": "The bash command to execute"}
             },
-            "required": ["command", "path"],
+            "required": ["command"],
         },
     },
 }
 
-READ_UNIT_TOOL: dict[str, Any] = {
+SEARCH_ENTITY_TOOL: dict[str, Any] = {
     "type": "function",
     "function": {
-        "name": "read_unit",
-        "description": (
-            "Structure-aware code reading tool.\n"
-            "* Pass a directory `path` to list entries up to 2 levels deep.\n"
-            "* Pass a file `path` without `selector` or `line_range` to read compact files "
-            "(<= 400 lines) in full or inspect a structural outline of larger Python files.\n"
-            "* Pass `selector` (e.g. `func`, `ClassName.method`, `CONSTANT`, or `__imports__`) "
-            "to retrieve complete Python AST units with exact or fuzzy matching.\n"
-            "* Pass `line_range` `[start_line, end_line]` for an explicit 1-indexed line slice."
-        ),
+        "name": "search_entity",
+        "description": "Search code entities by name or keyword.",
         "parameters": {
             "type": "object",
             "properties": {
-                "path": {
-                    "type": "string",
-                    "description": (
-                        "Path to file or directory (relative to repository root or absolute)."
-                    ),
+                "query": {"type": "string", "description": "Entity name or keyword query."},
+                "limit": {
+                    "type": "integer",
+                    "description": "Maximum results to return.",
+                    "default": 10,
                 },
-                "selector": {
+            },
+            "required": ["query"],
+        },
+    },
+}
+
+TRAVERSE_GRAPH_TOOL: dict[str, Any] = {
+    "type": "function",
+    "function": {
+        "name": "traverse_graph",
+        "description": "Follow code relationships from a starting entity.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "entity": {"type": "string", "description": "Starting entity identifier."},
+                "direction": {
                     "type": "string",
-                    "description": (
-                        "Optional Python AST entity name (`func`, `ClassName.method`, "
-                        "`CONSTANT`, or `__imports__`)."
-                    ),
+                    "enum": ["both", "forward", "backward"],
+                    "default": "both",
+                    "description": "Direction of traversal.",
                 },
-                "line_range": {
+                "hops": {
+                    "type": "integer",
+                    "enum": [1, 2],
+                    "default": 1,
+                    "description": "Traversal depth.",
+                },
+                "relation_types": {
                     "type": "array",
-                    "items": {"type": "integer"},
-                    "description": (
-                        "Optional [start_line, end_line] 1-indexed inclusive line range "
-                        "(use -1 for end_line to read through EOF)."
-                    ),
+                    "items": {"type": "string"},
+                    "description": "Optional relation types to follow.",
                 },
+            },
+            "required": ["entity"],
+        },
+    },
+}
+
+READCODE_TOOL: dict[str, Any] = {
+    "type": "function",
+    "function": {
+        "name": "readCode",
+        "description": "Read code from a file or directory.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "path": {"type": "string", "description": "File or directory path."},
+                "selector": {"type": "string", "description": "Optional named symbol to read."},
+                "start_line": {"type": "integer", "description": "Optional 1-based start line."},
+                "end_line": {"type": "integer", "description": "Optional 1-based end line."},
             },
             "required": ["path"],
         },
     },
 }
 
-EDIT_UNIT_TOOL: dict[str, Any] = {
+EDITCODE_TOOL: dict[str, Any] = {
     "type": "function",
     "function": {
-        "name": "edit_unit",
-        "description": (
-            "Structure-aware AST editing tool with automatic indentation and pre-write syntax "
-            "verification.\n"
-            "* `replace`: Replace the full AST unit named by `selector` (signature + body) with "
-            "`new_source`.\n"
-            "* `replace_body`: Replace only the suite body inside `selector`, preserving signature "
-            "and decorators.\n"
-            "* `insert_before` / `insert_after`: Insert `new_source` immediately before or after "
-            "`selector` at its scope indentation.\n"
-            "* `append_member`: Append `new_source` inside the body of a class/function "
-            "`selector`.\n"
-            "* `remove`: Remove the AST unit named by `selector`.\n"
-            "* `add_import`: Insert import statement(s) in `new_source` at module import scope.\n"
-            "* `create`: Create a new file with `file_text` (fails if `path` already exists)."
-        ),
+        "name": "editCode",
+        "description": "Modify code by name-matching a symbol.",
         "parameters": {
             "type": "object",
             "properties": {
+                "path": {"type": "string", "description": "Target file path."},
                 "operation": {
                     "type": "string",
-                    "enum": [
-                        "replace",
-                        "replace_body",
-                        "insert_before",
-                        "insert_after",
-                        "append_member",
-                        "remove",
-                        "add_import",
-                        "create",
-                    ],
-                    "description": "AST or file operation to perform.",
+                    "enum": ["insert", "replace", "removal"],
+                    "description": "Edit operation.",
                 },
-                "path": {
+                "selector": {"type": "string", "description": "Target symbol to match."},
+                "code": {
                     "type": "string",
-                    "description": "Target Python or new file path.",
-                },
-                "selector": {
-                    "type": "string",
-                    "description": (
-                        "Target AST entity selector (`ClassName.method`, `func`, `CONSTANT`) "
-                        "required for entity operations."
-                    ),
-                },
-                "new_source": {
-                    "type": "string",
-                    "description": (
-                        "Replacement or inserted Python source code (auto-indented to match target "
-                        "scope)."
-                    ),
-                },
-                "file_text": {
-                    "type": "string",
-                    "description": "Required file content when `operation` is `create`.",
+                    "description": "New code (required for insert/replace).",
                 },
             },
-            "required": ["operation", "path"],
+            "required": ["path", "operation", "selector"],
         },
     },
 }
 
-DUAL_TOOL_SYSTEM_TEMPLATE = (
-    "You are an autonomous software engineer interacting with a computer environment via:\n"
-    "1. `bash`: Execute shell commands for repository search, running tests, and submitting.\n"
-    "2. `str_replace_editor`: View files/directories, create files, insert lines, or apply exact\n"
-    "   string replacements.\n\n"
-    "Think carefully before acting, inspect code before modifying it, verify changes with tests,\n"
-    "and submit only clean source fixes."
+_TOOL_SCHEMAS: dict[str, dict[str, Any]] = {
+    "bash": BASH_TOOL,
+    "search_entity": SEARCH_ENTITY_TOOL,
+    "traverse_graph": TRAVERSE_GRAPH_TOOL,
+    "readCode": READCODE_TOOL,
+    "editCode": EDITCODE_TOOL,
+}
+
+
+def tools_for_mode(mode: str) -> list[dict[str, Any]]:
+    """Return the ordered tool schemas for a canonical ``mode``."""
+    canonical = normalize_mode(mode)
+    if canonical is None:
+        raise ValueError(f"unsupported mode {mode!r}; expected one of {list(CANONICAL_MODES)}")
+    return [_TOOL_SCHEMAS[name] for name in _ARM_TOOLS[canonical]]
+
+
+# ---------------------------------------------------------------------------
+# Unified, arm-identical prompt templates
+# ---------------------------------------------------------------------------
+
+UNIFIED_SYSTEM_TEMPLATE = (
+    "You are an autonomous software engineer solving a GitHub issue in a repository.\n"
+    "Use the available tools to inspect the codebase, "
+    "implement a fix, and verify it with tests.\n"
+    "When your fix is complete and verified, "
+    "run `echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT` via bash."
 )
 
-DUAL_TOOL_INSTANCE_TEMPLATE = """\
-{{task}}
+UNIFIED_INSTANCE_TEMPLATE = (
+    "Please solve the following issue:\n\n{{task}}\n\n"
+    "Work directly in the repository root. Do not modify test files to bypass tests.\n"
+    "When your fix is complete and verified, "
+    "run `echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT` via bash."
+)
 
-<instructions>
-## Workspace & Workflow Guidelines
-
-- You are working inside the repository root inside a Linux container (`bash` commands run in a
-  fresh subshell; prefix with `cd ...` if needed).
-- Use `str_replace_editor` (`view`, `str_replace`, `insert`, `create`) to inspect and edit
-  repository source files cleanly.
-- Keep temporary reproduction scripts, debug logs, and scratch files under `/tmp/` so they do
-  not pollute the repository `git diff`.
-- Do NOT modify existing test suites, packaging metadata, or CI/config files unless specifically
-  required by the issue.
-- Do not leave edits in `git stash` or unapplied patches; keep intended fixes in the working tree.
-
-## Recommended Workflow
-
-1. Inspect the relevant source files (`str_replace_editor` `view` and `bash` search commands such
-   as `grep`/`rg`/`find`).
-2. Reproduce the reported issue using existing tests or a temporary script under `/tmp/`.
-3. Apply focused fixes to the source code using `str_replace_editor`.
-4. Re-run relevant tests and edge cases to verify correctness without regressions.
-5. Check `git status` and `git diff` to confirm only intended source changes exist.
-
-## Submission
-
-When finished and verified, submit by running this exact standalone `bash` command (do not chain it
-with other commands):
-
-```bash
-echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT
-```
-
-After executing that command, you cannot continue working on the task.
-</instructions>"""
-
-DUAL_TOOL_OBSERVATION_TEMPLATE = """\
+#: Upstream mini-swe-agent 10,000-char (5,000 head + 5,000 tail) truncation.
+UNIFIED_OBSERVATION_TEMPLATE = """\
 {% if output.exception_info -%}
 <exception>{{output.exception_info}}</exception>
 {% endif -%}
 <returncode>{{output.returncode}}</returncode>
-{% if output.output | length < 12000 -%}
+{% if output.output | length < 10000 -%}
 <output>
 {{ output.output -}}
 </output>
 {%- else -%}
 <warning>
-The output was truncated ({{ output.output | length }} chars). Narrow line ranges or filter output.
+The output was truncated ({{ output.output | length }} chars).
 </warning>
-{%- set elided_chars = output.output | length - 12000 -%}
+{%- set elided_chars = output.output | length - 10000 -%}
 <output_head>
-{{ output.output[:6000] }}
+{{ output.output[:5000] }}
 </output_head>
 <elided_chars>
 {{ elided_chars }} characters elided
 </elided_chars>
 <output_tail>
-{{ output.output[-6000:] }}
+{{ output.output[-5000:] }}
 </output_tail>
 {%- endif -%}"""
 
-DUAL_TOOL_FORMAT_ERROR_TEMPLATE = """\
-{% if finish_reason is defined and (finish_reason == "length" or
-   (finish_reason == "tool_calls" and not has_tool_calls)) -%}
-Your previous response hit the output token limit (finish_reason={{ finish_reason }}) before
-completing a tool call. Respond more concisely and emit a `bash` or `str_replace_editor` call.
-{%- else -%}
-Tool call error:
-
-<error>
-{{error}}
-</error>
-
-Valid tool calls:
-- `bash`: `{"command": "..."}`
-- `str_replace_editor`: `{"command": "view|create|str_replace|insert", "path": "...", ...}`
-
-When finished, submit using standalone `bash`: `echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT`.
-{%- endif %}"""
-
-
-def build_dual_tool_templates() -> dict[str, str]:
-    """Return identical literature-grounded prompt/observation templates for E=0 and E=1."""
-    return {
-        "system_template": DUAL_TOOL_SYSTEM_TEMPLATE,
-        "instance_template": DUAL_TOOL_INSTANCE_TEMPLATE,
-        "observation_template": DUAL_TOOL_OBSERVATION_TEMPLATE,
-        "format_error_template": DUAL_TOOL_FORMAT_ERROR_TEMPLATE,
-    }
-
-
-VISIBLE_SYSTEM_TEMPLATE = (
-    "You are an autonomous software engineer interacting with a computer environment via:\n"
-    "1. `bash`: Execute shell commands for repository search, running tests, and submitting.\n"
-    "2. `read_unit`: View directories, file outlines, line ranges, or named Python AST entities.\n"
-    "3. `edit_unit`: Create files or apply syntax-validated AST edits (`replace`,\n"
-    "   `replace_body`, `insert_before`, `insert_after`, `append_member`, `remove`,\n"
-    "   `add_import`) by symbol name.\n\n"
-    "Think carefully before acting, inspect code before modifying it, verify changes with tests,\n"
-    "and submit only clean source fixes."
+UNIFIED_FORMAT_ERROR_TEMPLATE = (
+    "Invalid tool call. Call one of the available tools with valid JSON arguments, "
+    "or run `echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT` via bash to submit."
 )
 
-VISIBLE_INSTANCE_TEMPLATE = """\
-{{task}}
 
-<instructions>
-## Workspace & Workflow Guidelines
-
-- You are working inside the repository root inside a Linux container (`bash` commands run in a
-  fresh subshell; prefix with `cd ...` if needed).
-- Use `read_unit` and `edit_unit` to inspect and edit repository source files cleanly.
-- Keep temporary reproduction scripts, debug logs, and scratch files under `/tmp/` so they do
-  not pollute the repository `git diff`.
-- Do NOT modify existing test suites, packaging metadata, or CI/config files unless specifically
-  required by the issue.
-- Do not leave edits in `git stash` or unapplied patches; keep intended fixes in the working tree.
-
-## Recommended Workflow
-
-1. Inspect the relevant source files (`read_unit` and `bash` search commands such as
-   `grep`/`rg`/`find`).
-2. Reproduce the reported issue using existing tests or a temporary script under `/tmp/`.
-3. Apply focused fixes to the source code using `edit_unit`.
-4. Re-run relevant tests and edge cases to verify correctness without regressions.
-5. Check `git status` and `git diff` to confirm only intended source changes exist.
-
-## Submission
-
-When finished and verified, submit by running this exact standalone `bash` command (do not chain it
-with other commands):
-
-```bash
-echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT
-```
-
-After executing that command, you cannot continue working on the task.
-</instructions>"""
-
-VISIBLE_FORMAT_ERROR_TEMPLATE = """\
-{% if finish_reason is defined and (finish_reason == "length" or
-   (finish_reason == "tool_calls" and not has_tool_calls)) -%}
-Your previous response hit the output token limit (finish_reason={{ finish_reason }}) before
-completing a tool call. Respond more concisely and emit a `bash`, `read_unit`, or `edit_unit` call.
-{%- else -%}
-Tool call error:
-
-<error>
-{{error}}
-</error>
-
-Valid tool calls:
-- `bash`: `{"command": "..."}`
-- `read_unit`: `{"path": "...", "selector": "..."}`
-- `edit_unit`: `{"operation": "replace|replace_body|insert_before|...", "path": "...", ...}`
-
-When finished, submit using standalone `bash`: `echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT`.
-{%- endif %}"""
-
-
-def build_visible_tool_templates() -> dict[str, str]:
-    """Return symmetric CodeStruct prompt/observation templates for visible M3 arms."""
+def build_unified_templates() -> dict[str, str]:
+    """Return the single identical prompt/observation template set for all arms."""
     return {
-        "system_template": VISIBLE_SYSTEM_TEMPLATE,
-        "instance_template": VISIBLE_INSTANCE_TEMPLATE,
-        "observation_template": DUAL_TOOL_OBSERVATION_TEMPLATE,
-        "format_error_template": VISIBLE_FORMAT_ERROR_TEMPLATE,
+        "system_template": UNIFIED_SYSTEM_TEMPLATE,
+        "instance_template": UNIFIED_INSTANCE_TEMPLATE,
+        "observation_template": UNIFIED_OBSERVATION_TEMPLATE,
+        "format_error_template": UNIFIED_FORMAT_ERROR_TEMPLATE,
     }
 
 
-def _validate_editor_args(args: dict[str, Any]) -> str:
-    cmd = args.get("command")
-    path = args.get("path")
-    if cmd not in ("view", "create", "str_replace", "insert"):
+# ---------------------------------------------------------------------------
+# Argument validation (neutral, per tool)
+# ---------------------------------------------------------------------------
+
+
+def _is_int(x: Any) -> bool:
+    return isinstance(x, int) and not isinstance(x, bool)
+
+
+def _validate_tool_args(name: str, args: dict[str, Any]) -> str:
+    """Return an empty string when ``args`` are valid for ``name``."""
+    if name == "bash":
         return (
-            "Invalid or missing 'command' for str_replace_editor "
-            "(expected 'view', 'create', 'str_replace', or 'insert')."
+            ""
+            if isinstance(args.get("command"), str) and args["command"]
+            else ("Missing string 'command' argument for bash.")
         )
-    if not isinstance(path, str) or not path.strip():
-        return "Missing non-empty 'path' argument for str_replace_editor."
-    if cmd == "view" and args.get("view_range") is not None:
-        vr = args["view_range"]
-        if (
-            not isinstance(vr, list)
-            or len(vr) != 2
-            or not all(isinstance(x, int) and not isinstance(x, bool) for x in vr)
-        ):
-            return "'view_range' must be a 2-element integer list [start_line, end_line]."
-    if cmd == "create" and not isinstance(args.get("file_text"), str):
-        return "Missing string 'file_text' argument for str_replace_editor command='create'."
-    if cmd == "str_replace":
-        if not isinstance(args.get("old_str"), str):
-            return "Missing string 'old_str' argument for str_replace_editor command='str_replace'."
-        if args.get("new_str") is not None and not isinstance(args.get("new_str"), str):
-            return "'new_str' must be a string when provided."
-    if cmd == "insert":
-        line = args.get("insert_line")
-        if not isinstance(line, int) or isinstance(line, bool):
-            return "Missing integer 'insert_line' argument for str_replace_editor command='insert'."
-        if not isinstance(args.get("new_str"), str):
-            return "Missing string 'new_str' argument for str_replace_editor command='insert'."
-    return ""
 
-
-def _validate_read_unit_args(args: dict[str, Any]) -> str:
-    path = args.get("path")
-    if not isinstance(path, str) or not path.strip():
-        return "Missing non-empty 'path' argument for read_unit."
-    sel = args.get("selector")
-    if sel is not None and not isinstance(sel, str):
-        return "'selector' must be a string when provided."
-    lr = args.get("line_range")
-    if lr is not None:
-        if (
-            not isinstance(lr, list)
-            or len(lr) != 2
-            or not all(isinstance(x, int) and not isinstance(x, bool) for x in lr)
-        ):
-            return "'line_range' must be a 2-element integer list [start_line, end_line]."
-    return ""
-
-
-def _validate_edit_unit_args(args: dict[str, Any]) -> str:
-    op = args.get("operation")
-    valid_ops = (
-        "replace",
-        "replace_body",
-        "insert_before",
-        "insert_after",
-        "append_member",
-        "remove",
-        "add_import",
-        "create",
-    )
-    if op not in valid_ops:
-        return f"Invalid or missing 'operation' for edit_unit (expected one of {list(valid_ops)})."
-    path = args.get("path")
-    if not isinstance(path, str) or not path.strip():
-        return "Missing non-empty 'path' argument for edit_unit."
-    if op == "create":
-        if not isinstance(args.get("file_text"), str) and not isinstance(
-            args.get("new_source"), str
-        ):
-            return "Missing string 'file_text' argument for edit_unit operation='create'."
+    if name == "search_entity":
+        query = args.get("query")
+        if not isinstance(query, str) or not query.strip():
+            return "Missing non-empty 'query' argument for search_entity."
+        limit = args.get("limit")
+        if limit is not None and not _is_int(limit):
+            return "'limit' must be an integer for search_entity."
         return ""
-    if op == "add_import":
-        if not isinstance(args.get("new_source"), str) or not args["new_source"].strip():
-            return "Missing non-empty 'new_source' argument for edit_unit operation='add_import'."
+
+    if name == "traverse_graph":
+        entity = args.get("entity")
+        if not isinstance(entity, str) or not entity.strip():
+            return "Missing non-empty 'entity' argument for traverse_graph."
+        direction = args.get("direction")
+        if direction is not None and direction not in ("both", "forward", "backward"):
+            return "'direction' must be one of ['both', 'forward', 'backward'] for traverse_graph."
+        hops = args.get("hops")
+        if hops is not None and hops not in (1, 2):
+            return "'hops' must be 1 or 2 for traverse_graph."
+        rt = args.get("relation_types")
+        if rt is not None and (not isinstance(rt, list) or not all(isinstance(r, str) for r in rt)):
+            return "'relation_types' must be a list of strings for traverse_graph."
         return ""
-    sel = args.get("selector")
-    if not isinstance(sel, str) or not sel.strip():
-        return f"Missing non-empty 'selector' argument for edit_unit operation={op!r}."
-    if op != "remove" and not isinstance(args.get("new_source"), str):
-        return f"Missing string 'new_source' argument for edit_unit operation={op!r}."
-    return ""
+
+    if name == "readCode":
+        path = args.get("path")
+        if not isinstance(path, str) or not path.strip():
+            return "Missing non-empty 'path' argument for readCode."
+        for key in ("selector",):
+            if args.get(key) is not None and not isinstance(args.get(key), str):
+                return f"'{key}' must be a string for readCode."
+        for key in ("start_line", "end_line"):
+            if args.get(key) is not None and not _is_int(args.get(key)):
+                return f"'{key}' must be an integer for readCode."
+        return ""
+
+    if name == "editCode":
+        path = args.get("path")
+        if not isinstance(path, str) or not path.strip():
+            return "Missing non-empty 'path' argument for editCode."
+        if args.get("operation") not in ("insert", "replace", "removal"):
+            return "'operation' must be one of ['insert', 'replace', 'removal'] for editCode."
+        selector = args.get("selector")
+        if not isinstance(selector, str) or not selector.strip():
+            return "Missing non-empty 'selector' argument for editCode."
+        if args.get("code") is not None and not isinstance(args.get("code"), str):
+            return "'code' must be a string for editCode."
+        return ""
+
+    return f"Unknown tool {name!r}."
 
 
-def parse_dual_tool_actions(
+def parse_tool_actions(
     tool_calls: Sequence[Any],
     *,
-    format_error_template: str = DUAL_TOOL_FORMAT_ERROR_TEMPLATE,
+    format_error_template: str = UNIFIED_FORMAT_ERROR_TEMPLATE,
     template_kwargs: dict[str, Any] | None = None,
-    allowed_tools: Sequence[str] = ("bash", "str_replace_editor"),
+    allowed_tools: Sequence[str] | None = None,
 ) -> list[dict[str, Any]]:
-    """Parse active tool calls or raise ``FormatError``."""
+    """Parse active tool calls or raise ``FormatError``.
+
+    ``allowed_tools`` restricts the accepted tool names (defaults to all five).
+    """
     from minisweagent.exceptions import FormatError  # type: ignore[import-not-found]
 
     extra_kw = template_kwargs or {}
     tmpl = Template(format_error_template, undefined=StrictUndefined)
-    allowed_set = set(allowed_tools)
-    expected_desc = ", ".join(repr(t) for t in allowed_tools)
-    if not tool_calls:
+    allowed_set = set(allowed_tools) if allowed_tools is not None else set(_TOOL_SCHEMAS)
+    expected_desc = ", ".join(sorted(allowed_set))
+
+    def _raise(error: str) -> None:
         raise FormatError(
             {
                 "role": "user",
                 "content": tmpl.render(
-                    error=f"No tool calls found in response. Expected one of: {expected_desc}.",
+                    error=error,
                     actions=[],
-                    has_tool_calls=False,
+                    has_tool_calls=True,
                     **extra_kw,
                 ),
                 "extra": {"interrupt_type": "FormatError"},
             }
         )
+
+    if not tool_calls:
+        _raise(f"No tool calls found in response. Expected one of: {expected_desc}.")
 
     actions: list[dict[str, Any]] = []
     for tc in tool_calls:
@@ -532,69 +395,16 @@ def parse_dual_tool_actions(
         elif not err:
             if name not in allowed_set:
                 err = f"Unknown tool {name!r}; expected one of: {expected_desc}."
-            elif name == "bash":
-                if not isinstance(args.get("command"), str):
-                    err = "Missing string 'command' argument in bash tool call."
-                else:
-                    actions.append(
-                        {"tool": "bash", "command": args["command"], "tool_call_id": tc.id}
-                    )
-            elif name == "str_replace_editor":
-                err = _validate_editor_args(args)
-                if not err:
-                    actions.append(
-                        {
-                            "tool": "str_replace_editor",
-                            "arguments": dict(args),
-                            "tool_call_id": tc.id,
-                        }
-                    )
-            elif name == "read_unit":
-                err = _validate_read_unit_args(args)
-                if not err:
-                    actions.append(
-                        {
-                            "tool": "read_unit",
-                            "arguments": dict(args),
-                            "tool_call_id": tc.id,
-                        }
-                    )
-            elif name == "edit_unit":
-                err = _validate_edit_unit_args(args)
-                if not err:
-                    actions.append(
-                        {
-                            "tool": "edit_unit",
-                            "arguments": dict(args),
-                            "tool_call_id": tc.id,
-                        }
-                    )
             else:
-                err = f"Unknown tool {name!r}; expected one of: {expected_desc}."
-
+                err = _validate_tool_args(name, args)
         if err:
-            raise FormatError(
-                {
-                    "role": "user",
-                    "content": tmpl.render(
-                        actions=[],
-                        error=err.strip(),
-                        has_tool_calls=True,
-                        **extra_kw,
-                    ),
-                    "extra": {"interrupt_type": "FormatError"},
-                }
-            )
+            _raise(err.strip())
+        actions.append({"tool": name, "arguments": dict(args), "tool_call_id": tc.id})
     return actions
 
 
 def extract_token_details(messages: Sequence[dict[str, Any]]) -> tuple[int, int, int, int]:
-    """Sum prompt, completion, reasoning, and total tokens deduplicated by response ID.
-
-    Reads ``extra["response"]`` from all message roles (including ``user``
-    messages generated for ``FormatError`` retries) so billed tokens are never
-    dropped.
-    """
+    """Sum prompt, completion, reasoning, and total tokens deduplicated by response ID."""
     prompt_total = 0
     completion_total = 0
     reasoning_total = 0
@@ -639,11 +449,10 @@ def _wait_for_worker_ready(
                 err_log.read_text(encoding="utf-8", errors="replace") if err_log.is_file() else ""
             )
             raise RuntimeError(
-                f"Editor bridge worker exited early (rc={worker_proc.returncode}): "
-                f"{err_text.strip()}"
+                f"Bridge worker exited early (rc={worker_proc.returncode}): {err_text.strip()}"
             )
         time.sleep(0.01)
-    raise RuntimeError(f"Editor bridge worker did not become ready within {timeout_s:.1f}s")
+    raise RuntimeError(f"Bridge worker did not become ready within {timeout_s:.1f}s")
 
 
 def _shutdown_worker(
@@ -672,27 +481,19 @@ def _shutdown_worker(
     return None
 
 
-def _build_dual_tool_classes(*, editor_mode: str = "structured") -> tuple[type[Any], type[Any]]:
-    """Build ``DualToolLitellmModel`` and ``DualToolEnvironment`` dynamically."""
+def _build_tool_classes(mode: str) -> tuple[type[Any], type[Any]]:
+    """Build ``ToolLitellmModel`` and ``ToolEnvironment`` for a canonical ``mode``."""
     import litellm  # type: ignore[import-not-found]
     from minisweagent.environments.docker import DockerEnvironment  # type: ignore[import-not-found]
     from minisweagent.models.litellm_model import LitellmModel  # type: ignore[import-not-found]
-    from minisweagent.models.utils.actions_toolcall import (
-        BASH_TOOL,  # type: ignore[import-not-found]
-    )
 
-    is_visible = editor_mode == "visible"
-    tools_spec = (
-        [BASH_TOOL, READ_UNIT_TOOL, EDIT_UNIT_TOOL]
-        if is_visible
-        else [BASH_TOOL, STR_REPLACE_EDITOR_TOOL]
-    )
-    allowed_tools: tuple[str, ...] = (
-        ("bash", "read_unit", "edit_unit") if is_visible else ("bash", "str_replace_editor")
-    )
-    forwarded_tools = frozenset({"str_replace_editor", "read_unit", "edit_unit"})
+    canonical = normalize_mode(mode)
+    assert canonical is not None
+    tools_spec = tools_for_mode(canonical)
+    allowed_tools = _ARM_TOOLS[canonical]
+    forwarded_tools = frozenset(t for t in allowed_tools if t != "bash")
 
-    class DualToolLitellmModel(LitellmModel):  # type: ignore[misc]
+    class ToolLitellmModel(LitellmModel):  # type: ignore[misc]
         def _query(self, messages: list[dict[str, Any]], **kwargs: Any) -> Any:
             try:
                 return litellm.completion(
@@ -707,14 +508,14 @@ def _build_dual_tool_classes(*, editor_mode: str = "structured") -> tuple[type[A
 
         def _parse_actions(self, response: Any) -> list[dict[str, Any]]:
             tool_calls = response.choices[0].message.tool_calls or []
-            return parse_dual_tool_actions(
+            return parse_tool_actions(
                 tool_calls,
                 format_error_template=self.config.format_error_template,
                 template_kwargs={"finish_reason": response.choices[0].finish_reason},
                 allowed_tools=allowed_tools,
             )
 
-    class DualToolEnvironment(DockerEnvironment):  # type: ignore[misc]
+    class ToolEnvironment(DockerEnvironment):  # type: ignore[misc]
         def execute(
             self, action: dict[str, Any], cwd: str = "", *, timeout: int | None = None
         ) -> dict[str, Any]:
@@ -746,7 +547,7 @@ def _build_dual_tool_classes(*, editor_mode: str = "structured") -> tuple[type[A
                     pass
                 self.container_id = None
 
-    return DualToolLitellmModel, DualToolEnvironment
+    return ToolLitellmModel, ToolEnvironment
 
 
 def run_bridge(args: argparse.Namespace) -> dict[str, Any]:
@@ -754,16 +555,16 @@ def run_bridge(args: argparse.Namespace) -> dict[str, Any]:
 
     from minisweagent.agents.default import DefaultAgent  # type: ignore[import-not-found]
 
-    editor_mode = str(getattr(args, "editor_mode", "structured") or "structured")
-    if editor_mode not in ("literal", "structured", "visible"):
+    raw_mode = str(getattr(args, "mode", None) or getattr(args, "editor_mode", "codestruct"))
+    mode = normalize_mode(raw_mode)
+    if mode is None:
         raise ValueError(
-            f"unsupported editor_mode {editor_mode!r}; "
-            "expected 'literal', 'structured', or 'visible'"
+            f"unsupported mode {raw_mode!r}; expected one of {list(CANONICAL_MODES)}"
+            f" (legacy aliases: {list(MODE_ALIASES)})"
         )
-    DualToolLitellmModel, DualToolEnvironment = _build_dual_tool_classes(editor_mode=editor_mode)
-    templates = (
-        build_visible_tool_templates() if editor_mode == "visible" else build_dual_tool_templates()
-    )
+
+    ToolLitellmModel, ToolEnvironment = _build_tool_classes(mode)
+    templates = build_unified_templates()
 
     agent_cfg: dict[str, Any] = {
         "system_template": templates["system_template"],
@@ -815,6 +616,10 @@ def run_bridge(args: argparse.Namespace) -> dict[str, Any]:
     instruction = args.instruction_file.read_text(encoding="utf-8")
     repo_root = Path(__file__).resolve().parents[1]
 
+    # Host-side repo root for building the M2 EntityIndex (context/full arms).
+    host_repo_root = Path(args.repo_root) if getattr(args, "repo_root", None) else None
+    need_graph = mode in ("context", "full")
+
     bridge_dir: Path | None = None
     worker_proc: subprocess.Popen[str] | None = None
     stderr_log_fh: Any = None
@@ -826,17 +631,20 @@ def run_bridge(args: argparse.Namespace) -> dict[str, Any]:
         write_container_client(bridge_dir / "editor_client.py")
 
         stderr_log_fh = (bridge_dir / "worker.stderr.log").open("w", encoding="utf-8")
+        worker_cmd = [
+            sys.executable,
+            "-m",
+            "benchmarks.m3_bridge",
+            "serve",
+            "--bridge-dir",
+            str(bridge_dir),
+            "--mode",
+            mode,
+        ]
+        if need_graph and host_repo_root is not None:
+            worker_cmd += ["--repo-root", str(host_repo_root)]
         worker_proc = subprocess.Popen(
-            [
-                sys.executable,
-                "-m",
-                "benchmarks.m3_bridge",
-                "serve",
-                "--bridge-dir",
-                str(bridge_dir),
-                "--mode",
-                editor_mode,
-            ],
+            worker_cmd,
             cwd=str(repo_root),
             stdin=subprocess.DEVNULL,
             stdout=subprocess.DEVNULL,
@@ -859,7 +667,7 @@ def run_bridge(args: argparse.Namespace) -> dict[str, Any]:
         env_vars["PW_BRIDGE_DIR"] = "/pw"
         env_vars["PW_REPO_ROOT"] = "/app"
 
-        env = DualToolEnvironment(
+        env = ToolEnvironment(
             image=args.image,
             cwd="/",
             env=env_vars,
@@ -868,11 +676,7 @@ def run_bridge(args: argparse.Namespace) -> dict[str, Any]:
             run_args=run_args,
         )
         t0 = time.monotonic()
-        # Probe the repo root: search /repo, /testbed, /app for a .git dir first,
-        # then any existing candidate dir, falling back to "/". The last line of
-        # output is the single `pwd` of the resolved root, stable across
-        # SWE-bench Pro (typically /app or /testbed) and SWE-rebench (typically
-        # /repo or /testbed) images.
+        # Probe the repo root (SWE-bench Pro: /app or /testbed; SWE-rebench: /repo).
         probe = env.execute(
             {
                 "command": (
@@ -895,7 +699,7 @@ def run_bridge(args: argparse.Namespace) -> dict[str, Any]:
         env.config.cwd = repo_cwd
         env.config.env["PW_REPO_ROOT"] = repo_cwd
 
-        model = DualToolLitellmModel(**model_cfg)
+        model = ToolLitellmModel(**model_cfg)
         agent = DefaultAgent(model, env, **agent_cfg)
         result = agent.run(instruction)
         agent_wall_s = round(time.monotonic() - t0, 6)
@@ -916,9 +720,6 @@ def run_bridge(args: argparse.Namespace) -> dict[str, Any]:
         patch_diff = str(diff_out.get("output") or "")
         prompt_tok, completion_tok, reasoning_tok, total_tok = extract_token_details(agent.messages)
 
-        # M4 telemetry: count assistant turns that hit the output token limit
-        # and audit bash tool calls that write outside /tmp (provenance check
-        # that edits flowed through the editor tool rather than ad-hoc shell).
         finish_length_hits = extract_finish_length_hits(agent.messages)
         bash_tracked_edits = extract_bash_tracked_edits(agent.messages)
 
@@ -927,7 +728,8 @@ def run_bridge(args: argparse.Namespace) -> dict[str, Any]:
 
         return {
             "exit_status": result.get("exit_status"),
-            "editor_mode": editor_mode,
+            "mode": mode,
+            "editor_mode": mode,
             "turns": int(agent.n_calls),
             "prompt_tokens": prompt_tok,
             "completion_tokens": completion_tok,
@@ -946,7 +748,10 @@ def run_bridge(args: argparse.Namespace) -> dict[str, Any]:
         if worker_proc is not None:
             _shutdown_worker(worker_proc, bridge_dir)
         if stderr_log_fh is not None:
-            stderr_log_fh.close()
+            try:
+                stderr_log_fh.close()
+            except OSError:
+                pass
         if bridge_dir is not None:
             shutil.rmtree(bridge_dir, ignore_errors=True)
 
@@ -964,43 +769,42 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--wall-time-limit", type=int, default=1800)
     parser.add_argument("--max-tokens", type=int, default=16384)
     parser.add_argument("--reasoning-effort", default="medium")
+    parser.add_argument("--temperature", type=float, default=1.0)
+    parser.add_argument("--top-p", type=float, default=0.95)
+    parser.add_argument("--top-k", type=int, default=20)
+    parser.add_argument("--seed", type=int, default=42)
     parser.add_argument(
-        "--temperature",
-        type=float,
-        default=1.0,
-        help="Sampling temperature (dual-tool-v3 Qwen3.8 Thinking-Mode default 1.0)",
+        "--repo-root",
+        type=Path,
+        default=None,
+        help=(
+            "Host-side repository root for building the M2 EntityIndex (context/full arms). "
+            "Defaults to the patchwork repo root."
+        ),
     )
+    # Canonical arm selector.
     parser.add_argument(
-        "--top-p",
-        type=float,
-        default=0.95,
-        help="Sampling nucleus threshold (default 0.95)",
+        "--mode",
+        choices=tuple(CANONICAL_MODES),
+        default=None,
+        help="Arm: react, context, codestruct, full.",
     )
-    parser.add_argument(
-        "--top-k",
-        type=int,
-        default=20,
-        help="Sampling top-k cutoff (default 20; 0 or negative disables)",
-    )
-    parser.add_argument(
-        "--seed",
-        type=int,
-        default=42,
-        help="Sampling seed (default 42; negative disables seeding)",
-    )
+    # Legacy alias (frozen dual-tool harness passes literal/structured/visible).
     parser.add_argument(
         "--editor-mode",
-        choices=("literal", "structured", "visible"),
-        default="structured",
-        help=(
-            "Backend mode: 'literal' (E=0), 'structured' (E=1), or 'visible' (CodeStruct AST tools)"
-        ),
+        choices=tuple(MODE_ALIASES),
+        default=None,
+        dest="editor_mode",
+        help="Legacy arm alias (literal->react, structured/visible->codestruct).",
     )
     return parser
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    # --mode wins over --editor-mode when both are supplied.
+    if args.mode is None:
+        args.mode = args.editor_mode
     payload = run_bridge(args)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")

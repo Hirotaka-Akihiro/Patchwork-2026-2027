@@ -1,666 +1,678 @@
-"""Tests for the dual-tool (bash + str_replace_editor) host-container bridge."""
+"""Tests for the 4-arm tool contract in ``benchmarks/m3_bridge.py``,
+``benchmarks/bridge/`` and ``benchmarks/mswea_bridge.py``.
+
+Covers:
+* identical system / instance prompts across all four arms,
+* the upstream 10,000-char observation truncation,
+* exact tool lists per arm (react / context / codestruct / full),
+* neutral tool JSON schemas,
+* worker dispatch for ``readCode`` / ``editCode`` / ``search_entity`` /
+  ``traverse_graph`` (including argument validation and telemetry),
+* the container client script (graph tools bypass path resolution).
+"""
 
 from __future__ import annotations
 
 import base64
 import json
-import os
+import py_compile
 import subprocess
 import sys
-import threading
-import time
 from pathlib import Path
-from types import SimpleNamespace
 from typing import Any
 
 import pytest
-from benchmarks.bridge import EditWorker, write_container_client
-from benchmarks.m3_bridge import main as bridge_cli_main
-from benchmarks.mswea_bridge import (
-    EDIT_UNIT_TOOL,
-    READ_UNIT_TOOL,
-    STR_REPLACE_EDITOR_TOOL,
-    build_dual_tool_templates,
-    build_visible_tool_templates,
-    extract_token_details,
-    parse_dual_tool_actions,
+from benchmarks.bridge import (
+    CANONICAL_MODES,
+    MODE_ALIASES,
+    EditWorker,
+    normalize_mode,
+    write_container_client,
 )
-from jinja2 import StrictUndefined, Template
+from benchmarks.bridge.container_client import EDITOR_CLIENT_SCRIPT as SCRIPT_SRC
+from benchmarks.mswea_bridge import (
+    CANONICAL_MODES as BRIDGE_CANONICAL_MODES,
+)
+from benchmarks.mswea_bridge import (
+    EDITCODE_TOOL,
+    READCODE_TOOL,
+    SEARCH_ENTITY_TOOL,
+    TRAVERSE_GRAPH_TOOL,
+    UNIFIED_FORMAT_ERROR_TEMPLATE,
+    UNIFIED_INSTANCE_TEMPLATE,
+    UNIFIED_OBSERVATION_TEMPLATE,
+    UNIFIED_SYSTEM_TEMPLATE,
+    build_parser,
+    build_unified_templates,
+    parse_tool_actions,
+    tools_for_mode,
+)
+from benchmarks.mswea_bridge import (
+    MODE_ALIASES as BRIDGE_MODE_ALIASES,
+)
+
+ALL_MODES = list(CANONICAL_MODES) + list(MODE_ALIASES)
+
+SAMPLE_PY = "class Foo:\n    def bar(self, x):\n        return x + 1\n\ndef baz():\n    return 42\n"
 
 
-def _fake_tc(name: str, arguments: Any, tc_id: str = "tc-1") -> SimpleNamespace:
-    raw = arguments if isinstance(arguments, str) else json.dumps(arguments)
-    return SimpleNamespace(id=tc_id, function=SimpleNamespace(name=name, arguments=raw))
+# ---------------------------------------------------------------------------
+# Mode normalisation
+# ---------------------------------------------------------------------------
 
 
-class TestDualToolContract:
-    def test_schema_and_templates_are_neutral_and_identical(self) -> None:
-        schema_json = json.dumps(STR_REPLACE_EDITOR_TOOL).lower()
-        assert "patchwork" not in schema_json
-        assert STR_REPLACE_EDITOR_TOOL["function"]["name"] == "str_replace_editor"
-        cmd_enum = STR_REPLACE_EDITOR_TOOL["function"]["parameters"]["properties"]["command"][
-            "enum"
-        ]
-        assert cmd_enum == ["view", "create", "str_replace", "insert"]
+@pytest.mark.parametrize("mode", CANONICAL_MODES)
+def test_normalize_mode_identity(mode: str) -> None:
+    assert normalize_mode(mode) == mode
 
-        templates = build_dual_tool_templates()
-        combined = "\n".join(templates.values())
-        assert "patchwork" not in combined.lower()
-        assert "sed -i" not in combined
-        assert "str_replace_editor" in combined
-        assert "/tmp/" in combined
-        assert "COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT" in combined
 
-        rendered_inst = Template(templates["instance_template"], undefined=StrictUndefined).render(
-            task="Fix bug X"
+@pytest.mark.parametrize("legacy,canonical", list(MODE_ALIASES.items()))
+def test_normalize_mode_aliases(legacy: str, canonical: str) -> None:
+    assert normalize_mode(legacy) == canonical
+
+
+def test_normalize_mode_rejects_unknown() -> None:
+    assert normalize_mode("bogus") is None
+    assert normalize_mode("") is None
+
+
+# ---------------------------------------------------------------------------
+# Identical unified prompts across all arms
+# ---------------------------------------------------------------------------
+
+
+def test_unified_templates_are_single_identity() -> None:
+    """Every arm must expose byte-identical prompt templates."""
+    templates = build_unified_templates()
+    assert set(templates) == {
+        "system_template",
+        "instance_template",
+        "observation_template",
+        "format_error_template",
+    }
+    assert templates["system_template"] == UNIFIED_SYSTEM_TEMPLATE
+    assert templates["instance_template"] == UNIFIED_INSTANCE_TEMPLATE
+    assert templates["observation_template"] == UNIFIED_OBSERVATION_TEMPLATE
+    assert templates["format_error_template"] == UNIFIED_FORMAT_ERROR_TEMPLATE
+
+
+@pytest.mark.parametrize("mode", CANONICAL_MODES)
+def test_system_prompt_identical_across_arms(mode: str) -> None:
+    # The single template constant is shared by every arm.
+    assert UNIFIED_SYSTEM_TEMPLATE == (
+        "You are an autonomous software engineer solving a GitHub issue in a repository.\n"
+        "Use the available tools to inspect the codebase, implement a fix, and verify it "
+        "with tests.\n"
+        "When your fix is complete and verified, run `echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT` "
+        "via bash."
+    )
+
+
+@pytest.mark.parametrize("mode", CANONICAL_MODES)
+def test_instance_prompt_identical_and_neutral(mode: str) -> None:
+    assert "{{task}}" in UNIFIED_INSTANCE_TEMPLATE
+    assert "Do not modify test files to bypass tests." in UNIFIED_INSTANCE_TEMPLATE
+    # Zero arm-specific coaching: no tool names are advertised.
+    for name in ("search_entity", "traverse_graph", "readCode", "editCode"):
+        assert name not in UNIFIED_INSTANCE_TEMPLATE
+    for name in ("search_entity", "traverse_graph", "readCode", "editCode"):
+        assert name not in UNIFIED_SYSTEM_TEMPLATE
+
+
+# ---------------------------------------------------------------------------
+# 10,000-char observation truncation
+# ---------------------------------------------------------------------------
+
+
+def test_observation_truncation_10k_head_and_tail() -> None:
+    from jinja2 import Template
+
+    tmpl = Template(UNIFIED_OBSERVATION_TEMPLATE)
+    long_output = "A" * 10_000 + "B" * 10_000
+    rendered = tmpl.render(output={"exception_info": None, "returncode": 0, "output": long_output})
+    assert "The output was truncated (20000 chars)" in rendered
+    # 10,000 - 10,000 = 0 chars elided (head 5k + tail 5k cover the whole 10k budget).
+    assert "0 characters elided" in rendered
+    assert "<output_head>" in rendered and "<output_tail>" in rendered
+    assert "B" * 5_000 in rendered  # the tail is the last 5,000 chars
+    assert "A" * 5_000 in rendered  # the head is the first 5,000 chars
+
+
+def test_observation_short_passthrough() -> None:
+    from jinja2 import Template
+
+    tmpl = Template(UNIFIED_OBSERVATION_TEMPLATE)
+    rendered = tmpl.render(output={"exception_info": None, "returncode": 2, "output": "boom"})
+    assert "<returncode>2</returncode>" in rendered
+    assert "<output>\nboom</output>" in rendered
+    assert "elided" not in rendered
+
+
+# ---------------------------------------------------------------------------
+# Exact tool lists and schemas per arm
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("mode", "expected"),
+    [
+        ("react", ["bash"]),
+        ("context", ["bash", "search_entity", "traverse_graph"]),
+        ("codestruct", ["bash", "readCode", "editCode"]),
+        ("full", ["bash", "search_entity", "traverse_graph", "readCode", "editCode"]),
+    ],
+)
+def test_tool_names_per_arm(mode: str, expected: list[str]) -> None:
+    tools = tools_for_mode(mode)
+    assert [t["function"]["name"] for t in tools] == expected
+    assert all(t["type"] == "function" for t in tools)
+
+
+@pytest.mark.parametrize("mode", CANONICAL_MODES)
+def test_tool_schemas_are_neutral(mode: str) -> None:
+    """Zero promotional / coaching language in any tool description."""
+    text = json.dumps(tools_for_mode(mode)).lower()
+    for word in ("best", "powerful", "easy", "smart", "helpful", "recommend", "try to"):
+        assert word not in text
+
+
+def test_bash_tool_matches_upstream_shape() -> None:
+    fn = tools_for_mode("react")[0]["function"]
+    assert fn["name"] == "bash"
+    assert fn["parameters"]["required"] == ["command"]
+    assert "command" in fn["parameters"]["properties"]
+
+
+def test_search_entity_schema() -> None:
+    fn = SEARCH_ENTITY_TOOL["function"]
+    props = fn["parameters"]["properties"]
+    assert fn["parameters"]["required"] == ["query"]
+    assert props["query"]["type"] == "string"
+    assert props["limit"]["type"] == "integer"
+    assert props["limit"].get("default") == 10
+
+
+def test_traverse_graph_schema() -> None:
+    fn = TRAVERSE_GRAPH_TOOL["function"]
+    props = fn["parameters"]["properties"]
+    assert fn["parameters"]["required"] == ["entity"]
+    assert props["direction"]["enum"] == ["both", "forward", "backward"]
+    assert props["direction"]["default"] == "both"
+    assert props["hops"]["enum"] == [1, 2]
+    assert props["hops"]["default"] == 1
+    assert props["relation_types"]["type"] == "array"
+    assert props["relation_types"]["items"]["type"] == "string"
+
+
+def test_readcode_schema() -> None:
+    fn = READCODE_TOOL["function"]
+    props = fn["parameters"]["properties"]
+    assert fn["parameters"]["required"] == ["path"]
+    assert props["path"]["type"] == "string"
+    assert props["selector"]["type"] == "string"
+    assert props["start_line"]["type"] == "integer"
+    assert props["end_line"]["type"] == "integer"
+
+
+def test_editcode_schema() -> None:
+    fn = EDITCODE_TOOL["function"]
+    props = fn["parameters"]["properties"]
+    assert fn["parameters"]["required"] == ["path", "operation", "selector"]
+    assert props["operation"]["enum"] == ["insert", "replace", "removal"]
+    assert props["selector"]["type"] == "string"
+    assert props["code"]["type"] == "string"
+
+
+# ---------------------------------------------------------------------------
+# parse_tool_actions (neutral validation + FormatError)
+# ---------------------------------------------------------------------------
+
+
+def _tc(name: str, arguments: str, tc_id: str = "call-1") -> Any:
+    from types import SimpleNamespace
+
+    return SimpleNamespace(function=SimpleNamespace(name=name, arguments=arguments), id=tc_id)
+
+
+def test_parse_bash_action() -> None:
+    actions = parse_tool_actions([_tc("bash", '{"command": "ls"}')], allowed_tools=["bash"])
+    assert actions[0]["tool"] == "bash"
+    assert actions[0]["arguments"] == {"command": "ls"}
+
+
+def test_parse_format_error_on_bad_json() -> None:
+    from minisweagent.exceptions import FormatError  # type: ignore[import-not-found]
+
+    with pytest.raises(FormatError):
+        parse_tool_actions([_tc("bash", '{"command": "ls"')])
+
+
+def test_parse_rejects_unknown_tool_for_arm() -> None:
+    from minisweagent.exceptions import FormatError  # type: ignore[import-not-found]
+
+    # A codestruct arm must not accept graph tools.
+    with pytest.raises(FormatError):
+        parse_tool_actions(
+            [_tc("search_entity", '{"query": "x"}')],
+            allowed_tools=["bash", "readCode", "editCode"],
         )
-        assert "Fix bug X" in rendered_inst
-
-        short_obs = Template(templates["observation_template"], undefined=StrictUndefined).render(
-            output={"returncode": 0, "output": "ok\n", "exception_info": ""}
-        )
-        assert "<returncode>0</returncode>" in short_obs
-        assert "<output>\nok\n</output>" in short_obs
-
-        long_text = "a" * 13000
-        long_obs = Template(templates["observation_template"], undefined=StrictUndefined).render(
-            output={"returncode": 0, "output": long_text, "exception_info": ""}
-        )
-        assert "<elided_chars>" in long_obs
-        assert "1000 characters elided" in long_obs
-
-        len_err = Template(templates["format_error_template"], undefined=StrictUndefined).render(
-            finish_reason="length", has_tool_calls=False, error="truncated"
-        )
-        assert "output token limit" in len_err
-
-        bad_err = Template(templates["format_error_template"], undefined=StrictUndefined).render(
-            finish_reason="stop", has_tool_calls=True, error="bad args"
-        )
-        assert "str_replace_editor" in bad_err
-        assert "bash" in bad_err
-
-    def test_parse_dual_tool_actions_valid_and_invalid(self) -> None:
-        from minisweagent.exceptions import FormatError  # type: ignore[import-not-found]
-
-        actions = parse_dual_tool_actions(
-            [
-                _fake_tc("bash", {"command": "pytest -q"}, "c1"),
-                _fake_tc(
-                    "str_replace_editor",
-                    {"command": "str_replace", "path": "a.py", "old_str": "x", "new_str": "y"},
-                    "c2",
-                ),
-            ]
-        )
-        assert actions == [
-            {"tool": "bash", "command": "pytest -q", "tool_call_id": "c1"},
-            {
-                "tool": "str_replace_editor",
-                "arguments": {
-                    "command": "str_replace",
-                    "path": "a.py",
-                    "old_str": "x",
-                    "new_str": "y",
-                },
-                "tool_call_id": "c2",
-            },
-        ]
-
-        bad_cases: list[list[SimpleNamespace]] = [
-            [],
-            [_fake_tc("bash", "{not json")],
-            [_fake_tc("unknown_tool", {"command": "ls"})],
-            [_fake_tc("bash", {})],
-            [_fake_tc("str_replace_editor", {"command": "view", "path": ""})],
-            [
-                _fake_tc(
-                    "str_replace_editor", {"command": "view", "path": "a.py", "view_range": [1]}
-                )
-            ],
-            [_fake_tc("str_replace_editor", {"command": "create", "path": "a.py"})],
-            [_fake_tc("str_replace_editor", {"command": "str_replace", "path": "a.py"})],
-            [
-                _fake_tc(
-                    "str_replace_editor",
-                    {"command": "insert", "path": "a.py", "insert_line": True, "new_str": "x"},
-                )
-            ],
-        ]
-        for case in bad_cases:
-            with pytest.raises(FormatError):
-                parse_dual_tool_actions(case)
-
-    def test_extract_token_details_counts_format_errors_and_dedups(self) -> None:
-        messages = [
-            {"role": "system", "content": "sys"},
-            {
-                "role": "assistant",
-                "content": "",
-                "extra": {
-                    "response": {
-                        "id": "resp-1",
-                        "usage": {
-                            "prompt_tokens": 100,
-                            "completion_tokens": 20,
-                            "total_tokens": 120,
-                            "completion_tokens_details": {"reasoning_tokens": 12},
-                        },
-                    }
-                },
-            },
-            # FormatError turns are recorded as role="user" with extra["response"]
-            {
-                "role": "user",
-                "content": "Tool call error",
-                "extra": {
-                    "interrupt_type": "FormatError",
-                    "response": {
-                        "id": "resp-fmt",
-                        "usage": {
-                            "prompt_tokens": 150,
-                            "completion_tokens": 30,
-                            "total_tokens": 180,
-                            "completion_tokens_details": {"reasoning_tokens": 25},
-                        },
-                    },
-                },
-            },
-            # Duplicate resp-1 id must not be double-counted
-            {
-                "role": "assistant",
-                "content": "",
-                "extra": {
-                    "response": {
-                        "id": "resp-1",
-                        "usage": {
-                            "prompt_tokens": 999,
-                            "completion_tokens": 999,
-                            "total_tokens": 1998,
-                        },
-                    }
-                },
-            },
-        ]
-        assert extract_token_details(messages) == (250, 50, 37, 300)
 
 
-def _run_client_with_worker(
-    repo: Path,
-    bridge_dir: Path,
-    tool_args: dict[str, Any],
-    *,
-    mode: str,
-    tool: str | None = None,
-) -> tuple[subprocess.CompletedProcess[str], dict[str, Any]]:
-    client_path = write_container_client(bridge_dir / "editor_client.py")
-    worker = EditWorker(bridge_dir, mode=mode)  # type: ignore[arg-type]
+@pytest.mark.parametrize(
+    ("name", "args", "should_fail"),
+    [
+        ("search_entity", '{"query": ""}', True),
+        ("search_entity", '{"query": "Foo"}', False),
+        ("search_entity", '{"query": "Foo", "limit": "ten"}', True),
+        ("traverse_graph", '{"entity": ""}', True),
+        ("traverse_graph", '{"entity": "Foo", "hops": 3}', True),
+        ("traverse_graph", '{"entity": "Foo", "direction": "sideways"}', True),
+        ("traverse_graph", '{"entity": "Foo", "hops": 2, "direction": "forward"}', False),
+        ("readCode", '{"path": ""}', True),
+        ("readCode", '{"path": "a/b.py"}', False),
+        ("editCode", '{"path": "a.py", "operation": "delete"}', True),
+        ("editCode", '{"path": "a.py", "operation": "replace", "selector": ""}', True),
+        (
+            "editCode",
+            '{"path": "a.py", "operation": "replace", "selector": "Foo", "code": "x"}',
+            False,
+        ),
+        ("bash", '{"command": ""}', True),
+    ],
+)
+def test_parse_argument_validation(name: str, args: str, should_fail: bool) -> None:
+    from minisweagent.exceptions import FormatError  # type: ignore[import-not-found]
 
-    stop_flag = threading.Event()
+    if should_fail:
+        with pytest.raises(FormatError):
+            parse_tool_actions([_tc(name, args)], allowed_tools=[name])
+    else:
+        actions = parse_tool_actions([_tc(name, args)], allowed_tools=[name])
+        assert actions[0]["tool"] == name
 
-    def _serve_loop() -> None:
-        while not stop_flag.is_set():
+
+# ---------------------------------------------------------------------------
+# Container client script
+# ---------------------------------------------------------------------------
+
+
+def test_editor_client_script_compiles() -> None:
+    compile(SCRIPT_SRC, "editor_client.py", "exec")
+
+
+def test_editor_client_handles_graph_tools_without_path() -> None:
+    assert "search_entity" in SCRIPT_SRC
+    assert "traverse_graph" in SCRIPT_SRC
+    # Graph tools must be forwarded without a path / file staging.
+    assert "_GRAPH_TOOLS" in SCRIPT_SRC
+    # File tools need path resolution.
+    assert "_resolve_repo_path" in SCRIPT_SRC
+
+
+def test_write_container_client_roundtrip(tmp_path: Path) -> None:
+    out = write_container_client(tmp_path / "client.py")
+    assert out.is_file()
+    assert out.stat().st_mode & 0o755 == 0o755
+    # LF line endings only.
+    raw = out.read_bytes()
+    assert b"\r\n" not in raw
+    # Must be importable as a module.
+    py_compile.compile(str(out), doraise=True)
+
+
+def test_editor_client_executes_end_to_end(tmp_path: Path) -> None:
+    """Smoke-test the generated client against a live in-process host worker."""
+    import threading
+    import time
+
+    bridge_dir = tmp_path / "bridge"
+    worker = EditWorker(bridge_dir, mode="codestruct")
+
+    stop = threading.Event()
+
+    def _serve():
+        while not stop.is_set():
             worker.process_once()
-            time.sleep(0.005)
-        worker.process_once()
+            time.sleep(0.01)
 
-    thread = threading.Thread(target=_serve_loop, daemon=True)
-    thread.start()
-    try:
-        encoded = base64.b64encode(json.dumps(tool_args).encode("utf-8")).decode("ascii")
-        env = dict(os.environ)
-        env["PW_BRIDGE_DIR"] = str(bridge_dir)
-        env["PW_REPO_ROOT"] = str(repo)
-        cmd = [sys.executable, str(client_path), "--payload-b64", encoded]
-        if tool is not None:
-            cmd.extend(["--tool", tool])
-        proc = subprocess.run(
-            cmd,
-            cwd=str(repo),
-            env=env,
-            capture_output=True,
-            text=True,
-            timeout=15.0,
-            check=False,
-        )
-    finally:
-        stop_flag.set()
-        thread.join(timeout=5.0)
-    return proc, worker.telemetry
+    t = threading.Thread(target=_serve, daemon=True)
+    t.start()
 
+    client_path = tmp_path / "client.py"
+    write_container_client(client_path)
 
-class TestEditWorkerAndClientBridge:
-    def test_end_to_end_rpc_view_create_insert_and_security(self, tmp_path: Path) -> None:
-        repo = tmp_path / "repo"
-        (repo / "pkg").mkdir(parents=True)
-        (repo / ".git").mkdir()
-        (repo / "pkg" / "__pycache__").mkdir()
-        (repo / "pkg" / "mod.py").write_text("def add(a, b):\n    return a + b\n", encoding="utf-8")
+    # Set up a target file so path resolution succeeds.
+    (tmp_path / "a.py").write_text("def foo():\n    return 0\n")
 
-        bridge_dir = tmp_path / "bridge"
-        proc_dir, _ = _run_client_with_worker(
-            repo, bridge_dir, {"command": "view", "path": "."}, mode="structured"
-        )
-        assert proc_dir.returncode == 0
-        assert "pkg/" in proc_dir.stdout
-        assert "pkg/mod.py" in proc_dir.stdout
-        assert ".git" not in proc_dir.stdout
-        assert "__pycache__" not in proc_dir.stdout
+    runner_src = f"""
+import base64
+import json
+import os
+import subprocess
+import sys
 
-        proc_file, _ = _run_client_with_worker(
-            repo,
-            bridge_dir,
-            {"command": "view", "path": "pkg/mod.py", "view_range": [1, 2]},
-            mode="structured",
-        )
-        assert proc_file.returncode == 0
-        assert "     1\tdef add(a, b):" in proc_file.stdout
+args = {{"path": "a.py", "operation": "replace", "selector": "foo",
+        "code": "def foo():\\n    return 1"}}
+b64 = base64.b64encode(json.dumps(args).encode()).decode()
+env = dict(os.environ)
+env["PW_BRIDGE_DIR"] = {str(bridge_dir)!r}
+env["PW_REPO_ROOT"] = {str(tmp_path)!r}
+p = subprocess.run(
+    [sys.executable, {str(client_path)!r}, "--tool", "editCode",
+     "--payload-b64", b64],
+    env=env,
+    capture_output=True,
+    text=True,
+    timeout=60,
+)
+print("RC=" + str(p.returncode) + "|OUT:" + p.stdout[:200] + "|ERR:" + p.stderr[:400])
+"""
+    runner_path = tmp_path / "runner.py"
+    runner_path.write_text(runner_src, encoding="utf-8")
 
-        proc_create, tel_create = _run_client_with_worker(
-            repo,
-            bridge_dir,
-            {"command": "create", "path": "pkg/new_mod.py", "file_text": "VALUE = 1\n"},
-            mode="structured",
-        )
-        assert proc_create.returncode == 0
-        assert (repo / "pkg" / "new_mod.py").read_text(encoding="utf-8") == "VALUE = 1\n"
-        assert tel_create["create_calls"] == 1
-        assert tel_create["applied"] == 1
-
-        proc_ins, _ = _run_client_with_worker(
-            repo,
-            bridge_dir,
-            {
-                "command": "insert",
-                "path": "pkg/new_mod.py",
-                "insert_line": 1,
-                "new_str": "VALUE2 = 2",
-            },
-            mode="structured",
-        )
-        assert proc_ins.returncode == 0
-        assert (repo / "pkg" / "new_mod.py").read_text(
-            encoding="utf-8"
-        ) == "VALUE = 1\nVALUE2 = 2\n"
-
-        # Path traversal must be rejected before touching files outside repo
-        secret = tmp_path / "secret.py"
-        secret.write_text("SECRET = 1\n", encoding="utf-8")
-        proc_esc, _ = _run_client_with_worker(
-            repo,
-            bridge_dir,
-            {"command": "view", "path": "../secret.py"},
-            mode="structured",
-        )
-        assert proc_esc.returncode == 1
-        assert "invalid path" in proc_esc.stdout
-
-    def test_structured_vs_literal_mode_discriminators(self, tmp_path: Path) -> None:
-        # 1. Syntax compile gate rejects invalid syntax only in structured mode
-        repo = tmp_path / "repo"
-        repo.mkdir()
-        target = repo / "app.py"
-        original = "def compute(x):\n    return x + 1\n"
-        target.write_text(original, encoding="utf-8")
-
-        bad_args = {
-            "command": "str_replace",
-            "path": "app.py",
-            "old_str": "    return x + 1",
-            "new_str": "    return (x +",
-        }
-        proc_struct, tel_struct = _run_client_with_worker(
-            repo, tmp_path / "b1", bad_args, mode="structured"
-        )
-        assert proc_struct.returncode == 1
-        assert "rejected by syntax check" in proc_struct.stdout
-        assert tel_struct["compile_gate_rejections"] == 1
-        assert target.read_text(encoding="utf-8") == original
-
-        proc_lit, tel_lit = _run_client_with_worker(repo, tmp_path / "b2", bad_args, mode="literal")
-        assert proc_lit.returncode == 0
-        assert tel_lit["compile_gate_rejections"] == 0
-        assert "return (x +" in target.read_text(encoding="utf-8")
-
-        # 2. Indentation rescue applies only in structured mode (multi-line shifted indent)
-        multi_orig = "def compute(x):\n    if x:\n        return x + 1\n    return 0\n"
-        target.write_text(multi_orig, encoding="utf-8")
-        reindented_args = {
-            "command": "str_replace",
-            "path": "app.py",
-            "old_str": "if x:\n    return x + 1",
-            "new_str": "if x:\n    return x + 2",
-        }
-        proc_lit_miss, _ = _run_client_with_worker(
-            repo, tmp_path / "b3", reindented_args, mode="literal"
-        )
-        assert proc_lit_miss.returncode == 1
-        assert target.read_text(encoding="utf-8") == multi_orig
-
-        proc_struct_hit, tel_rescue = _run_client_with_worker(
-            repo, tmp_path / "b4", reindented_args, mode="structured"
-        )
-        assert proc_struct_hit.returncode == 0
-        assert tel_rescue["indent_rescues"] == 1
-        assert (
-            target.read_text(encoding="utf-8")
-            == "def compute(x):\n    if x:\n        return x + 2\n    return 0\n"
-        )
-
-        # 3. Sibling-scope shift is blocked only in structured mode
-        box_orig = (
-            "class Box:\n"
-            "    def first(self):\n"
-            "        return 1\n\n"
-            "    def second(self):\n"
-            "        return 2\n"
-        )
-        (repo / "box.py").write_text(box_orig, encoding="utf-8")
-        shift_args = {
-            "command": "str_replace",
-            "path": "box.py",
-            "old_str": "class Box:\n    def first(self):\n        return 1",
-            "new_str": "if True:\n    def first(self):\n        return 1",
-        }
-        proc_shift_rej, tel_shift = _run_client_with_worker(
-            repo, tmp_path / "b5", shift_args, mode="structured"
-        )
-        assert proc_shift_rej.returncode == 1
-        assert tel_shift["structural_rejections"] == 1
-        assert (repo / "box.py").read_text(encoding="utf-8") == box_orig
-
-        proc_shift_lit, _ = _run_client_with_worker(
-            repo, tmp_path / "b6", shift_args, mode="literal"
-        )
-        assert proc_shift_lit.returncode == 0
-        assert (repo / "box.py").read_text(encoding="utf-8") != box_orig
-
-    def test_codestruct_counters_in_worker_telemetry(self, tmp_path: Path) -> None:
-        # Additive CodeStruct discriminators must be surfaced in EditWorker telemetry:
-        # view_summaries (Plan A), view_unit_expansions (Plan B), boundary_rejections
-        # (Plan C). Each sub-case uses a fresh worker so counters start at zero.
-
-        # --- view_summaries: structured view of a > 400-line Python file ---
-        repo = tmp_path / "repo_sum"
-        repo.mkdir()
-        big_lines = ["import os", "from pathlib import Path", ""]
-        i = 0
-        while len(big_lines) < 401:
-            if i < 2:
-                big_lines.append(f"def fn{i:03d}():")
-                big_lines.append(f"    return {i}")
-                i += 1
-            else:
-                big_lines.append(f"# pad {len(big_lines)}")
-        (repo / "big.py").write_text("\n".join(big_lines[:401]) + "\n", encoding="utf-8")
-
-        proc_sum, tel_sum = _run_client_with_worker(
-            repo, tmp_path / "b_sum", {"command": "view", "path": "big.py"}, mode="structured"
-        )
-        assert proc_sum.returncode == 0
-        assert "structural outline" in proc_sum.stdout
-        assert tel_sum["view_summaries"] == 1
-        assert tel_sum["view_unit_expansions"] == 0
-        assert tel_sum["boundary_rejections"] == 0
-
-        # --- view_unit_expansions: ranged view snapping outward to a whole def ---
-        repo2 = tmp_path / "repo_snap"
-        repo2.mkdir()
-        (repo2 / "snappy.py").write_text(
-            "def alpha():\n    a = 1\n    b = 2\n    c = 3\n    return a\n", encoding="utf-8"
-        )
-        proc_snap, tel_snap = _run_client_with_worker(
-            repo2,
-            tmp_path / "b_snap",
-            {"command": "view", "path": "snappy.py", "view_range": [3, 4]},
-            mode="structured",
-        )
-        assert proc_snap.returncode == 0
-        assert tel_snap["view_unit_expansions"] == 1
-        assert tel_snap["view_summaries"] == 0
-        assert tel_snap["boundary_rejections"] == 0
-
-        # --- boundary_rejections: str_replace that re-nests a method (Alg 2) ---
-        repo3 = tmp_path / "repo_bound"
-        repo3.mkdir()
-        box_src = (
-            "class Box:\n"
-            "    def first(self):\n"
-            "        return 1\n"
-            "    def second(self):\n"
-            "        return 2\n"
-        )
-        (repo3 / "box.py").write_text(box_src, encoding="utf-8")
-        proc_bound, tel_bound = _run_client_with_worker(
-            repo3,
-            tmp_path / "b_bound",
-            {
-                "command": "str_replace",
-                "path": "box.py",
-                "old_str": "    def second(self):\n        return 2",
-                "new_str": "def second(self):\n    return 2",
-            },
-            mode="structured",
-        )
-        assert proc_bound.returncode == 1
-        assert tel_bound["boundary_rejections"] == 1
-        assert tel_bound["structural_rejections"] == 1
-        assert (repo3 / "box.py").read_text(encoding="utf-8") == box_src
-
-        # --- contrast: literal mode never fires any of the three counters ---
-        repo4 = tmp_path / "repo_lit"
-        repo4.mkdir()
-        (repo4 / "box.py").write_text(box_src, encoding="utf-8")
-        proc_lit, tel_lit = _run_client_with_worker(
-            repo4,
-            tmp_path / "b_lit",
-            {
-                "command": "str_replace",
-                "path": "box.py",
-                "old_str": "    def second(self):\n        return 2",
-                "new_str": "def second(self):\n    return 2",
-            },
-            mode="literal",
-        )
-        assert proc_lit.returncode == 0
-        assert tel_lit["view_summaries"] == 0
-        assert tel_lit["view_unit_expansions"] == 0
-        assert tel_lit["boundary_rejections"] == 0
-
-    def test_bridge_cli_write_client_and_lf_endings(self, tmp_path: Path) -> None:
-        client = tmp_path / "editor_client.py"
-        rc = bridge_cli_main(["write-client", "--out", str(client)])
-        assert rc == 0
-        raw = client.read_bytes()
-        assert b"\r\n" not in raw
-        assert raw.startswith(b"#!/usr/bin/env python3\n")
+    res = subprocess.run(
+        [sys.executable, str(runner_path)],
+        capture_output=True,
+        text=True,
+        timeout=90,
+    )
+    stop.set()
+    t.join(timeout=5)
+    assert res.returncode == 0, f"runner failed: {res.stderr}"
+    assert "RC=0|OUT:" in res.stdout, f"stdout={res.stdout} stderr={res.stderr}"
+    # The file should have been edited by the client writing the staged bytes back.
+    assert "return 1" in (tmp_path / "a.py").read_text()
 
 
-class TestVisibleCodeStructContractAndRpc:
-    def test_visible_schemas_and_templates_are_fair_and_neutral(self) -> None:
-        for schema in (READ_UNIT_TOOL, EDIT_UNIT_TOOL):
-            raw = json.dumps(schema).lower()
-            assert "patchwork" not in raw
-            assert "str_replace_editor" not in raw
-            assert "semantic" not in raw
+# ---------------------------------------------------------------------------
+# Worker dispatch — CodeStruct (readCode / editCode)
+# ---------------------------------------------------------------------------
 
-        assert READ_UNIT_TOOL["function"]["name"] == "read_unit"
-        assert set(READ_UNIT_TOOL["function"]["parameters"]["properties"]) == {
-            "path",
-            "selector",
-            "line_range",
-        }
-        assert EDIT_UNIT_TOOL["function"]["name"] == "edit_unit"
-        assert EDIT_UNIT_TOOL["function"]["parameters"]["properties"]["operation"]["enum"] == [
-            "replace",
-            "replace_body",
-            "insert_before",
-            "insert_after",
-            "append_member",
-            "remove",
-            "add_import",
-            "create",
+
+def _stage_file_request(rel_path: str, content: str, **extra: Any) -> dict[str, Any]:
+    b64 = base64.b64encode(content.encode()).decode()
+    payload: dict[str, Any] = {
+        "id": "abc123",
+        "path": rel_path,
+        "rel_path": rel_path,
+        "is_dir": False,
+        "file_b64": b64,
+    }
+    payload.update(extra)
+    return payload
+
+
+def test_worker_read_code(tmp_path: Path) -> None:
+    worker = EditWorker(tmp_path, mode="codestruct")
+    payload = _stage_file_request("a.py", SAMPLE_PY)
+    payload["tool"] = "readCode"
+    payload["args"] = {"path": "a.py"}
+    res = worker.handle_request(payload)
+    assert res["ok"] is True
+    assert "def baz" in res["output"]
+    assert "modified_b64" not in res or res.get("modified_b64") is None
+
+
+def test_worker_read_code_selector(tmp_path: Path) -> None:
+    worker = EditWorker(tmp_path, mode="codestruct")
+    # For a small file, readCode returns the full numbered contents; the
+    # selector narrows the result only for large (structural) files.
+    payload = _stage_file_request("a.py", SAMPLE_PY)
+    payload["tool"] = "readCode"
+    payload["args"] = {"path": "a.py", "selector": "Foo.bar"}
+    res = worker.handle_request(payload)
+    assert res["ok"] is True
+    assert "def bar" in res["output"]
+    assert "Contents of a.py" in res["output"]
+
+
+def test_worker_edit_code_replace(tmp_path: Path) -> None:
+    worker = EditWorker(tmp_path, mode="codestruct")
+    payload = _stage_file_request("a.py", SAMPLE_PY)
+    payload["tool"] = "editCode"
+    payload["args"] = {
+        "path": "a.py",
+        "operation": "replace",
+        "selector": "Foo.bar",
+        "code": "def bar(self, x):\n        return x + 100",
+    }
+    res = worker.handle_request(payload)
+    assert res["ok"] is True
+    assert res["applied"] is True
+    assert res["modified_b64"] is not None
+    new_src = base64.b64decode(res["modified_b64"]).decode()
+    assert "x + 100" in new_src
+
+
+def test_worker_edit_code_removal(tmp_path: Path) -> None:
+    worker = EditWorker(tmp_path, mode="codestruct")
+    src = (
+        "class Foo:\n"
+        "    def bar(self, x):\n"
+        "        return x + 1\n"
+        "    def baz(self):\n"
+        "        return 42\n"
+    )
+    payload = _stage_file_request("a.py", src)
+    payload["tool"] = "editCode"
+    payload["args"] = {
+        "path": "a.py",
+        "operation": "removal",
+        "selector": "Foo.bar",
+    }
+    res = worker.handle_request(payload)
+    assert res["ok"] is True
+    new_src = base64.b64decode(res["modified_b64"]).decode()
+    assert "def bar" not in new_src
+    assert "def baz" in new_src
+
+
+def test_worker_edit_code_bad_operation_rejected(tmp_path: Path) -> None:
+    worker = EditWorker(tmp_path, mode="codestruct")
+    payload = _stage_file_request("a.py", SAMPLE_PY)
+    payload["tool"] = "editCode"
+    payload["args"] = {"path": "a.py", "operation": "delete", "selector": "Foo"}
+    res = worker.handle_request(payload)
+    assert res["ok"] is False
+    assert worker.telemetry["edit_syntax_rejections"] >= 0  # telemetry key exists
+
+
+def test_worker_read_code_missing_path(tmp_path: Path) -> None:
+    worker = EditWorker(tmp_path, mode="codestruct")
+    res = worker.handle_request({"id": "x", "tool": "readCode", "args": {}})
+    assert res["ok"] is False
+    assert res["error_kind"] == "invalid_path"
+
+
+def test_worker_path_traversal_rejected(tmp_path: Path) -> None:
+    worker = EditWorker(tmp_path, mode="codestruct")
+    payload = _stage_file_request("../evil.py", "x")
+    payload["tool"] = "readCode"
+    payload["args"] = {"path": "../evil.py"}
+    res = worker.handle_request(payload)
+    assert res["ok"] is False
+    assert res["error_kind"] == "invalid_path"
+
+
+# ---------------------------------------------------------------------------
+# Worker dispatch — M2 retrieval graph tools (search_entity / traverse_graph)
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture()
+def tiny_repo(tmp_path: Path) -> Path:
+    """A tiny repo that :meth:`EntityIndex.from_repo` can index."""
+    repo = tmp_path / "repo"
+    (repo / "pkg").mkdir(parents=True)
+    (repo / "pkg" / "a.py").write_text(SAMPLE_PY, encoding="utf-8")
+    (repo / "pkg" / "b.py").write_text(
+        "from .a import Foo\n\n\ndef caller():\n    return Foo().bar(1)\n",
+        encoding="utf-8",
+    )
+    return repo
+
+
+def test_worker_search_entity_roundtrip(tmp_path: Path, tiny_repo: Path) -> None:
+    worker = EditWorker(tmp_path, mode="context", repo_root=tiny_repo)
+    res = worker.handle_request({"id": "g1", "tool": "search_entity", "args": {"query": "Foo"}})
+    assert res["tool"] == "search_entity"
+    assert res["ok"] is True
+    assert res["error"] is None
+    assert isinstance(res["items"], list)
+    assert "search_entity" in worker.telemetry["tool_calls_by_name"]
+
+
+def test_worker_search_entity_requires_index_in_context_mode(tmp_path: Path) -> None:
+    """context mode without a repo root cannot serve graph tools."""
+    worker = EditWorker(tmp_path, mode="context")
+    res = worker.handle_request({"id": "g2", "tool": "search_entity", "args": {"query": "Foo"}})
+    assert res["ok"] is False
+    assert "graph tools unavailable" in (res.get("error") or "")
+
+
+def test_worker_traverse_graph_roundtrip(tmp_path: Path, tiny_repo: Path) -> None:
+    worker = EditWorker(tmp_path, mode="full", repo_root=tiny_repo)
+    res = worker.handle_request(
+        {"id": "g3", "tool": "traverse_graph", "args": {"entity": "Foo", "hops": 1}}
+    )
+    assert res["tool"] == "traverse_graph"
+    assert res["ok"] is True
+    assert isinstance(res["items"], list)
+
+
+def test_worker_graph_build_telemetry_recorded(tmp_path: Path, tiny_repo: Path) -> None:
+    worker = EditWorker(tmp_path, mode="context", repo_root=tiny_repo)
+    assert worker.telemetry["graph_build_s"] is not None
+    assert worker.telemetry["graph_build_s"] >= 0.0
+
+
+def test_worker_react_mode_does_not_serve_graph(tmp_path: Path, tiny_repo: Path) -> None:
+    """react mode only advertises bash; the host worker has no graph index."""
+    worker = EditWorker(tmp_path, mode="react", repo_root=tiny_repo)
+    # No EntityIndex is built in react mode.
+    assert worker._entity_index is None
+    res = worker.handle_request({"id": "g4", "tool": "search_entity", "args": {"query": "Foo"}})
+    assert res["ok"] is False
+
+
+# ---------------------------------------------------------------------------
+# Worker telemetry accounting
+# ---------------------------------------------------------------------------
+
+
+def test_tool_calls_by_name_counts(tmp_path: Path, tiny_repo: Path) -> None:
+    worker = EditWorker(tmp_path, mode="full", repo_root=tiny_repo)
+    worker.handle_request(
+        {"id": "t1", "tool": "readCode", "args": {"path": "x.py", "file_b64": ""}}
+    )
+    payload = _stage_file_request("a.py", SAMPLE_PY)
+    payload["tool"] = "editCode"
+    payload["args"] = {
+        "path": "a.py",
+        "operation": "replace",
+        "selector": "Foo.bar",
+        "code": "def bar(self, x):\n        return x + 1",
+    }
+    worker.handle_request(payload)
+    worker.handle_request({"id": "t2", "tool": "search_entity", "args": {"query": "Foo"}})
+    counts = worker.telemetry["tool_calls_by_name"]
+    assert counts.get("readCode") == 1
+    assert counts.get("editCode") == 1
+    assert counts.get("search_entity") == 1
+
+
+def test_worker_process_once_writes_response(tmp_path: Path, tiny_repo: Path) -> None:
+    worker = EditWorker(tmp_path, mode="full", repo_root=tiny_repo)
+    (worker.req_dir / "0001.json").write_text(
+        json.dumps({"id": "r1", "tool": "search_entity", "args": {"query": "Foo"}}),
+        encoding="utf-8",
+    )
+    handled = worker.process_once()
+    assert handled == 1
+    resp = json.loads((worker.resp_dir / "r1.json").read_text())
+    assert resp["ok"] is True
+
+
+def test_worker_wall_time_and_edit_syntax_telemetry_keys(tmp_path: Path) -> None:
+    worker = EditWorker(tmp_path, mode="codestruct")
+    tel = worker.telemetry
+    assert tel["tool_calls_by_name"] == {}
+    assert tel["edit_syntax_rejections"] == 0
+    assert tel["graph_build_s"] is None
+    assert tel["wall_time_s"] is None
+
+
+# ---------------------------------------------------------------------------
+# CLI wiring
+# ---------------------------------------------------------------------------
+
+
+def test_m3_bridge_serve_parser_accepts_repo_root() -> None:
+    from benchmarks.m3_bridge import build_parser as build_m3_parser
+
+    parsed = build_m3_parser().parse_args(
+        ["serve", "--bridge-dir", "/tmp/x", "--mode", "context", "--repo-root", "/tmp/y"]
+    )
+    assert parsed.mode == "context"
+    assert parsed.repo_root == Path("/tmp/y")
+    assert parsed.subcmd == "serve"
+
+
+def test_m3_bridge_serve_parser_rejects_bad_mode() -> None:
+    import pytest as _pytest
+    from benchmarks.m3_bridge import build_parser as build_m3_parser
+
+    with _pytest.raises(SystemExit):
+        build_m3_parser().parse_args(["serve", "--bridge-dir", "/tmp/x", "--mode", "nonsense"])
+
+
+def test_mswea_bridge_parser_editor_mode_alias() -> None:
+    # Frozen dual-tool harness passes --editor-mode; canonical names must be accepted.
+    parsed = build_parser().parse_args(
+        [
+            "--image",
+            "img",
+            "--instruction-file",
+            "/tmp/i.md",
+            "--out",
+            "/tmp/o.json",
+            "--editor-mode",
+            "structured",
         ]
+    )
+    assert parsed.editor_mode == "structured"
+    assert parsed.mode is None  # --mode not provided; --editor-mode will resolve it
 
-        templates = build_visible_tool_templates()
-        combined = "\n".join(templates.values())
-        assert "patchwork" not in combined.lower()
-        assert "str_replace_editor" not in combined
-        assert "avoid bash" not in combined.lower()
-        assert "read_unit" in combined
-        assert "edit_unit" in combined
-        assert "COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT" in combined
 
-        rendered_inst = Template(templates["instance_template"], undefined=StrictUndefined).render(
-            task="Fix bug Y"
-        )
-        assert "Fix bug Y" in rendered_inst
-
-        bad_err = Template(templates["format_error_template"], undefined=StrictUndefined).render(
-            finish_reason="stop", has_tool_calls=True, error="bad args"
-        )
-        assert "read_unit" in bad_err
-        assert "edit_unit" in bad_err
-        assert "bash" in bad_err
-        assert "str_replace_editor" not in bad_err
-
-    def test_parse_visible_tool_actions_valid_and_invalid(self) -> None:
-        from minisweagent.exceptions import FormatError  # type: ignore[import-not-found]
-
-        allowed = ("bash", "read_unit", "edit_unit")
-        actions = parse_dual_tool_actions(
-            [
-                _fake_tc("bash", {"command": "pytest -q"}, "v1"),
-                _fake_tc("read_unit", {"path": "pkg/mod.py", "selector": "MyCls.run"}, "v2"),
-                _fake_tc(
-                    "edit_unit",
-                    {
-                        "path": "pkg/mod.py",
-                        "operation": "replace",
-                        "selector": "MyCls.run",
-                        "new_source": "def run(self):\n    return 2\n",
-                    },
-                    "v3",
-                ),
-            ],
-            allowed_tools=allowed,
-        )
-        assert actions == [
-            {"tool": "bash", "command": "pytest -q", "tool_call_id": "v1"},
-            {
-                "tool": "read_unit",
-                "arguments": {"path": "pkg/mod.py", "selector": "MyCls.run"},
-                "tool_call_id": "v2",
-            },
-            {
-                "tool": "edit_unit",
-                "arguments": {
-                    "path": "pkg/mod.py",
-                    "operation": "replace",
-                    "selector": "MyCls.run",
-                    "new_source": "def run(self):\n    return 2\n",
-                },
-                "tool_call_id": "v3",
-            },
+def test_mswea_bridge_parser_mode_wins() -> None:
+    parsed = build_parser().parse_args(
+        [
+            "--image",
+            "img",
+            "--instruction-file",
+            "/tmp/i.md",
+            "--out",
+            "/tmp/o.json",
+            "--mode",
+            "full",
+            "--editor-mode",
+            "literal",
         ]
+    )
+    assert parsed.mode == "full"
+    assert parsed.editor_mode == "literal"
 
-        # str_replace_editor must be rejected when replaced by read_unit/edit_unit
-        with pytest.raises(FormatError) as exc_unknown:
-            parse_dual_tool_actions(
-                [_fake_tc("str_replace_editor", {"command": "view", "path": "a.py"}, "v4")],
-                allowed_tools=allowed,
-            )
-        assert "Unknown tool" in json.dumps(exc_unknown.value.messages)
 
-        with pytest.raises(FormatError) as exc_src:
-            parse_dual_tool_actions(
-                [
-                    _fake_tc(
-                        "edit_unit",
-                        {"path": "a.py", "operation": "replace", "selector": "fn"},
-                        "v5",
-                    )
-                ],
-                allowed_tools=allowed,
-            )
-        assert "new_source" in json.dumps(exc_src.value.messages)
+def test_mswea_bridge_normalization_consistency() -> None:
+    """The bridge and worker must map legacy aliases to the same canonical arms."""
+    assert BRIDGE_CANONICAL_MODES == CANONICAL_MODES
+    for legacy, canonical in BRIDGE_MODE_ALIASES.items():
+        assert normalize_mode(legacy) == canonical
 
-        with pytest.raises(FormatError) as exc_range:
-            parse_dual_tool_actions(
-                [_fake_tc("read_unit", {"path": "a.py", "line_range": [10]}, "v6")],
-                allowed_tools=allowed,
-            )
-        assert "line_range" in json.dumps(exc_range.value.messages)
 
-    def test_end_to_end_rpc_visible_read_and_edit_unit(self, tmp_path: Path) -> None:
-        repo = tmp_path / "repo"
-        (repo / "pkg").mkdir(parents=True)
-        src = (
-            "class Calc:\n"
-            "    def compute(self, x):\n"
-            "        return x + 1\n\n"
-            "    def helper(self):\n"
-            "        return 0\n"
-        )
-        (repo / "pkg" / "calc.py").write_text(src, encoding="utf-8")
-        bridge_dir = tmp_path / "bridge"
+def test_normalize_helper_matches_mswea_bridge() -> None:
+    from benchmarks.mswea_bridge import normalize_mode as bridge_normalize
 
-        # 1. read_unit by selector
-        proc_r, _ = _run_client_with_worker(
-            repo,
-            bridge_dir,
-            {"path": "pkg/calc.py", "selector": "Calc.compute"},
-            mode="visible",
-            tool="read_unit",
-        )
-        assert proc_r.returncode == 0
-        assert "def compute(self, x):" in proc_r.stdout
-        assert "def helper" not in proc_r.stdout
-
-        # 2. edit_unit replace with auto-indent normalization
-        proc_e, tel_e = _run_client_with_worker(
-            repo,
-            bridge_dir,
-            {
-                "path": "pkg/calc.py",
-                "operation": "replace",
-                "selector": "Calc.compute",
-                "new_source": "def compute(self, x):\n    return x * 2",
-            },
-            mode="visible",
-            tool="edit_unit",
-        )
-        assert proc_e.returncode == 0
-        updated = (repo / "pkg" / "calc.py").read_text(encoding="utf-8")
-        assert "return x * 2" in updated
-        assert tel_e["edit_unit_calls"] == 1
-        assert tel_e["applied"] == 1
-        assert tel_e["changed"] == 1
-
-        # 3. edit_unit compile gate rejection leaves file intact
-        proc_bad, tel_bad = _run_client_with_worker(
-            repo,
-            tmp_path / "bridge_bad",
-            {
-                "path": "pkg/calc.py",
-                "operation": "replace",
-                "selector": "Calc.helper",
-                "new_source": "def helper(self):\n    return (",
-            },
-            mode="visible",
-            tool="edit_unit",
-        )
-        assert proc_bad.returncode == 1
-        assert tel_bad["compile_gate_rejections"] == 1
-        assert (repo / "pkg" / "calc.py").read_text(encoding="utf-8") == updated
-
-        # 4. read_unit missing selector records selector_not_found
-        proc_miss, tel_miss = _run_client_with_worker(
-            repo,
-            tmp_path / "bridge_miss",
-            {"path": "pkg/calc.py", "selector": "Calc.nonexistent"},
-            mode="visible",
-            tool="read_unit",
-        )
-        assert proc_miss.returncode == 1
-        assert tel_miss["selector_not_found"] == 1
+    for mode in ALL_MODES:
+        assert bridge_normalize(mode) == normalize_mode(mode)
+    assert bridge_normalize("nope") is None

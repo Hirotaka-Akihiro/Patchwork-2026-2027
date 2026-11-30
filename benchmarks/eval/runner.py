@@ -1,4 +1,18 @@
-"""Sequential evaluation runner across SWE-bench Pro V2 and SWE-rebench factorial arms."""
+"""Sequential evaluation runner for the 4-arm ``lit-4arm-v1`` literature study.
+
+Supports both SWE-bench Pro V2 and SWE-rebench task bundles through a single
+per-arm code path: every arm receives the exact identical raw problem
+statement (no ``<repository_context>`` injection), is executed via
+``benchmarks/mswea_bridge.py`` with ``--mode <arm.tool_mode>`` and
+(optionally) ``--repo-root <repo_root>`` for context arms, and is graded
+with the benchmark-appropriate Docker grader.
+
+Arms execute strictly sequentially (``n=1``) per instance in
+:func:`latin_square_arm_order` to counteract execution-order effects.  Each
+per-arm result is cached crash-safely under the ``lit-4arm-v1`` contract
+fingerprint; resuming an evaluation skips valid non-infrastructure-failed
+completed arms and re-runs missing or infrastructure-failed arms.
+"""
 
 from __future__ import annotations
 
@@ -9,7 +23,7 @@ import subprocess
 import sys
 import tempfile
 import time
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
@@ -22,22 +36,17 @@ from benchmarks.eval.bundle import (
     resolve_base_commit_map,
 )
 from benchmarks.eval.factorial import (
+    ARM_BY_NAME,
     ARM_FACTORS,
-    BRIDGE_CONTRACT_VERSION,
-    BRIDGE_CONTRACT_VERSION_V3,
-    FACTORIAL_ARMS,
+    LIT_4ARM_CONTRACT_VERSION,
     build_evaluation_report,
+    latin_square_arm_order,
     load_valid_cached_arm,
     make_arm_cache_config,
     short_instance_slug,
     write_atomic_json,
 )
 from benchmarks.eval.grader import grade_patch_v2
-from benchmarks.eval.r1_context import (
-    DEFAULT_R1_MAX_NODES,
-    DEFAULT_R1_MAX_TOKENS,
-    build_r1_structural_context_block,
-)
 from benchmarks.eval.rebench import (
     DEFAULT_REBENCH_PARQUET,
     DEFAULT_REBENCH_WORKSPACES,
@@ -46,32 +55,45 @@ from benchmarks.eval.rebench import (
     extract_workspace_from_image,
     grade_patch_rebench,
     load_rebench_row,
-    select_preregistered_candidates,
 )
 from benchmarks.eval.vllm import (
     DEFAULT_METRICS_URL,
     DEFAULT_MODEL_NAME,
     DEFAULT_VLLM_BASE_URL,
     build_agent_cmd,
-    compose_instruction_for_arm,
     compute_metrics_delta,
-    make_vllm_token_counter,
     scrape_vllm_metrics,
 )
-from patchwork.m1_graph import build_graph
 
 DEFAULT_PYTHON = Path(os.environ.get("PW_AGENT_PYTHON", sys.executable))
 
 # Task bundles share a structural interface (``instance_id``, ``base_commit``,
 # ``image``, ``instruction_md``, ``pr_description``, ``workspace_dir``,
-# ``fail_to_pass``, ``pass_to_pass``, ``selected_test_files``) so both SWE-bench
-# Pro V2 and SWE-rebench bundles flow through the same arm/eval helpers.
+# ``fail_to_pass``, ``pass_to_pass``, ``selected_test_files``) so both
+# SWE-bench Pro V2 and SWE-rebench bundles flow through the same arm/eval
+# helpers.
 TaskBundle = V2TaskBundle | RebenchTaskBundle
 
 BENCHMARK_SWEBENCH_PRO_V2 = "swebench-pro-v2"
 BENCHMARK_SWE_REBENCH = "swe-rebench"
 
+# SWE-bench Pro §5 defaults.
+DEFAULT_STEP_LIMIT = 50
+DEFAULT_COMMAND_TIMEOUT_S = 60
+DEFAULT_GRADER_TIMEOUT_S = 240.0
+DEFAULT_WALL_TIME_LIMIT_SECONDS = 1800
+DEFAULT_TEMPERATURE = 1.0
+DEFAULT_TOP_P = 0.95
+DEFAULT_TOP_K = 20
+DEFAULT_SEED = 42
+DEFAULT_REASONING_EFFORT = "medium"
+
 _LOGGER = logging.getLogger("patchwork.eval.runner")
+
+
+# ---------------------------------------------------------------------------
+# Bundle helpers
+# ---------------------------------------------------------------------------
 
 
 def ensure_rebench_bundle(
@@ -80,7 +102,7 @@ def ensure_rebench_bundle(
     parquet_path: Path = DEFAULT_REBENCH_PARQUET,
     workspaces_dir: Path = DEFAULT_REBENCH_WORKSPACES,
     pull_image: bool = True,
-    grader_timeout_s: float = 240.0,
+    grader_timeout_s: float = DEFAULT_GRADER_TIMEOUT_S,
 ) -> tuple[RebenchTaskBundle, dict[str, Any]]:
     """Resolve one SWE-rebench instance to a :class:`RebenchTaskBundle`.
 
@@ -106,152 +128,54 @@ def _grade_bundle(bundle: TaskBundle, patch_text: str, *, grader_timeout_s: floa
     return grade_patch_v2(bundle, patch_text, timeout_s=grader_timeout_s)
 
 
-def _resolve_tokenizer_backend(
-    token_counter: Callable[[str], int] | None,
-    tok_stats: dict[str, Any] | None,
-    *,
-    resolve: bool = False,
-    allowed: tuple[str, ...] = ("vllm_tokenize",),
-) -> str:
-    """Return the token-counter backend, optionally forcing one probe call.
-
-    ``resolve=True`` triggers a non-empty probe count so a lazily-falling-back
-    counter (initially labelled ``vllm_tokenize``) reports its real backend
-    before the contract config is stamped. Raises :class:`EvalHarnessError`
-    when the resolved backend is not in ``allowed``.
-    """
-    backend = str((tok_stats or {}).get("backend") or "")
-    if resolve and token_counter is not None:
-        token_counter("x")
-        if tok_stats is not None:
-            backend = str(tok_stats.get("backend") or "")
-    if backend not in allowed:
-        raise EvalHarnessError(
-            f"R=1 token counter fell back to backend {backend!r}; "
-            f"expected one of {list(allowed)} -- the vLLM /tokenize endpoint "
-            f"must be reachable for exact R=1 budgets"
-        )
-    return backend
+# ---------------------------------------------------------------------------
+# Per-arm execution
+# ---------------------------------------------------------------------------
 
 
 def run_agent_arm(
     bundle: TaskBundle,
     *,
     arm_name: str,
-    r1_context_block: str | None = None,
-    r1_context_meta: dict[str, Any] | None = None,
-    m1_wall_s: float = 0.0,
-    m2_wall_s: float = 0.0,
-    r1_max_tokens: int = DEFAULT_R1_MAX_TOKENS,
-    r1_max_nodes: int = DEFAULT_R1_MAX_NODES,
-    token_counter: Callable[[str], int] | None = None,
-    tok_stats: dict[str, Any] | None = None,
     vllm_base_url: str = DEFAULT_VLLM_BASE_URL,
     model_name: str = DEFAULT_MODEL_NAME,
     python_exe: Path = DEFAULT_PYTHON,
-    step_limit: int = 45,
-    command_timeout_s: int = 60,
-    reasoning_effort: str = "medium",
-    grader_timeout_s: float = 240.0,
+    step_limit: int = DEFAULT_STEP_LIMIT,
+    command_timeout_s: int = DEFAULT_COMMAND_TIMEOUT_S,
+    wall_time_limit_s: int = DEFAULT_WALL_TIME_LIMIT_SECONDS,
+    reasoning_effort: str = DEFAULT_REASONING_EFFORT,
+    grader_timeout_s: float = DEFAULT_GRADER_TIMEOUT_S,
+    temperature: float = DEFAULT_TEMPERATURE,
+    top_p: float = DEFAULT_TOP_P,
+    top_k: int = DEFAULT_TOP_K,
+    seed: int = DEFAULT_SEED,
+    repo_root: Path | None = None,
     trajectory_dir: Path | None = None,
     resume: bool = False,
-    cache_config: Mapping[str, Any] | None = None,
+    cache_config: dict[str, Any] | None = None,
     benchmark: str = BENCHMARK_SWEBENCH_PRO_V2,
-    bridge_contract: str = BRIDGE_CONTRACT_VERSION,
-    allow_tokenizer_fallback: bool = False,
-    temperature: float | None = None,
-    top_p: float = 0.95,
-    top_k: int = 20,
-    seed: int | None = 42,
+    bridge_contract: str = LIT_4ARM_CONTRACT_VERSION,
 ) -> dict[str, Any]:
-    """Execute one matched 2x2 factorial arm via ``benchmarks/mswea_bridge.py`` and grade.
+    """Execute one 4-arm factorial arm via ``benchmarks/mswea_bridge.py`` and grade.
 
-    ``benchmark`` selects the grader (SWE-bench Pro V2 vs SWE-rebench);
-    ``bridge_contract`` selects the cache-config schema. Under the
-    ``dual-tool-v3`` contract the resolved tokenizer backend (``vllm_tokenize``
-    vs ``heuristic_fallback``) and the ``v_factor`` are stamped into the cache
-    config so a backend change invalidates the checkpoint.
+    Every arm receives the exact identical raw problem statement — no
+    ``<repository_context>`` injection, no tool advertising.  The arm's
+    ``tool_mode`` (from :data:`ARM_BY_NAME`) selects the bridge ``--mode``
+    value; context arms (``context == 1``) also receive ``--repo-root``.
 
-    ``temperature`` resolves to ``0.0`` under the legacy ``dual-tool-v2``
-    contract (greedy) and to ``1.0`` under ``dual-tool-v3`` when left ``None``
-    (matching the Qwen3.8-27B Thinking-Mode ``generation_config.json``); the
-    sampling parameters are threaded to ``build_agent_cmd`` and stamped into
-    the ``dual-tool-v3`` cache config (``top_p``/``top_k``/``seed`` default to
-    the same ``generation_config.json`` values).
+    When ``cache_config`` is supplied and ``resume=True``, a valid cached
+    arm result (matching the config fingerprint) is returned without
+    re-execution.
     """
-    if arm_name not in ARM_FACTORS:
+    if arm_name not in ARM_BY_NAME:
         raise EvalHarnessError(
-            f"unknown factorial arm {arm_name!r}; expected one of {tuple(ARM_FACTORS.keys())}"
+            f"unknown factorial arm {arm_name!r}; expected one of {tuple(ARM_BY_NAME.keys())}"
         )
 
-    regime = dict(ARM_FACTORS[arm_name])
-    is_r1 = regime["R"] == 1
-    editor_mode = str(regime["editor_mode"])
+    arm = ARM_BY_NAME[arm_name]
+    regime = ARM_FACTORS[arm_name]
 
-    v3 = bridge_contract == BRIDGE_CONTRACT_VERSION_V3
-    v_factor = int(regime.get("V", 0))
-
-    if temperature is None:
-        temperature = 1.0 if v3 else 0.0
-
-    if cache_config is not None:
-        resolved_cache_cfg = dict(cache_config)
-        if v3 and is_r1:
-            # The v3 stamp was resolved before the cache_config was built;
-            # verify the live counter still agrees so a vLLM outage cannot
-            # silently mix tokenization backends inside one evaluation.
-            allowed = (
-                ("vllm_tokenize", "heuristic_fallback")
-                if allow_tokenizer_fallback
-                else ("vllm_tokenize",)
-            )
-            live = _resolve_tokenizer_backend(
-                token_counter, tok_stats, resolve=False, allowed=allowed
-            )
-            stamped = str(resolved_cache_cfg.get("tokenizer_backend") or "")
-            if stamped and live != stamped:
-                raise EvalHarnessError(
-                    f"{arm_name}: tokenizer backend drift: cache_config stamp "
-                    f"{stamped!r} but live counter backend is {live!r}"
-                )
-    else:
-        if v3:
-            allowed = (
-                ("vllm_tokenize", "heuristic_fallback")
-                if allow_tokenizer_fallback
-                else ("vllm_tokenize",)
-            )
-            # Resolve before building the config: a probe call makes a
-            # lazily-falling-back counter report its real backend.
-            backend = _resolve_tokenizer_backend(
-                token_counter, tok_stats, resolve=is_r1, allowed=allowed
-            )
-            if tok_stats is not None and tok_stats.get("backend") != "vllm_tokenize":
-                _LOGGER.warning(
-                    "[%s] %s: R=1 tokenizer backend fell back to %s (vLLM "
-                    "/tokenize unreachable); exact R=1 token budgets are now "
-                    "heuristic",
-                    bundle.instance_id[:35],
-                    arm_name,
-                    backend,
-                )
-        else:
-            backend = None
-        resolved_cache_cfg = make_arm_cache_config(
-            model_name=model_name,
-            step_limit=step_limit,
-            reasoning_effort=reasoning_effort,
-            r1_max_tokens=r1_max_tokens,
-            r1_max_nodes=r1_max_nodes,
-            bridge_contract=bridge_contract,
-            benchmark=benchmark,
-            v_factor=v_factor,
-            tokenizer_backend=backend,
-            temperature=temperature,
-            top_p=top_p,
-            top_k=top_k,
-            seed=seed,
-        )
+    resolved_cache_cfg = cache_config
 
     if resume:
         cached = load_valid_cached_arm(
@@ -272,31 +196,8 @@ def run_agent_arm(
 
     t_total_0 = time.monotonic()
 
-    resolved_r1_block = r1_context_block if is_r1 else None
-    resolved_r1_meta = dict(r1_context_meta) if (is_r1 and r1_context_meta is not None) else None
-    resolved_m1_wall_s = m1_wall_s if is_r1 else 0.0
-    resolved_m2_wall_s = m2_wall_s if is_r1 else 0.0
-
-    if is_r1 and resolved_r1_block is None:
-        t_m1_0 = time.monotonic()
-        graph = build_graph(bundle.workspace_dir)
-        resolved_m1_wall_s = round(time.monotonic() - t_m1_0, 6)
-        resolved_r1_block, resolved_r1_meta = build_r1_structural_context_block(
-            bundle.workspace_dir,
-            graph,
-            bundle.pr_description,
-            max_tokens=r1_max_tokens,
-            max_nodes=r1_max_nodes,
-            token_counter=token_counter,
-        )
-        resolved_m2_wall_s = float(resolved_r1_meta.get("m2_wall_s") or 0.0)
-    elif is_r1 and resolved_r1_meta is not None and resolved_m2_wall_s == 0.0:
-        resolved_m2_wall_s = float(resolved_r1_meta.get("m2_wall_s") or 0.0)
-
-    instruction_text = compose_instruction_for_arm(
-        bundle.instruction_md,
-        r1_context_block=resolved_r1_block,
-    )
+    # Every arm gets the exact identical raw problem statement.
+    instruction_text = bundle.instruction_md
 
     with tempfile.TemporaryDirectory(prefix=f"pw-{arm_name.lower()}-") as td:
         td_path = Path(td)
@@ -313,6 +214,12 @@ def run_agent_arm(
         if trajectory_file is not None:
             trajectory_file.parent.mkdir(parents=True, exist_ok=True)
 
+        # ``--repo-root`` is forwarded only when the arm needs M1/M2 context
+        # AND a repo root is provided by the caller.
+        effective_repo_root = None
+        if arm.context == 1 and repo_root is not None:
+            effective_repo_root = repo_root
+
         cmd = build_agent_cmd(
             python_exe=python_exe,
             bridge=bridge,
@@ -323,26 +230,31 @@ def run_agent_arm(
             model_name=model_name,
             step_limit=step_limit,
             command_timeout_s=command_timeout_s,
+            wall_time_limit_s=wall_time_limit_s,
             reasoning_effort=reasoning_effort,
-            editor_mode=editor_mode,
+            tool_mode=arm.tool_mode,
             temperature=temperature,
             top_p=top_p,
             top_k=top_k,
             seed=seed,
             trajectory_out=trajectory_file,
+            repo_root=effective_repo_root,
         )
-        repo_root = str(bridge.resolve().parents[1])
+
+        pw_repo_root = str(bridge.resolve().parents[1])
         env = dict(os.environ)
         env["MSWEA_COST_TRACKING"] = "ignore_errors"
         env["PYTHONPATH"] = (
-            f"{repo_root}{os.pathsep}{env['PYTHONPATH']}" if env.get("PYTHONPATH") else repo_root
+            f"{pw_repo_root}{os.pathsep}{env['PYTHONPATH']}"
+            if env.get("PYTHONPATH")
+            else pw_repo_root
         )
         if os.name == "posix":
             env["TMPDIR"] = "/tmp"
 
         proc = subprocess.run(
             cmd,
-            cwd=repo_root,
+            cwd=pw_repo_root,
             env=env,
             capture_output=True,
             text=True,
@@ -360,22 +272,33 @@ def run_agent_arm(
     grade = _grade_bundle(bundle, candidate_diff, grader_timeout_s=grader_timeout_s)
     total_wall_s = round(time.monotonic() - t_total_0, 6)
 
+    # Extract 4-arm telemetry from the bridge result.
+    ed_tel = bridge_data.get("editor_telemetry") or {}
+    if not isinstance(ed_tel, dict):
+        ed_tel = {}
+    graph_build_s = float(ed_tel.get("graph_build_s") or 0.0)
+    tool_calls_by_name = ed_tel.get("tool_calls_by_name") or {}
+    if not isinstance(tool_calls_by_name, dict):
+        tool_calls_by_name = {}
+    edit_syntax_rejections = int(ed_tel.get("edit_syntax_rejections") or 0)
+
     arm_outcome: dict[str, Any] = {
         "arm": arm_name,
         "regime": regime,
         "cache_config": resolved_cache_cfg,
         "instance_id": bundle.instance_id,
         "turns": int(bridge_data.get("turns") or 0),
+        "steps": int(bridge_data.get("turns") or 0),
         "exit_status": bridge_data.get("exit_status"),
         "prompt_tokens": int(bridge_data.get("prompt_tokens") or 0),
         "completion_tokens": int(bridge_data.get("completion_tokens") or 0),
         "reasoning_tokens": int(bridge_data.get("reasoning_tokens") or 0),
         "total_tokens": int(bridge_data.get("total_tokens") or 0),
         "agent_wall_s": float(bridge_data.get("agent_wall_s") or 0.0),
-        "wall_s": total_wall_s,
-        "m1_wall_s": resolved_m1_wall_s,
-        "m2_wall_s": resolved_m2_wall_s,
-        "r1_context_meta": resolved_r1_meta,
+        "wall_time_s": total_wall_s,
+        "graph_build_s": graph_build_s,
+        "tool_calls_by_name": tool_calls_by_name,
+        "edit_syntax_rejections": edit_syntax_rejections,
         "editor_telemetry": bridge_data.get("editor_telemetry"),
         "m4_telemetry": None,
         "finish_length_hits": int(bridge_data.get("finish_length_hits") or 0),
@@ -394,69 +317,35 @@ def run_agent_arm(
     return arm_outcome
 
 
-def run_react_arm(
-    bundle: TaskBundle,
-    *,
-    vllm_base_url: str = DEFAULT_VLLM_BASE_URL,
-    model_name: str = DEFAULT_MODEL_NAME,
-    python_exe: Path = DEFAULT_PYTHON,
-    step_limit: int = 45,
-    command_timeout_s: int = 60,
-    reasoning_effort: str = "medium",
-    grader_timeout_s: float = 240.0,
-    trajectory_dir: Path | None = None,
-    resume: bool = False,
-    benchmark: str = BENCHMARK_SWEBENCH_PRO_V2,
-    bridge_contract: str = BRIDGE_CONTRACT_VERSION,
-) -> dict[str, Any]:
-    """Execute ``A1_react`` (``R=0``, ``E=0`` literal editor control)."""
-    return run_agent_arm(
-        bundle,
-        arm_name="A1_react",
-        vllm_base_url=vllm_base_url,
-        model_name=model_name,
-        python_exe=python_exe,
-        step_limit=step_limit,
-        command_timeout_s=command_timeout_s,
-        reasoning_effort=reasoning_effort,
-        grader_timeout_s=grader_timeout_s,
-        trajectory_dir=trajectory_dir,
-        resume=resume,
-        benchmark=benchmark,
-        bridge_contract=bridge_contract,
-    )
-
-
 def evaluate_instance(
     bundle: TaskBundle,
     *,
-    arms: Sequence[str],
+    arms: list[str],
     vllm_base_url: str,
     model_name: str,
     python_exe: Path,
-    react_step_limit: int,
-    command_timeout_s: int,
-    reasoning_effort: str,
-    grader_timeout_s: float,
-    r1_max_tokens: int,
-    r1_max_nodes: int,
-    token_counter: Callable[[str], int] | None,
-    tok_stats: dict[str, Any] | None = None,
-    trajectory_dir: Path | None,
-    resume: bool,
-    cache_config: Mapping[str, Any],
+    step_limit: int = DEFAULT_STEP_LIMIT,
+    command_timeout_s: int = DEFAULT_COMMAND_TIMEOUT_S,
+    wall_time_limit_s: int = DEFAULT_WALL_TIME_LIMIT_SECONDS,
+    reasoning_effort: str = DEFAULT_REASONING_EFFORT,
+    grader_timeout_s: float = DEFAULT_GRADER_TIMEOUT_S,
+    temperature: float = DEFAULT_TEMPERATURE,
+    top_p: float = DEFAULT_TOP_P,
+    top_k: int = DEFAULT_TOP_K,
+    seed: int = DEFAULT_SEED,
+    repo_root: Path | None = None,
+    trajectory_dir: Path | None = None,
+    resume: bool = False,
+    cache_config: dict[str, Any] | None = None,
     benchmark: str = BENCHMARK_SWEBENCH_PRO_V2,
-    bridge_contract: str = BRIDGE_CONTRACT_VERSION,
-    allow_tokenizer_fallback: bool = False,
-    temperature: float | None = None,
-    top_p: float = 0.95,
-    top_k: int = 20,
-    seed: int | None = 42,
+    bridge_contract: str = LIT_4ARM_CONTRACT_VERSION,
+    instance_idx: int = 0,
 ) -> dict[str, Any]:
-    """Evaluate all selected factorial arms sequentially for a single task bundle.
+    """Evaluate all selected arms sequentially for a single task bundle.
 
-    ``temperature`` is resolved per arm in :func:`run_agent_arm` (``0.0`` for the
-    legacy ``dual-tool-v2`` contract, ``1.0`` for ``dual-tool-v3``) when ``None``.
+    Arms are executed in :func:`latin_square_arm_order` (rotated by
+    ``instance_idx``) to counteract execution-order effects.  Every arm
+    receives the exact identical raw problem statement.
     """
     out: dict[str, Any] = {
         "instance_id": bundle.instance_id,
@@ -467,235 +356,149 @@ def evaluate_instance(
     }
     short_id = bundle.instance_id[:35]
 
-    needs_r1 = any(
-        ARM_FACTORS[arm]["R"] == 1
-        and not (
-            resume
-            and load_valid_cached_arm(
-                trajectory_dir,
-                bundle.instance_id,
-                arm,
-                expected_config=cache_config,
-            )
-            is not None
-        )
-        for arm in arms
-    )
-    r1_block: str | None = None
-    r1_meta: dict[str, Any] | None = None
-    m1_wall_s = 0.0
-    m2_wall_s = 0.0
-    if needs_r1:
-        t_m1_0 = time.monotonic()
-        graph = build_graph(bundle.workspace_dir)
-        m1_wall_s = round(time.monotonic() - t_m1_0, 6)
-        r1_block, r1_meta = build_r1_structural_context_block(
-            bundle.workspace_dir,
-            graph,
-            bundle.pr_description,
-            max_tokens=r1_max_tokens,
-            max_nodes=r1_max_nodes,
-            token_counter=token_counter,
-        )
-        m2_wall_s = float(r1_meta.get("m2_wall_s") or 0.0)
-
-    for arm_name in arms:
-        _LOGGER.info("[%s] >>> Starting %s arm...", short_id, arm_name)
-        is_r1 = ARM_FACTORS[arm_name]["R"] == 1
+    ordered = latin_square_arm_order(arms, instance_idx)
+    for position, arm_name in enumerate(ordered):
+        _LOGGER.info("[%s] >>> Starting %s arm (position %d)...", short_id, arm_name, position)
         out["arms"][arm_name] = run_agent_arm(
             bundle,
             arm_name=arm_name,
-            r1_context_block=r1_block if is_r1 else None,
-            r1_context_meta=r1_meta if is_r1 else None,
-            m1_wall_s=m1_wall_s if is_r1 else 0.0,
-            m2_wall_s=m2_wall_s if is_r1 else 0.0,
-            r1_max_tokens=r1_max_tokens,
-            r1_max_nodes=r1_max_nodes,
-            token_counter=token_counter,
-            tok_stats=tok_stats,
             vllm_base_url=vllm_base_url,
             model_name=model_name,
             python_exe=python_exe,
-            step_limit=react_step_limit,
+            step_limit=step_limit,
             command_timeout_s=command_timeout_s,
+            wall_time_limit_s=wall_time_limit_s,
             reasoning_effort=reasoning_effort,
             grader_timeout_s=grader_timeout_s,
+            temperature=temperature,
+            top_p=top_p,
+            top_k=top_k,
+            seed=seed,
+            repo_root=repo_root,
             trajectory_dir=trajectory_dir,
             resume=resume,
             cache_config=cache_config,
             benchmark=benchmark,
             bridge_contract=bridge_contract,
-            allow_tokenizer_fallback=allow_tokenizer_fallback,
-            temperature=temperature,
-            top_p=top_p,
-            top_k=top_k,
-            seed=seed,
         )
         arm_res = out["arms"][arm_name]
         _LOGGER.info(
-            "[%s] <<< %s finished: resolved=%s, turns=%s, tokens=%s",
+            "[%s] <<< %s finished: resolved=%s, steps=%s, tokens=%s",
             short_id,
             arm_name,
             arm_res["grade"].get("resolved"),
-            arm_res.get("turns"),
+            arm_res.get("steps"),
             arm_res.get("total_tokens"),
         )
     return out
 
 
+# ---------------------------------------------------------------------------
+# Top-level evaluation driver
+# ---------------------------------------------------------------------------
+
+
 def run_evaluation(
     instance_ids: Sequence[str],
     *,
-    arms: Sequence[str] = FACTORIAL_ARMS,
+    arms: Sequence[str] = ("A1_react", "A2_context", "A3_edit", "A4_full"),
     vllm_base_url: str = DEFAULT_VLLM_BASE_URL,
     metrics_url: str = DEFAULT_METRICS_URL,
     model_name: str = DEFAULT_MODEL_NAME,
     python_exe: Path = DEFAULT_PYTHON,
-    react_step_limit: int = 45,
-    command_timeout_s: int = 60,
-    reasoning_effort: str = "medium",
-    grader_timeout_s: float = 240.0,
-    r1_max_tokens: int = DEFAULT_R1_MAX_TOKENS,
-    r1_max_nodes: int = DEFAULT_R1_MAX_NODES,
+    step_limit: int = DEFAULT_STEP_LIMIT,
+    command_timeout_s: int = DEFAULT_COMMAND_TIMEOUT_S,
+    wall_time_limit_s: int = DEFAULT_WALL_TIME_LIMIT_SECONDS,
+    reasoning_effort: str = DEFAULT_REASONING_EFFORT,
+    grader_timeout_s: float = DEFAULT_GRADER_TIMEOUT_S,
+    temperature: float = DEFAULT_TEMPERATURE,
+    top_p: float = DEFAULT_TOP_P,
+    top_k: int = DEFAULT_TOP_K,
+    seed: int = DEFAULT_SEED,
+    repo_root: Path | None = None,
     trajectory_dir: Path | None = None,
     resume: bool = False,
     out_path: Path | None = None,
     benchmark: str = BENCHMARK_SWEBENCH_PRO_V2,
-    bridge_contract: str = BRIDGE_CONTRACT_VERSION,
+    bridge_contract: str = LIT_4ARM_CONTRACT_VERSION,
     rebench_parquet: Path = DEFAULT_REBENCH_PARQUET,
     rebench_workspaces: Path = DEFAULT_REBENCH_WORKSPACES,
     max_instances: int | None = None,
-    allow_tokenizer_fallback: bool = False,
-    temperature: float | None = None,
-    top_p: float = 0.95,
-    top_k: int = 20,
-    seed: int | None = 42,
 ) -> dict[str, Any]:
-    """Run matched 2x2 factorial arms sequentially across ``instance_ids``.
+    """Run the full 4-arm evaluation over ``instance_ids``.
 
-    ``benchmark`` selects the task source: ``swebench-pro-v2`` resolves official
-    V2 bundles (``ensure_v2_task_bundle``); ``swe-rebench`` resolves leaderboard
-    rows (``load_rebench_row`` + ``build_rebench_bundle``), ensures the Docker
-    image, and lazily extracts the workspace from the image. ``bridge_contract``
-    selects the cache-config schema and tokenizer stamping (dual-tool-v3).
+    Args:
+        instance_ids: List of instance IDs (SWE-bench Pro V2 or SWE-rebench).
+        arms: Arm names to evaluate (default: all 4 arms).
+        vllm_base_url: vLLM OpenAI-compatible base URL.
+        metrics_url: Prometheus metrics URL (optional).
+        model_name: vLLM model name.
+        python_exe: Python interpreter for the bridge subprocess.
+        step_limit: Per-arm step limit (default 50, SWE-bench Pro §5).
+        command_timeout_s: Per-command timeout (default 60 s).
+        wall_time_limit_s: Per-arm wall-time limit (default 1800 s).
+        reasoning_effort: Reasoning effort (default "medium").
+        grader_timeout_s: Grader timeout (default 240 s).
+        temperature, top_p, top_k, seed: Sampling parameters.
+        repo_root: Host-side repo root for M2 EntityIndex (context arms).
+        trajectory_dir: Directory for per-arm trajectory/eval JSON files.
+        resume: Enable crash-safe resumption.
+        out_path: Output path for the JSON evaluation report.
+        benchmark: ``"swebench-pro-v2"`` or ``"swe-rebench"``.
+        bridge_contract: Contract version string.
+        rebench_parquet: SWE-rebench leaderboard parquet path.
+        rebench_workspaces: SWE-rebench workspaces directory.
+        max_instances: Limit to first N instances (for pilot runs).
 
-    ``temperature`` resolves to ``0.0`` under the legacy ``dual-tool-v2``
-    contract and ``1.0`` under ``dual-tool-v3`` when ``None`` (matching the
-    Qwen3.8-27B Thinking-Mode ``generation_config.json``); the sampling
-    parameters are stamped into the ``dual-tool-v3`` cache config.
+    Returns:
+        The canonical evaluation report dict.
     """
-    if temperature is None:
-        temperature = 1.0 if bridge_contract == BRIDGE_CONTRACT_VERSION_V3 else 0.0
-    selected_arms = tuple(arms)
-    if not selected_arms:
-        raise EvalHarnessError("at least one factorial arm must be selected")
-    unknown_arms = [arm for arm in selected_arms if arm not in ARM_FACTORS]
-    if unknown_arms:
-        raise EvalHarnessError(
-            f"unknown factorial arm(s) {unknown_arms!r}; expected subset of {tuple(ARM_FACTORS)}"
-        )
-    if benchmark not in (BENCHMARK_SWEBENCH_PRO_V2, BENCHMARK_SWE_REBENCH):
-        raise EvalHarnessError(
-            f"unknown benchmark {benchmark!r}; expected 'swebench-pro-v2' or 'swe-rebench'"
-        )
+    selected_arms = list(arms)
 
-    ids = [iid for iid in instance_ids]
-    if max_instances is not None:
-        ids = ids[: max(0, int(max_instances))]
+    # Determine which instances are SWE-bench Pro V2 vs SWE-rebench.
+    # SWE-bench Pro V2 instances follow the pattern "instance_org__repo-<hash>[-vN]".
+    # SWE-rebench instances are plain strings from the parquet.
+    is_rebench = benchmark == BENCHMARK_SWE_REBENCH
 
-    if benchmark == BENCHMARK_SWE_REBENCH:
-        if not ids:
-            ids = [str(c["instance_id"]) for c in select_preregistered_candidates(rebench_parquet)]
-            if max_instances is not None:
-                ids = ids[: max(0, int(max_instances))]
-        bundles: list[TaskBundle] = []
-        image_pulls: list[dict[str, Any]] = []
+    bundles: list[TaskBundle] = []
+    image_pulls: list[dict[str, Any]] = []
+
+    ids = instance_ids
+    if max_instances is not None and max_instances > 0:
+        ids = list(ids)[:max_instances]
+
+    if is_rebench:
         for iid in ids:
             bundle, pull_info = ensure_rebench_bundle(
                 iid,
                 parquet_path=rebench_parquet,
                 workspaces_dir=rebench_workspaces,
-                pull_image=True,
-                grader_timeout_s=grader_timeout_s,
             )
             bundles.append(bundle)
             image_pulls.append(pull_info)
     else:
-        commits = resolve_base_commit_map()
-        bundles = []
-        image_pulls = []
+        commits = resolve_base_commit_map(ids)
         for iid in ids:
             bundle = ensure_v2_task_bundle(iid, base_commit_map=commits)
             bundles.append(bundle)
             image_pulls.append(ensure_v2_image(bundle.image))
 
-    token_counter, tok_stats = make_vllm_token_counter(
-        vllm_base_url=vllm_base_url,
-        model_name=model_name,
-    )
-
-    if bridge_contract == BRIDGE_CONTRACT_VERSION_V3:
-        # Verify/resolve the tokenizer backend before building the cache config:
-        # a probe call forces a lazily-falling-back counter to report its real
-        # backend so the v3 stamp (and thus resume checks) is exact.
-        allowed = (
-            ("vllm_tokenize", "heuristic_fallback")
-            if allow_tokenizer_fallback
-            else ("vllm_tokenize",)
-        )
-        backend = _resolve_tokenizer_backend(
-            token_counter,
-            tok_stats,
-            resolve=True,
-            allowed=allowed,
-        )
-        if tok_stats is not None and tok_stats.get("backend") != "vllm_tokenize":
-            _LOGGER.warning(
-                "R=1 tokenizer backend fell back to %s (vLLM /tokenize "
-                "unreachable); exact R=1 token budgets are now heuristic",
-                backend,
-            )
-    else:
-        backend = None
-
     cache_config = make_arm_cache_config(
         model_name=model_name,
-        step_limit=react_step_limit,
+        step_limit=step_limit,
         reasoning_effort=reasoning_effort,
-        r1_max_tokens=r1_max_tokens,
-        r1_max_nodes=r1_max_nodes,
-        bridge_contract=bridge_contract,
-        benchmark=benchmark,
-        v_factor=0,
-        tokenizer_backend=backend,
+        contract_version=bridge_contract,
         temperature=temperature,
         top_p=top_p,
         top_k=top_k,
         seed=seed,
     )
-    if bridge_contract == BRIDGE_CONTRACT_VERSION:
-        # dual-tool-v2 cache schema is exactly the legacy six keys; do not leak
-        # v3 keys (including the sampling parameters) into archived checkpoints.
-        cache_config = {
-            k: v
-            for k, v in cache_config.items()
-            if k
-            not in (
-                "benchmark",
-                "v_factor",
-                "tokenizer_backend",
-                "temperature",
-                "top_p",
-                "top_k",
-                "seed",
-            )
-        }
 
     metrics_before = scrape_vllm_metrics(metrics_url, vllm_base_url=vllm_base_url)
 
     t0 = time.monotonic()
     results: list[dict[str, Any]] = []
-    for bundle in bundles:
+    for idx, bundle in enumerate(bundles):
         results.append(
             evaluate_instance(
                 bundle,
@@ -703,24 +506,22 @@ def run_evaluation(
                 vllm_base_url=vllm_base_url,
                 model_name=model_name,
                 python_exe=python_exe,
-                react_step_limit=react_step_limit,
+                step_limit=step_limit,
                 command_timeout_s=command_timeout_s,
+                wall_time_limit_s=wall_time_limit_s,
                 reasoning_effort=reasoning_effort,
                 grader_timeout_s=grader_timeout_s,
-                r1_max_tokens=r1_max_tokens,
-                r1_max_nodes=r1_max_nodes,
-                token_counter=token_counter,
-                tok_stats=tok_stats,
+                temperature=temperature,
+                top_p=top_p,
+                top_k=top_k,
+                seed=seed,
+                repo_root=repo_root,
                 trajectory_dir=trajectory_dir,
                 resume=resume,
                 cache_config=cache_config,
                 benchmark=benchmark,
                 bridge_contract=bridge_contract,
-                allow_tokenizer_fallback=allow_tokenizer_fallback,
-                temperature=temperature,
-                top_p=top_p,
-                top_k=top_k,
-                seed=seed,
+                instance_idx=idx,
             )
         )
         if out_path is not None:
@@ -749,7 +550,145 @@ def run_evaluation(
         results=results,
         image_pulls=image_pulls,
         vllm_metrics_delta=metrics_delta,
-        tokenizer_stats=tok_stats,
         bridge_contract=bridge_contract,
         benchmark=benchmark,
     )
+
+
+# ---------------------------------------------------------------------------
+# CLI
+# ---------------------------------------------------------------------------
+
+
+def main(argv: list[str] | None = None) -> int:
+    """CLI entry point for launching the 4-arm literature evaluation.
+
+    Examples:
+        # 2-instance pilot:
+        python -m benchmarks.eval.runner --split 2026_03 --max-instances 2 \\
+            --output results/pilot.json --trajs-dir results/trajs
+
+        # Full 28-32 instance study:
+        python -m benchmarks.eval.runner --split 2026_03 --arms all \\
+            --output results/full.json --trajs-dir results/trajs
+    """
+    import argparse
+
+    parser = argparse.ArgumentParser(
+        description="4-arm lit-4arm-v1 literature evaluation runner",
+    )
+    parser.add_argument(
+        "--split",
+        default="2026_03",
+        help="SWE-rebench split name (default: 2026_03)",
+    )
+    parser.add_argument(
+        "--max-instances",
+        type=int,
+        default=None,
+        help="Limit to first N instances (for pilot runs).",
+    )
+    parser.add_argument(
+        "--arms",
+        default="all",
+        help="Comma-separated arm names or 'all' (default: all)",
+    )
+    parser.add_argument(
+        "--output",
+        default=None,
+        help="Output JSON report path (default: none)",
+    )
+    parser.add_argument(
+        "--trajs-dir",
+        default=None,
+        help="Trajectory/eval JSON directory (default: none)",
+    )
+    parser.add_argument(
+        "--step-limit",
+        type=int,
+        default=DEFAULT_STEP_LIMIT,
+        help=f"Per-arm step limit (default: {DEFAULT_STEP_LIMIT})",
+    )
+    parser.add_argument(
+        "--verify-gold",
+        action="store_true",
+        help="Also run a gold-patch verification pass.",
+    )
+    parser.add_argument(
+        "--no-resume",
+        action="store_true",
+        help="Disable crash-safe resumption (always re-run all arms).",
+    )
+    parser.add_argument(
+        "--benchmark",
+        choices=[BENCHMARK_SWEBENCH_PRO_V2, BENCHMARK_SWE_REBENCH],
+        default=BENCHMARK_SWE_REBENCH,
+        help="Benchmark to evaluate (default: swe-rebench)",
+    )
+    args = parser.parse_args(argv)
+
+    from benchmarks.eval.factorial import resolve_arms_arg
+
+    selected_arms = list(resolve_arms_arg(args.arms))
+    out_path = Path(args.output) if args.output else None
+    trajs_dir = Path(args.trajs_dir) if args.trajs_dir else None
+    resume = not args.no_resume
+
+    # Determine instance IDs from the parquet.
+    if args.benchmark == BENCHMARK_SWE_REBENCH:
+        parquet_path = DEFAULT_REBENCH_PARQUET
+        if not parquet_path.is_file():
+            _LOGGER.error("SWE-rebench parquet not found: %s", parquet_path)
+            return 1
+        import pyarrow.parquet as pq
+
+        table = pq.read_table(parquet_path, columns=["instance_id"])
+        all_ids = table.column("instance_id").to_pylist()
+    else:
+        _LOGGER.error("SWE-bench Pro V2 runner requires --split and tasks dir")
+        return 1
+
+    if args.max_instances is not None:
+        all_ids = all_ids[: args.max_instances]
+
+    if not all_ids:
+        _LOGGER.error("No instances found for split %s", args.split)
+        return 1
+
+    _LOGGER.info(
+        "Launching 4-arm evaluation: %d instances, arms=%s, step_limit=%d",
+        len(all_ids),
+        selected_arms,
+        args.step_limit,
+    )
+
+    report = run_evaluation(
+        all_ids,
+        arms=selected_arms,
+        step_limit=args.step_limit,
+        out_path=out_path,
+        trajectory_dir=trajs_dir,
+        resume=resume,
+        benchmark=args.benchmark,
+    )
+
+    _LOGGER.info(
+        "Evaluation complete in %.1fs: %s",
+        report.get("total_wall_s", 0),
+        json.dumps(
+            {
+                arm: {
+                    "resolved": info.get("resolved_count", 0),
+                    "n": info.get("n_instances", 0),
+                }
+                for arm, info in report.get("summary_by_arm", {}).items()
+            },
+            indent=2,
+        ),
+    )
+
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -109,6 +109,10 @@ def parse_v2_grader_output(
     timeout_s: float = 0.0,
 ) -> V2GradeResult:
     """Parse SWE-bench Pro V2 ``test.sh`` output into :class:`V2GradeResult`."""
+    # Local import: rebench imports V2GradeResult from this module, so the
+    # node-normaliser is pulled lazily to avoid a circular import at load time.
+    from benchmarks.eval.rebench import _collapse_bracket_spaces
+
     statuses, verifier_rc = _extract_v2_output_json(stdout)
     effective_rc = verifier_rc if verifier_rc is not None else exit_code
 
@@ -130,8 +134,16 @@ def parse_v2_grader_output(
     f2p_total = len(fail_to_pass)
     p2p_total = len(pass_to_pass)
     if statuses:
-        f2p_passed = sum(1 for name in fail_to_pass if statuses.get(name) == "PASSED")
-        p2p_passed = sum(1 for name in pass_to_pass if statuses.get(name) == "PASSED")
+        # Normalise node ids on both sides (``-rA`` pretty-printing, leading
+        # ``./``, and parametrized-bracket spacing) so a bundle node and the
+        # corresponding reported node always compare equal.
+        reported = {_collapse_bracket_spaces(name): status for name, status in statuses.items()}
+        f2p_passed = sum(
+            1 for name in fail_to_pass if reported.get(_collapse_bracket_spaces(name)) == "PASSED"
+        )
+        p2p_passed = sum(
+            1 for name in pass_to_pass if reported.get(_collapse_bracket_spaces(name)) == "PASSED"
+        )
         pass_count = sum(1 for st in statuses.values() if st == "PASSED")
         fail_count = sum(1 for st in statuses.values() if st in ("FAILED", "ERROR"))
     else:
@@ -172,6 +184,28 @@ def parse_v2_grader_output(
         image=image,
         patch_empty=patch_empty,
     )
+
+
+def _v2_reset_test_files_cmd(selected_test_files: Sequence[str]) -> str:
+    """Shell snippet restoring git-tracked test files before ``test.sh``.
+
+    Agent runs sometimes edit test files through a ``bash`` tool call. Every
+    file the bundle selects as a test file is restored to its committed base
+    state (``git checkout --`` + ``git clean -f`` for untracked copies) so the
+    candidate's test-file mutations never reach the official suite. Each
+    command is ``|| true``-guarded so an untracked / already-clean file can
+    never abort the grading script; with no test files it is a bare ``true``
+    no-op.
+    """
+    cmds: list[str] = []
+    for path in selected_test_files:
+        p = str(path).strip()
+        if not p:
+            continue
+        escaped = p.replace("'", "'\\''")
+        cmds.append(f"git checkout -- '{escaped}' 2>/dev/null || true")
+        cmds.append(f"git clean -f -- '{escaped}' 2>/dev/null || true")
+    return " && ".join(cmds) if cmds else "true"
 
 
 def grade_patch_v2(
@@ -215,6 +249,12 @@ def grade_patch_v2(
     cname = f"pw-v2grade-{uuid.uuid4().hex[:12]}"
     patch_input = patch_text if patch_text.endswith("\n") else f"{patch_text}\n"
 
+    # Reset every git-tracked test file the bundle exercises so agent edits to
+    # test files (e.g. via a `bash` tool call) never leak into grading. Runs
+    # AFTER the candidate patch is applied (candidate edits to source files
+    # are kept) and BEFORE the official test suite runs.
+    reset_cmd = _v2_reset_test_files_cmd(bundle.selected_test_files)
+
     container_script = (
         "set -uo pipefail\n"
         'cd /app 2>/dev/null || cd /testbed || { echo "No repo dir" >&2; exit 126; }\n'
@@ -225,6 +265,7 @@ def grade_patch_v2(
         "    exit 125\n"
         "  fi\n"
         "fi\n"
+        f"{reset_cmd}\n"
         "mkdir -p /logs/verifier\n"
         "set +e\n"
         "bash /tests/test.sh\n"

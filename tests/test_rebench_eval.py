@@ -1,4 +1,4 @@
-"""Tests for the SWE-rebench adapter, the dual-tool-v3 cache contract, and the
+"""Tests for the SWE-rebench adapter, the lit-4arm-v1 cache contract, and the
 additive M4 telemetry extractors (AGENTS.md §6.4 — hand oracles, not
 implementation echoes).
 
@@ -27,14 +27,15 @@ import pyarrow.parquet as pq  # type: ignore[import-untyped]
 import pytest
 from benchmarks.eval.factorial import (
     ARM_FACTORS,
-    BRIDGE_CONTRACT_VERSION,
-    BRIDGE_CONTRACT_VERSION_V3,
+    LIT_4ARM_CONTRACT_VERSION,
     load_valid_cached_arm,
     make_arm_cache_config,
     summarize_by_arm,
 )
+from benchmarks.eval.grader import _v2_reset_test_files_cmd, parse_v2_grader_output
 from benchmarks.eval.rebench import (
     _collapse_bracket_spaces,
+    _ensure_pytest_rA,
     _grade_container_script,
     _reset_test_files_cmd,
     build_rebench_bundle,
@@ -396,6 +397,70 @@ class TestExtractPatchPaths:
         assert modified == ["tests/m.py"]
         assert created == []
 
+    def test_git_timestamp_on_headers_stripped(self) -> None:
+        # ``git diff`` emits a tab-then-ISO-timestamp on every ``---``/``+++``
+        # header (e.g. ``tests/t.py\t2026-03-01 12:00:01 +0000``). The path is
+        # everything before that, so the timestamp must be stripped or the path
+        # is mangled and the reset snippet silently no-ops on it.
+        patch = (
+            "diff --git a/tests/t.py b/tests/t.py\n"
+            "--- a/tests/t.py\t2026-03-01 12:00:01 +0000\n"
+            "+++ b/tests/t.py\t2026-03-01 12:00:02 +0000\n"
+            "@@ -1 +1 @@\n"
+            "-a\n"
+            "+b\n"
+        )
+        modified, created = extract_patch_paths(patch)
+        assert modified == ["tests/t.py"]
+        assert created == []
+
+    def test_git_timestamped_test_patch_reset_does_not_noop(self) -> None:
+        # The exact regression the task guards against: a git-timestamped
+        # *test* patch used to yield a path like
+        # ``tests/t.py 2026-03-01 12:00:01 +0000`` in ``_reset_test_files_cmd``,
+        # which matched no file and silently reset nothing (leaking agent edits
+        # into grading). The reset must target the clean path.
+        test_patch = (
+            "diff --git a/tests/t1.py b/tests/t1.py\n"
+            "--- a/tests/t1.py\t2026-03-01 12:00:01 +0000\n"
+            "+++ b/tests/t1.py\t2026-03-01 12:00:02 +0000\n"
+            "@@ -1 +1 @@\n"
+            "-line1\n"
+            "+line2\n"
+            "diff --git /dev/null b/tests/new_t.py\n"
+            "new file mode 100644\n"
+            "--- /dev/null\t2026-03-01 12:00:03 +0000\n"
+            "+++ b/tests/new_t.py\t2026-03-01 12:00:04 +0000\n"
+            "@@ -0,0 +1 @@\n"
+            "+def t(): ...\n"
+        )
+        cmd = _reset_test_files_cmd(test_patch)
+        # The clean paths are targeted (not the timestamp-suffixed versions).
+        assert "git checkout -- 'tests/t1.py'" in cmd
+        assert "git clean -f -- 'tests/t1.py'" in cmd
+        assert "rm -f -- 'tests/new_t.py'" in cmd
+        # Regression guard: no mangled timestamp-bearing path ever appears.
+        assert "2026-03-01" not in cmd
+        assert "12:00:01" not in cmd
+
+    def test_root_dotfile_preserved_not_stripped(self) -> None:
+        # ``./.eslintrc`` must become ``.eslintrc`` — a naive ``lstrip("./")``
+        # would strip the leading ``.`` too (yielding ``eslintrc``), breaking
+        # the reset for root-level dotfiles.
+        patch = (
+            "diff --git a/./.eslintrc b/./.eslintrc\n"
+            "--- a/./.eslintrc\n"
+            "+++ b/./.eslintrc\n"
+            "@@ -1 +1 @@\n"
+            "-a\n"
+            "+b\n"
+        )
+        modified, created = extract_patch_paths(patch)
+        assert modified == [".eslintrc"]
+        assert created == []
+        # The reset must target the exact dotfile, not the de-dotted name.
+        assert "git checkout -- '.eslintrc'" in _reset_test_files_cmd(patch)
+
 
 # ---------------------------------------------------------------------------
 # parse_rebench_pytest_statuses: -rA / verbose / brackets / ./ / at-setup-of
@@ -662,11 +727,124 @@ class TestGradeContainerScript:
 
 
 # ---------------------------------------------------------------------------
-# load_valid_cached_arm: dual-tool-v2 back-compat + dual-tool-v3 fingerprint
+# _ensure_pytest_rA: pytest must be a *command token*, not a substring
+# ---------------------------------------------------------------------------
+
+
+class TestEnsurePytestRA:
+    def test_bare_pytest_gets_rA(self) -> None:
+        assert _ensure_pytest_rA("pytest") == "pytest -rA"
+
+    def test_pytest_already_has_rA_is_unchanged(self) -> None:
+        assert _ensure_pytest_rA("pytest -rA") == "pytest -rA"
+
+    def test_pytest_r_single_char_form_is_unchanged(self) -> None:
+        # ``-r a``-style (space-separated short summary) already requests the
+        # summary, so it must not be re-suffixed.
+        assert _ensure_pytest_rA("pytest -r a") == "pytest -r a"
+
+    def test_python_dash_m_pytest_gets_rA(self) -> None:
+        assert _ensure_pytest_rA("python -m pytest") == "python -m pytest -rA"
+        assert _ensure_pytest_rA("python3 -m pytest -q") == "python3 -m pytest -q -rA"
+
+    def test_cd_prefix_stripped_then_rA_added(self) -> None:
+        # A hardcoded ``cd /repo`` prefix must not steer a test run into a
+        # different tree; it is dropped before ``-rA`` is appended.
+        assert _ensure_pytest_rA("cd /repo && pytest") == "pytest -rA"
+
+    def test_non_pytest_mentioning_pytest_is_not_rewritten(self) -> None:
+        # Regression: a non-pytest command that merely *mentions* "pytest"
+        # (a comment or a filename) must be returned verbatim, not given a
+        # stray ``-rA``.
+        cmd = "bash run_tests.sh  # this wraps pytest"
+        assert _ensure_pytest_rA(cmd) == cmd
+
+    def test_non_pytest_filename_mention_is_not_rewritten(self) -> None:
+        # "pytest" as a substring of a token (not the command) is untouched.
+        cmd = "python run.py pytest_config.json"
+        assert _ensure_pytest_rA(cmd) == cmd
+
+    def test_non_pytest_python_cmd_is_not_rewritten(self) -> None:
+        # ``python -m unittest`` is a real command that contains "pytest" in a
+        # trailing word; it is not a pytest invocation and must stay verbatim.
+        cmd = "python -m unittest discover -v"
+        assert _ensure_pytest_rA(cmd) == cmd
+
+    def test_empty_and_blank_return_verbatim(self) -> None:
+        assert _ensure_pytest_rA("") == ""
+        # ``cmd.strip()`` collapses a whitespace-only input to the empty string.
+        assert _ensure_pytest_rA("   ") == ""
+
+
+# ---------------------------------------------------------------------------
+# V2 grader: test-file reset + pytest node-id normalisation
+# ---------------------------------------------------------------------------
+
+
+class TestV2ResetTestFiles:
+    def test_selected_files_are_git_checked_out_and_cleaned(self) -> None:
+        cmd = _v2_reset_test_files_cmd(("tests/a.py", "tests/b.py"))
+        assert "git checkout -- 'tests/a.py' 2>/dev/null || true" in cmd
+        assert "git clean -f -- 'tests/a.py' 2>/dev/null || true" in cmd
+        assert "git checkout -- 'tests/b.py' 2>/dev/null || true" in cmd
+        assert "git clean -f -- 'tests/b.py' 2>/dev/null || true" in cmd
+        # Guarded so an untracked / already-clean file never aborts grading.
+        assert "rm -f" not in cmd
+
+    def test_single_quote_path_is_escaped(self) -> None:
+        cmd = _v2_reset_test_files_cmd(("tests/it's.py",))
+        assert "git checkout -- 'tests/it'\\''s.py' 2>/dev/null || true" in cmd
+
+    def test_empty_selection_is_noop_true(self) -> None:
+        assert _v2_reset_test_files_cmd(()) == "true"
+
+
+class TestV2GraderNodeNormalization:
+    def _v2_json(self, tests: list[tuple[str, str]]) -> str:
+        import json as _json
+
+        body = _json.dumps({"tests": [{"name": n, "status": s} for n, s in tests]})
+        return (
+            "collected 2 items\n"
+            "PW_V2_OUTPUT_JSON_START"
+            f"{body}"
+            "PW_V2_OUTPUT_JSON_END"
+            "PW_V2_VERIFIER_RC=0\n"
+        )
+
+    def test_leading_slash_dot_node_id_matches_bundle(self) -> None:
+        # The V2 parser can report a node prefixed with ``./``; the bundle node
+        # has no prefix. Normalisation must still count it as PASSED.
+        result = parse_v2_grader_output(
+            0,
+            self._v2_json([("./tests/a.py::t1", "PASSED")]),
+            "",
+            duration_s=1.0,
+            fail_to_pass=["tests/a.py::t1"],
+            pass_to_pass=[],
+            image="img:1",
+            patch_empty=False,
+        )
+        assert result.fail_to_pass_passed == 1
+        assert result.fail_to_pass_total == 1
+        assert result.resolved is True
+
+    def test_collapse_bracket_spaces_strips_leading_dot_slash(self) -> None:
+        # A reported node with a leading ``./`` normalises to the same key as
+        # the bundle node without the prefix.
+        reported = "./tests/a.py::t"
+        bundle = "tests/a.py::t"
+        assert _collapse_bracket_spaces(reported) == _collapse_bracket_spaces(bundle)
+
+
+# ---------------------------------------------------------------------------
+# load_valid_cached_arm: lit-4arm-v1 back-compat + lit-4arm-v1 fingerprint
 # ---------------------------------------------------------------------------
 
 
 class TestCachedArmBackCompat:
+    """Tests for the lit-4arm-v1 cache contract (8-key fingerprint)."""
+
     def _write_eval(self, tmp_path: Path, arm: str, iid: str, cfg: dict[str, Any]) -> Path:
         d = tmp_path / iid
         d.mkdir(parents=True)
@@ -678,7 +856,7 @@ class TestCachedArmBackCompat:
                     "instance_id": iid,
                     "regime": ARM_FACTORS[arm],
                     "cache_config": cfg,
-                    "wall_s": 1.0,
+                    "wall_time_s": 1.0,
                     "grade": {"resolved": True, "sandbox_outcome": {"status": "passed"}},
                 }
             ),
@@ -686,267 +864,172 @@ class TestCachedArmBackCompat:
         )
         return path
 
-    def test_v2_three_key_regime_still_valid(self, tmp_path: Path) -> None:
-        # Simulate an archived dual-tool-v2 cache whose regime predates the "V"
-        # key (3-key) and whose cache_config is the legacy 6-key fingerprint.
+    def test_config_fingerprint_has_eight_keys(self) -> None:
+        """The canonical lit-4arm-v1 config must contain exactly 8 keys."""
         cfg = make_arm_cache_config(
-            model_name="m1",
-            step_limit=30,
+            model_name="qwen3.8-27b",
+            step_limit=50,
             reasoning_effort="medium",
-            r1_max_tokens=2500,
-            r1_max_nodes=15,
         )
-        assert cfg["bridge_contract"] == BRIDGE_CONTRACT_VERSION
         assert set(cfg) == {
-            "bridge_contract",
+            "contract",
             "model",
             "step_limit",
             "reasoning_effort",
-            "r1_max_tokens",
-            "r1_max_nodes",
-        }
-        d = tmp_path / "iid-1"
-        d.mkdir(parents=True)
-        (d / "A1_react.eval.json").write_text(
-            json.dumps(
-                {
-                    "arm": "A1_react",
-                    "instance_id": "iid-1",
-                    "regime": {"R": 0, "E": 0, "editor_mode": "literal"},  # no "V"
-                    "cache_config": cfg,
-                    "wall_s": 1.0,
-                    "grade": {"resolved": True, "sandbox_outcome": {"status": "passed"}},
-                }
-            ),
-            encoding="utf-8",
-        )
-        # The 3-key regime (no V) must validate against ARM_FACTORS (V: 0) once
-        # both sides are V-stripped, and the 6-key config must match exactly.
-        assert load_valid_cached_arm(tmp_path, "iid-1", "A1_react", expected_config=cfg) is not None
-
-    def test_v2_mismatched_regime_invalid(self, tmp_path: Path) -> None:
-        cfg = make_arm_cache_config(
-            model_name="m1",
-            step_limit=30,
-            reasoning_effort="medium",
-            r1_max_tokens=2500,
-            r1_max_nodes=15,
-        )
-        d = tmp_path / "iid-2"
-        d.mkdir(parents=True)
-        # A1_react arm but a regime that actually belongs to A3_edit (E=1).
-        (d / "A1_react.eval.json").write_text(
-            json.dumps(
-                {
-                    "arm": "A1_react",
-                    "instance_id": "iid-2",
-                    "regime": {"R": 0, "E": 1, "editor_mode": "structured"},
-                    "cache_config": cfg,
-                    "wall_s": 1.0,
-                    "grade": {"resolved": True, "sandbox_outcome": {"status": "passed"}},
-                }
-            ),
-            encoding="utf-8",
-        )
-        assert load_valid_cached_arm(tmp_path, "iid-2", "A1_react", expected_config=cfg) is None
-
-    def test_v3_config_adds_sampling_keys(self) -> None:
-        cfg = make_arm_cache_config(
-            model_name="m1",
-            step_limit=30,
-            reasoning_effort="medium",
-            r1_max_tokens=2500,
-            r1_max_nodes=15,
-            bridge_contract=BRIDGE_CONTRACT_VERSION_V3,
-            benchmark="swe-rebench",
-            v_factor=1,
-            tokenizer_backend="vllm",
-        )
-        assert cfg["bridge_contract"] == BRIDGE_CONTRACT_VERSION_V3
-        assert cfg["benchmark"] == "swe-rebench"
-        assert cfg["v_factor"] == 1
-        assert cfg["tokenizer_backend"] == "vllm"
-        # Sampling parameters default to the Qwen3.8 Thinking-Mode values and are
-        # stamped into the v3 fingerprint (so a sampling change invalidates resume).
-        assert cfg["temperature"] == 1.0
-        assert cfg["top_p"] == 0.95
-        assert cfg["top_k"] == 20
-        assert cfg["seed"] == 42
-        assert set(cfg) == {
-            "bridge_contract",
-            "model",
-            "step_limit",
-            "reasoning_effort",
-            "r1_max_tokens",
-            "r1_max_nodes",
-            "benchmark",
-            "v_factor",
-            "tokenizer_backend",
             "temperature",
             "top_p",
             "top_k",
             "seed",
         }
+        assert cfg["contract"] == LIT_4ARM_CONTRACT_VERSION
+        assert cfg["temperature"] == 1.0
+        assert cfg["top_p"] == 0.95
+        assert cfg["top_k"] == 20
+        assert cfg["seed"] == 42
 
-    def test_v3_temperature_and_seed_change_invalidate_resume(self, tmp_path: Path) -> None:
-        arm = "A7_patchwork"
+    def test_matching_config_cache_hit(self, tmp_path: Path) -> None:
+        """A valid cached arm with a matching config fingerprint is returned."""
+        cfg = make_arm_cache_config(
+            model_name="qwen3.8-27b",
+            step_limit=50,
+            reasoning_effort="medium",
+        )
+        self._write_eval(tmp_path, "A1_react", "iid-1", cfg)
+        result = load_valid_cached_arm(tmp_path, "iid-1", "A1_react", expected_config=cfg)
+        assert result is not None
+        assert result["arm"] == "A1_react"
+
+    def test_mismatched_temperature_invalidates(self, tmp_path: Path) -> None:
+        """Changing temperature invalidates the cache."""
         good = make_arm_cache_config(
-            model_name="m1",
-            step_limit=30,
+            model_name="qwen3.8-27b",
+            step_limit=50,
             reasoning_effort="medium",
-            r1_max_tokens=2500,
-            r1_max_nodes=15,
-            bridge_contract=BRIDGE_CONTRACT_VERSION_V3,
-            benchmark="swe-rebench",
-            v_factor=0,
-            tokenizer_backend="vllm",
+            temperature=1.0,
         )
-        bad_temp = make_arm_cache_config(
-            model_name="m1",
-            step_limit=30,
+        bad = make_arm_cache_config(
+            model_name="qwen3.8-27b",
+            step_limit=50,
             reasoning_effort="medium",
-            r1_max_tokens=2500,
-            r1_max_nodes=15,
-            bridge_contract=BRIDGE_CONTRACT_VERSION_V3,
-            benchmark="swe-rebench",
-            v_factor=0,
-            tokenizer_backend="vllm",
-            temperature=0.0,  # old greedy run -> stale
+            temperature=0.0,  # different temperature -> stale
         )
-        bad_seed = make_arm_cache_config(
-            model_name="m1",
-            step_limit=30,
+        self._write_eval(tmp_path, "A4_full", "iid-temp", good)
+        assert (
+            load_valid_cached_arm(tmp_path, "iid-temp", "A4_full", expected_config=good) is not None
+        )
+        assert load_valid_cached_arm(tmp_path, "iid-temp", "A4_full", expected_config=bad) is None
+
+    def test_mismatched_seed_invalidates(self, tmp_path: Path) -> None:
+        """Changing the seed invalidates the cache."""
+        good = make_arm_cache_config(
+            model_name="qwen3.8-27b",
+            step_limit=50,
             reasoning_effort="medium",
-            r1_max_tokens=2500,
-            r1_max_nodes=15,
-            bridge_contract=BRIDGE_CONTRACT_VERSION_V3,
-            benchmark="swe-rebench",
-            v_factor=0,
-            tokenizer_backend="vllm",
+            seed=42,
+        )
+        bad = make_arm_cache_config(
+            model_name="qwen3.8-27b",
+            step_limit=50,
+            reasoning_effort="medium",
             seed=7,  # different seed -> stale
         )
-        self._write_eval(tmp_path, arm, "iid-sampling", good)
+        self._write_eval(tmp_path, "A4_full", "iid-seed", good)
         assert (
-            load_valid_cached_arm(tmp_path, "iid-sampling", arm, expected_config=good) is not None
+            load_valid_cached_arm(tmp_path, "iid-seed", "A4_full", expected_config=good) is not None
         )
-        assert (
-            load_valid_cached_arm(tmp_path, "iid-sampling", arm, expected_config=bad_temp) is None
-        )
-        assert (
-            load_valid_cached_arm(tmp_path, "iid-sampling", arm, expected_config=bad_seed) is None
-        )
+        assert load_valid_cached_arm(tmp_path, "iid-seed", "A4_full", expected_config=bad) is None
 
-    def test_v2_stays_exactly_six_keys_ignoring_sampling(self) -> None:
-        # Even when sampling params are passed, the legacy v2 contract must not
-        # leak them into the fingerprint (100% back-compat with archived caches).
+    def test_mismatched_model_invalidates(self, tmp_path: Path) -> None:
+        """Changing the model name invalidates the cache."""
+        good = make_arm_cache_config(
+            model_name="qwen3.8-27b",
+            step_limit=50,
+            reasoning_effort="medium",
+        )
+        bad = make_arm_cache_config(
+            model_name="qwen3.6-72b",  # different model
+            step_limit=50,
+            reasoning_effort="medium",
+        )
+        self._write_eval(tmp_path, "A3_edit", "iid-model", good)
+        assert (
+            load_valid_cached_arm(tmp_path, "iid-model", "A3_edit", expected_config=good)
+            is not None
+        )
+        assert load_valid_cached_arm(tmp_path, "iid-model", "A3_edit", expected_config=bad) is None
+
+    def test_missing_wall_time_s_invalidates(self, tmp_path: Path) -> None:
+        """A cache entry without ``wall_time_s`` is invalid."""
         cfg = make_arm_cache_config(
-            model_name="m1",
-            step_limit=30,
+            model_name="qwen3.8-27b",
+            step_limit=50,
             reasoning_effort="medium",
-            r1_max_tokens=2500,
-            r1_max_nodes=15,
-            bridge_contract=BRIDGE_CONTRACT_VERSION,
-            temperature=0.0,
-            seed=7,
         )
-        assert set(cfg) == {
-            "bridge_contract",
-            "model",
-            "step_limit",
-            "reasoning_effort",
-            "r1_max_tokens",
-            "r1_max_nodes",
-        }
-        assert cfg == make_arm_cache_config(
-            model_name="m1",
-            step_limit=30,
-            reasoning_effort="medium",
-            r1_max_tokens=2500,
-            r1_max_nodes=15,
+        d = tmp_path / "iid-nowall"
+        d.mkdir(parents=True)
+        (d / "A1_react.eval.json").write_text(
+            json.dumps(
+                {
+                    "arm": "A1_react",
+                    "instance_id": "iid-nowall",
+                    "regime": ARM_FACTORS["A1_react"],
+                    "cache_config": cfg,
+                    "grade": {"resolved": True, "sandbox_outcome": {"status": "passed"}},
+                    # No wall_time_s key
+                }
+            ),
+            encoding="utf-8",
+        )
+        assert (
+            load_valid_cached_arm(tmp_path, "iid-nowall", "A1_react", expected_config=cfg) is None
         )
 
-    def test_v3_valid_then_invalidated_by_tokenizer(self, tmp_path: Path) -> None:
-        arm = "A7_patchwork"
-        good = make_arm_cache_config(
-            model_name="m1",
-            step_limit=30,
+    def test_sandbox_unavailable_invalidates(self, tmp_path: Path) -> None:
+        """A cached arm with an unavailable sandbox is invalid (infrastructure failure)."""
+        cfg = make_arm_cache_config(
+            model_name="qwen3.8-27b",
+            step_limit=50,
             reasoning_effort="medium",
-            r1_max_tokens=2500,
-            r1_max_nodes=15,
-            bridge_contract=BRIDGE_CONTRACT_VERSION_V3,
-            benchmark="swe-rebench",
-            v_factor=1,
-            tokenizer_backend="vllm",
         )
-        bad_tok = make_arm_cache_config(
-            model_name="m1",
-            step_limit=30,
-            reasoning_effort="medium",
-            r1_max_tokens=2500,
-            r1_max_nodes=15,
-            bridge_contract=BRIDGE_CONTRACT_VERSION_V3,
-            benchmark="swe-rebench",
-            v_factor=1,
-            tokenizer_backend="heuristic",  # different backend -> stale
+        d = tmp_path / "iid-infra"
+        d.mkdir(parents=True)
+        (d / "A2_context.eval.json").write_text(
+            json.dumps(
+                {
+                    "arm": "A2_context",
+                    "instance_id": "iid-infra",
+                    "regime": ARM_FACTORS["A2_context"],
+                    "cache_config": cfg,
+                    "wall_time_s": 5.0,
+                    "grade": {"resolved": False, "sandbox_outcome": {"status": "unavailable"}},
+                }
+            ),
+            encoding="utf-8",
         )
-        self._write_eval(tmp_path, arm, "iid-v3", good)
-        assert load_valid_cached_arm(tmp_path, "iid-v3", arm, expected_config=good) is not None
-        assert load_valid_cached_arm(tmp_path, "iid-v3", arm, expected_config=bad_tok) is None
-
-    def test_v3_invalidated_by_v_factor(self, tmp_path: Path) -> None:
-        arm = "A3_edit"
-        good = make_arm_cache_config(
-            model_name="m1",
-            step_limit=30,
-            reasoning_effort="medium",
-            r1_max_tokens=2500,
-            r1_max_nodes=15,
-            bridge_contract=BRIDGE_CONTRACT_VERSION_V3,
-            benchmark="swe-rebench",
-            v_factor=1,
-            tokenizer_backend="vllm",
+        assert (
+            load_valid_cached_arm(tmp_path, "iid-infra", "A2_context", expected_config=cfg) is None
         )
-        bad_v = make_arm_cache_config(
-            model_name="m1",
-            step_limit=30,
-            reasoning_effort="medium",
-            r1_max_tokens=2500,
-            r1_max_nodes=15,
-            bridge_contract=BRIDGE_CONTRACT_VERSION_V3,
-            benchmark="swe-rebench",
-            v_factor=0,  # different view factor -> stale
-            tokenizer_backend="vllm",
-        )
-        self._write_eval(tmp_path, arm, "iid-v3b", good)
-        assert load_valid_cached_arm(tmp_path, "iid-v3b", arm, expected_config=good) is not None
-        assert load_valid_cached_arm(tmp_path, "iid-v3b", arm, expected_config=bad_v) is None
 
     def test_cross_contract_invalidates(self, tmp_path: Path) -> None:
-        # A v2 (6-key) cache must not satisfy a v3 (9-key) expected_config, and
-        # vice versa: the extra keys make the fingerprints differ.
-        v2 = make_arm_cache_config(
-            model_name="m1",
-            step_limit=30,
+        """A cache from a different contract version must not satisfy the current one."""
+        good = make_arm_cache_config(
+            model_name="qwen3.8-27b",
+            step_limit=50,
             reasoning_effort="medium",
-            r1_max_tokens=2500,
-            r1_max_nodes=15,
+            contract_version=LIT_4ARM_CONTRACT_VERSION,
         )
-        v3 = make_arm_cache_config(
-            model_name="m1",
-            step_limit=30,
+        stale = make_arm_cache_config(
+            model_name="qwen3.8-27b",
+            step_limit=50,
             reasoning_effort="medium",
-            r1_max_tokens=2500,
-            r1_max_nodes=15,
-            bridge_contract=BRIDGE_CONTRACT_VERSION_V3,
-            benchmark="swe-rebench",
-            v_factor=1,
-            tokenizer_backend="vllm",
+            contract_version="dual-tool-v3",  # different contract -> stale
         )
-        assert v2 != v3
-        arm = "A1_react"
-        self._write_eval(tmp_path, arm, "iid-x", v2)  # archived 6-key cache
-        assert load_valid_cached_arm(tmp_path, "iid-x", arm, expected_config=v2) is not None
-        assert load_valid_cached_arm(tmp_path, "iid-x", arm, expected_config=v3) is None
+        assert good != stale
+        self._write_eval(tmp_path, "A1_react", "iid-x", good)
+        assert (
+            load_valid_cached_arm(tmp_path, "iid-x", "A1_react", expected_config=good) is not None
+        )
+        assert load_valid_cached_arm(tmp_path, "iid-x", "A1_react", expected_config=stale) is None
 
 
 # ---------------------------------------------------------------------------
@@ -1067,7 +1150,7 @@ class TestM4TelemetryExtractors:
 
 
 # ---------------------------------------------------------------------------
-# build_agent_cmd: emits the dual-tool-v3 sampling flags cleanly
+# build_agent_cmd: emits the lit-4arm-v1 sampling flags cleanly
 # ---------------------------------------------------------------------------
 
 
@@ -1083,9 +1166,15 @@ class TestBuildAgentCmd:
             model_name="qwen3.8-27b",
             step_limit=45,
             command_timeout_s=60,
+            wall_time_limit_s=1800,
             reasoning_effort="medium",
-            editor_mode="structured",
+            tool_mode="codestruct",
         )
+        # --mode is the first bridge-specific flag and carries the arm tool mode.
+        assert cmd.index("--mode") + 1 < len(cmd)
+        assert cmd[cmd.index("--mode") + 1] == "codestruct"
+        assert cmd.index("--wall-time-limit") + 1 < len(cmd)
+        assert cmd[cmd.index("--wall-time-limit") + 1] == "1800"
         assert cmd.index("--temperature") + 1 < len(cmd)
         assert cmd[cmd.index("--temperature") + 1] == "1.0"
         assert cmd[cmd.index("--top-p") + 1] == "0.95"
@@ -1098,6 +1187,31 @@ class TestBuildAgentCmd:
             < cmd.index("--top-k")
             < cmd.index("--seed")
         )
+        # The old --editor-mode flag must be gone (replaced by --mode).
+        assert "--editor-mode" not in cmd
+        # --repo-root is only emitted when provided.
+        assert "--repo-root" not in cmd
+
+    def test_repo_root_forwarded_for_context_arms(self) -> None:
+        cmd = build_agent_cmd(
+            python_exe=Path("/p"),
+            bridge=Path("/b"),
+            image="img",
+            instruction_file=Path("/i"),
+            out_json=Path("/o"),
+            vllm_base_url="http://127.0.0.1:18020/v1",
+            model_name="qwen3.8-27b",
+            step_limit=10,
+            command_timeout_s=30,
+            wall_time_limit_s=600,
+            reasoning_effort="default",
+            tool_mode="context",
+            repo_root=Path("/repo/some-project"),
+        )
+        assert cmd.index("--mode") + 1 < len(cmd)
+        assert cmd[cmd.index("--mode") + 1] == "context"
+        assert "--repo-root" in cmd
+        assert cmd[cmd.index("--repo-root") + 1] == "/repo/some-project"
 
     def test_sampling_flags_custom_values(self) -> None:
         cmd = build_agent_cmd(
@@ -1110,8 +1224,9 @@ class TestBuildAgentCmd:
             model_name="qwen3.8-27b",
             step_limit=10,
             command_timeout_s=30,
+            wall_time_limit_s=600,
             reasoning_effort="default",
-            editor_mode="literal",
+            tool_mode="react",
             temperature=0.7,
             top_p=0.9,
             top_k=40,
@@ -1133,8 +1248,9 @@ class TestBuildAgentCmd:
             model_name="qwen3.8-27b",
             step_limit=10,
             command_timeout_s=30,
+            wall_time_limit_s=600,
             reasoning_effort="default",
-            editor_mode="literal",
+            tool_mode="full",
             top_k=0,
             seed=-1,
         )
@@ -1152,7 +1268,8 @@ class TestBuildAgentCmd:
 
 
 class TestSummarizeByArm:
-    def test_v2_payload_no_view_counters(self) -> None:
+    def test_react_arm_no_m2m3_counters(self) -> None:
+        # A1_react has no M2/M3 tools: additive 4-arm counters stay at zero.
         results = [
             {
                 "instance_id": "i0",
@@ -1160,100 +1277,69 @@ class TestSummarizeByArm:
                     "A1_react": {
                         "grade": {"resolved": True},
                         "total_tokens": 100,
-                        "editor_telemetry": {"edit_calls": 2, "view_calls": 1},
-                    },
-                    "A7_patchwork": {
-                        "grade": {"resolved": False},
-                        "total_tokens": 200,
-                        "editor_telemetry": {"edit_calls": 3, "str_replace_calls": 2},
-                    },
-                },
-            },
-            {
-                "instance_id": "i1",
-                "arms": {
-                    "A1_react": {
-                        "grade": {"resolved": False},
-                        "total_tokens": 150,
                         "editor_telemetry": {},
-                    },
-                    "A7_patchwork": {
-                        "grade": {"resolved": True},
-                        "total_tokens": 250,
-                        "editor_telemetry": {"edit_calls": 1},
                     },
                 },
             },
         ]
-        summary = summarize_by_arm(results, ("A1_react", "A7_patchwork"))
-        a7 = summary["A7_patchwork"]
-        assert a7["view_summaries"] == 0
-        assert a7["view_unit_expansions"] == 0
-        assert a7["boundary_rejections"] == 0
-        assert a7["finish_length_hits_total"] == 0
-        assert a7["bash_tracked_edits_total"] == 0
-        # Core telemetry still sums; A7 resolved 1 of 2.
-        assert a7["editor_telemetry_totals"]["edit_calls"] == 4
-        assert a7["resolved_count"] == 1
+        summary = summarize_by_arm(results, ("A1_react",))
+        a1 = summary["A1_react"]
+        assert a1["arm4_telemetry_totals"]["search_entity_calls"] == 0
+        assert a1["arm4_telemetry_totals"]["read_code_calls"] == 0
+        assert a1["arm4_telemetry_totals"]["edit_code_calls"] == 0
+        assert a1["resolved_count"] == 1
+        assert a1["n_instances"] == 1
 
-    def test_v3_payload_additive_counters(self) -> None:
+    def test_context_arm_m2_counter_totals(self) -> None:
         results = [
             {
                 "instance_id": "i0",
                 "arms": {
-                    "A7_patchwork": {
+                    "A2_context": {
                         "grade": {"resolved": True},
                         "total_tokens": 300,
                         "editor_telemetry": {
-                            "edit_calls": 4,
-                            "view_summaries": 2,
-                            "view_unit_expansions": 5,
-                            "boundary_rejections": 1,
+                            "search_entity_calls": 4,
+                            "traverse_graph_calls": 2,
                         },
-                        "finish_length_hits": 2,
-                        "bash_tracked_edits": ["cmd1", "cmd2"],
+                        "tool_calls_by_name": {"bash": 5, "search_entity": 4},
                     },
                 },
             },
             {
                 "instance_id": "i1",
                 "arms": {
-                    "A7_patchwork": {
+                    "A2_context": {
                         "grade": {"resolved": False},
                         "total_tokens": 400,
                         "editor_telemetry": {
-                            "view_summaries": 3,
-                            "view_unit_expansions": 1,
-                            "boundary_rejections": 2,
+                            "search_entity_calls": 1,
+                            "traverse_graph_calls": 3,
                         },
-                        "finish_length_hits": 1,
-                        "bash_tracked_edits": ["cmd3"],
+                        "tool_calls_by_name": {"bash": 2, "search_entity": 1},
                     },
                 },
             },
         ]
-        a7 = summarize_by_arm(results, ("A7_patchwork",))["A7_patchwork"]
-        assert a7["view_summaries"] == 5  # 2 + 3
-        assert a7["view_unit_expansions"] == 6  # 5 + 1
-        assert a7["boundary_rejections"] == 3  # 1 + 2
-        assert a7["finish_length_hits_total"] == 3  # 2 + 1
-        assert a7["bash_tracked_edits_total"] == 3  # len 2 + len 1
+        a2 = summarize_by_arm(results, ("A2_context",))["A2_context"]
+        assert a2["arm4_telemetry_totals"]["search_entity_calls"] == 5  # 4 + 1
+        assert a2["arm4_telemetry_totals"]["traverse_graph_calls"] == 5  # 2 + 3
+        assert a2["tool_calls_by_name"]["bash"] == 7  # 5 + 2
+        assert a2["tool_calls_by_name"]["search_entity"] == 5  # 4 + 1
+        assert a2["resolved_count"] == 1
 
-    def test_mixed_v2_and_v3_rows_sum_cleanly(self) -> None:
-        # A single arm may carry both a v2-style row (no additive keys) and a
-        # v3-style row (with them); the additive counters default to 0 for the
-        # v2 row and add for the v3 row.
+    def test_edit_arm_m3_counter_totals(self) -> None:
         results = [
             {
                 "instance_id": "i0",
                 "arms": {
                     "A3_edit": {
                         "grade": {"resolved": True},
-                        "total_tokens": 100,
+                        "total_tokens": 200,
                         "editor_telemetry": {
-                            "view_summaries": 0,
-                            "view_unit_expansions": 0,
-                            "boundary_rejections": 0,
+                            "read_code_calls": 3,
+                            "edit_code_calls": 2,
+                            "edit_syntax_rejections": 1,
                         },
                     },
                 },
@@ -1263,24 +1349,20 @@ class TestSummarizeByArm:
                 "arms": {
                     "A3_edit": {
                         "grade": {"resolved": True},
-                        "total_tokens": 200,
+                        "total_tokens": 250,
                         "editor_telemetry": {
-                            "view_summaries": 4,
-                            "view_unit_expansions": 2,
-                            "boundary_rejections": 1,
+                            "read_code_calls": 1,
+                            "edit_code_calls": 4,
                         },
-                        "finish_length_hits": 1,
-                        "bash_tracked_edits": ["x"],
                     },
                 },
             },
         ]
         a3 = summarize_by_arm(results, ("A3_edit",))["A3_edit"]
-        assert a3["view_summaries"] == 4
-        assert a3["view_unit_expansions"] == 2
-        assert a3["boundary_rejections"] == 1
-        assert a3["finish_length_hits_total"] == 1
-        assert a3["bash_tracked_edits_total"] == 1
+        assert a3["arm4_telemetry_totals"]["read_code_calls"] == 4  # 3 + 1
+        assert a3["arm4_telemetry_totals"]["edit_code_calls"] == 6  # 2 + 4
+        assert a3["arm4_telemetry_totals"]["edit_syntax_rejections"] == 1
+        assert a3["resolved_count"] == 2
 
 
 # ---------------------------------------------------------------------------
@@ -1311,18 +1393,18 @@ class TestFinal1EvalCli:
         assert "Traceback" not in proc.stderr
         assert "final1_eval" in proc.stdout
         assert "--contract" in proc.stdout
-        assert BRIDGE_CONTRACT_VERSION_V3 in proc.stdout
+        assert LIT_4ARM_CONTRACT_VERSION in proc.stdout
         for flag in ("--temperature", "--top-p", "--top-k", "--seed"):
             assert flag in proc.stdout, f"{flag} missing from --help"
 
-    def test_parse_swe_rebench_dual_tool_v3_arm(self) -> None:
+    def test_parse_swe_rebench_lit_4arm_arm(self) -> None:
         import benchmarks.final1_eval as cli
 
         args = cli.build_parser().parse_args(
-            ["--benchmark", "swe-rebench", "--contract", "dual-tool-v3", "--arms", "A1_react"]
+            ["--benchmark", "swe-rebench", "--contract", "lit-4arm-v1", "--arms", "A1_react"]
         )
         assert args.benchmark == "swe-rebench"
-        assert args.contract == BRIDGE_CONTRACT_VERSION_V3
+        assert args.contract == LIT_4ARM_CONTRACT_VERSION
         assert args.arms == "A1_react"
 
     def test_parse_sampling_args(self) -> None:
@@ -1331,7 +1413,7 @@ class TestFinal1EvalCli:
         args = cli.build_parser().parse_args(
             [
                 "--contract",
-                "dual-tool-v3",
+                "lit-4arm-v1",
                 "--temperature",
                 "0.7",
                 "--top-p",
@@ -1351,10 +1433,9 @@ class TestFinal1EvalCli:
         import benchmarks.final1_eval as cli
 
         args = cli.build_parser().parse_args([])
-        # final1_eval defers temperature resolution to run_evaluation, so the
-        # CLI default is None (resolved to 1.0 for v3 / 0.0 for v2 downstream);
-        # the other three sampling params carry the generation_config defaults.
-        assert args.temperature is None
+        # The lit-4arm-v1 CLI stamps the Qwen3.8-27B Thinking-Mode
+        # generation_config defaults directly on the parser.
+        assert args.temperature == 1.0
         assert args.top_p == 0.95
         assert args.top_k == 20
         assert args.seed == 42

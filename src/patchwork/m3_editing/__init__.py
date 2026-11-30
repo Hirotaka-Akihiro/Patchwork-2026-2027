@@ -6,6 +6,12 @@ wired over CPython's pre-write :func:`compile_gate`, M1/F6 span tracking, and
 Docker sandbox verification (:func:`run_sandbox`).
 """
 
+from .codestruct import (
+    CODESTRUCT_THRESHOLD_CHARS,
+    CodeStructResult,
+    edit_code,
+    read_code,
+)
 from .compile_gate import GateVerdict, compile_gate
 from .editor import EditorMode, EditorResult, execute_editor_command
 from .sandbox import (
@@ -31,6 +37,8 @@ from .visible import (
 )
 
 __all__ = [
+    "CODESTRUCT_THRESHOLD_CHARS",
+    "CodeStructResult",
     "DEFAULT_SANDBOX_IMAGE",
     "EditInstruction",
     "EditResult",
@@ -44,11 +52,13 @@ __all__ = [
     "TransformError",
     "VisibleToolResult",
     "compile_gate",
+    "edit_code",
     "ensure_sandbox_image",
     "execute_edit_unit",
     "execute_editor_command",
     "execute_read_unit",
     "is_docker_available",
     "mutate",
+    "read_code",
     "run_sandbox",
 ]

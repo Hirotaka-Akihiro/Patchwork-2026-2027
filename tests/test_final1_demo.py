@@ -19,7 +19,7 @@ def test_final1_demo_executes_guards_and_resilience_offline(tmp_path: Path) -> N
         for c in report["m1"]["c3_diamond_calls"]
     )
     assert report["m1"]["requests_nodes"] == 1273
-    assert report["m1"]["requests_edges"] == 3921
+    assert report["m1"]["requests_edges"] == 3962
     assert report["m1"]["deterministic_repeat_hash_match"] is True
 
     # M2: issue-6628 ranks exceptions.py targets and respects the 1200-token budget.

@@ -28,14 +28,18 @@ from typing import Any
 
 import pytest
 from benchmarks.eval.stats import (
+    ARMS,
     PAIR_CONTRASTS,
     _bash_edit_count,
+    _complete_cases,
+    _is_infra_unavailable,
     _metric_by_arm,
     benjamini_hochberg,
     bootstrap_factorial,
     cliffs_delta,
     cochran_q,
     compute_statistics_report,
+    extract_per_instance,
     factorial_effects,
     format_markdown_report,
     mcnemar_exact,
@@ -63,7 +67,7 @@ SAMPLE_PAYLOAD: dict[str, Any] = {
                     "wall_s": 10.0 + i,
                     "editor_telemetry": {},
                 },
-                "A5_context": {
+                "A2_context": {
                     "grade": {"resolved": 1},
                     "wall_s": 12.0 + i,
                     "editor_telemetry": {},
@@ -73,7 +77,7 @@ SAMPLE_PAYLOAD: dict[str, Any] = {
                     "wall_s": 14.0 + i,
                     "editor_telemetry": {},
                 },
-                "A7_patchwork": {
+                "A4_full": {
                     "grade": {"resolved": 1 if i == 0 else 0},
                     "wall_s": 16.0 + i,
                     "editor_telemetry": {
@@ -164,79 +168,79 @@ def test_cochran_q_degenerate_all_equal_arms() -> None:
 
 
 def test_rm_anova_pure_r_effect() -> None:
-    """R=1 cells (indices 1,3) +1: SS_R = 2, SS_res = 0 => F_R = inf,
+    """C=1 cells (indices 1,3) +1: SS_C = 2, SS_res = 0 => F_C = inf,
     p = 0.0; E and R x E exactly zero (F = 0, p = 1.0)."""
     result = rm_anova_2x2([(0.0, 1.0, 0.0, 1.0)] * 2)
-    assert result["ss"]["R"] == pytest.approx(2.0)
+    assert result["ss"]["C"] == pytest.approx(2.0)
     assert result["ss"]["E"] == pytest.approx(0.0)
-    assert result["ss"]["RE"] == pytest.approx(0.0)
+    assert result["ss"]["CE"] == pytest.approx(0.0)
     assert result["ss"]["residual"] == pytest.approx(0.0)
     assert result["df_residual"] == 3
-    assert result["R"]["F"] == math.inf
-    assert result["R"]["p"] == 0.0
+    assert result["C"]["F"] == math.inf
+    assert result["C"]["p"] == 0.0
     assert result["E"]["F"] == 0.0
     assert result["E"]["p"] == 1.0
-    assert result["RE"]["F"] == 0.0
-    assert result["RE"]["p"] == 1.0
-    assert result["R"]["eta_p2"] == pytest.approx(1.0)
+    assert result["CE"]["F"] == 0.0
+    assert result["CE"]["p"] == 1.0
+    assert result["C"]["eta_p2"] == pytest.approx(1.0)
 
 
 def test_rm_anova_pure_e_effect() -> None:
     """E=1 cells (indices 2,3) +1: SS_E = 2, SS_res = 0 => F_E = inf,
-    p = 0.0; R and R x E exactly zero (F = 0, p = 1.0)."""
+    p = 0.0; C and C x E exactly zero (F = 0, p = 1.0)."""
     result = rm_anova_2x2([(0.0, 0.0, 1.0, 1.0)] * 2)
     assert result["ss"]["E"] == pytest.approx(2.0)
-    assert result["ss"]["R"] == pytest.approx(0.0)
-    assert result["ss"]["RE"] == pytest.approx(0.0)
+    assert result["ss"]["C"] == pytest.approx(0.0)
+    assert result["ss"]["CE"] == pytest.approx(0.0)
     assert result["ss"]["residual"] == pytest.approx(0.0)
-    assert result["R"]["F"] == 0.0
-    assert result["R"]["p"] == 1.0
+    assert result["C"]["F"] == 0.0
+    assert result["C"]["p"] == 1.0
     assert result["E"]["F"] == math.inf
     assert result["E"]["p"] == 0.0
-    assert result["RE"]["F"] == 0.0
-    assert result["RE"]["p"] == 1.0
+    assert result["CE"]["F"] == 0.0
+    assert result["CE"]["p"] == 1.0
 
 
 def test_rm_anova_pure_interaction() -> None:
-    """y = (0,1,1,0) (checkerboard): SS_RE = 2, SS_res = 0 => F_RE = inf,
+    """y = (0,1,1,0) (checkerboard): SS_CE = 2, SS_res = 0 => F_CE = inf,
     p = 0.0; R and E exactly zero (F = 0, p = 1.0)."""
     result = rm_anova_2x2([(0.0, 1.0, 1.0, 0.0)] * 2)
-    assert result["ss"]["RE"] == pytest.approx(2.0)
-    assert result["ss"]["R"] == pytest.approx(0.0)
+    assert result["ss"]["CE"] == pytest.approx(2.0)
+    assert result["ss"]["C"] == pytest.approx(0.0)
     assert result["ss"]["E"] == pytest.approx(0.0)
     assert result["ss"]["residual"] == pytest.approx(0.0)
-    assert result["R"]["F"] == 0.0
-    assert result["R"]["p"] == 1.0
+    assert result["C"]["F"] == 0.0
+    assert result["C"]["p"] == 1.0
     assert result["E"]["F"] == 0.0
     assert result["E"]["p"] == 1.0
-    assert result["RE"]["F"] == math.inf
-    assert result["RE"]["p"] == 0.0
-    assert result["RE"]["eta_p2"] == pytest.approx(1.0)
+    assert result["CE"]["F"] == math.inf
+    assert result["CE"]["p"] == 0.0
+    assert result["CE"]["eta_p2"] == pytest.approx(1.0)
 
 
 def test_rm_anova_mixed_case_exact_f() -> None:
     """3 subjects: two all-zero, one (0,2,0,4) = 2*R*E. Hand: grand = 1/2;
     SS_total = 17; SS_subject = 6; cell means (0, 2/3, 0, 4/3) =>
-    SS_cells = 11/3; SS_R = 3; SS_E = SS_RE = 1/3; SS_res = 22/3 (df 6,
+    SS_cells = 11/3; SS_C = 3; SS_E = SS_CE = 1/3; SS_res = 22/3 (df 6,
     MS_res = 22/18 = 11/9).
-    F_R = SS_R/MS_res = 3 / (11/9) = 27/11; F_E = F_RE = (1/3) / (11/9) = 3/11;
+    F_C = SS_C/MS_res = 3 / (11/9) = 27/11; F_E = F_CE = (1/3) / (11/9) = 3/11;
     eta_p2: R = 3/17, E = RE = (1/3)/17 = 1/51."""
     result = rm_anova_2x2([(0.0, 0.0, 0.0, 0.0)] * 2 + [(0.0, 2.0, 0.0, 4.0)])
     assert result["ss"]["total"] == pytest.approx(17.0)
     assert result["ss"]["subject"] == pytest.approx(6.0)
     assert result["ss"]["residual"] == pytest.approx(22.0 / 3.0)
-    assert result["ss"]["R"] == pytest.approx(3.0)
+    assert result["ss"]["C"] == pytest.approx(3.0)
     assert result["ss"]["E"] == pytest.approx(1.0 / 3.0)
-    assert result["ss"]["RE"] == pytest.approx(1.0 / 3.0)
+    assert result["ss"]["CE"] == pytest.approx(1.0 / 3.0)
     assert result["df_residual"] == 6
-    assert result["R"]["F"] == pytest.approx(27.0 / 11.0, rel=1e-12)
-    assert result["R"]["p"] == pytest.approx(stats.f.sf(27.0 / 11.0, 1, 6), rel=1e-12)
+    assert result["C"]["F"] == pytest.approx(27.0 / 11.0, rel=1e-12)
+    assert result["C"]["p"] == pytest.approx(stats.f.sf(27.0 / 11.0, 1, 6), rel=1e-12)
     assert result["E"]["F"] == pytest.approx(3.0 / 11.0, rel=1e-12)
-    assert result["RE"]["F"] == pytest.approx(3.0 / 11.0, rel=1e-12)
-    for factor in ("E", "RE"):
+    assert result["CE"]["F"] == pytest.approx(3.0 / 11.0, rel=1e-12)
+    for factor in ("E", "CE"):
         assert result[factor]["p"] == pytest.approx(stats.f.sf(3.0 / 11.0, 1, 6), rel=1e-12)
         assert result[factor]["eta_p2"] == pytest.approx(1.0 / 51.0, rel=1e-12)
-    assert result["R"]["eta_p2"] == pytest.approx(3.0 / 17.0, rel=1e-12)
+    assert result["C"]["eta_p2"] == pytest.approx(3.0 / 17.0, rel=1e-12)
 
 
 # ---------------------------------------------------------------------------
@@ -299,17 +303,48 @@ def test_paired_t_zero_variance_is_null() -> None:
     assert result["d_z"] == 0.0
 
 
-def test_wilcoxon_matches_scipy_oracle() -> None:
-    """Tied-difference case: scipy returns p = 0.25 for these samples."""
-    result = wilcoxon_signed_rank([1.0, 2.0, 2.0, 4.0], [2.0, 2.0, 3.0, 5.0])
-    assert result["p_value"] == pytest.approx(0.25)
-
-
 def test_cliffs_delta_hand_oracle() -> None:
     """x=[1,2,3,4] vs y=[2,3,4,5]: hand count gives 3 wins, 10 losses,
     3 ties out of 16 comparisons => delta = (3 - 10) / 16 = -7/16."""
     assert cliffs_delta([1.0, 2.0, 3.0, 4.0], [2.0, 3.0, 4.0, 5.0]) == pytest.approx(-7.0 / 16.0)
     assert cliffs_delta([2.0, 3.0, 4.0, 5.0], [1.0, 2.0, 3.0, 4.0]) == pytest.approx(7.0 / 16.0)
+
+
+def test_cliffs_delta_unequal_lengths_hand_oracle() -> None:
+    """Unequal sample sizes: the cross-product denominator is n_a * n_b.
+
+    a=[1.0, 2.0] (n_a=2) vs b=[10.0, 20.0, 30.0] (n_b=3): every one of the
+    2*3=6 comparisons is a loss, so delta = (0 - 6) / 6 = -1.0. A buggy
+    ``n^2`` denominator (n = len(a)) would yield (0 - 6)/4 = -1.5 instead.
+    """
+    assert cliffs_delta([1.0, 2.0], [10.0, 20.0, 30.0]) == pytest.approx(-1.0)
+    # Symmetry: reversing the samples negates the estimator.
+    assert cliffs_delta([10.0, 20.0, 30.0], [1.0, 2.0]) == pytest.approx(1.0)
+
+
+def test_cliffs_delta_empty_is_zero() -> None:
+    assert cliffs_delta([], [1.0, 2.0]) == 0.0
+    assert cliffs_delta([1.0], []) == 0.0
+    assert cliffs_delta([], []) == 0.0
+
+
+def test_wilcoxon_all_zero_differences_is_null() -> None:
+    """When every paired difference is 0 the statistic has zero variance and
+    scipy's normal approximation emits ``nan`` (with a RuntimeWarning); the
+    null holds trivially, so the clean p = 1.0 must be returned."""
+    import warnings
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")  # any scipy warning becomes an exception
+        result = wilcoxon_signed_rank([1.0, 2.0, 3.0], [1.0, 2.0, 3.0])
+    assert result["p_value"] == pytest.approx(1.0)
+    assert result["statistic"] == 0.0
+
+
+def test_wilcoxon_matches_scipy_oracle() -> None:
+    """Tied-difference case: scipy returns p = 0.25 for these samples."""
+    result = wilcoxon_signed_rank([1.0, 2.0, 2.0, 4.0], [2.0, 2.0, 3.0, 5.0])
+    assert result["p_value"] == pytest.approx(0.25)
 
 
 # ---------------------------------------------------------------------------
@@ -318,20 +353,21 @@ def test_cliffs_delta_hand_oracle() -> None:
 
 
 def test_factorial_effects_hand_values() -> None:
-    """Cell means A1=1, A5=3, A3=2, A7=4:
-    delta_R = (2 + 2)/2 = 2, delta_E = (1 + 1)/2 = 1, did_RE = 0, delta_RE = 0,
-    joint_vs_A1 = 3."""
+    """Cell means A1=1, A2=3, A3=2, A4=4:
+    y00=1, y10=3, y01=2, y11=4.
+    delta_C = (3 + 4)/2 - (1 + 2)/2 = 2, delta_E = (2 + 4)/2 - (1 + 3)/2 = 1,
+    did_CE = 0, delta_CE = 0, joint_vs_A1 = 3."""
     effects = factorial_effects(
-        {"A1_react": 1.0, "A5_context": 3.0, "A3_edit": 2.0, "A7_patchwork": 4.0}
+        {"A1_react": 1.0, "A2_context": 3.0, "A3_edit": 2.0, "A4_full": 4.0}
     )
-    assert effects["delta_R"] == pytest.approx(2.0)
+    assert effects["delta_C"] == pytest.approx(2.0)
     assert effects["delta_E"] == pytest.approx(1.0)
-    assert effects["did_RE"] == pytest.approx(0.0)
-    assert effects["delta_RE"] == pytest.approx(0.0)
-    assert effects["simple_R_at_E0"] == pytest.approx(2.0)
-    assert effects["simple_R_at_E1"] == pytest.approx(2.0)
-    assert effects["simple_E_at_R0"] == pytest.approx(1.0)
-    assert effects["simple_E_at_R1"] == pytest.approx(1.0)
+    assert effects["did_CE"] == pytest.approx(0.0)
+    assert effects["delta_CE"] == pytest.approx(0.0)
+    assert effects["simple_C_at_E0"] == pytest.approx(2.0)
+    assert effects["simple_C_at_E1"] == pytest.approx(2.0)
+    assert effects["simple_E_at_C0"] == pytest.approx(1.0)
+    assert effects["simple_E_at_C1"] == pytest.approx(1.0)
     assert effects["joint_vs_A1"] == pytest.approx(3.0)
 
 
@@ -345,11 +381,11 @@ def test_report_structure_and_additive_telemetry() -> None:
     assert report["n_instances"] == 3
     assert set(report["arms"]) == {
         "A1_react",
-        "A5_context",
+        "A2_context",
         "A3_edit",
-        "A7_patchwork",
+        "A4_full",
     }
-    a7 = report["arm_summary"]["A7_patchwork"]
+    a7 = report["arm_summary"]["A4_full"]
     assert a7["n"] == 3
     assert a7["resolved_count"] == 1
     assert a7["resolve_rate"] == pytest.approx(1 / 3)
@@ -357,7 +393,7 @@ def test_report_structure_and_additive_telemetry() -> None:
     assert a7["telemetry"]["view_unit_expansions"] == 6
     assert a7["telemetry"]["boundary_rejections"] == 9
     assert a7["telemetry"]["finish_length_hits"] == 12
-    # 1 bash command per A7 arm instance x 3 instances (top-level list).
+    # 1 bash command per A4 arm instance x 3 instances (top-level list).
     assert a7["telemetry"]["bash_tracked_edits_count"] == 3
     # Literal arms never saw the additive counters.
     assert report["arm_summary"]["A1_react"]["telemetry"]["view_summaries"] == 0
@@ -423,14 +459,17 @@ def test_bash_edit_count_falls_back_to_tel_counter() -> None:
 def test_bash_edit_total_on_real_rebench_payload() -> None:
     """The 40-rollout rebench payload reports real bash-edit counts per arm.
 
-    Ground truth (independent of ``stats.py``): the payload carries a top-level
-    ``bash_tracked_edits`` list on each arm; summing ``len(...)`` across the
-    10 instances must equal 58/99/64/86 for A1/A5/A3/A7 respectively, and the
-    same totals must appear in the report's per-arm telemetry.
+    The historical payload records the retrieval/full arms under the
+    pre-rename keys ``A5_context`` / ``A7_patchwork``; summing the top-level
+    ``bash_tracked_edits`` list across the 10 instances must equal
+    58/99/64/86 for A1/A5/A3/A7 respectively, and the same totals must
+    appear in the report's per-arm telemetry under the canonical 4-arm
+    names (A5→A2_context, A7→A4_full).
     """
     if not REBENCH_RESULTS.is_file():
         pytest.skip("rebench payload not present")
     payload = json.loads(REBENCH_RESULTS.read_text(encoding="utf-8"))
+    old_to_new = {"A5_context": "A2_context", "A7_patchwork": "A4_full"}
     expected = {arm: 0 for arm in ("A1_react", "A5_context", "A3_edit", "A7_patchwork")}
     for inst in payload["instances"]:
         for arm in expected:
@@ -440,7 +479,8 @@ def test_bash_edit_total_on_real_rebench_payload() -> None:
     assert expected == {"A1_react": 58, "A5_context": 99, "A3_edit": 64, "A7_patchwork": 86}
     report = compute_statistics_report(payload, bootstrap_iters=50, seed=42)
     for arm, want in expected.items():
-        assert report["arm_summary"][arm]["telemetry"]["bash_tracked_edits_count"] == want
+        summary_arm = old_to_new.get(arm, arm)
+        assert report["arm_summary"][summary_arm]["telemetry"]["bash_tracked_edits_count"] == want
 
 
 def test_bootstrap_reproducible_same_seed() -> None:
@@ -466,12 +506,12 @@ def test_bootstrap_ci_uses_alpha_half_tail_quantiles() -> None:
     import numpy as np
 
     # Distinct per-arm SLOPE for every EFFECT_METRIC. The differing slopes
-    # (1,2,3,5 across A1,A5,A3,A7) are essential: they make the
+    # (1,2,3,5 across A1,A2,A3,A4) are essential: they make the
     # resample-composition term (mean of the drawn indices) survive in the
     # effect contrasts, so every effect has real across-resample variance.
     # (A uniform additive offset would cancel in every difference and yield
     # zero-width CIs under *both* quantile conventions, defeating the check.)
-    arms = ("A1_react", "A5_context", "A3_edit", "A7_patchwork")
+    arms = ("A1_react", "A2_context", "A3_edit", "A4_full")
     slopes = (1.0, 2.0, 3.0, 5.0)
     bases = {
         "total_tokens": (100.0, 110.0, 120.0, 130.0),
@@ -521,7 +561,7 @@ def test_bootstrap_ci_uses_alpha_half_tail_quantiles() -> None:
             if value is not None:
                 series.setdefault(key, []).append(float(value))
 
-    for key in ("delta_R", "delta_E", "delta_RE", "did_RE", "joint_vs_A1"):
+    for key in ("delta_C", "delta_E", "delta_CE", "did_CE", "joint_vs_A1"):
         arr = np.asarray(series[key], dtype=float)
         lo_q, hi_q = 0.05 / 2.0, 1.0 - 0.05 / 2.0  # 2.5th / 97.5th percentiles
         direct = (float(np.quantile(arr, lo_q)), float(np.quantile(arr, hi_q)))
@@ -542,7 +582,7 @@ def test_bootstrap_ci_wider_than_central_slice() -> None:
     """
     import numpy as np
 
-    # 200 resampled delta_R values drawn from a wide uniform-ish spread.
+    # 200 resampled delta_C values drawn from a wide uniform-ish spread.
     values = list(np.linspace(-4.0, 4.0, 200))
     correct_lo, correct_hi = (float(q) for q in np.quantile(values, [0.025, 0.975]))
     buggy_lo, buggy_hi = (float(q) for q in np.quantile(values, [0.475, 0.525]))
@@ -609,7 +649,7 @@ def test_cli_smoke_on_final1_dataset(tmp_path: Path) -> None:
     assert proc.returncode == 0, f"stderr: {proc.stderr[-2000:]}"
     payload = json.loads(out_json.read_text(encoding="utf-8"))
     assert payload["n_instances"] == 12
-    assert set(payload["arm_summary"]) == {"A1_react", "A5_context", "A3_edit", "A7_patchwork"}
+    assert set(payload["arm_summary"]) == {"A1_react", "A2_context", "A3_edit", "A4_full"}
     assert all(
         entry["n_boot"] == 1000
         for metric in payload["factorial_effects"].values()
@@ -628,3 +668,240 @@ def test_cli_smoke_on_final1_dataset(tmp_path: Path) -> None:
         "Paired Contrasts",
     ):
         assert heading in md_text
+
+
+# ---------------------------------------------------------------------------
+# Infrastructure-``unavailable`` exclusion (Docker / setup failure)
+# ---------------------------------------------------------------------------
+
+
+def _infra_arm(resolved: int = 0) -> dict[str, Any]:
+    """An arm outcome flagged as an infrastructure failure (Docker/setup error)."""
+    return {
+        "grade": {
+            "resolved": resolved,
+            "sandbox_outcome": {"status": "unavailable"},
+        },
+        "wall_s": 0.0,
+        "editor_telemetry": {},
+    }
+
+
+def test_is_infra_unavailable_detects_status() -> None:
+    assert _is_infra_unavailable({"grade": {"sandbox_outcome": {"status": "unavailable"}}})
+    assert _is_infra_unavailable({"sandbox_outcome": {"status": "unavailable"}})
+    assert not _is_infra_unavailable({"grade": {"sandbox_outcome": {"status": "failed"}}})
+    assert not _is_infra_unavailable({"grade": {"resolved": 0}})
+    assert not _is_infra_unavailable({})
+
+
+def _infra_payload() -> dict[str, Any]:
+    """2-instance payload where ``A1_react`` is infra-``unavailable`` on inst-0.
+
+    inst-0: A1 infra-unavailable, A2 resolved, A3/A4 absent (not run).
+    inst-1: all four arms ran (A1 resolved, A2 resolved, A3 unresolved, A4
+    unresolved). The infra arm must be excluded from every statistic rather
+    than tallied as an unresolved arm.
+    """
+    return {
+        "bridge_contract": "dual-tool-v2",
+        "model": "test",
+        "instances": [
+            {
+                "instance_id": "inst-0",
+                "arms": {
+                    "A1_react": _infra_arm(0),
+                    "A2_context": {
+                        "grade": {"resolved": 1, "fail_to_pass_passed": 1, "fail_to_pass_total": 1},
+                        "wall_s": 10.0,
+                        "editor_telemetry": {},
+                    },
+                },
+            },
+            {
+                "instance_id": "inst-1",
+                "arms": {
+                    "A1_react": {
+                        "grade": {"resolved": 1, "fail_to_pass_passed": 1, "fail_to_pass_total": 1},
+                        "wall_s": 11.0,
+                        "editor_telemetry": {},
+                    },
+                    "A2_context": {
+                        "grade": {"resolved": 1, "fail_to_pass_passed": 1, "fail_to_pass_total": 1},
+                        "wall_s": 12.0,
+                        "editor_telemetry": {},
+                    },
+                    "A3_edit": {
+                        "grade": {"resolved": 0, "fail_to_pass_passed": 0, "fail_to_pass_total": 1},
+                        "wall_s": 13.0,
+                        "editor_telemetry": {},
+                    },
+                    "A4_full": {
+                        "grade": {"resolved": 0, "fail_to_pass_passed": 0, "fail_to_pass_total": 1},
+                        "wall_s": 14.0,
+                        "editor_telemetry": {},
+                    },
+                },
+            },
+        ],
+    }
+
+
+def test_infra_excluded_from_arm_denominator_and_reported() -> None:
+    payload = _infra_payload()
+    records = extract_per_instance(payload)
+    # inst-0's A1 arm is flagged infra; inst-1's is not.
+    assert records[0]["arms"]["A1_react"]["infra"] is True
+    assert records[1]["arms"]["A1_react"]["infra"] is False
+    report = compute_statistics_report(payload, bootstrap_iters=10, seed=42)
+    a1 = report["arm_summary"]["A1_react"]
+    # Only the non-infra inst-1 instance counts toward the denominator: n=1
+    # (not 2), infra_unavailable=1, resolved_count=1, rate=1.0.
+    assert a1["n"] == 1
+    assert a1["infra_unavailable"] == 1
+    assert a1["resolved_count"] == 1
+    assert a1["resolve_rate"] == pytest.approx(1.0)
+    # Transparent structured accounting of the infra failures.
+    infra = report["infra_unavailable"]
+    assert infra["total"] == 1
+    assert infra["by_arm"]["A1_react"] == 1
+    # Cochran's Q: the only instance with all four arms is inst-1, so the
+    # A1-infra inst-0 is excluded (never counted as a 0-arm subject).
+    assert report["binary_matched_tests"]["cochran_q"]["n_subjects"] == 1
+
+
+def test_infra_excluded_from_mcnemar_and_continuous_matched() -> None:
+    payload = _infra_payload()
+    report = compute_statistics_report(payload, bootstrap_iters=10, seed=42)
+    mcnemar = report["binary_matched_tests"]["mcnemar"]
+    # The A1 vs A2 contrast drops inst-0 (A1 infra) and keeps only inst-1
+    # (both resolved) -> concordant, 1 pair; the excluded pair is reported.
+    a1a5 = mcnemar["A2_context_vs_A1_react"]
+    assert a1a5["n_pairs"] == 1
+    assert a1a5["n_infra_excluded"] == 1
+    assert a1a5["p_value"] == 1.0  # 0 discordant pairs -> null
+    # The continuous matched test likewise drops the infra pair, leaving a
+    # single A2-vs-A1 pair (12.0 vs 11.0) instead of including a bogus one.
+    cont = report["continuous_matched_tests"]["wall_s"]["contrasts"]["A2_context_vs_A1_react"]
+    assert cont["n_pairs"] == 1
+
+
+def test_infra_counted_in_markdown_report() -> None:
+    payload = _infra_payload()
+    report = compute_statistics_report(payload, bootstrap_iters=10, seed=42)
+    text = format_markdown_report(report)
+    assert "Infrastructure Failures" in text
+    assert "A1_react = 1" in text
+    # The infra column surfaces in the arm summary table.
+    assert "| infra |" in text
+
+
+# ---------------------------------------------------------------------------
+# Joint complete-case intersection for factorial contrasts
+# ---------------------------------------------------------------------------
+
+
+def _complete_case_payload() -> dict[str, Any]:
+    """2-instance payload exercising per-arm metric missingness.
+
+    inst-0: all four arms report ``wall_s`` (A1=5, A2=10, A3=15, A4=20).
+    inst-1: only A2/A3/A4 report ``wall_s`` (each 100); A1 is missing.
+
+    The joint complete-case intersection (instances where ALL four arms
+    report the metric) is therefore exactly ``{inst-0}``.
+    """
+    return {
+        "bridge_contract": "dual-tool-v2",
+        "model": "test",
+        "instances": [
+            {
+                "instance_id": "inst-0",
+                "arms": {
+                    "A1_react": {
+                        "grade": {"resolved": 1},
+                        "wall_s": 5.0,
+                        "editor_telemetry": {},
+                    },
+                    "A2_context": {
+                        "grade": {"resolved": 1},
+                        "wall_s": 10.0,
+                        "editor_telemetry": {},
+                    },
+                    "A3_edit": {
+                        "grade": {"resolved": 0},
+                        "wall_s": 15.0,
+                        "editor_telemetry": {},
+                    },
+                    "A4_full": {
+                        "grade": {"resolved": 0},
+                        "wall_s": 20.0,
+                        "editor_telemetry": {},
+                    },
+                },
+            },
+            {
+                "instance_id": "inst-1",
+                "arms": {
+                    # A1 missing -> this instance drops out of the joint
+                    # complete-case set for ``wall_s``.
+                    "A2_context": {
+                        "grade": {"resolved": 1},
+                        "wall_s": 100.0,
+                        "editor_telemetry": {},
+                    },
+                    "A3_edit": {
+                        "grade": {"resolved": 0},
+                        "wall_s": 100.0,
+                        "editor_telemetry": {},
+                    },
+                    "A4_full": {
+                        "grade": {"resolved": 0},
+                        "wall_s": 100.0,
+                        "editor_telemetry": {},
+                    },
+                },
+            },
+        ],
+    }
+
+
+def test_metric_by_arm_uses_joint_complete_case_intersection() -> None:
+    records = extract_per_instance(_complete_case_payload())
+    by_arm = _metric_by_arm(records, "wall_s")
+    assert by_arm is not None
+    # The joint complete-case intersection is {inst-0}, so every arm mean is
+    # computed ONLY on inst-0. A missingness-biased (independent per-arm)
+    # implementation would instead average A2/A3/A4 over inst-0 AND inst-1
+    # (e.g. A2 = (10+100)/2 = 55) — the exact bias this fix removes.
+    assert by_arm["A1_react"] == pytest.approx(5.0)
+    assert by_arm["A2_context"] == pytest.approx(10.0)
+    assert by_arm["A3_edit"] == pytest.approx(15.0)
+    assert by_arm["A4_full"] == pytest.approx(20.0)
+
+
+def test_complete_cases_intersection_empty_yields_none() -> None:
+    # When no single instance has all four arms reporting the metric, the joint
+    # complete-case set is empty and no factorial contrast is computed at all
+    # (a partial per-arm mean would be uninterpretable). Build this directly:
+    # each arm reports ``turns`` on a *different* instance.
+    payload: dict[str, Any] = {
+        "bridge_contract": "dual-tool-v2",
+        "model": "test",
+        "instances": [],
+    }
+    for inst, arm in enumerate(ARMS):
+        arms = {arm: {"grade": {"resolved": 0}, "turns": float(inst + 1), "editor_telemetry": {}}}
+        payload["instances"].append({"instance_id": f"i{inst}", "arms": arms})
+    records = extract_per_instance(payload)
+    assert _complete_cases(records, "turns") == []
+    assert _metric_by_arm(records, "turns") is None
+
+
+def test_metric_by_arm_drops_infra_arms_from_complete_case() -> None:
+    # An instance where one arm is infra-``unavailable`` must not enter the
+    # joint complete-case set even if a numeric metric value is present.
+    records = extract_per_instance(_complete_case_payload())
+    records[0]["arms"]["A4_full"]["infra"] = True  # force infra flag
+    # inst-0 is no longer complete (A4 flagged infra) and inst-1 already lacks
+    # A1 -> empty intersection -> no contrast.
+    assert _metric_by_arm(records, "wall_s") is None

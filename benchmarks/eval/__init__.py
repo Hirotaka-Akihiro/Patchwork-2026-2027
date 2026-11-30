@@ -1,4 +1,9 @@
-"""Matched 2x2 factorial evaluation harness package."""
+"""4-arm literature-faithful evaluation harness package.
+
+Clean ``lit-4arm-v1`` 2×2 factorial (Context × Editing) with four arms:
+``A1_react``, ``A2_context``, ``A3_edit``, ``A4_full`` — every arm receives the
+exact identical raw problem statement (no ``<repository_context>`` injection).
+"""
 
 from benchmarks.eval.bundle import (
     DEFAULT_SWEBENCH_RAW,
@@ -23,16 +28,19 @@ from benchmarks.eval.bundle import (
     resolve_instance_arg,
 )
 from benchmarks.eval.factorial import (
+    ARM_BY_NAME,
     ARM_FACTORS,
-    BRIDGE_CONTRACT_VERSION,
-    BRIDGE_CONTRACT_VERSION_V3,
+    ARM_NAMES,
     FACTORIAL_ARMS,
-    VISIBLE_ARMS,
+    LIT_4ARM_CONTRACT_VERSION,
+    FactorialArm,
     build_evaluation_report,
     compute_factorial_effects,
+    latin_square_arm_order,
     load_valid_cached_arm,
     make_arm_cache_config,
     resolve_arms_arg,
+    short_instance_slug,
     summarize_by_arm,
     write_atomic_json,
 )
@@ -41,17 +49,24 @@ from benchmarks.eval.grader import (
     grade_patch_v2,
     parse_v2_grader_output,
 )
-from benchmarks.eval.r1_context import (
-    DEFAULT_R1_MAX_NODES,
-    DEFAULT_R1_MAX_TOKENS,
-    build_r1_structural_context_block,
+from benchmarks.eval.rebench import (
+    DEFAULT_REBENCH_PARQUET,
+    DEFAULT_REBENCH_WORKSPACES,
+    RebenchTaskBundle,
+    build_rebench_bundle,
+    extract_workspace_from_image,
+    grade_patch_rebench,
+    load_rebench_row,
+    select_preregistered_candidates,
 )
 from benchmarks.eval.runner import (
+    BENCHMARK_SWE_REBENCH,
+    BENCHMARK_SWEBENCH_PRO_V2,
     DEFAULT_PYTHON,
+    TaskBundle,
     evaluate_instance,
     run_agent_arm,
     run_evaluation,
-    run_react_arm,
 )
 from benchmarks.eval.vllm import (
     DEFAULT_METRICS_URL,
@@ -60,7 +75,6 @@ from benchmarks.eval.vllm import (
     VllmChatResult,
     build_agent_cmd,
     call_vllm_chat,
-    compose_instruction_for_arm,
     compute_metrics_delta,
     count_vllm_tokens,
     make_vllm_token_counter,
@@ -71,14 +85,16 @@ from benchmarks.eval.vllm import (
 )
 
 __all__ = [
+    "ARM_BY_NAME",
     "ARM_FACTORS",
-    "BRIDGE_CONTRACT_VERSION",
-    "BRIDGE_CONTRACT_VERSION_V3",
+    "ARM_NAMES",
+    "BENCHMARK_SWEBENCH_PRO_V2",
+    "BENCHMARK_SWE_REBENCH",
     "DEFAULT_METRICS_URL",
     "DEFAULT_MODEL_NAME",
     "DEFAULT_PYTHON",
-    "DEFAULT_R1_MAX_NODES",
-    "DEFAULT_R1_MAX_TOKENS",
+    "DEFAULT_REBENCH_PARQUET",
+    "DEFAULT_REBENCH_WORKSPACES",
     "DEFAULT_SWEBENCH_RAW",
     "DEFAULT_TRAJECTORY_DIR",
     "DEFAULT_V2_TASKS_DIR",
@@ -87,21 +103,23 @@ __all__ = [
     "E1_DIAGNOSTIC_NOTE",
     "EvalHarnessError",
     "FACTORIAL_ARMS",
+    "FactorialArm",
     "HELD_OUT_QUTEBROWSER_EVAL_10",
     "HELD_OUT_QUTEBROWSER_EXTRA_5",
     "HELD_OUT_QUTEBROWSER_SMOKE_5",
+    "LIT_4ARM_CONTRACT_VERSION",
     "OPENLIBRARY_SMOKE_2",
+    "RebenchTaskBundle",
     "SWEBENCH_V2_IMAGE_PREFIX",
     "SWEBENCH_V2_RAW_BASE",
+    "TaskBundle",
     "V2GradeResult",
     "V2TaskBundle",
-    "VISIBLE_ARMS",
     "VllmChatResult",
     "build_agent_cmd",
     "build_evaluation_report",
-    "build_r1_structural_context_block",
+    "build_rebench_bundle",
     "call_vllm_chat",
-    "compose_instruction_for_arm",
     "compute_factorial_effects",
     "compute_metrics_delta",
     "count_vllm_tokens",
@@ -109,7 +127,11 @@ __all__ = [
     "ensure_v2_task_bundle",
     "evaluate_instance",
     "extract_pr_description",
+    "extract_workspace_from_image",
+    "grade_patch_rebench",
     "grade_patch_v2",
+    "latin_square_arm_order",
+    "load_rebench_row",
     "load_valid_cached_arm",
     "make_arm_cache_config",
     "make_vllm_token_counter",
@@ -123,8 +145,9 @@ __all__ = [
     "resolve_metrics_url",
     "run_agent_arm",
     "run_evaluation",
-    "run_react_arm",
     "scrape_vllm_metrics",
+    "select_preregistered_candidates",
+    "short_instance_slug",
     "summarize_by_arm",
     "vllm_root_url",
     "write_atomic_json",

@@ -33,22 +33,27 @@ from scipy import stats
 
 from benchmarks.eval.factorial import (
     ARM_FACTORS,
-    BRIDGE_CONTRACT_VERSION,
-    FACTORIAL_ARMS,
+    LIT_4ARM_CONTRACT_VERSION,
 )
 
-#: Canonical arm order (matching ``FACTORIAL_ARMS``: A1=(0,0), A5=(1,0),
-#: A3=(0,1), A7=(1,1) over factors (R, E)).
-ARMS: tuple[str, ...] = FACTORIAL_ARMS
+#: Canonical 4-arm 2x2 factorial (Context x Editing).
+#: ``A1_react`` = (C0,E0), ``A2_context`` = (C1,E0),
+#: ``A3_edit`` = (C0,E1), ``A4_full`` = (C1,E1).
+ARMS: tuple[str, ...] = (
+    "A1_react",
+    "A2_context",
+    "A3_edit",
+    "A4_full",
+)
 
 #: Canonical pairwise contrasts (first arm is the "treatment" arm).
 PAIR_CONTRASTS: tuple[tuple[str, str], ...] = (
-    ("A5_context", "A1_react"),
+    ("A2_context", "A1_react"),
     ("A3_edit", "A1_react"),
-    ("A7_patchwork", "A1_react"),
-    ("A7_patchwork", "A5_context"),
-    ("A7_patchwork", "A3_edit"),
-    ("A5_context", "A3_edit"),
+    ("A4_full", "A1_react"),
+    ("A4_full", "A2_context"),
+    ("A4_full", "A3_edit"),
+    ("A2_context", "A3_edit"),
 )
 
 #: Per-arm metric keys for which mean/std/median/IQR are reported.
@@ -61,8 +66,7 @@ CONTINUOUS_METRICS: tuple[str, ...] = (
     "turns",
     "wall_s",
     "agent_wall_s",
-    "m1_wall_s",
-    "m2_wall_s",
+    "graph_build_s",
 )
 
 #: Metrics covered by Montgomery factorial effects (arm-level summaries).
@@ -150,10 +154,27 @@ def _arm_value(row: Mapping[str, Any], key: str) -> float | None:
         total = _as_number(grade.get("fail_to_pass_total"))
         denom = max(1.0, total if total is not None else 1.0)
         return (passed if passed is not None else 0.0) / denom
-    if key in ("m1_wall_s", "m2_wall_s"):
-        value = _as_number(row.get(key))
+    if key == "graph_build_s":
+        value = _as_number(row.get("graph_build_s"))
         return 0.0 if value is None else value
     return _as_number(row.get(key))
+
+
+def _is_infra_unavailable(row: Mapping[str, Any]) -> bool:
+    """True when an arm row is an infrastructure failure (Docker / setup error).
+
+    An infrastructure-``unavailable`` outcome means the evaluation harness
+    itself never ran (the model was never asked to answer), so it must be
+    excluded from arm resolution denominators, McNemar, and Cochran's Q
+    instead of being tallied as a failure (an unresolved arm).
+    """
+    grade = row.get("grade")
+    if isinstance(grade, Mapping):
+        sandbox = grade.get("sandbox_outcome")
+        if isinstance(sandbox, Mapping) and sandbox.get("status") == "unavailable":
+            return True
+    sandbox = row.get("sandbox_outcome")
+    return isinstance(sandbox, Mapping) and sandbox.get("status") == "unavailable"
 
 
 def _tel_counter(row: Mapping[str, Any], key: str) -> int:
@@ -184,6 +205,26 @@ def _bash_edit_count(row: Mapping[str, Any]) -> int:
     return _tel_counter(row, BASH_EDIT_KEY)
 
 
+#: Legacy arm-name → canonical 4-arm mapping (pre-rename payload compatibility).
+#: Older ``dual-tool-v2`` / ``dual-tool-v3`` payloads keyed the retrieval and
+#: full-context arms as ``A5_context`` / ``A7_patchwork``; normalize them here
+#: so historical reports flow through the canonical 4-arm pipeline.
+_LEGACY_ARM_MAP: dict[str, str] = {
+    "A5_context": "A2_context",
+    "A7_patchwork": "A4_full",
+}
+
+#: Canonical arm → historical legacy key (inverse of :data:`_LEGACY_ARM_MAP`).
+_CANONICAL_TO_LEGACY: dict[str, str] = {v: k for k, v in _LEGACY_ARM_MAP.items()}
+
+
+def _normalize_arm_name(arm: str) -> str | None:
+    """Map a legacy arm key to its canonical 4-arm name (or ``None`` if unknown)."""
+    if arm in ARMS:
+        return arm
+    return _LEGACY_ARM_MAP.get(arm)
+
+
 def extract_per_instance(payload: Mapping[str, Any]) -> list[dict[str, Any]]:
     """Normalize a factorial evaluation payload into per-instance arm records.
 
@@ -205,12 +246,21 @@ def extract_per_instance(payload: Mapping[str, Any]) -> list[dict[str, Any]]:
             raise ValueError(f"instance {instance_id!r} has no 'arms' block")
         record: dict[str, Any] = {"instance_id": instance_id, "arms": {}}
         for arm in ARMS:
+            # Historical payloads keyed retrieval/full arms as A5/A7; normalize.
             row = arms_block.get(arm)
+            if not isinstance(row, Mapping):
+                row = arms_block.get(_CANONICAL_TO_LEGACY.get(arm, arm))
             if not isinstance(row, Mapping):
                 continue
             grade = row.get("grade")
             resolved = 1 if isinstance(grade, Mapping) and bool(grade.get("resolved")) else 0
-            arm_values: dict[str, Any] = {"resolved": resolved}
+            arm_values: dict[str, Any] = {
+                "resolved": resolved,
+                # Infrastructure failures (Docker / setup errors) are flagged so
+                # every downstream statistic can exclude them rather than count
+                # them as unresolved.
+                "infra": _is_infra_unavailable(row),
+            }
             for key in ("f2p_pass_rate", *CONTINUOUS_METRICS):
                 arm_values[key] = _arm_value(row, key)
             for key in CORE_TEL_KEYS + ADDITIVE_TEL_KEYS:
@@ -264,11 +314,16 @@ def summarize_arms(
     summary: dict[str, Any] = {}
     for arm in ARMS:
         present = [rec for rec in records if arm in rec["arms"]]
-        n = len(present)
-        resolved_count = sum(int(rec["arms"][arm]["resolved"]) for rec in present)
+        # An arm present but infrastructure-``unavailable`` (Docker / setup
+        # failure) never actually ran, so it must not enter the resolution
+        # denominator or the resolved count — only arms that genuinely ran do.
+        running = [rec for rec in present if not rec["arms"][arm].get("infra")]
+        n_infra = len(present) - len(running)
+        n = len(running)
+        resolved_count = sum(int(rec["arms"][arm]["resolved"]) for rec in running)
         series: dict[str, list[float]] = {key: [] for key in ("resolved", *CONTINUOUS_METRICS)}
         tel_totals: dict[str, int] = {key: 0 for key in ALL_TEL_KEYS}
-        for rec in present:
+        for rec in running:
             values = rec["arms"][arm]
             for key in ("resolved", *CONTINUOUS_METRICS):
                 if values[key] is not None:
@@ -277,6 +332,7 @@ def summarize_arms(
                 tel_totals[key] += int(values[key])
         arm_entry: dict[str, Any] = {
             "n": n,
+            "infra_unavailable": n_infra,
             "resolved_count": resolved_count,
             "resolve_rate": (resolved_count / n) if n else None,
             "resolve_rate_ci95": wilson_ci(resolved_count, n),
@@ -307,70 +363,92 @@ def summarize_arms(
 # ---------------------------------------------------------------------------
 
 
-def _metric_by_arm(records: list[dict[str, Any]], metric: str) -> dict[str, float] | None:
-    """Per-arm mean of a metric over instances where the arm ran (``None`` if empty).
+def _complete_cases(records: list[dict[str, Any]], metric: str) -> list[dict[str, Any]]:
+    """Instances where **every** analyzed arm has a usable value for ``metric``.
 
+    Restricting the factorial contrasts to the *joint* complete-case
+    intersection across all arms (and dropping infrastructure-``unavailable``
+    arms) ensures a metric missing on one arm of an instance cannot bias the
+    factorial contrast: every contrast is then computed over the same set of
+    instances.
+    """
+    key = "resolved" if metric == "resolve_rate" else metric
+    out: list[dict[str, Any]] = []
+    for rec in records:
+        if all(
+            arm in rec["arms"]
+            and not rec["arms"][arm].get("infra")
+            and rec["arms"][arm][key] is not None
+            for arm in ARMS
+        ):
+            out.append(rec)
+    return out
+
+
+def _metric_by_arm(records: list[dict[str, Any]], metric: str) -> dict[str, float] | None:
+    """Per-arm mean of a metric over the joint complete-case intersection.
+
+    Only instances where *every* analyzed arm reported the metric (and no arm
+    was infrastructure-``unavailable``) contribute, so missingness cannot bias
+    the factorial contrasts (``None`` when the intersection is empty).
     ``resolve_rate`` is derived from the per-instance ``resolved`` (0/1) flag;
     all other metrics are read directly from the arm record.
     """
     key = "resolved" if metric == "resolve_rate" else metric
+    complete = _complete_cases(records, metric)
     out: dict[str, float] = {}
     for arm in ARMS:
-        values = [
-            float(rec["arms"][arm][key])
-            for rec in records
-            if arm in rec["arms"] and rec["arms"][arm][key] is not None
-        ]
+        values = [float(rec["arms"][arm][key]) for rec in complete]
         if values:
             out[arm] = sum(values) / len(values)
     return out or None
 
 
 def factorial_effects(metric_by_arm: dict[str, float]) -> dict[str, float | None]:
-    """Montgomery ``2^2`` effects from cell means ``y_{R,E}`` (Montgomery, 10th ed., Ch. 6).
+    """Montgomery ``2^2`` effects from cell means ``y_{C,E}`` (Montgomery, 10th ed., Ch. 6).
 
-    ``R`` = retrieval context (A1->A5 / A3->A7); ``E`` = structured editor
-    (A1->A3 / A5->A7). ``delta_RE = 0.5 * did_RE`` is the signed interaction
-    contrast; ``joint_vs_A1`` is the full (R+E) cell contrast.
+    ``C`` = retrieval context (A1->A2 / A3->A4); ``E`` = structured editor
+    (A1->A3 / A2->A4). ``delta_CE = 0.5 * did_CE`` is the signed interaction
+    contrast; ``joint_vs_A1`` is the full (C+E) cell contrast.
     """
     y00 = metric_by_arm.get("A1_react")
-    y10 = metric_by_arm.get("A5_context")
+    y10 = metric_by_arm.get("A2_context")
     y01 = metric_by_arm.get("A3_edit")
-    y11 = metric_by_arm.get("A7_patchwork")
+    y11 = metric_by_arm.get("A4_full")
     if y00 is None and y10 is None and y01 is None and y11 is None:
         return {
-            "delta_R": None,
+            "delta_C": None,
             "delta_E": None,
-            "delta_RE": None,
-            "did_RE": None,
-            "simple_R_at_E0": None,
-            "simple_R_at_E1": None,
-            "simple_E_at_R0": None,
-            "simple_E_at_R1": None,
+            "delta_CE": None,
+            "did_CE": None,
+            "simple_C_at_E0": None,
+            "simple_C_at_E1": None,
+            "simple_E_at_C0": None,
+            "simple_E_at_C1": None,
             "joint_vs_A1": None,
         }
-    simple_r_e0 = y10 - y00 if (y00 is not None and y10 is not None) else None
-    simple_r_e1 = y11 - y01 if (y01 is not None and y11 is not None) else None
-    simple_e_r0 = y01 - y00 if (y00 is not None and y01 is not None) else None
-    simple_e_r1 = y11 - y10 if (y10 is not None and y11 is not None) else None
-    r_pairs = [v for v in (simple_r_e0, simple_r_e1) if v is not None]
-    e_pairs = [v for v in (simple_e_r0, simple_e_r1) if v is not None]
-    delta_r = sum(r_pairs) / len(r_pairs) if r_pairs else None
+    simple_c_e0 = y10 - y00 if (y00 is not None and y10 is not None) else None
+    simple_c_e1 = y11 - y01 if (y01 is not None and y11 is not None) else None
+    simple_e_c0 = y01 - y00 if (y00 is not None and y01 is not None) else None
+    simple_e_c1 = y11 - y10 if (y10 is not None and y11 is not None) else None
+    c_pairs = [v for v in (simple_c_e0, simple_c_e1) if v is not None]
+    e_pairs = [v for v in (simple_e_c0, simple_e_c1) if v is not None]
+    delta_c = sum(c_pairs) / len(c_pairs) if c_pairs else None
     delta_e = sum(e_pairs) / len(e_pairs) if e_pairs else None
-    did_re = (
-        simple_r_e1 - simple_r_e0 if (simple_r_e0 is not None and simple_r_e1 is not None) else None
+    did_ce = (
+        simple_c_e1 - simple_c_e0 if (simple_c_e0 is not None and simple_c_e1 is not None) else None
     )
-    delta_re = 0.5 * did_re if did_re is not None else None
+    delta_ce = 0.5 * did_ce if did_ce is not None else None
     joint = y11 - y00 if (y00 is not None and y11 is not None) else None
     return {
-        "delta_R": delta_r,
+        "delta_C": delta_c,
         "delta_E": delta_e,
-        "delta_RE": delta_re,
-        "did_RE": did_re,
-        "simple_R_at_E0": simple_r_e0,
-        "simple_R_at_E1": simple_r_e1,
-        "simple_E_at_R0": simple_e_r0,
-        "simple_E_at_R1": simple_e_r1,
+        "delta_CE": delta_ce,
+        "did_CE": did_ce,
+        "simple_C_at_E0": simple_c_e0,
+        "simple_C_at_E1": simple_c_e1,
+        "simple_E_at_C0": simple_e_c0,
+        "simple_E_at_C1": simple_e_c1,
         "joint_vs_A1": joint,
     }
 
@@ -379,14 +457,14 @@ def _effect_on_sample(sample: list[dict[str, Any]], metric: str) -> dict[str, fl
     metric_by_arm = _metric_by_arm(sample, metric)
     if metric_by_arm is None:
         return {
-            "delta_R": None,
+            "delta_C": None,
             "delta_E": None,
-            "delta_RE": None,
-            "did_RE": None,
-            "simple_R_at_E0": None,
-            "simple_R_at_E1": None,
-            "simple_E_at_R0": None,
-            "simple_E_at_R1": None,
+            "delta_CE": None,
+            "did_CE": None,
+            "simple_C_at_E0": None,
+            "simple_C_at_E1": None,
+            "simple_E_at_C0": None,
+            "simple_E_at_C1": None,
             "joint_vs_A1": None,
         }
     return factorial_effects(metric_by_arm)
@@ -409,14 +487,14 @@ def bootstrap_factorial(
     rng = np.random.default_rng(seed)
     indices = rng.integers(0, n, size=(bootstrap_iters, n))
     effect_keys = (
-        "delta_R",
+        "delta_C",
         "delta_E",
-        "delta_RE",
-        "did_RE",
-        "simple_R_at_E0",
-        "simple_R_at_E1",
-        "simple_E_at_R0",
-        "simple_E_at_R1",
+        "delta_CE",
+        "did_CE",
+        "simple_C_at_E0",
+        "simple_C_at_E1",
+        "simple_E_at_C0",
+        "simple_E_at_C1",
         "joint_vs_A1",
     )
     out: dict[str, Any] = {}
@@ -535,18 +613,28 @@ def benjamini_hochberg(p_values: list[float], q: float = _BH_Q) -> list[float]:
 
 
 def mcnemar_table(matched: dict[tuple[str, str], dict[str, Any]]) -> dict[str, Any]:
-    """Exact McNemar for all six pairwise contrasts, BH-adjusted across them."""
+    """Exact McNemar for all six pairwise contrasts, BH-adjusted across them.
+
+    A pair is dropped whenever either arm is an infrastructure-``unavailable``
+    outcome; the count of such dropped pairs is reported per contrast
+    (``n_infra_excluded``) so the exclusion is transparent and never tallied
+    as an unresolved (0/0) pair.
+    """
     table: dict[str, Any] = {}
     for arm_a, arm_b in PAIR_CONTRASTS:
         values = matched.get((arm_a, arm_b), {"values": {}})["values"]
-        pairs = [
-            (
-                int(values[instance_id][arm_a]["resolved"]),
-                int(values[instance_id][arm_b]["resolved"]),
-            )
-            for instance_id in values
-        ]
-        table[f"{arm_a}_vs_{arm_b}"] = mcnemar_exact(pairs)
+        pairs: list[tuple[int, int]] = []
+        infra_excluded = 0
+        for instance_id in values:
+            va = values[instance_id][arm_a]
+            vb = values[instance_id][arm_b]
+            if va.get("infra") or vb.get("infra"):
+                infra_excluded += 1
+                continue
+            pairs.append((int(va["resolved"]), int(vb["resolved"])))
+        row = mcnemar_exact(pairs)
+        row["n_infra_excluded"] = infra_excluded
+        table[f"{arm_a}_vs_{arm_b}"] = row
     adj = benjamini_hochberg([table[key]["p_value"] for key in table])
     for key, adjusted in zip(table, adj, strict=True):
         table[key]["p_fdr"] = adjusted
@@ -561,11 +649,11 @@ def mcnemar_table(matched: dict[tuple[str, str], dict[str, Any]]) -> dict[str, A
 def rm_anova_2x2(values_by_subject: list[tuple[float, ...]]) -> dict[str, Any]:
     """Within-subject 2x2 repeated-measures ANOVA (pure algebraic decomposition).
 
-    ``values_by_subject[i] = (y_00, y_10, y_01, y_11)`` where index ``r + 2e``
-    is cell (R=r, E=e) — the canonical A1/A5/A3/A7 order. R=1 level = indices
+    ``values_by_subject[i] = (y_00, y_10, y_01, y_11)`` where index ``c + 2e``
+    is cell (C=c, E=e) — the canonical A1/A2/A3/A4 order. C=1 level = indices
     {1, 3}, E=1 level = indices {2, 3}. Decomposes total SS into subject,
-    the four cell means, factor R, factor E, and the R x E interaction
-    (interaction cell means minus the additive R + E expectation); residual
+    the four cell means, factor C, factor E, and the C x E interaction
+    (interaction cell means minus the additive C + E expectation); residual
     = total - subject - cells. F statistics use the residual mean square
     (df_residual = 3(n-1)); SS_res = 0 yields ``F = inf`` for a positive
     numerator and ``F = 0`` for a zero one. p-values are exact
@@ -590,8 +678,8 @@ def rm_anova_2x2(values_by_subject: list[tuple[float, ...]]) -> dict[str, Any]:
     sub_mean = [s / 4.0 for s in sub_sum]
     ss_subject = 4.0 * sum((m - grand) ** 2 for m in sub_mean)
 
-    # Index mapping: idx 0=(R0,E0), 1=(R1,E0), 2=(R0,E1), 3=(R1,E1).
-    r_mean = [
+    # Index mapping: idx 0=(C0,E0), 1=(C1,E0), 2=(C0,E1), 3=(C1,E1).
+    c_mean = [
         (sum(y[i][0] for i in range(n)) + sum(y[i][2] for i in range(n))) / (2.0 * n),
         (sum(y[i][1] for i in range(n)) + sum(y[i][3] for i in range(n))) / (2.0 * n),
     ]
@@ -599,11 +687,11 @@ def rm_anova_2x2(values_by_subject: list[tuple[float, ...]]) -> dict[str, Any]:
         (sum(y[i][0] for i in range(n)) + sum(y[i][1] for i in range(n))) / (2.0 * n),
         (sum(y[i][2] for i in range(n)) + sum(y[i][3] for i in range(n))) / (2.0 * n),
     ]
-    re_mean = [[sum(y[i][r + 2 * e] for i in range(n)) / n for e in range(2)] for r in range(2)]
-    ss_r = 2.0 * n * sum((m - grand) ** 2 for m in r_mean)
+    ce_mean = [[sum(y[i][c + 2 * e] for i in range(n)) / n for e in range(2)] for c in range(2)]
+    ss_c = 2.0 * n * sum((m - grand) ** 2 for m in c_mean)
     ss_e = 2.0 * n * sum((m - grand) ** 2 for m in e_mean)
-    ss_re = n * sum(
-        (re_mean[r][e] - (r_mean[r] + e_mean[e] - grand)) ** 2 for r in range(2) for e in range(2)
+    ss_ce = n * sum(
+        (ce_mean[c][e] - (c_mean[c] + e_mean[e] - grand)) ** 2 for c in range(2) for e in range(2)
     )
     ss_residual = ss_total - ss_subject - ss_cells
     df_residual = 3 * (n - 1)
@@ -629,15 +717,15 @@ def rm_anova_2x2(values_by_subject: list[tuple[float, ...]]) -> dict[str, Any]:
             "total": ss_total,
             "subject": ss_subject,
             "cells": ss_cells,
-            "R": ss_r,
+            "C": ss_c,
             "E": ss_e,
-            "RE": ss_re,
+            "CE": ss_ce,
             "residual": ss_residual,
         },
         "df_residual": df_residual,
-        "R": f_block(ss_r, 1),
+        "C": f_block(ss_c, 1),
         "E": f_block(ss_e, 1),
-        "RE": f_block(ss_re, 1),
+        "CE": f_block(ss_ce, 1),
     }
 
 
@@ -647,20 +735,30 @@ def rm_anova_2x2(values_by_subject: list[tuple[float, ...]]) -> dict[str, Any]:
 
 
 def cliffs_delta(a: list[float], b: list[float]) -> float:
-    """Cliff's delta: ``(n_ab - n_ba) / n_a n_b`` for two paired samples."""
-    n = len(a)
-    if n == 0:
+    """Cliff's delta: ``P(a > b) - P(a < b)`` over the full cross-product.
+
+    ``(n_ab - n_ba) / (n_a * n_b)`` where ``n_ab`` counts pairs ``a_i > b_j``
+    and ``n_ba`` counts ``a_i < b_j`` across all ``n_a * n_b`` comparisons;
+    ties contribute 0. The denominator is ``n_a * n_b`` (not ``n^2``) so the
+    definition is correct even when the two samples differ in length, and for
+    the equal-length matched samples this codebase passes it is the standard
+    effect-size estimator (symmetric: reversing ``a`` and ``b`` negates it).
+    Returns 0.0 when either sample is empty.
+    """
+    n_a = len(a)
+    n_b = len(b)
+    if n_a == 0 or n_b == 0:
         return 0.0
     wins = 0
     losses = 0
-    for i in range(n):
-        for j in range(n):
-            diff = a[i] - b[j]
+    for x in a:
+        for y in b:
+            diff = x - y
             if diff > 0.0:
                 wins += 1
             elif diff < 0.0:
                 losses += 1
-    return (wins - losses) / (n * n)
+    return (wins - losses) / (n_a * n_b)
 
 
 def paired_t_test(a: list[float], b: list[float]) -> dict[str, float]:
@@ -684,11 +782,24 @@ def paired_t_test(a: list[float], b: list[float]) -> dict[str, float]:
 
 
 def wilcoxon_signed_rank(a: list[float], b: list[float]) -> dict[str, float]:
-    """Two-sided Wilcoxon signed-rank test (scipy, continuity-corrected)."""
+    """Two-sided Wilcoxon signed-rank test (scipy, continuity-corrected).
+
+    When every paired difference is zero the statistic has zero variance and
+    scipy's normal approximation returns ``nan`` with a ``RuntimeWarning``;
+    the null holds trivially there, so ``p = 1.0`` is returned directly.
+    Zero-difference pairs are dropped by scipy (``zero_method='wilcox'``) as
+    in the documented default.
+    """
     if not a:
         return {"statistic": 0.0, "p_value": 1.0}
+    diffs = [a[i] - b[i] for i in range(len(a))]
+    if all(d == 0.0 for d in diffs):
+        return {"statistic": 0.0, "p_value": 1.0}
     result = stats.wilcoxon(a, b)
-    return {"statistic": float(result.statistic), "p_value": float(result.pvalue)}
+    p_value = float(result.pvalue)
+    if math.isnan(p_value):
+        p_value = 1.0
+    return {"statistic": float(result.statistic), "p_value": p_value}
 
 
 def run_continuous_matched_tests(
@@ -705,10 +816,16 @@ def run_continuous_matched_tests(
             # Only pairs where BOTH arms reported the metric are usable; a
             # missing metric (None) on either arm is dropped so a partial /
             # dual-tool-v2 payload degrades to fewer pairs instead of crashing.
+            # A pair is also dropped when either arm is an infrastructure-
+            # ``unavailable`` outcome (it never ran, so its metric is not a
+            # real measurement and must not enter the paired contrast).
             pairs = [
                 iid
                 for iid in values
-                if values[iid][arm_a][metric] is not None and values[iid][arm_b][metric] is not None
+                if not values[iid][arm_a].get("infra")
+                and not values[iid][arm_b].get("infra")
+                and values[iid][arm_a][metric] is not None
+                and values[iid][arm_b][metric] is not None
             ]
             a = [float(values[iid][arm_a][metric]) for iid in pairs]
             b = [float(values[iid][arm_b][metric]) for iid in pairs]
@@ -750,20 +867,34 @@ def compute_statistics_report(
     arm_summary, matched = summarize_arms(records)
     bootstrap = bootstrap_factorial(records, bootstrap_iters, seed)
 
-    full_ids = [rec["instance_id"] for rec in records if all(arm in rec["arms"] for arm in ARMS)]
-    q_pairs = [
-        tuple(int(rec["arms"][arm]["resolved"]) for arm in ARMS)
-        for rec in records
-        if rec["instance_id"] in full_ids
-    ]
+    # Transparent infrastructure-failure accounting: counts are reported but
+    # those outcomes are excluded from every hypothesis test below.
+    infra_by_arm = {
+        arm: sum(1 for rec in records if arm in rec["arms"] and rec["arms"][arm].get("infra"))
+        for arm in ARMS
+    }
+    infra_total = sum(infra_by_arm.values())
+
+    # Cochran's Q over the instances where all four arms ran and none was an
+    # infrastructure-``unavailable`` outcome (an infra arm never ran, so it is
+    # excluded, not tallied as an unresolved arm).
+    q_pairs: list[tuple[int, ...]] = []
+    q_infra_excluded = 0
+    for rec in records:
+        if all(arm in rec["arms"] for arm in ARMS):
+            if any(rec["arms"][arm].get("infra") for arm in ARMS):
+                q_infra_excluded += 1
+                continue
+            q_pairs.append(tuple(int(rec["arms"][arm]["resolved"]) for arm in ARMS))
 
     anova_metrics: dict[str, Any] = {}
     for metric in MATCHED_METRICS:
         # A subject contributes to the ANOVA only if all four arms reported the
-        # metric (a missing metric degrades the design rather than crashing).
+        # metric and none was infrastructure-``unavailable`` (a missing or
+        # infra outcome degrades the design rather than crashing).
         rows: list[tuple[float, ...]] = []
         for rec in records:
-            if all(arm in rec["arms"] for arm in ARMS):
+            if all(arm in rec["arms"] and not rec["arms"][arm].get("infra") for arm in ARMS):
                 cell = [rec["arms"][arm][metric] for arm in ARMS]
                 if all(v is not None for v in cell):
                     rows.append(tuple(float(v) for v in cell))
@@ -775,19 +906,24 @@ def compute_statistics_report(
                 "grand_mean": None,
                 "ss": None,
                 "df_residual": None,
-                "R": None,
+                "C": None,
                 "E": None,
-                "RE": None,
+                "CE": None,
             }
 
     return {
         "schema_version": 1,
-        "bridge_contract": payload.get("bridge_contract") or BRIDGE_CONTRACT_VERSION,
+        "bridge_contract": payload.get("bridge_contract") or LIT_4ARM_CONTRACT_VERSION,
         "model": payload.get("model"),
         "arms": list(ARMS),
         "arm_factors": {arm: dict(ARM_FACTORS[arm]) for arm in ARMS},
         "n_instances": len(records),
         "instances": [rec["instance_id"] for rec in records],
+        "infra_unavailable": {
+            "total": infra_total,
+            "by_arm": infra_by_arm,
+            "cochran_q_pairs_excluded": q_infra_excluded,
+        },
         "arm_summary": arm_summary,
         "factorial_effects": bootstrap,
         "binary_matched_tests": {
@@ -833,19 +969,32 @@ def format_markdown_report(report: Mapping[str, Any]) -> str:
         f"{report.get('n_instances')} instances; arms {', '.join(arms)}."
     )
     lines.append("")
+    infra = report.get("infra_unavailable") or {}
+    by_arm = infra.get("by_arm") or {}
+    per_arm = ", ".join(f"{arm} = {by_arm.get(arm, 0)}" for arm in arms)
+    lines.append("## Infrastructure Failures (excluded from all tests)")
+    lines.append("")
+    lines.append(
+        f"{infra.get('total', 0)} arm-outcome(s) were infrastructure-`unavailable` "
+        f"(Docker / setup failure); they are excluded from every test below and are "
+        f"never tallied as unresolved. Per arm: {per_arm}. Cochran's-Q subjects with "
+        f"an infra arm excluded: {infra.get('cochran_q_pairs_excluded', 0)}."
+    )
+    lines.append("")
 
     lines.append("## 1. Arm Summary")
     lines.append("")
     lines.append(
-        "| Arm | n | resolved | resolve rate | Wilson 95% CI | f2p mean | total tok (mean) "
+        "| Arm | n | infra | resolved | resolve rate | Wilson 95% CI | f2p mean | total tok (mean) "
         "| completion (mean) | reasoning (mean) | turns (mean) | wall_s (mean) |"
     )
-    lines.append("|---|---|---|---|---|---|---|---|---|---|---|")
+    lines.append("|---|---|---|---|---|---|---|---|---|---|---|---|")
     for arm in arms:
         s = report["arm_summary"].get(arm) or {}
         lines.append(
-            f"| {arm} | {s.get('n')} | {s.get('resolved_count')} | {_fmt(s.get('resolve_rate'))} "
-            f"| {_fmt(s.get('resolve_rate_ci95'))} | {_fmt(s.get('f2p_pass_rate_mean'))} "
+            f"| {arm} | {s.get('n')} | {s.get('infra_unavailable', 0)} | {s.get('resolved_count')} "
+            f"| {_fmt(s.get('resolve_rate'))} | {_fmt(s.get('resolve_rate_ci95'))} "
+            f"| {_fmt(s.get('f2p_pass_rate_mean'))} "
             f"| {_fmt(s.get('total_tokens_mean'))} | {_fmt(s.get('completion_tokens_mean'))} "
             f"| {_fmt(s.get('reasoning_tokens_mean'))} | {_fmt(s.get('turns_mean'))} "
             f"| {_fmt(s.get('wall_s_mean'))} |"
@@ -882,21 +1031,21 @@ def format_markdown_report(report: Mapping[str, Any]) -> str:
     lines.append("")
     effects = report.get("factorial_effects") or {}
     lines.append(
-        "| Metric | ΔR | CI(ΔR) | ΔE | CI(ΔE) | ΔR×E | CI(ΔR×E) | joint vs A1 | CI(joint) |"
+        "| Metric | ΔC | CI(ΔC) | ΔE | CI(ΔE) | ΔC×E | CI(ΔC×E) | joint vs A1 | CI(joint) |"
     )
     lines.append("|---|---|---|---|---|---|---|---|---|")
     for metric in EFFECT_METRICS:
         block = effects.get(metric) or {}
         effect = block.get("effect") or {}
         boot = block.get("bootstrap") or {}
-        ci_r = boot.get("delta_R", {}).get("ci95")
+        ci_c = boot.get("delta_C", {}).get("ci95")
         ci_e = boot.get("delta_E", {}).get("ci95")
-        ci_re = boot.get("delta_RE", {}).get("ci95")
+        ci_ce = boot.get("delta_CE", {}).get("ci95")
         ci_joint = boot.get("joint_vs_A1", {}).get("ci95")
         lines.append(
-            f"| {metric} | {_fmt(effect.get('delta_R'))} | {_fmt(ci_r)} "
+            f"| {metric} | {_fmt(effect.get('delta_C'))} | {_fmt(ci_c)} "
             f"| {_fmt(effect.get('delta_E'))} | {_fmt(ci_e)} "
-            f"| {_fmt(effect.get('delta_RE'))} | {_fmt(ci_re)} "
+            f"| {_fmt(effect.get('delta_CE'))} | {_fmt(ci_ce)} "
             f"| {_fmt(effect.get('joint_vs_A1'))} | {_fmt(ci_joint)} |"
         )
     lines.append("")
@@ -928,12 +1077,12 @@ def format_markdown_report(report: Mapping[str, Any]) -> str:
     lines.append("## 5. Within-Instance 2×2 Repeated-Measures ANOVA")
     lines.append("")
     lines.append(
-        "| Metric | F(R) | p(R) | η²(R) | F(E) | p(E) | η²(E) | F(R×E) | p(R×E) | η²(R×E) |"
+        "| Metric | F(C) | p(C) | η²(C) | F(E) | p(E) | η²(E) | F(C×E) | p(C×E) | η²(C×E) |"
     )  # noqa: E501
     lines.append("|---|---|---|---|---|---|---|---|---|---|")
     for metric, block in (report.get("anova_2x2") or {}).items():
         cells: list[str] = []
-        for factor in ("R", "E", "RE"):
+        for factor in ("C", "E", "CE"):
             f_block = block.get(factor)
             if f_block is None:
                 cells.extend(["—", "—", "—"])

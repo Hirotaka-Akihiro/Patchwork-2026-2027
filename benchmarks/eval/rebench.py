@@ -61,6 +61,12 @@ _REBENCH_ROOT_CANDIDATES: tuple[str, ...] = ("/repo", "/testbed", "/app")
 # ``a/`` / ``b/`` prefixes on diff headers; ``/dev/null`` marks (un)tracked files.
 _DIFF_PREFIX_RE = re.compile(r"^[ab]/")
 _UNTRACKED_MARKER = "/dev/null"
+# A trailing tab- / space-separated git timestamp on a ``---``/``+++`` header
+# (e.g. ``tests/t.py\t2026-03-01 12:00:01 +0000``). The path is everything
+# before it, so the timestamp must be stripped or the reset snippet no-ops.
+_GIT_HEADER_TS_RE = re.compile(
+    r"\s+\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(?:\s+[+-]\d{2}:?\d{2}|\s+[+-]\d{4}|\s+[A-Z]{2,4})?\s*$"
+)
 
 # ``bash`` tool-call file-mutation audit vocabulary (out-of-/tmp provenance check).
 # ``patch`` / ``dd`` / ``install`` / ``rsync`` always mutate; ``mv``/``cp``/``rm``/
@@ -405,8 +411,15 @@ def extract_patch_paths(patch_text: str) -> tuple[list[str], list[str]]:
 
     def _clean(p: str) -> str:
         p = _DIFF_PREFIX_RE.sub("", p.strip())
-        if p.startswith("./"):
-            p = p.lstrip("./")
+        # Strip a trailing tab-separated git timestamp (``--- a/f.py 12:00:01
+        # +0000``) so the path alone survives; without this the reset snippet
+        # targets a bogus path and silently no-ops.
+        p = _GIT_HEADER_TS_RE.sub("", p).strip()
+        # Iteratively drop leading ``./`` segments (NOT ``lstrip("./")``, which
+        # mangles root dotfiles: ``./.eslintrc`` must become ``.eslintrc``, not
+        # ``eslintrc``).
+        while p.startswith("./"):
+            p = p.removeprefix("./")
         return p
 
     cur_a: str | None = None
@@ -698,9 +711,15 @@ def _ensure_pytest_rA(test_cmd: str) -> str:
     * ``-rA`` is appended when the command is a pytest invocation that does
       not already request the short summary, so the status parser always
       receives per-node lines.
+
+    A command is treated as a pytest invocation only when ``pytest`` (or
+    ``python -m pytest`` / ``python3 -m pytest``) is the executed command
+    *token* after any leading ``cd`` prefix — a substring check would wrongly
+    neutralise / rewrite a non-pytest command that merely mentions "pytest"
+    (e.g. ``bash test.sh # pytest wrapper``) and hand it a stray ``-rA``.
     """
     cmd = (test_cmd or "").strip()
-    if not cmd or "pytest" not in cmd:
+    if not cmd:
         return cmd
 
     tokens = cmd.split()
@@ -712,10 +731,28 @@ def _ensure_pytest_rA(test_cmd: str) -> str:
         else:
             rest = [remainder.strip()]
         cmd = " ".join(rest)
+        tokens = cmd.split()
 
-    if "-rA" in cmd or "-r a" in cmd:
+    if not _is_pytest_cmd(tokens):
+        return cmd
+
+    if "-rA" in tokens or "-r" in tokens:
         return cmd
     return f"{cmd} -rA"
+
+
+def _is_pytest_cmd(tokens: list[str]) -> bool:
+    """True when the (post-``cd``) command tokens launch ``pytest``.
+
+    Matches bare ``pytest``, ``python -m pytest``, and ``python3 -m pytest``
+    (the ``-m`` value being ``pytest``). Never matches a command that merely
+    contains "pytest" as a word somewhere else.
+    """
+    if not tokens:
+        return False
+    if tokens[0] in ("python", "python3") and len(tokens) >= 3:
+        return tokens[1] == "-m" and tokens[2] == "pytest"
+    return tokens[0] == "pytest"
 
 
 # ---------------------------------------------------------------------------

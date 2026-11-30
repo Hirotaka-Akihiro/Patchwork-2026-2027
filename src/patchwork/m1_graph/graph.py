@@ -2,9 +2,10 @@
 
 Node kinds: module, class, function, field.
 Node ids are repo-relative, dotted: ``path#symbol`` (e.g. ``src/app.py#User.greet``).
-Edge kinds: contains, calls, imports, defines. ``calls`` edges carry a
+Edge kinds: contains, calls, imports, defines, inherits. ``calls`` edges carry a
 resolution status (resolved | ambiguous | unresolved) plus candidate ids for
-ambiguous calls.
+ambiguous calls. ``inherits`` edges link a class to each resolved in-repo base
+class (external / unresolved bases are omitted, matching the C3 MRO walk).
 
 Spans carry two coordinate systems:
 
@@ -48,6 +49,7 @@ class EdgeKind(StrEnum):
     CALLS = "calls"
     IMPORTS = "imports"
     DEFINES = "defines"
+    INHERITS = "inherits"
 
 
 class CallResolution(StrEnum):
@@ -245,12 +247,13 @@ class Graph:
     def __init__(self) -> None:
         self._nodes: dict[str, Node] = {}
         self._edges: list[Edge] = []
-        # Structural (``contains`` / ``defines``) edges form a set-valued
-        # relation: a parent contains a child exactly once, even if that child
-        # was emitted twice (merge-on-collision in the builder). We de-dup them
-        # here so the builder can unconditionally emit them. ``calls`` /
-        # ``imports`` edges are kept as a multiset (one per call-site / import
-        # statement) so downstream count statistics stay stable.
+        # Structural (``contains`` / ``defines`` / ``inherits``) edges form a
+        # set-valued relation: a parent contains a child, and a subclass
+        # inherits a base, exactly once, even if that relation was emitted
+        # twice (merge-on-collision in the builder). We de-dup them here so the
+        # builder can unconditionally emit them. ``calls`` / ``imports`` edges
+        # are kept as a multiset (one per call-site / import statement) so
+        # downstream count statistics stay stable.
         self._seen_structural: set[Edge] = set()
 
     def add_node(self, node: Node) -> None:
@@ -278,7 +281,7 @@ class Graph:
         """Validate and record ``edge``. Returns whether it was kept.
 
         Returns ``False`` when the edge was dropped as a duplicate structural
-        (``contains`` / ``defines``) edge — a no-op re-emit from a
+        (``contains`` / ``defines`` / ``inherits``) edge — a no-op re-emit from a
         merge-on-collision redefinition. Returns ``True`` otherwise (the edge
         was appended to :meth:`edges`). Raises :class:`GraphError` on an
         unknown-endpoint or malformed-calls edge, as before.
@@ -290,7 +293,7 @@ class Graph:
                 raise GraphError("calls edge requires a resolution")
             if edge.resolution is CallResolution.AMBIGUOUS and not edge.candidates:
                 raise GraphError("ambiguous calls edge requires at least one candidate")
-        if edge.kind in (EdgeKind.CONTAINS, EdgeKind.DEFINES):
+        if edge.kind in (EdgeKind.CONTAINS, EdgeKind.DEFINES, EdgeKind.INHERITS):
             if edge in self._seen_structural:
                 # Set-valued relation: a re-emitted structural edge (from a
                 # merge-on-collision redefinition) is a no-op.

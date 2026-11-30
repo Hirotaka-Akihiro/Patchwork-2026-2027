@@ -136,18 +136,27 @@ def main(argv: list[str] | None = None) -> int:
         elif target.is_file():
             file_b64 = base64.b64encode(target.read_bytes()).decode("ascii")
 
+        # The host worker validates ``path`` as a repo-relative path (it stages
+        # the file under a temp dir and never touches the real filesystem).
+        # Forward the already-validated, repo-relative ``rel_path`` everywhere
+        # the worker can read ``path`` from, so in-root absolute paths
+        # (e.g. ``/testbed/api/config.py`` when ``PW_REPO_ROOT=/testbed``)
+        # behave identically to relative ones. Out-of-root and ``..`` escapes
+        # were already rejected above by ``_resolve_repo_path``.
+        sent_args = {**tool_args, "path": rel_path}
+
         req_payload = {
             "id": req_id,
             "tool": args.tool,
             "command": command,
             "operation": tool_args.get("operation"),
-            "path": raw_path,
+            "path": rel_path,
             "rel_path": rel_path,
             "is_dir": is_dir,
             "dir_entries": dir_entries,
             "file_b64": file_b64,
             # Forward every tool argument so the worker can dispatch on them.
-            "args": tool_args,
+            "args": sent_args,
             # Legacy flat keys (kept so old workers still work).
             "selector": tool_args.get("selector"),
             "start_line": tool_args.get("start_line"),

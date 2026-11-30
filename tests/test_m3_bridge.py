@@ -386,6 +386,134 @@ print("RC=" + str(p.returncode) + "|OUT:" + p.stdout[:200] + "|ERR:" + p.stderr[
     assert "return 1" in (tmp_path / "a.py").read_text()
 
 
+def _run_container_client(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    repo_root: Path,
+    tool: str,
+    tool_args: dict[str, Any],
+) -> tuple[int, list[dict[str, Any]], list[str]]:
+    """Run the generated client with ``_rpc_call`` replaced by a capture stub.
+
+    Returns ``(returncode, sent_payloads, printed_output)`` where
+    ``sent_payloads`` is the list of payloads the client would forward over the
+    bridge (empty if the client rejected the path before sending anything).
+    Running the client in-process with ``_rpc_call`` captured makes the path
+    normalisation fully deterministic — no live worker, no filesystem polling.
+    """
+    import sys as _sys
+    import types as _types
+
+    module_src = SCRIPT_SRC
+    client_mod = _types.ModuleType("pw_editor_client_under_test")
+    client_mod.__dict__["__file__"] = str(tmp_path / "editor_client_under_test.py")
+    exec(compile(module_src, client_mod.__file__, "exec"), client_mod.__dict__)
+
+    sent: list[dict[str, Any]] = []
+    orig_stdout = _sys.stdout
+
+    def _capture_rpc(bridge_dir, payload, timeout_s=60.0):
+        sent.append(payload)
+        # Return an "applied" edit response so the client's post-logic runs and
+        # exercises the full code path (staged write-back is a no-op in-memory).
+        return {
+            "id": payload.get("id"),
+            "ok": True,
+            "command": payload.get("command", ""),
+            "path": payload.get("path", ""),
+            "output": "",
+            "changed": False,
+            "applied": False,
+            "gate_rejected": False,
+            "structural_rejected": False,
+            "error_kind": None,
+            "match_strategy": None,
+            "touched_nodes": [],
+            "post_nodes": [],
+            "diff": "",
+            "modified_b64": None,
+        }
+
+    client_mod._rpc_call = _capture_rpc
+    client_mod._atomic_write_bytes = lambda _path, _data: None
+
+    bridge_dir = tmp_path / "bridge"
+    (bridge_dir / "requests").mkdir(parents=True, exist_ok=True)
+    (bridge_dir / "responses").mkdir(parents=True, exist_ok=True)
+
+    monkeypatch.setenv("PW_BRIDGE_DIR", str(bridge_dir))
+    monkeypatch.setenv("PW_REPO_ROOT", str(repo_root))
+
+    b64 = base64.b64encode(json.dumps(tool_args).encode("ascii")).decode("ascii")
+
+    import io as _io
+
+    buf = _io.StringIO()
+    _sys.stdout = buf
+    try:
+        rc = client_mod.main(["--tool", tool, "--payload-b64", b64])
+    finally:
+        _sys.stdout = orig_stdout
+
+    return rc, sent, [s for s in buf.getvalue().splitlines() if s]
+
+
+def test_client_absolute_path_in_repo_root_becomes_relative(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """In-root absolute path (``/testbed/pkg/mod.py``) → clean ``pkg/mod.py``."""
+    repo_root = tmp_path / "testbed"
+    (repo_root / "pkg").mkdir(parents=True)
+    (repo_root / "pkg" / "mod.py").write_text("X = 1\n")
+    rc, sent, _printed = _run_container_client(
+        monkeypatch,
+        tmp_path,
+        repo_root,
+        "readCode",
+        {"path": str(repo_root / "pkg" / "mod.py")},
+    )
+    assert rc == 0
+    assert len(sent) == 1, "in-root absolute path must produce exactly one RPC"
+    payload = sent[0]
+    # The worker-facing ``path`` (read first) and ``rel_path`` are both relative.
+    assert payload["path"] == "pkg/mod.py"
+    assert payload["rel_path"] == "pkg/mod.py"
+    # The forwarded ``args`` sub-dict must carry the normalized path too, since
+    # ``handle_request`` prefers ``args.get("path")`` over the top-level keys.
+    assert payload["args"]["path"] == "pkg/mod.py"
+
+
+def test_client_absolute_path_outside_repo_root_rejected(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Out-of-root absolute path (``/etc/passwd``) → rejected before any RPC."""
+    repo_root = tmp_path / "testbed"
+    repo_root.mkdir(parents=True)
+    rc, sent, printed = _run_container_client(
+        monkeypatch, tmp_path, repo_root, "readCode", {"path": "/etc/passwd"}
+    )
+    assert rc != 0
+    assert sent == [], "client must not send out-of-root paths over the bridge"
+    assert any("invalid path" in line for line in printed)
+
+
+def test_client_dotdot_escape_rejected(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """``..`` escapes (even when anchored in-root) → rejected before any RPC."""
+    repo_root = tmp_path / "testbed"
+    (repo_root / "pkg").mkdir(parents=True)
+    (repo_root / "pkg" / "mod.py").write_text("X = 1\n")
+    rc, sent, printed = _run_container_client(
+        monkeypatch,
+        tmp_path,
+        repo_root,
+        "readCode",
+        {"path": str(repo_root / "pkg" / ".." / ".." / "secret.py")},
+    )
+    assert rc != 0
+    assert sent == [], "client must not send `..` escapes over the bridge"
+    assert any("invalid path" in line for line in printed)
+
+
 # ---------------------------------------------------------------------------
 # Worker dispatch — CodeStruct (readCode / editCode)
 # ---------------------------------------------------------------------------

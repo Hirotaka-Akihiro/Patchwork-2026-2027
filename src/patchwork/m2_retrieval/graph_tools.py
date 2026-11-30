@@ -30,7 +30,13 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from patchwork.m1_graph import EdgeKind, Graph, Node, NodeKind, build_graph
+from patchwork.m1_graph import (
+    EdgeKind,
+    Graph,
+    Node,
+    NodeKind,
+    build_graph_from_ingest,
+)
 
 # ---------------------------------------------------------------------------
 # Tokenizer
@@ -94,26 +100,54 @@ def _short_name(node: Node) -> str:
     return _qualname(node).split(".")[-1]
 
 
-def _signature(node: Node, repo_root: Path | None = None) -> str:
+def _signature(
+    node: Node,
+    repo_root: Path | None = None,
+    file_lines: dict[str, list[str]] | None = None,
+    line_cache: dict[str, list[str]] | None = None,
+) -> str:
     """Single-line signature for a node.
 
     Extracted from ``Node.source`` (first line) or from the file on
     ``repo_root`` using the node's span (first line of the span).
     Returns empty string when unavailable.
+
+    Two optional fast paths avoid re-reading files on a per-node basis
+    (modules, classes, and fields carry ``source=None`` and share files):
+
+    * ``file_lines`` — a pre-built ``path -> split-lines`` map (e.g. from an
+      in-memory ingest); the preferred zero-I/O path.
+    * ``line_cache`` — a caller-supplied ``path -> split-lines`` map used to
+      amortize repeated reads when no full text map is available.
     """
     if node.source is not None:
         lines = node.source.splitlines()
         return lines[0] if lines else ""
-    if repo_root is not None:
-        file_path = repo_root / node.span.path
-        try:
-            text = file_path.read_text(encoding="utf-8", errors="replace")
-            lines = text.splitlines()
-            idx = node.span.start_line - 1
-            if 0 <= idx < len(lines):
-                return lines[idx]
-        except OSError:
-            pass
+    if file_lines is not None:
+        lines = file_lines.get(node.span.path, [])
+    elif repo_root is not None:
+        path = node.span.path
+        if line_cache is not None:
+            if path in line_cache:
+                lines = line_cache[path]
+            else:
+                try:
+                    text = (repo_root / path).read_text(encoding="utf-8", errors="replace")
+                    lines = text.splitlines()
+                except OSError:
+                    lines = []
+                line_cache[path] = lines
+        else:
+            try:
+                text = (repo_root / path).read_text(encoding="utf-8", errors="replace")
+                lines = text.splitlines()
+            except OSError:
+                return ""
+    else:
+        return ""
+    idx = node.span.start_line - 1
+    if 0 <= idx < len(lines):
+        return lines[idx]
     return ""
 
 
@@ -184,9 +218,17 @@ class EntityIndex:
     document per entity.
     """
 
-    def __init__(self, graph: Graph, repo_root: Path | None = None) -> None:
+    def __init__(
+        self,
+        graph: Graph,
+        repo_root: Path | None = None,
+        file_text: dict[str, str] | None = None,
+    ) -> None:
         self._graph = graph
         self._repo_root = repo_root
+        self._file_lines: dict[str, list[str]] = (
+            {p: t.splitlines() for p, t in file_text.items()} if file_text is not None else {}
+        )
         self._nodes: dict[str, Node] = {n.id: n for n in graph.nodes()}
 
         # Level 1: normalized ID -> node_id
@@ -223,15 +265,39 @@ class EntityIndex:
     # -- construction -------------------------------------------------------
 
     @classmethod
-    def from_graph(cls, graph: Graph, repo_root: Path | None = None) -> EntityIndex:
-        """Build an index from a pre-built :class:`Graph`."""
-        return cls(graph, repo_root=repo_root)
+    def from_graph(
+        cls,
+        graph: Graph,
+        repo_root: Path | None = None,
+        file_text: dict[str, str] | None = None,
+    ) -> EntityIndex:
+        """Build an index from a pre-built :class:`Graph`.
+
+        ``file_text`` (optional) maps repo-relative path -> full source text so
+        Level 3 signatures for ``source=None`` nodes (modules/classes/fields)
+        are computed in-memory with no disk re-read.
+        """
+        return cls(graph, repo_root=repo_root, file_text=file_text)
 
     @classmethod
     def from_repo(cls, repo_root: Path) -> EntityIndex:
-        """Build an index by ingesting all source files under ``repo_root``."""
-        graph = build_graph(repo_root)
-        return cls.from_graph(graph, repo_root=repo_root)
+        """Build an index by ingesting all source files under ``repo_root``.
+
+        A single :func:`~patchwork.m1_graph.ingest.ingest` call both builds the
+        graph (via :func:`~patchwork.m1_graph.build_graph_from_ingest`) and
+        supplies the per-file source text, so Level 3 signature extraction for
+        ``source=None`` nodes never re-reads a file — one pass over the tree,
+        even over a slow network/WSL ``/mnt`` mount.
+        """
+        from patchwork.m1_graph.ingest import ingest
+
+        result = ingest(repo_root)
+        graph = build_graph_from_ingest(repo_root, result)
+        return cls(
+            graph,
+            repo_root=repo_root,
+            file_text={f.path: f.text for f in result.files},
+        )
 
     # -- internal builders --------------------------------------------------
 
@@ -245,10 +311,19 @@ class EntityIndex:
             self._by_name[name] = (node_id,)
 
     def _build_l3(self) -> None:
-        """Build Level 3 BM25 index over (entity_id + signature)."""
+        """Build Level 3 BM25 index over (entity_id + signature).
+
+        Modules/classes/fields carry ``source=None`` and share files, so
+        signature extraction for them requires the file's first line. When
+        ``_file_lines`` is populated (from an in-memory ingest) the lookup is
+        zero-I/O; otherwise a per-path ``line_cache`` amortizes repeated reads
+        (previously every node re-read its file from disk, an O(N) re-read
+        storm that pushed the build from seconds to >10s on real repos).
+        """
         total_len = 0
+        line_cache: dict[str, list[str]] = {}
         for n in self._graph.nodes():
-            sig = _signature(n, self._repo_root)
+            sig = _signature(n, self._repo_root, self._file_lines or None, line_cache)
             doc_text = f"{n.id} {sig}"
             tokens = _tokenize(doc_text)
             self._l3_docs[n.id] = tokens

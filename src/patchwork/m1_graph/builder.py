@@ -32,7 +32,7 @@ from .graph import (
     Span,
     byte_to_col,
 )
-from .ingest import ingest
+from .ingest import IngestResult, ingest
 from .language import get_parser
 
 EXTERNAL = "<external>"
@@ -897,9 +897,9 @@ class _Builder:
             return path[: -len(".py")].replace("/", ".")
         return path.replace("/", ".")
 
-    def build(self) -> tuple[Graph, BuildReport]:
+    def build(self, ingest_result: IngestResult | None = None) -> tuple[Graph, BuildReport]:
         t0 = time.perf_counter()
-        result = ingest(self.root)
+        result = ingest_result if ingest_result is not None else ingest(self.root)
         self.report.files_total = len(result.files)
         self.report.files_skipped.extend((s.path, s.reason) for s in result.skipped)
         self._prepare(result.files)
@@ -916,6 +916,17 @@ class _Builder:
 def build_graph(root: Path) -> Graph:
     """Build the typed property graph for every source file under ``root``."""
     graph, _ = _Builder(root).build()
+    return graph
+
+
+def build_graph_from_ingest(root: Path, ingest_result: IngestResult) -> Graph:
+    """Build the graph from an already-ingested :class:`IngestResult`.
+
+    Reuses the in-memory file texts (no second disk read) — useful when the
+    caller has already ingested ``root`` and needs both the graph and the raw
+    file texts (e.g. the M2 :class:`EntityIndex`).
+    """
+    graph, _ = _Builder(root).build(ingest_result)
     return graph
 
 

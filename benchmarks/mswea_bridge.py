@@ -446,14 +446,32 @@ def _wait_for_worker_ready(
     worker_proc: subprocess.Popen[str],
     bridge_dir: Path,
     *,
-    timeout_s: float = 10.0,
+    timeout_s: float = 180.0,
+    stderr_fh: Any = None,
 ) -> None:
+    """Wait until the bridge worker writes ``worker.ready``.
+
+    The default 180.0s ceiling accommodates arms that build an M2 ``EntityIndex``
+    from a real repository on startup (tree-sitter parsing over a WSL ``/mnt``
+    mount can take well over a minute on large repos). If the worker exits
+    early or never becomes ready, the captured worker stderr is included in the
+    raised :class:`RuntimeError` so failures are always self-diagnosing.
+
+    ``stderr_fh`` is the caller's open handle to the worker's stderr log; it is
+    flushed before the log is read so any buffered content is included in the
+    error message.
+    """
     ready_path = bridge_dir / "worker.ready"
     deadline = time.monotonic() + timeout_s
     while time.monotonic() < deadline:
         if ready_path.is_file():
             return
         if worker_proc.poll() is not None:
+            if stderr_fh is not None:
+                try:
+                    stderr_fh.flush()
+                except (OSError, ValueError):
+                    pass
             err_log = bridge_dir / "worker.stderr.log"
             err_text = (
                 err_log.read_text(encoding="utf-8", errors="replace") if err_log.is_file() else ""
@@ -462,7 +480,17 @@ def _wait_for_worker_ready(
                 f"Bridge worker exited early (rc={worker_proc.returncode}): {err_text.strip()}"
             )
         time.sleep(0.01)
-    raise RuntimeError(f"Bridge worker did not become ready within {timeout_s:.1f}s")
+    if stderr_fh is not None:
+        try:
+            stderr_fh.flush()
+        except (OSError, ValueError):
+            pass
+    err_log = bridge_dir / "worker.stderr.log"
+    err_text = err_log.read_text(encoding="utf-8", errors="replace") if err_log.is_file() else ""
+    raise RuntimeError(
+        f"Bridge worker did not become ready within {timeout_s:.1f}s"
+        f"{' — worker stderr: ' + err_text.strip() if err_text.strip() else ''}"
+    )
 
 
 def _shutdown_worker(
@@ -698,7 +726,7 @@ def run_bridge(args: argparse.Namespace) -> dict[str, Any]:
             stderr=stderr_log_fh,
             text=True,
         )
-        _wait_for_worker_ready(worker_proc, bridge_dir, timeout_s=10.0)
+        _wait_for_worker_ready(worker_proc, bridge_dir, stderr_fh=stderr_log_fh)
 
         run_args = [
             "--rm",

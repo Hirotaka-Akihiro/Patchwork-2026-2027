@@ -1,0 +1,101 @@
+{
+  "arm": "A4_full",
+  "regime": {
+    "C": 1,
+    "E": 1,
+    "tool_mode": "full"
+  },
+  "cache_config": {
+    "contract": "lit-4arm-v1",
+    "model": "qwen3.8-27b",
+    "step_limit": 50,
+    "reasoning_effort": "medium",
+    "temperature": 1.0,
+    "top_p": 0.95,
+    "top_k": 20,
+    "seed": 42
+  },
+  "instance_id": "pallets-eco__wtforms-892_interface",
+  "turns": 28,
+  "steps": 28,
+  "exit_status": "Submitted",
+  "prompt_tokens": 437912,
+  "completion_tokens": 11793,
+  "reasoning_tokens": 6358,
+  "total_tokens": 449705,
+  "agent_wall_s": 139.177134,
+  "wall_time_s": 169.101677,
+  "graph_build_s": 1.902119,
+  "tool_calls_by_name": {
+    "editCode": 7
+  },
+  "edit_syntax_rejections": 0,
+  "editor_telemetry": {
+    "mode": "full",
+    "repo_root": "data/swe-rebench/workspaces/pallets-eco__wtforms-892_interface",
+    "edit_calls": 0,
+    "view_calls": 0,
+    "create_calls": 0,
+    "str_replace_calls": 0,
+    "insert_calls": 0,
+    "applied": 0,
+    "changed": 0,
+    "indent_rescues": 0,
+    "compile_gate_rejections": 0,
+    "structural_rejections": 0,
+    "errors": 3,
+    "view_summaries": 0,
+    "view_unit_expansions": 0,
+    "boundary_rejections": 0,
+    "read_unit_calls": 0,
+    "edit_unit_calls": 0,
+    "selector_not_found": 0,
+    "ambiguous_selector": 0,
+    "fuzzy_matches": 0,
+    "tool_calls_by_name": {
+      "editCode": 7
+    },
+    "read_code_calls": 0,
+    "edit_code_calls": 7,
+    "search_entity_calls": 0,
+    "traverse_graph_calls": 0,
+    "edit_syntax_rejections": 0,
+    "graph_build_s": 1.902119,
+    "wall_time_s": 139.459789,
+    "events": []
+  },
+  "m4_telemetry": null,
+  "finish_length_hits": 0,
+  "bash_tracked_edits": [
+    "cd /testbed && python - <<'EOF'\nimport re\np = 'src/wtforms/widgets/core.py'\nsrc = open(p).read()\nm = re.search(r\"(\\n)class Button:\\n(.*?)(\\n    f\\\"\\{field\\.label\\.text\\}</button>\\\"\\n        \\)\\n)\", src, re.S)\nassert m, \"not found\"\nblock = m.group(0)\nsrc = src.replace(block, \"\\n\\n\")\n# insert Button before TextInput\nsrc = src.replace(\"\\nclass TextInput(Input):\", block + \"\\n\\nclass TextInput(Input):\", 1)\nopen(p, 'w').write(src)\nEOF\npython -c \"import ast; ast.parse(open('/testbed/src/wtforms/widgets/core.py').read())\" && sed -n 178,230p /testbed/src/wtforms/widgets/core.py",
+    "cd /testbed && python - <<'EOF'\np = 'src/wtforms/widgets/core.py'\nsrc = open(p).read()\ni = src.index('\\nclass Button:\\n')\nj = src.index('\\n\\n')\n# find end of Button class: next line starting with 'class ' or end-of-file line after blank lines\n# Extract from i+1 to the position before the next top-level '\\nclass ' after i\nstart = src.index('class Button:\\n')\nnxt = src.find('\\nclass ', start + 1)\nend = len(src.rstrip('\\n')) if nxt == -1 else nxt\nblock = src[start:end].rstrip('\\n')\nrest = src[:start] + src[end:].lstrip('\\n')\n# now rest begins with whatever followed Button (likely end of file)\nrest = rest.rstrip('\\n') + '\\n'\n# insert Block before TextInput\npos = rest.index('class TextInput(Input):')\nline_start = rest.rindex('\\n', 0, pos) + 1\nnew = rest[:line_start] + block + '\\n\\n' + rest[line_start:]\nopen(p, 'w').write(new)\nEOF\npython -c \"import ast; ast.parse(open('/testbed/src/wtforms/widgets/core.py').read())\" && sed -n 155,235p /testbed/src/wtforms/widgets/core.py",
+    "cd /testbed && python - <<'EOF'\np = 'src/wtforms/widgets/core.py'\nsrc = open(p).read()\nsrc = src.replace(\"        )\\n\\nclass TextInput(Input):\", \"        )\\n\\n\\nclass TextInput(Input):\")\nopen(p, 'w').write(src)\nEOF\ngrep -n \"^class \\|    )\" src/wtforms/widgets/core.py | sed -n '/class Input/,/class PasswordInput/p'",
+    "cd /testbed && python - <<'EOF'\np = 'src/wtforms/fields/simple.py'\nsrc = open(p).read()\nsrc = src.replace('        return str(self.data) if self.data is not None else \"\"\\nclass ButtonField', '        return str(self.data) if self.data is not None else \"\"\\n\\n\\nclass ButtonField')\nopen(p, 'w').write(src)\n\np2 = 'src/wtforms/widgets/__init__.py'\ns2 = open(p2).read()\ns2 = s2.replace('from wtforms.widgets.core import CheckboxInput', 'from wtforms.widgets.core import Button\\nfrom wtforms.widgets.core import CheckboxInput')\ns2 = s2.replace('__all__ = [\\n    \"CheckboxInput\",', '__all__ = [\\n    \"Button\",\\n    \"CheckboxInput\",')\nopen(p2, 'w').write(s2)\nEOF\npython -c \"import ast; [ast.parse(open(f).read()) for f in ['src/wtforms/fields/simple.py','src/wtforms/widgets/__init__.py']]\" && grep -n \"Button\" src/wtforms/widgets/__init__.py",
+    "cd /testbed && python - <<'EOF'\np = 'src/wtforms/fields/__init__.py'\ns = open(p).read()\ns = s.replace('from wtforms.fields.simple import BooleanField', 'from wtforms.fields.simple import BooleanField\\nfrom wtforms.fields.simple import ButtonField')\ns = s.replace('    \"BooleanField\",\\n    \"TextAreaField\",', '    \"BooleanField\",\\n    \"ButtonField\",\\n    \"TextAreaField\",')\nopen(p, 'w').write(s)\n\np2 = 'src/wtforms/__init__.py'\ns2 = open(p2).read()\ns2 = s2.replace('from wtforms.fields.simple import BooleanField', 'from wtforms.fields.simple import BooleanField\\nfrom wtforms.fields.simple import ButtonField')\ns2 = s2.replace('    \"BooleanField\",\\n    \"TextAreaField\",', '    \"BooleanField\",\\n    \"ButtonField\",\\n    \"TextAreaField\",')\nopen(p2, 'w').write(s2)\nEOF\ngrep -n \"Button\" src/wtforms/__init__.py src/wtforms/fields/__init__.py; ls docs",
+    "cd /testbed && python - <<'EOF'\np = 'docs/widgets.rst'\ns = open(p).read()\ns = s.replace('.. autoclass:: wtforms.widgets.ColorInput', '.. autoclass:: wtforms.widgets.Button\\n.. autoclass:: wtforms.widgets.ColorInput', 1)\nopen(p, 'w').write(s)\n\np2 = 'CHANGES.rst'\ns2 = open(p2).read()\ns2 = s2.replace(\"- Make :class:`~fields.FloatField` render\",\n                \"- Add :class:`~fields.ButtonField`, which renders an :mdn-tag:`button` element with the\\n  field's label as its text and stores the submitted value as a string.\\n- Make :class:`~fields.FloatField` render\")\nopen(p2, 'w').write(s2)\nEOF\ngrep -n \"Button\" docs/widgets.rst CHANGES.rst",
+    "cd /testbed && python - <<'EOF'\np = 'docs/fields.rst'\ns = open(p).read()\ns = s.replace('.. autoclass:: SubmitField(default field arguments)', '.. autoclass:: ButtonField(default field arguments)\\n\\n.. autoclass:: SubmitField(default field arguments)', 1)\nopen(p, 'w').write(s)\nEOF\ngrep -n \"ButtonField\" docs/fields.rst",
+    "cd /testbed && python - <<'EOF'\nfrom wtforms import Form, ButtonField\n\nclass F(Form):\n    a = ButtonField(\"Label\")\n    b = ButtonField(\"Save\", default=\"save\")\n    c = ButtonField(\"Delete\", render_kw={\"formaction\": \"/delete\", \"value\": \"delete\"})\n\nf = F()\nprint(repr(f.a()))\nprint(repr(f.b()))\nprint(repr(f.c()))\nprint(\"a.data:\", f.a.data, \"b.data:\", f.b.data, \"c.data:\", f.c.data)\n\nf2 = F(data={\"a\": \"clicked\"})\nprint(\"a.data with postdata:\", f2.a.data)\nprint(repr(f2.a()))\n\n# label override\nf3 = F()\nf3.b.label.text = \"Press me\"\nprint(repr(f3.b()))\n\n# disabled flag\nf4 = F()\nf4.a.flags.disabled = True\nprint(repr(f4.a()))\nEOF",
+    "cd /testbed && python - <<'EOF'\nimport wtforms, wtforms.fields, wtforms.widgets\nassert wtforms.ButtonField is wtforms.fields.ButtonField\nassert wtforms.widgets.Button is wtforms.widgets.core.Button\nprint(\"exports OK\")\n# verify Button widget can be used generically\nfrom wtforms.widgets import Button\nprint(\"Button('submit') type:\", Button(\"submit\").input_type)\nprint(\"Button() type:\", Button().input_type)\nEOF\npython -m pytest tests -q 2>&1 | tail -2\ngit -C /testbed status --short; git -C /testbed diff --stat"
+  ],
+  "patch_bytes": 6383,
+  "patch_diff": "diff --git a/CHANGES.rst b/CHANGES.rst\nindex f1339fb..4c48ee1 100644\n--- a/CHANGES.rst\n+++ b/CHANGES.rst\n@@ -3,6 +3,8 @@\n Version 3.x.x\n -------------\n \n+- Add :class:`~fields.ButtonField`, which renders an :mdn-tag:`button` element with the\n+  field's label as its text and stores the submitted value as a string.\n - Make :class:`~fields.FloatField` render as ``<input type=\"number\">`` with\n   ``step=\"any\"``. :issue:`677` :pr:`679`\n - :meth:`~fields.FieldList._add_entry` now routes through :meth:`~meta.DefaultMeta.bind_field`,\ndiff --git a/docs/fields.rst b/docs/fields.rst\nindex 0d75f09..dc36c85 100644\n--- a/docs/fields.rst\n+++ b/docs/fields.rst\n@@ -371,6 +371,8 @@ refer to a single input from the form.\n    which are not in the given choices list will cause validation on the field\n    to fail.\n \n+.. autoclass:: ButtonField(default field arguments)\n+\n .. autoclass:: SubmitField(default field arguments)\n \n .. autoclass:: StringField(default field arguments)\ndiff --git a/docs/widgets.rst b/docs/widgets.rst\nindex a3db94d..9d963a6 100644\n--- a/docs/widgets.rst\n+++ b/docs/widgets.rst\n@@ -14,6 +14,7 @@ recognize as not needing to be auto-escaped.\n Built-in widgets\n ----------------\n \n+.. autoclass:: wtforms.widgets.Button\n .. autoclass:: wtforms.widgets.ColorInput\n .. autoclass:: wtforms.widgets.CheckboxInput\n .. autoclass:: wtforms.widgets.DateTimeInput\ndiff --git a/src/wtforms/__init__.py b/src/wtforms/__init__.py\nindex 482d7ed..98c8cdd 100644\n--- a/src/wtforms/__init__.py\n+++ b/src/wtforms/__init__.py\n@@ -21,6 +21,7 @@ from wtforms.fields.numeric import FloatField\n from wtforms.fields.numeric import IntegerField\n from wtforms.fields.numeric import IntegerRangeField\n from wtforms.fields.simple import BooleanField\n+from wtforms.fields.simple import ButtonField\n from wtforms.fields.simple import ColorField\n from wtforms.fields.simple import EmailField\n from wtforms.fields.simple import FileField\n@@ -64,6 +65,7 @@ __all__ = [\n     \"IntegerRangeField\",\n     \"DecimalRangeField\",\n     \"BooleanField\",\n+    \"ButtonField\",\n     \"TextAreaField\",\n     \"PasswordField\",\n     \"FileField\",\ndiff --git a/src/wtforms/fields/__init__.py b/src/wtforms/fields/__init__.py\nindex 64fb6d3..6d083a4 100644\n--- a/src/wtforms/fields/__init__.py\n+++ b/src/wtforms/fields/__init__.py\n@@ -19,6 +19,7 @@ from wtforms.fields.numeric import FloatField\n from wtforms.fields.numeric import IntegerField\n from wtforms.fields.numeric import IntegerRangeField\n from wtforms.fields.simple import BooleanField\n+from wtforms.fields.simple import ButtonField\n from wtforms.fields.simple import ColorField\n from wtforms.fields.simple import EmailField\n from wtforms.fields.simple import FileField\n@@ -54,6 +55,7 @@ __all__ = [\n     \"IntegerRangeField\",\n     \"DecimalRangeField\",\n     \"BooleanField\",\n+    \"ButtonField\",\n     \"TextAreaField\",\n     \"PasswordField\",\n     \"FileField\",\ndiff --git a/src/wtforms/fields/simple.py b/src/wtforms/fields/simple.py\nindex cb4a806..cd36e97 100644\n--- a/src/wtforms/fields/simple.py\n+++ b/src/wtforms/fields/simple.py\n@@ -3,6 +3,7 @@ from .core import Field\n \n __all__ = (\n     \"BooleanField\",\n+    \"ButtonField\",\n     \"TextAreaField\",\n     \"PasswordField\",\n     \"FileField\",\n@@ -70,6 +71,20 @@ class StringField(Field):\n         return str(self.data) if self.data is not None else \"\"\n \n \n+class ButtonField(StringField):\n+    \"\"\"\n+    Represents an :mdn-tag:`button` (``type=\"submit\"``). The label is used\n+    as the visible text of the button, while the submitted value is stored\n+    on the field as a string, unlike :class:`SubmitField` which stores a\n+    boolean.\n+\n+    The ``value`` HTML attribute is set from the field's data, so a\n+    ``default`` value is submitted back to the server along with the form.\n+    \"\"\"\n+\n+    widget = widgets.Button(\"submit\")\n+\n+\n class TextAreaField(StringField):\n     \"\"\"\n     This field represents an HTML :mdn-tag:`textarea` and can be used to take\ndiff --git a/src/wtforms/widgets/__init__.py b/src/wtforms/widgets/__init__.py\nindex ad29ea5..02b6d38 100644\n--- a/src/wtforms/widgets/__init__.py\n+++ b/src/wtforms/widgets/__init__.py\n@@ -1,3 +1,4 @@\n+from wtforms.widgets.core import Button\n from wtforms.widgets.core import CheckboxInput\n from wtforms.widgets.core import ColorInput\n from wtforms.widgets.core import DateInput\n@@ -27,6 +28,7 @@ from wtforms.widgets.core import URLInput\n from wtforms.widgets.core import WeekInput\n \n __all__ = [\n+    \"Button\",\n     \"CheckboxInput\",\n     \"ColorInput\",\n     \"DateInput\",\ndiff --git a/src/wtforms/widgets/core.py b/src/wtforms/widgets/core.py\nindex 4ad7b59..0e9316d 100644\n--- a/src/wtforms/widgets/core.py\n+++ b/src/wtforms/widgets/core.py\n@@ -2,6 +2,7 @@ from markupsafe import escape\n from markupsafe import Markup\n \n __all__ = (\n+    \"Button\",\n     \"CheckboxInput\",\n     \"ColorInput\",\n     \"DateInput\",\n@@ -180,6 +181,40 @@ class Input:\n         return Markup(f\"<input {input_params}>\")\n \n \n+class Button:\n+    \"\"\"\n+    Render a :mdn-tag:`button` element.\n+\n+    The field's label is used as the visible text of the button, and the\n+    field's data is used for the ``value`` HTML attribute, so that the\n+    submitted value is stored on the field as a string.\n+\n+    The ``value`` attribute is only rendered when the field has data. A\n+    ``value`` passed in render-time kwargs always takes precedence.\n+    \"\"\"\n+\n+    html_params = staticmethod(html_params)\n+    validation_attrs = [\"disabled\"]\n+\n+    def __init__(self, input_type=None):\n+        if input_type is not None:\n+            self.input_type = input_type\n+\n+    def __call__(self, field, **kwargs):\n+        kwargs.setdefault(\"id\", field.id)\n+        kwargs.setdefault(\"type\", self.input_type)\n+        if \"value\" not in kwargs and field.data is not None:\n+            kwargs[\"value\"] = field._value()\n+        flags = getattr(field, \"flags\", {})\n+        for k in dir(flags):\n+            if k in self.validation_attrs and k not in kwargs:\n+                kwargs[k] = getattr(flags, k)\n+        return Markup(\n+            f\"<button {self.html_params(name=field.name, **kwargs)}>\"\n+            f\"{field.label.text}</button>\"\n+        )\n+\n+\n class TextInput(Input):\n     \"\"\"\n     Render a single-line :mdn-input:`text`.\n@@ -194,8 +229,6 @@ class TextInput(Input):\n         \"minlength\",\n         \"pattern\",\n     ]\n-\n-\n class PasswordInput(Input):\n     \"\"\"\n     Render an :mdn-input:`password`.\n",
+  "grade": {
+    "resolved": false,
+    "patch_empty": false,
+    "image": "swerebench/sweb.eval.x86_64.pallets-eco_1776_wtforms-892_interface:latest",
+    "fail_to_pass_passed": 4,
+    "fail_to_pass_total": 10,
+    "pass_to_pass_passed": 0,
+    "pass_to_pass_total": 0,
+    "sandbox_outcome": {
+      "status": "failed",
+      "pass_count": 4,
+      "fail_count": 6,
+      "failure_summary": "=========================\nPASSED tests/fields/test_button.py::test_button_field_render_kw\nPASSED tests/fields/test_button.py::test_button_field_with_postdata\nPASSED tests/fields/test_button.py::test_button_field_with_empty_value\nPASSED tests/fields/test_button.py::test_button_field_not_pressed\nFAILED tests/fields/test_button.py::test_button_field - assert Markup('<butt....\nFAILED tests/fields/test_button.py::test_button_field_default_value - Asserti...\nFAILED tests/fields/test_button.py::test_button_field_label_override - assert...\nFAILED tests/fields/test_button.py::test_button_field_label_markup_at_render\nFAILED tests/fields/test_button.py::test_button_field_label_markup_at_declaration\nFAILED tests/fields/test_button.py::test_button_field_label_str_is_escaped - ...\n========================= 6 failed, 4 passed in 0.02s ==========================\nPW_REBENCH_RC=1",
+      "exit_code": 1,
+      "duration_s": 0.486647,
+      "stdout": "============================= test session starts ==============================\ncollected 10 items\n\ntests/fields/test_button.py FF.F...FFF                                   [100%]\n\n=================================== FAILURES ===================================\nE   assert Markup('<butt...bel</button>') == '<button id=\"...abel</button>'\n      \n      - <button id=\"a\" name=\"a\" type=\"submit\" value=\"\">Label</button>\n      ?                                     ---------\n      + <button id=\"a\" name=\"a\" type=\"submit\">Label</button>\n/testbed/tests/fields/test_button.py:16: assert Markup('<butt...bel</button>') == '<button id=\"...abel</button>'\nE   AssertionError: assert 'save' is None\n     +  where 'save' = <wtforms.fields.simple.ButtonField object at 0x74bab8a13360>.data\n     +    where <wtforms.fields.simple.ButtonField object at 0x74bab8a13360> = <tests.fields.test_button.F object at 0x74bab8a5cf50>.b\n/testbed/tests/fields/test_button.py:22: AssertionError: assert 'save' is None\nE   assert Markup('<butt...bel</button>') == '<button id=\"...ride</button>'\n      \n      - <button id=\"a\" name=\"a\" type=\"submit\" value=\"\">Override</button>\n      + <button id=\"a\" label=\"Override\" name=\"a\" type=\"submit\">Label</button>\n/testbed/tests/fields/test_button.py:38: assert Markup('<butt...bel</button>') == '<button id=\"...ride</button>'\nE   assert Markup('<butt...bel</button>') == '<button id=\"...Save</button>'\n      \n      - <button id=\"a\" name=\"a\" type=\"submit\" value=\"\"><i class=\"icon\"></i> Save</button>\n      + <button id=\"a\" label=\"<i class=&quot;icon&quot;></i> Save\" name=\"a\" type=\"submit\">Label</button>\n/testbed/tests/fields/test_button.py:66: assert Markup('<butt...bel</button>') == '<button id=\"...Save</button>'\nE   assert Markup('<butt...ave</button>') == '<button id=\"...Save</button>'\n      \n      - <button id=\"a\" name=\"a\" type=\"submit\" value=\"\"><i></i> Save</button>\n      ?                                      ---------\n      + <button id=\"a\" name=\"a\" type=\"submit\"><i></i> Save</button>\n/testbed/tests/fields/test_button.py:78: assert Markup('<butt...ave</button>') == '<button id=\"...Save</button>'\nE   assert Markup('<butt...bel</button>') == '<button id=\"...&gt;</button>'\n      \n      - <button id=\"a\" name=\"a\" type=\"submit\" value=\"\">&lt;script&gt;x&lt;/script&gt;</button>\n      + <button id=\"a\" label=\"&lt;script&gt;x&lt;/script&gt;\" name=\"a\" type=\"submit\">Label</button>\n/testbed/tests/fields/test_button.py:85: assert Markup('<butt...bel</button>') == '<button id=\"...&gt;</button>'\n==================================== PASSES ====================================\n=========================== short test summary info ============================\nPASSED tests/fields/test_button.py::test_button_field_render_kw\nPASSED tests/fields/test_button.py::test_button_field_with_postdata\nPASSED tests/fields/test_button.py::test_button_field_with_empty_value\nPASSED tests/fields/test_button.py::test_button_field_not_pressed\nFAILED tests/fields/test_button.py::test_button_field - assert Markup('<butt....\nFAILED tests/fields/test_button.py::test_button_field_default_value - Asserti...\nFAILED tests/fields/test_button.py::test_button_field_label_override - assert...\nFAILED tests/fields/test_button.py::test_button_field_label_markup_at_render\nFAILED tests/fields/test_button.py::test_button_field_label_markup_at_declaration\nFAILED tests/fields/test_button.py::test_button_field_label_str_is_escaped - ...\n========================= 6 failed, 4 passed in 0.02s ==========================\nPW_REBENCH_RC=1\n",
+      "stderr": "WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.\n"
+    }
+  }
+}

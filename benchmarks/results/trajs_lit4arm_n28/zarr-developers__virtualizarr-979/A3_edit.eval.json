@@ -1,0 +1,102 @@
+{
+  "arm": "A3_edit",
+  "regime": {
+    "C": 0,
+    "E": 1,
+    "tool_mode": "codestruct"
+  },
+  "cache_config": {
+    "contract": "lit-4arm-v1",
+    "model": "qwen3.8-27b",
+    "step_limit": 50,
+    "reasoning_effort": "medium",
+    "temperature": 1.0,
+    "top_p": 0.95,
+    "top_k": 20,
+    "seed": 42
+  },
+  "instance_id": "zarr-developers__virtualizarr-979",
+  "turns": 50,
+  "steps": 50,
+  "exit_status": "LimitsExceeded",
+  "prompt_tokens": 1497641,
+  "completion_tokens": 19669,
+  "reasoning_tokens": 14334,
+  "total_tokens": 1517310,
+  "agent_wall_s": 300.728831,
+  "wall_time_s": 337.98192,
+  "graph_build_s": 0.0,
+  "tool_calls_by_name": {
+    "readCode": 11,
+    "editCode": 3
+  },
+  "edit_syntax_rejections": 0,
+  "editor_telemetry": {
+    "mode": "codestruct",
+    "repo_root": null,
+    "edit_calls": 0,
+    "view_calls": 0,
+    "create_calls": 0,
+    "str_replace_calls": 0,
+    "insert_calls": 0,
+    "applied": 0,
+    "changed": 0,
+    "indent_rescues": 0,
+    "compile_gate_rejections": 0,
+    "structural_rejections": 0,
+    "errors": 1,
+    "view_summaries": 0,
+    "view_unit_expansions": 0,
+    "boundary_rejections": 0,
+    "read_unit_calls": 0,
+    "edit_unit_calls": 0,
+    "selector_not_found": 0,
+    "ambiguous_selector": 0,
+    "fuzzy_matches": 0,
+    "tool_calls_by_name": {
+      "readCode": 11,
+      "editCode": 3
+    },
+    "read_code_calls": 11,
+    "edit_code_calls": 3,
+    "search_entity_calls": 0,
+    "traverse_graph_calls": 0,
+    "edit_syntax_rejections": 0,
+    "graph_build_s": null,
+    "wall_time_s": 301.203922,
+    "events": []
+  },
+  "m4_telemetry": null,
+  "finish_length_hits": 0,
+  "bash_tracked_edits": [
+    "cd /testbed; python -c \"import kerchunk; print(kerchunk.__version__)\"; python -c \"import virtualizarr; print(virtualizarr.__version__)\"; python -c \"import xarray; print(xarray.__version__)\"",
+    "cd /testbed; pip install kerchunk 2>&1 | tail -5",
+    "cd /testbed; python - <<'EOF'\nimport re\np = \"virtualizarr/parsers/kerchunk/translator.py\"\ns = open(p).read()\ns = s.replace(\"from __future__ import annotations\\n\\nimport math\",\n              \"from __future__ import annotations\\n\\nimport base64\\nimport math\", 1)\nopen(p,\"w\").write(s)\nprint(s[:300])\nEOF",
+    "cd /testbed; python - <<'EOF'\nimport base64, ujson\nimport numpy as np\nfrom virtualizarr.parsers.kerchunk.translator import manifestgroup_from_kerchunk_refs\n\n# build a minimal kerchunk refs dict with an inlined variable and a virtual variable\ndata = np.arange(4, dtype=\"float32\").tobytes()\ninlined = \"base64:\" + base64.b64encode(data).decode(\"ascii\")\n\nrefs = {\n    \"version\": 1,\n    \"refs\": {\n        \".zgroup\": '{\"zarr_format\":2}',\n        \".zattrs\": ujson.dumps({}),\n        # inlined variable\n        \"x/.zarray\": ujson.dumps({\n            \"zarr_format\": 2, \"shape\": [4], \"chunks\": [4],\n            \"dtype\": \"<f4\", \"compressor\": None, \"fill_value\": None,\n        }),\n        \"x/.zattrs\": ujson.dumps({\"_ARRAY_DIMENSIONS\": [\"t\"]}),\n        \"x/0\": inlined,\n    },\n}\n\nmg = manifestgroup_from_kerchunk_refs(refs)\nprint(\"Group:\", mg)\narr = mg[\"x\"]\nprint(\"Array:\", arr)\nprint(\"manifest dict:\", arr.manifest.dict())\nEOF",
+    "cd /testbed; python - <<'EOF'\np = \"virtualizarr/parsers/kerchunk/translator.py\"\ns = open(p).read()\ns = s.replace(\n    \"from virtualizarr.manifests.manifest import ChunkEntry, ChunkKey\",\n    \"from virtualizarr.manifests.manifest import (\\n    ChunkEntry,\\n    ChunkKey,\\n    INLINED_CHUNK_PATH,\\n)\",\n    1)\nopen(p,\"w\").write(s)\nprint(s[:700])\nEOF",
+    "cd /testbed; python -c \"from virtualizarr.manifests.manifest import INLINED_CHUNK_PATH; print(INLINED_CHUNK_PATH)\"; python - <<'EOF'\nimport base64, ujson\nimport numpy as np\nfrom virtualizarr.parsers.kerchunk.translator import manifestgroup_from_kerchunk_refs\n\ndata = np.arange(4, dtype=\"float32\").tobytes()\ninlined = \"base64:\" + base64.b64encode(data).decode(\"ascii\")\n\nrefs = {\n    \"version\": 1,\n    \"refs\": {\n        \".zgroup\": '{\"zarr_format\":2}',\n        \".zattrs\": ujson.dumps({}),\n        \"x/.zarray\": ujson.dumps({\n            \"zarr_format\": 2, \"shape\": [4], \"chunks\": [4],\n            \"dtype\": \"<f4\", \"compressor\": None, \"fill_value\": None,\n        }),\n        \"x/.zattrs\": ujson.dumps({\"_ARRAY_DIMENSIONS\": [\"t\"]}),\n        \"x/0\": inlined,\n    },\n}\n\nmg = manifestgroup_from_kerchunk_refs(refs)\narr = mg[\"x\"]\nprint(\"Array:\", arr)\nprint(\"manifest dict:\", arr.manifest.dict())\nEOF",
+    "cd /testbed; python - <<'EOF'\nimport numpy as np, xarray as xr, tempfile, os\nfrom virtualizarr import open_virtual_dataset\nfrom virtualizarr.parsers import HDFParser\nfrom obspec_utils.registry import ObjectStoreRegistry\nfrom virtualizarr.tests.utils import obstore_local\n\ntmp = tempfile.mkdtemp()\nfp = os.path.join(tmp, \"test.nc\")\nds = xr.Dataset(\n    {\"air\": ((\"t\",\"x\"), np.arange(8, dtype=\"float32\").reshape(2,4)),\n     \"t\": ((\"t\",), [1,2]),\n     \"x\": ((\"x\",), [10,20,30,40])},\n)\nds.to_netcdf(fp, format=\"NETCDF4\")\n\nregistry = ObjectStoreRegistry()\nregistry.register(\"file://\", obstore_local(url=fp))\nparser = HDFParser()\n\nwith open_virtual_dataset(url=fp, registry=registry, parser=parser, loadable_variables=[\"t\"]) as vds:\n    print(\"vds loaded\")\n    refs = vds.vz.to_kerchunk(format=\"dict\")\n    print(\"t/0:\", refs[\"refs\"][\"t/0\"][:60], \"...\")\n\n# Now write json and read back\njfp = os.path.join(tmp, \"refs.json\")\nwith open_virtual_dataset(url=fp, registry=registry, parser=parser, loadable_variables=[\"t\"]) as vds:\n    vds.vz.to_kerchunk(jfp, format=\"json\")\n\nvd2 = open_virtual_dataset(jfp, filetype=\"kerchunk\")\nprint(\"READ BACK:\")\nprint(vd2)\nprint(\"t values:\", vd2[\"t\"].load().values)\nEOF",
+    "cd /testbed; python - <<'EOF'\nimport numpy as np, xarray as xr, tempfile, os\nfrom virtualizarr import open_virtual_dataset\nfrom virtualizarr.parsers import HDFParser, KerchunkJSONParser\nfrom obspec_utils.registry import ObjectStoreRegistry\nfrom virtualizarr.tests.utils import obstore_local\n\ntmp = tempfile.mkdtemp()\nfp = os.path.join(tmp, \"test.nc\")\nds = xr.Dataset(\n    {\"air\": ((\"t\",\"x\"), np.arange(8, dtype=\"float32\").reshape(2,4)),\n     \"t\": ((\"t\",), [1,2]),\n     \"x\": ((\"x\",), [10,20,30,40])},\n)\nds.to_netcdf(fp, format=\"NETCDF4\")\n\nregistry = ObjectStoreRegistry()\nregistry.register(\"file://\", obstore_local(url=fp))\nparser = HDFParser()\n\njfp = os.path.join(tmp, \"refs.json\")\nwith open_virtual_dataset(url=fp, registry=registry, parser=parser, loadable_variables=[\"t\"]) as vds:\n    vds.vz.to_kerchunk(jfp, format=\"json\")\n\nkparser = KerchunkJSONParser()\nregistry2 = ObjectStoreRegistry()\nregistry2.register(\"file://\", obstore_local(url=tmp))\nvd2 = open_virtual_dataset(jfp, registry=registry2, parser=kparser)\nprint(\"READ BACK OK:\")\nprint(vd2)\nprint(\"t values:\", vd2[\"t\"].load().values)\nprint(\"air is virtual:\", type(vd2['air'].data))\nEOF"
+  ],
+  "patch_bytes": 3064,
+  "patch_diff": "diff --git a/virtualizarr/parsers/kerchunk/translator.py b/virtualizarr/parsers/kerchunk/translator.py\nindex aea14a3..829b909 100644\n--- a/virtualizarr/parsers/kerchunk/translator.py\n+++ b/virtualizarr/parsers/kerchunk/translator.py\n@@ -1,5 +1,6 @@\n from __future__ import annotations\n \n+import base64\n import math\n from collections.abc import Iterable\n from typing import cast\n@@ -17,7 +18,11 @@ from virtualizarr.manifests import (\n     ManifestArray,\n     ManifestGroup,\n )\n-from virtualizarr.manifests.manifest import ChunkEntry, ChunkKey\n+from virtualizarr.manifests.manifest import (\n+    ChunkEntry,\n+    ChunkKey,\n+    INLINED_CHUNK_PATH,\n+)\n from virtualizarr.manifests.utils import create_v3_array_metadata\n from virtualizarr.types.kerchunk import (\n     KerchunkArrRefs,\n@@ -206,7 +211,7 @@ def manifestarray_from_kerchunk_refs(\n \n \n def manifest_from_kerchunk_chunk_dict(\n-    kerchunk_chunk_dict: dict[ChunkKey, str | tuple[str] | tuple[str, int, int]],\n+    kerchunk_chunk_dict: dict[ChunkKey, str | bytes | tuple[str] | tuple[str, int, int]],\n     fs_root: str | None = None,\n     shape: tuple[int, ...] | None = None,\n ) -> ChunkManifest:\n@@ -215,17 +220,37 @@ def manifest_from_kerchunk_chunk_dict(\n     chunk_entries: dict[ChunkKey, ChunkEntry] = {}\n     for k, v in kerchunk_chunk_dict.items():\n         if isinstance(v, (str, bytes)):\n-            raise NotImplementedError(\n-                \"Reading inlined reference data is currently not supported.\"\n-                \"See https://github.com/zarr-developers/VirtualiZarr/issues/489\",\n-            )\n+            # A bare string/bytes value is inlined (in-memory) reference data,\n+            # which kerchunk stores base64-encoded (see kerchunk.hdf._encode_bytes).\n+            chunk_entries[k] = chunkentry_from_inlined_ref(v)\n         elif not isinstance(v, (tuple, list)):\n             raise TypeError(f\"Unexpected type {type(v)} for chunk value: {v}\")\n-\n-        chunk_entries[k] = chunkentry_from_kerchunk(v, fs_root=fs_root)\n+        else:\n+            chunk_entries[k] = chunkentry_from_kerchunk(v, fs_root=fs_root)\n     return ChunkManifest(entries=chunk_entries, shape=shape)\n \n \n+def chunkentry_from_inlined_ref(v: str | bytes) -> ChunkEntry:\n+    \"\"\"Create a ChunkEntry holding inlined (in-memory) data from a kerchunk reference value.\n+\n+    Kerchunk stores inlined reference data base64-encoded, prefixed with ``base64:``\n+    (see https://github.com/fsspec/kerchunk/blob/main/kerchunk/hdf.py).\n+    \"\"\"\n+    if isinstance(v, bytes):\n+        v = v.decode(\"utf-8\")\n+\n+    if v.startswith(\"base64:\"):\n+        raw = base64.b64decode(v.removeprefix(\"base64:\"))\n+    else:\n+        # Be permissive: some tools store inlined data as raw base64 without the\n+        # ``base64:`` prefix.\n+        raw = base64.b64decode(v)\n+\n+    return ChunkEntry.with_validation(\n+        path=INLINED_CHUNK_PATH, offset=0, length=len(raw), inlined_data=raw\n+    )\n+\n+\n def chunkentry_from_kerchunk(\n     path_and_byte_range_info: tuple[str] | tuple[str, int, int],\n     fs_root: str | None = None,\n",
+  "grade": {
+    "resolved": false,
+    "patch_empty": false,
+    "image": "swerebench/sweb.eval.x86_64.zarr-developers_1776_virtualizarr-979:latest",
+    "fail_to_pass_passed": 2,
+    "fail_to_pass_total": 3,
+    "pass_to_pass_passed": 10,
+    "pass_to_pass_total": 10,
+    "sandbox_outcome": {
+      "status": "failed",
+      "pass_count": 12,
+      "fail_count": 1,
+      "failure_summary": "=========================\nPASSED virtualizarr/tests/test_parsers/test_kerchunk.py::test_dataset_from_df_refs\nPASSED virtualizarr/tests/test_parsers/test_kerchunk.py::test_dataset_from_df_refs_with_filters\nPASSED virtualizarr/tests/test_parsers/test_kerchunk.py::test_empty_chunk_manifest\nPASSED virtualizarr/tests/test_parsers/test_kerchunk.py::test_null_chunk_reference_treated_as_missing\nPASSED virtualizarr/tests/test_parsers/test_kerchunk.py::test_scalar_variable_manifest_shape\nPASSED virtualizarr/tests/test_parsers/test_kerchunk.py::test_handle_relative_paths\nPASSED virtualizarr/tests/test_parsers/test_kerchunk.py::test_relative_path_to_absolute_cloud_url\nPASSED virtualizarr/tests/test_parsers/test_kerchunk.py::test_parse_inline_refs_json[base64]\nPASSED virtualizarr/tests/test_parsers/test_kerchunk.py::test_read_inline_and_virtual_refs_end_to_end\nPASSED virtualizarr/tests/test_parsers/test_kerchunk.py::test_skip_variables[a]\nPASSED virtualizarr/tests/test_parsers/test_kerchunk.py::test_skip_variables[skip_variables1]\nPASSED virtualizarr/tests/test_parsers/test_kerchunk.py::test_parse_dict_via_memorystore\nSKIPPED [1] virtualizarr/tests/test_parsers/test_kerchunk.py:158: fastparquet not installed\nSKIPPED [2] virtualizarr/tests/test_parsers/test_kerchunk.py:312: requires kerchunk\nSKIPPED [1] virtualizarr/tests/test_parsers/test_kerchunk.py:426: fastparquet not installed\nSKIPPED [1] virtualizarr/tests/test_parsers/test_kerchunk.py:512: requires kerchunk\nFAILED virtualizarr/tests/test_parsers/test_kerchunk.py::test_parse_inline_refs_json[raw_string]\n=================== 1 failed, 12 passed, 5 skipped in 0.16s ====================\nPW_REBENCH_RC=1",
+      "exit_code": 1,
+      "duration_s": 3.287699,
+      "stdout": "============================= test session starts ==============================\ncollected 18 items\n\nvirtualizarr/tests/test_parsers/test_kerchunk.py ....s...ss.Fs...s.      [100%]\n\n=================================== FAILURES ===================================\nE   binascii.Error: Incorrect padding\n/opt/conda/envs/testbed/lib/python3.13/base64.py:88: binascii.Error: Incorrect padding\n==================================== PASSES ====================================\n=========================== short test summary info ============================\nPASSED virtualizarr/tests/test_parsers/test_kerchunk.py::test_dataset_from_df_refs\nPASSED virtualizarr/tests/test_parsers/test_kerchunk.py::test_dataset_from_df_refs_with_filters\nPASSED virtualizarr/tests/test_parsers/test_kerchunk.py::test_empty_chunk_manifest\nPASSED virtualizarr/tests/test_parsers/test_kerchunk.py::test_null_chunk_reference_treated_as_missing\nPASSED virtualizarr/tests/test_parsers/test_kerchunk.py::test_scalar_variable_manifest_shape\nPASSED virtualizarr/tests/test_parsers/test_kerchunk.py::test_handle_relative_paths\nPASSED virtualizarr/tests/test_parsers/test_kerchunk.py::test_relative_path_to_absolute_cloud_url\nPASSED virtualizarr/tests/test_parsers/test_kerchunk.py::test_parse_inline_refs_json[base64]\nPASSED virtualizarr/tests/test_parsers/test_kerchunk.py::test_read_inline_and_virtual_refs_end_to_end\nPASSED virtualizarr/tests/test_parsers/test_kerchunk.py::test_skip_variables[a]\nPASSED virtualizarr/tests/test_parsers/test_kerchunk.py::test_skip_variables[skip_variables1]\nPASSED virtualizarr/tests/test_parsers/test_kerchunk.py::test_parse_dict_via_memorystore\nSKIPPED [1] virtualizarr/tests/test_parsers/test_kerchunk.py:158: fastparquet not installed\nSKIPPED [2] virtualizarr/tests/test_parsers/test_kerchunk.py:312: requires kerchunk\nSKIPPED [1] virtualizarr/tests/test_parsers/test_kerchunk.py:426: fastparquet not installed\nSKIPPED [1] virtualizarr/tests/test_parsers/test_kerchunk.py:512: requires kerchunk\nFAILED virtualizarr/tests/test_parsers/test_kerchunk.py::test_parse_inline_refs_json[raw_string]\n=================== 1 failed, 12 passed, 5 skipped in 0.16s ====================\nPW_REBENCH_RC=1\n",
+      "stderr": "WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.\n"
+    }
+  }
+}

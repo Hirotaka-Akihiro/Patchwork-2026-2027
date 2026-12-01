@@ -1,0 +1,101 @@
+{
+  "arm": "A2_context",
+  "regime": {
+    "C": 1,
+    "E": 0,
+    "tool_mode": "context"
+  },
+  "cache_config": {
+    "contract": "lit-4arm-v1",
+    "model": "qwen3.8-27b",
+    "step_limit": 50,
+    "reasoning_effort": "medium",
+    "temperature": 1.0,
+    "top_p": 0.95,
+    "top_k": 20,
+    "seed": 42
+  },
+  "instance_id": "agronholm__anyio-1134",
+  "turns": 31,
+  "steps": 31,
+  "exit_status": "Submitted",
+  "prompt_tokens": 352392,
+  "completion_tokens": 10526,
+  "reasoning_tokens": 7078,
+  "total_tokens": 362918,
+  "agent_wall_s": 507.06469,
+  "wall_time_s": 539.659389,
+  "graph_build_s": 1.997367,
+  "tool_calls_by_name": {
+    "search_entity": 1
+  },
+  "edit_syntax_rejections": 0,
+  "editor_telemetry": {
+    "mode": "context",
+    "repo_root": "data/swe-rebench/workspaces/agronholm__anyio-1134",
+    "edit_calls": 0,
+    "view_calls": 0,
+    "create_calls": 0,
+    "str_replace_calls": 0,
+    "insert_calls": 0,
+    "applied": 0,
+    "changed": 0,
+    "indent_rescues": 0,
+    "compile_gate_rejections": 0,
+    "structural_rejections": 0,
+    "errors": 0,
+    "view_summaries": 0,
+    "view_unit_expansions": 0,
+    "boundary_rejections": 0,
+    "read_unit_calls": 0,
+    "edit_unit_calls": 0,
+    "selector_not_found": 0,
+    "ambiguous_selector": 0,
+    "fuzzy_matches": 0,
+    "tool_calls_by_name": {
+      "search_entity": 1
+    },
+    "read_code_calls": 0,
+    "edit_code_calls": 0,
+    "search_entity_calls": 1,
+    "traverse_graph_calls": 0,
+    "edit_syntax_rejections": 0,
+    "graph_build_s": 1.997367,
+    "wall_time_s": 507.348376,
+    "events": []
+  },
+  "m4_telemetry": null,
+  "finish_length_hits": 0,
+  "bash_tracked_edits": [
+    "cd /testbed && python - <<'EOF'\nimport re\np = 'src/anyio/to_process.py'\ns = open(p).read()\n\ns = s.replace(\n    \"from importlib.util import module_from_spec, spec_from_file_location\",\n    \"from importlib.machinery import SourceFileLoader\\nfrom importlib.util import module_from_spec, spec_from_file_location\",\n)\n\nold = \"\"\"                if main_module_path and os.path.isfile(main_module_path):\n                    # Load the parent's main module but as __mp_main__ instead of\n                    # __main__ (like multiprocessing does) to avoid infinite recursion\n                    try:\n                        spec = spec_from_file_location(\"__mp_main__\", main_module_path)\n                        if spec and spec.loader:\n                            main = module_from_spec(spec)\n                            spec.loader.exec_module(main)\n                            sys.modules[\"__main__\"] = main\n                    except BaseException as exc:\n                        exception = exc\n\"\"\"\nnew = \"\"\"                if main_module_path and os.path.isfile(main_module_path):\n                    # Load the parent's main module but as __mp_main__ instead of\n                    # __main__ (like multiprocessing does) to avoid infinite recursion\n                    try:\n                        # Pass an explicit loader, as the file may not have a .py\n                        # extension (e.g. when the parent process is running from a\n                        # console script entry point)\n                        spec = spec_from_file_location(\n                            \"__mp_main__\",\n                            main_module_path,\n                            loader=SourceFileLoader(\"__mp_main__\", main_module_path),\n                            submodule_search_locations=[os.path.dirname(main_module_path)],\n                        )\n                        if spec and spec.loader:\n                            main = module_from_spec(spec)\n                            spec.loader.exec_module(main)\n                            sys.modules[\"__main__\"] = main\n                    except BaseException as exc:\n                        exception = exc\n\"\"\"\nassert old in s\ns = s.replace(old, new)\nopen(p, 'w').write(s)\nprint(\"ok\")\nEOF",
+    "cd /tmp && mkdir -p entrypt && cd entrypt && cat > myentry <<'EOF'\nimport anyio\n\ndef check_main():\n    import __main__ as _main_module\n    return _main_module.__name__\n\nasync def main():\n    result = await anyio.to_process.run_sync(check_main)\n    print(\"RESULT:\", result)\n\nanyio.run(main)\nEOF\npython myentry",
+    "cd /tmp/entrypt && sed -i 's/import anyio/import anyio\\nimport anyio.to_process/; s/anyio.to_process.run_sync/anyio.to_process.run_sync/' myentry && python myentry",
+    "cd /tmp/entrypt && python - <<'EOF'\nimport pickle\ndef check_main():\n    return 1\nprint(\"module:\", check_main.__module__)\nimport sys\nm = sys.modules['__main__']\nprint(\"main name:\", m.__name__, \"spec:\", m.__spec__, \"file:\", m.__file__)\ntry:\n    pickle.dumps(check_main)\nexcept Exception as e:\n    print(\"ERR:\", e)\nEOF",
+    "cd /tmp/entrypt && cat > pickle_test.py <<'EOF'\nimport runpy, sys\n# emulate: run the myentry file but only up to a pickle test\nsrc = open('myentry').read()\n# simpler: just exec the file as __main__ and test pickling\nEOF\npython - <<'EOF'\nimport pickle, sys, runpy\nsys.argv[0] = 'myentry'\nwith open('myentry') as f: pass\n# run the module as __main__ using the file\nimport importlib.util\nspec = importlib.util.spec_from_file_location('__main__', 'myentry')\nprint(\"spec:\", spec)\nEOF\npython -c \"\nimport pickle, sys\nsys.argv = ['myentry']\nexec(compile(open('myentry').read().replace(\\\"anyio.run(main)\\\", ''), 'myentry', 'exec'), {'__name__': '__main__'})\nimport pickle\ntry:\n    pickle.dumps(check_main)\nexcept Exception as e:\n    print('ERR:', type(e).__name__, e)\nprint('spec of main:', __import__('__main__').__spec__)\n\"",
+    "sed -n 160,185p /testbed/src/anyio/to_process.py | cat -n; awk 'NR>=168 && NR<=180 {print NR\": \"$0}' /testbed/src/anyio/to_process.py",
+    "cd /tmp/entrypt && cat > myentry <<'EOF'\nimport anyio\nimport anyio.to_process\n\ndef check_main():\n    import __main__ as _main_module\n    return _main_module.__name__\n\nasync def main():\n    print(\"RESULT:\", await anyio.to_process.run_sync(check_main))\n\nif __name__ == \"__main__\":\n    anyio.run(main)\nEOF\npython myentry",
+    "python -c \"import dill\" 2>&1; python -c \"import trio\" 2>&1",
+    "cd /tmp/entrypt && cat > myentry_trio <<'EOF'\nimport anyio\nimport anyio.to_process\n\ndef check_main():\n    import __main__ as _main_module\n    return _main_module.__name__\n\nasync def main():\n    print(\"RESULT:\", await anyio.to_process.run_sync(check_main))\n\nif __name__ == \"__main__\":\n    anyio.run(main, backend=\"trio\")\nEOF\npython myentry_trio"
+  ],
+  "patch_bytes": 1509,
+  "patch_diff": "diff --git a/src/anyio/to_process.py b/src/anyio/to_process.py\nindex b289234..f17d865 100644\n--- a/src/anyio/to_process.py\n+++ b/src/anyio/to_process.py\n@@ -12,6 +12,7 @@ import subprocess\n import sys\n from collections import deque\n from collections.abc import Callable\n+from importlib.machinery import SourceFileLoader\n from importlib.util import module_from_spec, spec_from_file_location\n from typing import TypeVar, cast\n \n@@ -235,7 +236,15 @@ def process_worker() -> None:\n                     # Load the parent's main module but as __mp_main__ instead of\n                     # __main__ (like multiprocessing does) to avoid infinite recursion\n                     try:\n-                        spec = spec_from_file_location(\"__mp_main__\", main_module_path)\n+                        # Pass an explicit loader, as the file may not have a .py\n+                        # extension (e.g. when the parent process is running from a\n+                        # console script entry point)\n+                        spec = spec_from_file_location(\n+                            \"__mp_main__\",\n+                            main_module_path,\n+                            loader=SourceFileLoader(\"__mp_main__\", main_module_path),\n+                            submodule_search_locations=[os.path.dirname(main_module_path)],\n+                        )\n                         if spec and spec.loader:\n                             main = module_from_spec(spec)\n                             spec.loader.exec_module(main)\n",
+  "grade": {
+    "resolved": false,
+    "patch_empty": false,
+    "image": "swerebench/sweb.eval.x86_64.agronholm_1776_anyio-1134:latest",
+    "fail_to_pass_passed": 0,
+    "fail_to_pass_total": 4,
+    "pass_to_pass_passed": 36,
+    "pass_to_pass_total": 36,
+    "sandbox_outcome": {
+      "status": "failed",
+      "pass_count": 36,
+      "fail_count": 4,
+      "failure_summary": "=========================\nPASSED tests/test_to_process.py::test_run_sync_in_process_pool[asyncio]\nPASSED tests/test_to_process.py::test_run_sync_in_process_pool[asyncio+uvloop]\nPASSED tests/test_to_process.py::test_run_sync_in_process_pool[asyncio+eager]\nPASSED tests/test_to_process.py::test_run_sync_in_process_pool[trio]\nPASSED tests/test_to_process.py::test_identical_sys_path[asyncio]\nPASSED tests/test_to_process.py::test_identical_sys_path[asyncio+uvloop]\nPASSED tests/test_to_process.py::test_identical_sys_path[asyncio+eager]\nPASSED tests/test_to_process.py::test_identical_sys_path[trio]\nPASSED tests/test_to_process.py::test_partial[asyncio]\nPASSED tests/test_to_process.py::test_partial[asyncio+uvloop]\nPASSED tests/test_to_process.py::test_partial[asyncio+eager]\nPASSED tests/test_to_process.py::test_partial[trio]\nPASSED tests/test_to_process.py::test_exception[asyncio]\nPASSED tests/test_to_process.py::test_exception[asyncio+uvloop]\nPASSED tests/test_to_process.py::test_exception[asyncio+eager]\nPASSED tests/test_to_process.py::test_exception[trio]\nPASSED tests/test_to_process.py::test_print[asyncio]\nPASSED tests/test_to_process.py::test_print[asyncio+uvloop]\nPASSED tests/test_to_process.py::test_print[asyncio+eager]\nPASSED tests/test_to_process.py::test_print[trio]\nPASSED tests/test_to_process.py::test_cancel_before[asyncio]\nPASSED tests/test_to_process.py::test_cancel_before[asyncio+uvloop]\nPASSED tests/test_to_process.py::test_cancel_before[asyncio+eager]\nPASSED tests/test_to_process.py::test_cancel_before[trio]\nPASSED tests/test_to_process.py::test_cancel_during[asyncio]\nPASSED tests/test_to_process.py::test_cancel_during[asyncio+uvloop]\nPASSED tests/test_to_process.py::test_cancel_during[asyncio+eager]\nPASSED tests/test_to_process.py::test_cancel_during[trio]\nPASSED tests/test_to_process.py::test_exec_while_pruning[asyncio]\nPASSED tests/test_to_process.py::test_exec_while_pruning[asyncio+uvloop]\nPASSED tests/test_to_process.py::test_exec_while_pruning[asyncio+",
+      "exit_code": 1,
+      "duration_s": 5.415722,
+      "stdout": "============================= test session starts ==============================\ncollected 40 items\n\ntests/test_to_process.py ....................................FFFF        [100%]\n\n=================================== FAILURES ===================================\nE   KeyError: '__mp_main__'\n/testbed/src/anyio/to_process.py:98: KeyError: '__mp_main__'\nE   KeyError: '__mp_main__'\n/testbed/src/anyio/to_process.py:98: KeyError: '__mp_main__'\nE   KeyError: '__mp_main__'\n/testbed/src/anyio/to_process.py:98: KeyError: '__mp_main__'\nE   KeyError: '__mp_main__'\n/testbed/src/anyio/to_process.py:98: KeyError: '__mp_main__'\n==================================== PASSES ====================================\n=========================== short test summary info ============================\nPASSED tests/test_to_process.py::test_run_sync_in_process_pool[asyncio]\nPASSED tests/test_to_process.py::test_run_sync_in_process_pool[asyncio+uvloop]\nPASSED tests/test_to_process.py::test_run_sync_in_process_pool[asyncio+eager]\nPASSED tests/test_to_process.py::test_run_sync_in_process_pool[trio]\nPASSED tests/test_to_process.py::test_identical_sys_path[asyncio]\nPASSED tests/test_to_process.py::test_identical_sys_path[asyncio+uvloop]\nPASSED tests/test_to_process.py::test_identical_sys_path[asyncio+eager]\nPASSED tests/test_to_process.py::test_identical_sys_path[trio]\nPASSED tests/test_to_process.py::test_partial[asyncio]\nPASSED tests/test_to_process.py::test_partial[asyncio+uvloop]\nPASSED tests/test_to_process.py::test_partial[asyncio+eager]\nPASSED tests/test_to_process.py::test_partial[trio]\nPASSED tests/test_to_process.py::test_exception[asyncio]\nPASSED tests/test_to_process.py::test_exception[asyncio+uvloop]\nPASSED tests/test_to_process.py::test_exception[asyncio+eager]\nPASSED tests/test_to_process.py::test_exception[trio]\nPASSED tests/test_to_process.py::test_print[asyncio]\nPASSED tests/test_to_process.py::test_print[asyncio+uvloop]\nPASSED tests/test_to_process.py::test_print[asyncio+eager]\nPASSED tests/test_to_process.py::test_print[trio]\nPASSED tests/test_to_process.py::test_cancel_before[asyncio]\nPASSED tests/test_to_process.py::test_cancel_before[asyncio+uvloop]\nPASSED tests/test_to_process.py::test_cancel_before[asyncio+eager]\nPASSED tests/test_to_process.py::test_cancel_before[trio]\nPASSED tests/test_to_process.py::test_cancel_during[asyncio]\nPASSED tests/test_to_process.py::test_cancel_during[asyncio+uvloop]\nPASSED tests/test_to_process.py::test_cancel_during[asyncio+eager]\nPASSED tests/test_to_process.py::test_cancel_during[trio]\nPASSED tests/test_to_process.py::test_exec_while_pruning[asyncio]\nPASSED tests/test_to_process.py::test_exec_while_pruning[asyncio+uvloop]\nPASSED tests/test_to_process.py::test_exec_while_pruning[asyncio+eager]\nPASSED tests/test_to_process.py::test_exec_while_pruning[trio]\nPASSED tests/test_to_process.py::test_nonexistent_main_module[asyncio]\nPASSED tests/test_to_process.py::test_nonexistent_main_module[asyncio+uvloop]\nPASSED tests/test_to_process.py::test_nonexistent_main_module[asyncio+eager]\nPASSED tests/test_to_process.py::test_nonexistent_main_module[trio]\nFAILED tests/test_to_process.py::test_entrypoint_main_module[asyncio] - KeyEr...\nFAILED tests/test_to_process.py::test_entrypoint_main_module[asyncio+uvloop]\nFAILED tests/test_to_process.py::test_entrypoint_main_module[asyncio+eager]\nFAILED tests/test_to_process.py::test_entrypoint_main_module[trio] - KeyError...\n========================= 4 failed, 36 passed in 4.64s =========================\nPW_REBENCH_RC=1\n",
+      "stderr": "WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.\n"
+    }
+  }
+}

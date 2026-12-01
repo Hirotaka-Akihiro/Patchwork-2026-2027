@@ -1,0 +1,103 @@
+{
+  "arm": "A3_edit",
+  "regime": {
+    "C": 0,
+    "E": 1,
+    "tool_mode": "codestruct"
+  },
+  "cache_config": {
+    "contract": "lit-4arm-v1",
+    "model": "qwen3.8-27b",
+    "step_limit": 50,
+    "reasoning_effort": "medium",
+    "temperature": 1.0,
+    "top_p": 0.95,
+    "top_k": 20,
+    "seed": 42
+  },
+  "instance_id": "agronholm__anyio-1134",
+  "turns": 33,
+  "steps": 33,
+  "exit_status": "Submitted",
+  "prompt_tokens": 507854,
+  "completion_tokens": 13213,
+  "reasoning_tokens": 8692,
+  "total_tokens": 521067,
+  "agent_wall_s": 423.400918,
+  "wall_time_s": 455.958392,
+  "graph_build_s": 0.0,
+  "tool_calls_by_name": {
+    "readCode": 2,
+    "editCode": 1
+  },
+  "edit_syntax_rejections": 0,
+  "editor_telemetry": {
+    "mode": "codestruct",
+    "repo_root": null,
+    "edit_calls": 0,
+    "view_calls": 0,
+    "create_calls": 0,
+    "str_replace_calls": 0,
+    "insert_calls": 0,
+    "applied": 0,
+    "changed": 0,
+    "indent_rescues": 0,
+    "compile_gate_rejections": 0,
+    "structural_rejections": 0,
+    "errors": 1,
+    "view_summaries": 0,
+    "view_unit_expansions": 0,
+    "boundary_rejections": 0,
+    "read_unit_calls": 0,
+    "edit_unit_calls": 0,
+    "selector_not_found": 0,
+    "ambiguous_selector": 0,
+    "fuzzy_matches": 0,
+    "tool_calls_by_name": {
+      "readCode": 2,
+      "editCode": 1
+    },
+    "read_code_calls": 2,
+    "edit_code_calls": 1,
+    "search_entity_calls": 0,
+    "traverse_graph_calls": 0,
+    "edit_syntax_rejections": 0,
+    "graph_build_s": null,
+    "wall_time_s": 423.706899,
+    "events": []
+  },
+  "m4_telemetry": null,
+  "finish_length_hits": 0,
+  "bash_tracked_edits": [
+    "python3 -c \"import multiprocessing.spawn, inspect; src=inspect.getsource(multiprocessing.spawn._fixup_main_from_path); print(src)\"",
+    "cd /testbed && python3 - <<'EOF'\nimport re\npath = \"src/anyio/to_process.py\"\nsrc = open(path).read()\n\nold_import = \"from importlib.util import module_from_spec, spec_from_file_location\"\nnew_import = \"import types\\nfrom importlib.util import module_from_spec, spec_from_file_location\"\nassert old_import in src\nsrc = src.replace(old_import, new_import)\n\nold = '''                    try:\n                        spec = spec_from_file_location(\"__mp_main__\", main_module_path)\n                        if spec and spec.loader:\n                            main = module_from_spec(spec)\n                            spec.loader.exec_module(main)\n                            sys.modules[\"__main__\"] = main\n                    except BaseException as exc:\n                        exception = exc\n'''\nnew = '''                    try:\n                        spec = spec_from_file_location(\"__mp_main__\", main_module_path)\n                        if spec and spec.loader:\n                            main = module_from_spec(spec)\n                            spec.loader.exec_module(main)\n                        else:\n                            # spec_from_file_location() returns None for paths that\n                            # don't have a .py/.pyc extension (e.g. console script\n                            # entry points), so load the source code directly\n                            main = types.ModuleType(\n                                \"__mp_main__\", __file__=main_module_path\n                            )\n                            with open(main_module_path, \"rb\") as f:\n                                init_code = f.read()\n\n                            code = compile(init_code, main_module_path, \"exec\")\n                            exec(code, main.__dict__)\n\n                        sys.modules[\"__main__\"] = main\n                    except BaseException as exc:\n                        exception = exc\n'''\nassert old in src\nsrc = src.replace(old, new)\nopen(path, \"w\").write(src)\nprint(\"OK\")\nEOF",
+    "cd /tmp && rm -rf entrypoint_repro && mkdir entrypoint_repro && cd entrypoint_repro\ncat > mytool <<'EOF'\nimport sys\nimport anyio\nfrom anyio import to_process\n\ndef get_main_file():\n    # mimics dill's `import __main__ as _main_module`\n    import __main__ as _main_module\n    return _main_module.__file__\n\ndef main():\n    print(\"main pid:\", __import__(\"os\").getpid())\n    result = anyio.run(lambda: to_process.run_sync(get_main_file))\n    print(\"__main__ file in worker:\", result)\n    print(\"OK\")\n\nif __name__ == '__main__':\n    main()\nEOF\npython3 mytool",
+    "cd /testbed && python3 - <<'EOF'\npath = \"src/anyio/to_process.py\"\nsrc = open(path).read()\nold = '''                            main = types.ModuleType(\n                                \"__mp_main__\", __file__=main_module_path\n                            )\n'''\nnew = '''                            main = types.ModuleType(\"__mp_main__\")\n                            main.__file__ = main_module_path\n'''\nassert old in src\nsrc = src.replace(old, new)\nopen(path, \"w\").write(src)\nprint(\"OK\")\nEOF\ncd /tmp/entrypoint_repro && python3 mytool",
+    "cd /tmp && rm -rf ep_pkg && mkdir -p ep_pkg/mypkg && cd ep_pkg\ncat > mypkg/__init__.py <<'EOF'\ndef check():\n    import __main__ as _main_module  # like dill does\n    return _main_module.__file__\n\nasync def run():\n    from anyio import to_process\n    return await to_process.run_sync(check)\n\ndef main():\n    import anyio\n    print(\"entrypoint pid:\", __import__(\"os\").getpid())\n    print(\"worker __main__ file:\", anyio.run(run))\n    print(\"OK\")\nEOF\ncat > pyproject.toml <<'EOF'\n[build-system]\nrequires = [\"setuptools\"]\nbuild-backend = \"setuptools.build_meta\"\n\n[project]\nname = \"ep-pkg\"\nversion = \"1.0\"\n\n[project.scripts]\nmytool = \"mypkg:main\"\n\n[tool.setuptools]\npackages = [\"mypkg\"]\nEOF\npip install -e . -q 2>&1 | tail -1; which mytool; head -20 $(which mytool); mytool",
+    "cd /tmp/ep_pkg && pip install -e . --no-build-isolation -q 2>&1 | tail -2; which mytool && head -15 $(which mytool) && mytool",
+    "cd /testbed && python3 - <<'EOF'\npath = \"src/anyio/to_process.py\"\nsrc = open(path).read()\nold = \"import subprocess\\nimport sys\\nfrom collections import deque\\nfrom collections.abc import Callable\\nimport types\\nfrom importlib.util import\"\nnew = \"import subprocess\\nimport sys\\nimport types\\nfrom collections import deque\\nfrom collections.abc import Callable\\nfrom importlib.util import\"\nassert old in src\nopen(path, \"w\").write(src.replace(old, new))\nprint(\"OK\")\nEOF\npython3 -m ruff check src/anyio/to_process.py 2>/dev/null || python3 -m ruff format --check src/anyio/to_process.py 2>/dev/null; echo \"lint done\"",
+    "cd /testbed && python3 - <<'EOF'\npath = \"tests/test_to_process.py\"\nsrc = open(path).read()\nold = '''async def test_nonexistent_main_module(\n    monkeypatch: MonkeyPatch, tmp_path: Path\n) -> None:\n    \"\"\"\n    Test that worker process creation won't fail if the detected path to the `__main__`\n    module doesn't exist. Regression test for #696.\n    \"\"\"\n\n    script_path = tmp_path / \"badscript\"\n    script_path.touch()\n    monkeypatch.setattr(\"__main__.__file__\", str(script_path / \"__main__.py\"))\n    await to_process.run_sync(os.getpid)\n'''\nnew = old + '''\n\ndef get_main_module_file() -> str | None:\n    import sys\n\n    return getattr(sys.modules[\"__main__\"], \"__file__\", None)\n\n\nasync def test_main_module_without_py_extension(\n    monkeypatch: MonkeyPatch, tmp_path: Path\n) -> None:\n    \"\"\"\n    Test that the worker process gets its ``__main__`` set up properly even when the\n    main script does not have a ``.py`` extension (e.g. when run from a console\n    script entry point). Regression test for #1158.\n    \"\"\"\n\n    script_path = tmp_path / \"myscript\"\n    script_path.touch()\n    monkeypatch.setattr(\"__main__.__file__\", str(script_path))\n    assert await to_process.run_sync(get_main_module_file) == str(script_path)\n'''\nassert old in src\nopen(path, \"w\").write(src.replace(old, new))\nprint(\"OK\")\nEOF\npython3 -m pytest tests/test_to_process.py -q 2>&1 | tail -2",
+    "pip uninstall -y ep-pkg -q 2>&1 | grep -v WARNING; rm -rf /tmp/ep_pkg /tmp/entrypoint_repro /tmp/fulltest.log; git -C /testbed status --short"
+  ],
+  "patch_bytes": 2547,
+  "patch_diff": "diff --git a/src/anyio/to_process.py b/src/anyio/to_process.py\nindex b289234..2e91349 100644\n--- a/src/anyio/to_process.py\n+++ b/src/anyio/to_process.py\n@@ -10,6 +10,7 @@ import os\n import pickle\n import subprocess\n import sys\n+import types\n from collections import deque\n from collections.abc import Callable\n from importlib.util import module_from_spec, spec_from_file_location\n@@ -239,7 +240,19 @@ def process_worker() -> None:\n                         if spec and spec.loader:\n                             main = module_from_spec(spec)\n                             spec.loader.exec_module(main)\n-                            sys.modules[\"__main__\"] = main\n+                        else:\n+                            # spec_from_file_location() returns None for paths that\n+                            # don't have a .py/.pyc extension (e.g. console script\n+                            # entry points), so load the source code directly\n+                            main = types.ModuleType(\"__mp_main__\")\n+                            main.__file__ = main_module_path\n+                            with open(main_module_path, \"rb\") as f:\n+                                init_code = f.read()\n+\n+                            code = compile(init_code, main_module_path, \"exec\")\n+                            exec(code, main.__dict__)\n+\n+                        sys.modules[\"__main__\"] = main\n                     except BaseException as exc:\n                         exception = exc\n         try:\ndiff --git a/tests/test_to_process.py b/tests/test_to_process.py\nindex 0b8d014..44b0483 100644\n--- a/tests/test_to_process.py\n+++ b/tests/test_to_process.py\n@@ -128,3 +128,24 @@ async def test_nonexistent_main_module(\n     script_path.touch()\n     monkeypatch.setattr(\"__main__.__file__\", str(script_path / \"__main__.py\"))\n     await to_process.run_sync(os.getpid)\n+\n+\n+def get_main_module_file() -> str | None:\n+    import sys\n+\n+    return getattr(sys.modules[\"__main__\"], \"__file__\", None)\n+\n+\n+async def test_main_module_without_py_extension(\n+    monkeypatch: MonkeyPatch, tmp_path: Path\n+) -> None:\n+    \"\"\"\n+    Test that the worker process gets its ``__main__`` set up properly even when the\n+    main script does not have a ``.py`` extension (e.g. when run from a console\n+    script entry point). Regression test for #1158.\n+    \"\"\"\n+\n+    script_path = tmp_path / \"myscript\"\n+    script_path.touch()\n+    monkeypatch.setattr(\"__main__.__file__\", str(script_path))\n+    assert await to_process.run_sync(get_main_module_file) == str(script_path)\n",
+  "grade": {
+    "resolved": false,
+    "patch_empty": false,
+    "image": "swerebench/sweb.eval.x86_64.agronholm_1776_anyio-1134:latest",
+    "fail_to_pass_passed": 0,
+    "fail_to_pass_total": 4,
+    "pass_to_pass_passed": 36,
+    "pass_to_pass_total": 36,
+    "sandbox_outcome": {
+      "status": "failed",
+      "pass_count": 36,
+      "fail_count": 4,
+      "failure_summary": "=========================\nPASSED tests/test_to_process.py::test_run_sync_in_process_pool[asyncio]\nPASSED tests/test_to_process.py::test_run_sync_in_process_pool[asyncio+uvloop]\nPASSED tests/test_to_process.py::test_run_sync_in_process_pool[asyncio+eager]\nPASSED tests/test_to_process.py::test_run_sync_in_process_pool[trio]\nPASSED tests/test_to_process.py::test_identical_sys_path[asyncio]\nPASSED tests/test_to_process.py::test_identical_sys_path[asyncio+uvloop]\nPASSED tests/test_to_process.py::test_identical_sys_path[asyncio+eager]\nPASSED tests/test_to_process.py::test_identical_sys_path[trio]\nPASSED tests/test_to_process.py::test_partial[asyncio]\nPASSED tests/test_to_process.py::test_partial[asyncio+uvloop]\nPASSED tests/test_to_process.py::test_partial[asyncio+eager]\nPASSED tests/test_to_process.py::test_partial[trio]\nPASSED tests/test_to_process.py::test_exception[asyncio]\nPASSED tests/test_to_process.py::test_exception[asyncio+uvloop]\nPASSED tests/test_to_process.py::test_exception[asyncio+eager]\nPASSED tests/test_to_process.py::test_exception[trio]\nPASSED tests/test_to_process.py::test_print[asyncio]\nPASSED tests/test_to_process.py::test_print[asyncio+uvloop]\nPASSED tests/test_to_process.py::test_print[asyncio+eager]\nPASSED tests/test_to_process.py::test_print[trio]\nPASSED tests/test_to_process.py::test_cancel_before[asyncio]\nPASSED tests/test_to_process.py::test_cancel_before[asyncio+uvloop]\nPASSED tests/test_to_process.py::test_cancel_before[asyncio+eager]\nPASSED tests/test_to_process.py::test_cancel_before[trio]\nPASSED tests/test_to_process.py::test_cancel_during[asyncio]\nPASSED tests/test_to_process.py::test_cancel_during[asyncio+uvloop]\nPASSED tests/test_to_process.py::test_cancel_during[asyncio+eager]\nPASSED tests/test_to_process.py::test_cancel_during[trio]\nPASSED tests/test_to_process.py::test_exec_while_pruning[asyncio]\nPASSED tests/test_to_process.py::test_exec_while_pruning[asyncio+uvloop]\nPASSED tests/test_to_process.py::test_exec_while_pruning[asyncio+",
+      "exit_code": 1,
+      "duration_s": 5.816153,
+      "stdout": "============================= test session starts ==============================\ncollected 40 items\n\ntests/test_to_process.py ....................................FFFF        [100%]\n\n=================================== FAILURES ===================================\nE   KeyError: '__mp_main__'\n/testbed/src/anyio/to_process.py:98: KeyError: '__mp_main__'\nE   KeyError: '__mp_main__'\n/testbed/src/anyio/to_process.py:98: KeyError: '__mp_main__'\nE   KeyError: '__mp_main__'\n/testbed/src/anyio/to_process.py:98: KeyError: '__mp_main__'\nE   KeyError: '__mp_main__'\n/testbed/src/anyio/to_process.py:98: KeyError: '__mp_main__'\n==================================== PASSES ====================================\n=========================== short test summary info ============================\nPASSED tests/test_to_process.py::test_run_sync_in_process_pool[asyncio]\nPASSED tests/test_to_process.py::test_run_sync_in_process_pool[asyncio+uvloop]\nPASSED tests/test_to_process.py::test_run_sync_in_process_pool[asyncio+eager]\nPASSED tests/test_to_process.py::test_run_sync_in_process_pool[trio]\nPASSED tests/test_to_process.py::test_identical_sys_path[asyncio]\nPASSED tests/test_to_process.py::test_identical_sys_path[asyncio+uvloop]\nPASSED tests/test_to_process.py::test_identical_sys_path[asyncio+eager]\nPASSED tests/test_to_process.py::test_identical_sys_path[trio]\nPASSED tests/test_to_process.py::test_partial[asyncio]\nPASSED tests/test_to_process.py::test_partial[asyncio+uvloop]\nPASSED tests/test_to_process.py::test_partial[asyncio+eager]\nPASSED tests/test_to_process.py::test_partial[trio]\nPASSED tests/test_to_process.py::test_exception[asyncio]\nPASSED tests/test_to_process.py::test_exception[asyncio+uvloop]\nPASSED tests/test_to_process.py::test_exception[asyncio+eager]\nPASSED tests/test_to_process.py::test_exception[trio]\nPASSED tests/test_to_process.py::test_print[asyncio]\nPASSED tests/test_to_process.py::test_print[asyncio+uvloop]\nPASSED tests/test_to_process.py::test_print[asyncio+eager]\nPASSED tests/test_to_process.py::test_print[trio]\nPASSED tests/test_to_process.py::test_cancel_before[asyncio]\nPASSED tests/test_to_process.py::test_cancel_before[asyncio+uvloop]\nPASSED tests/test_to_process.py::test_cancel_before[asyncio+eager]\nPASSED tests/test_to_process.py::test_cancel_before[trio]\nPASSED tests/test_to_process.py::test_cancel_during[asyncio]\nPASSED tests/test_to_process.py::test_cancel_during[asyncio+uvloop]\nPASSED tests/test_to_process.py::test_cancel_during[asyncio+eager]\nPASSED tests/test_to_process.py::test_cancel_during[trio]\nPASSED tests/test_to_process.py::test_exec_while_pruning[asyncio]\nPASSED tests/test_to_process.py::test_exec_while_pruning[asyncio+uvloop]\nPASSED tests/test_to_process.py::test_exec_while_pruning[asyncio+eager]\nPASSED tests/test_to_process.py::test_exec_while_pruning[trio]\nPASSED tests/test_to_process.py::test_nonexistent_main_module[asyncio]\nPASSED tests/test_to_process.py::test_nonexistent_main_module[asyncio+uvloop]\nPASSED tests/test_to_process.py::test_nonexistent_main_module[asyncio+eager]\nPASSED tests/test_to_process.py::test_nonexistent_main_module[trio]\nFAILED tests/test_to_process.py::test_entrypoint_main_module[asyncio] - KeyEr...\nFAILED tests/test_to_process.py::test_entrypoint_main_module[asyncio+uvloop]\nFAILED tests/test_to_process.py::test_entrypoint_main_module[asyncio+eager]\nFAILED tests/test_to_process.py::test_entrypoint_main_module[trio] - KeyError...\n========================= 4 failed, 36 passed in 4.97s =========================\nPW_REBENCH_RC=1\n",
+      "stderr": "WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.\n"
+    }
+  }
+}

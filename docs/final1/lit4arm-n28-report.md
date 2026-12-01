@@ -72,6 +72,16 @@ statistically defensible claims are: (1) the **Editing factor** is significant f
 (p = 0.036). We state the resolve differences as *directionally positive but underpowered*, not as
 significant — see §5 and §8.
 
+**Data-integrity note (quantified in §5.7).** Two defects in the harness's own record-keeping were
+found in a post-hoc audit of the committed artefacts. Neither changes any conclusion. (i) **Exit status
+is not a failure label:** 19 of the 48 `LimitsExceeded` runs still graded `resolved` on their truncated
+patch, so §6.4's cap analysis is descriptive, not causal. (ii) **One grading artifact:** on
+`zauberzeug__nicegui-5914` the A1/A2/A3 sandboxes reported *51 passed, 0 failed, 1 teardown ERROR* and
+were scored unresolved. Regrading those three cells as resolved gives 14/15/13/17, leaves every McNemar
+contrast non-significant (A4 vs A1 raw p = 0.508), and reduces the headline A4−A1 gap from +0.1429 to
++0.1071.
+The primary table above is reported as committed, uncorrected, with the sensitivity analysis beside it.
+
 ---
 
 ## 2. Verified Primary Literature Grounding
@@ -116,12 +126,12 @@ of its cited method, with every measured artifact traceable to a code path. The 
 audited against the primary sources and are the reason the 4 arms are directly comparable. Each bullet
 names the module and the specific heuristic/bias/bug eliminated.
 
-1. **M1 — `INHERITS` edge semantics & diamond inheritance** (`src/patchwork/m1_graph/graph.py`).
-   The `INHERITS` edge previously merged MRO on collision, which mis-ordered diamond hierarchies and
-   produced spurious parent links. It is now computed via the C3 linearization (`_c3_mro` /
-   `_dfs_mro`), so `inherits` edges reflect the true MRO order. Commit `985ebb9`
-   (refactor: 4-arm `lit4arm-v1` 2×2 factorial, M1 INHERITS/MRO fix). This removes a structural bias
-   that would have skewed graph-context retrieval toward the wrong superclass.
+1. **M1 — `INHERITS` edge semantics** (`src/patchwork/m1_graph/graph.py`, `src/patchwork/m1_graph/builder.py`).
+   `inherits` edges link a class to each **resolved in-repo base class**, and are deduplicated by the
+   graph's structural-edge index, so a diamond hierarchy emits one edge per real base rather than
+   repeated parent links; external and unresolved bases are omitted (documented in the `graph.py` module
+   docstring). The graph is a **direct-base representation, not an MRO resolver** — C3 order is never
+   materialised, and downstream consumers must not read `inherits` as a linearisation. Commit `985ebb9`.
 
 2. **M2 — unweighted LocAgent 4-level SHEI scoring + Table-9 `traverse_graph`**
    (`src/patchwork/m2_retrieval/graph_tools.py`). The graph front-end now implements the *unweighted*
@@ -152,22 +162,23 @@ names the module and the specific heuristic/bias/bug eliminated.
 6. **`extract_patch_paths` timestamp / dotfile test-leakage fix** (`benchmarks/eval/rebench.py`).
    The function that derives "patched files" from a diff previously mis-classified files whose paths
    contained timestamps or dotfiles (e.g. `.gitignore`, `.cache/…`) as source, leaking test/fixture
-   changes into the source-file metric. Commit `ba93c59` (fix: `extract_patch_paths` timestamp/dotfile
-   test-leakage). This prevents a spurious "source touched" signal.
+   changes into the source-file metric. Commit `985ebb9` (the refactor that introduced the timestamp strip
+   and the `./`-root normalisation). This prevents a spurious "source touched" signal.
 
-7. **V2 test-file reset** (`benchmarks/eval/rebench.py`, `_grade_bundle` → `_git_reset_test_files`).
+7. **V2 test-file reset** (`benchmarks/eval/rebench.py`: `grade_patch_rebench` →
+   `_grade_container_script` → `_reset_test_files_cmd`; see commit `cbf4ae5`).
    Before each grading run, the harness `git reset --hard`s *only* the test files listed in the
    instance's `test_patch`, so a candidate patch that edits tests is graded against the *pristine* test
    suite (the candidate's test edits are discarded). This eliminates the "edit the test to make it pass"
    cheat path and matches the SWE-bench-family V2 grading contract.
 
 8. **`stats.py` infra-exclusion / complete-case / paired-stats fixes** (`benchmarks/eval/stats.py`).
-   `summarize_arms` and `extract_per_instance` now (a) exclude `infra_unavailable` runs from denominators
-   (complete-case analysis), (b) compute paired contrasts only on arms jointly present per instance
-   (`joint_pairs`, n=28 here because infra_unavailable = 0), and (c) carry the `agent_wall_s` /
-   `editor_telemetry` wall fields forward so paired wall-clock tests are valid. These fixes make the
-   §5 statistics correct rather than contaminated by missing-run NaNs. Commit `f844a4f`
-   (fix(stats): guard `agent_wall_s` on infra-failed runs) and the `394c30a` infra-exclusion fix.
+   `extract_per_instance` flags infrastructure-unavailable runs at extraction time
+   (`_is_infra_unavailable`), `summarize_arms` drops them from the denominator and resolved count, and
+   matched contrasts are built only from instances where both arms actually ran (n=28 here, because
+   `infra_unavailable = 0`). `agent_wall_s` / `editor_telemetry` wall fields are carried through so the
+   paired wall-clock tests are valid. Both mechanisms landed in the `stats.py` rewrite of commit
+   `985ebb9`.
 
 **Net effect.** After this pass, the four arms differ *only* in capability (tools + context injection),
 never in wording or hidden affordance — the clean 2×2 factorial the statistics in §5 assume.
@@ -202,8 +213,9 @@ drift (KV-pool wear, memory fragmentation) across the long run.
   `pos0 = 342.11 s, pos1 = 352.23 s, pos2 = 328.95 s, pos3 = 331.77 s` (range 329–352 s, spread
   ≈23 s / ≈7 %). The slight position-1 elevation is within normal variance for a 12.6 h run; no
   systematic drift trend is visible. Resolve rate by position: `pos0 = 13/28, pos1 = 17/28,
-  pos2 = 11/28, pos3 = 15/28` — the per-position variance is entirely attributable to which
-  *instances* (not which arms) land at each position, since each arm appears 7 times per position.
+  pos2 = 11/28, pos3 = 15/28` — each arm appears exactly 7 times at each position, so arm and position
+  effects are orthogonal by construction and this spread reflects instance sampling, not arm drift
+  (11–17 is inside binomial noise around the 14/28 expectation, sd ≈ 2.6).
 - **Concurrency justification.** The run was strictly sequential at `n=1` with the Castor worker idle.
   The rationale for *not* parallelising is empirical, not aesthetic: at 150 K context on a single
   24 GB GPU with a ~179 K-token KV pool, concurrent KV allocation for a second 150 K session
@@ -325,7 +337,7 @@ directional story — context and the full arm help — is consistent, but none 
 | | Editing (E) | 0.6136 | 0.4357 | 0.0022 |
 | | Interaction (C×E) | 0.0488 | 0.8257 | 0.0002 |
 
-The **only significant effects in the entire study are the Editing-factor effects on turns
+The **only significant ANOVA effects in the study are the Editing-factor effects on turns
 (F = 5.24, p = 0.0246, η²_p = 0.0178) and total tokens (F = 4.13, p = 0.0455, η²_p = 0.0125)** — the
 CodeStruct arm (A3/A4) takes more turns and spends more tokens than the ReAct arm (A1/A2), exactly as
 the §6.1 tool-use data predict (`readCode`/`editCode` are structurally chattier than raw `bash`).
@@ -353,13 +365,21 @@ A4−A3 p = 0.164; A2−A3 p = 0.316). **Turns:** `A4−A1` is **significant** (
 `A3−A1` is nominally significant (p = 0.0579, δ = 0.158); all others n.s. (A2−A1 p = 0.477;
 A4−A2 p = 0.360; A4−A3 p = 0.962; A2−A3 p = 0.214).
 
+**Multiplicity on the cost tests.** The statistics pipeline also applies a per-metric Benjamini–Hochberg
+correction across the six pairwise Wilcoxon contrasts. Exactly one result survives it: **A4−A1 total
+tokens (p_fdr = 0.0379)**. The A4−A1 wall-clock (p_fdr = 0.3805) and A4−A1 turns (p_fdr = 0.1738)
+results do **not** — they are significant only uncorrected and should be read as nominal. No other
+contrast survives correction on any metric. The 2×2 ANOVA effects in §5.4 are a separate, pre-planned
+family and are reported uncorrected, which is conventional for a factorial design.
+
 ### 5.6 Synthesis — separating cost significance from resolve underpower
 
 - **Statistically significant (α = 0.05, uncorrected 2×2 RM-ANOVA / paired Wilcoxon):** the
   **Editing factor's effect on turns** (ANOVA p = 0.0246) and **on total tokens** (ANOVA p = 0.0455);
   the **A4-vs-A1 wall-clock increase** (Wilcoxon p = 0.0317, δ = 0.255, a small-to-medium effect), the
   **A4-vs-A1 total-token increase** (p = 0.0032, δ = 0.235), and the **A4-vs-A1 turn increase**
-  (p = 0.0363, δ = 0.119).
+  (p = 0.0363, δ = 0.119). After per-metric BH correction only **A4-vs-A1 total tokens** survives
+  (p_fdr = 0.0379); the wall-clock and turn Wilcoxons are nominal (§5.5).
 - **Directionally positive but underpowered at N = 28:** the **resolve-rate** differences. A4 leads A1 by
   +0.1429 and A3 by +0.1786 raw, the Δ_C main effect is +0.1071 with a one-sided-positive bootstrap CI,
   and the A4-vs-A3 McNemar is the closest raw p (0.1797) — but none of these clears α = 0.05 after
@@ -371,6 +391,54 @@ A4−A2 p = 0.360; A4−A3 p = 0.962; A2−A3 p = 0.214).
   CodeStruct editing factor *is* measurably more expensive — more turns and more total tokens — because
   `readCode`/`editCode` exchange raw `bash` for structurally-chattier actions (§6.1). The full arm (A4)
   pays both costs and yields the directionally-best (still n.s.) resolve rate.
+
+### 5.7 Post-hoc data-integrity audit and sensitivity analysis
+
+A full re-derivation of every number in this report from `results.json` and the raw trajectories
+(112 `.traj.json` files) surfaced two defects in the harness's own bookkeeping. Both are quantified here
+and neither changes a conclusion.
+
+**(a) Capped runs still resolve, so `exit_status` is not a failure label.** Of the 48 `LimitsExceeded`
+runs, **19 still graded `resolved`** on the patch the agent had produced when the cap fired:
+
+| | A1 | A2 | A3 | A4 | total |
+|---|---|---|---|---|---|
+| `LimitsExceeded` runs | 11 | 12 | 13 | 12 | 48 |
+| …of which resolved | 4 | 4 | 4 | **7** | **19** |
+| `RepeatedFormatError` runs resolved | 0 | 0 | 0 | 1 | 1 |
+| resolved, all exit statuses | 13 | 14 | 12 | 17 | 56 |
+
+The consequence is interpretive, not numeric: §6.4's exit-status table is a **description of how runs
+ended**, not a measure of whether they failed. A4's margin over A1 is carried substantially by
+capped-but-correct patches (7 vs 4), which is the opposite of the "the cap truncates runs that would
+otherwise resolve" framing; the cap is outcome-neutral for roughly 40 % of the runs that hit it.
+
+**(b) One environmental grading artifact.** On `zauberzeug__nicegui-5914`, the A1/A2/A3 sandboxes
+reported **51 passed, 0 failed, 1 ERROR** (`test_refresh_sub_page` — a fixture-teardown error:
+`RuntimeError: The parent element this slot belongs to has been deleted`), so `pytest` exited 1 and the
+grader scored the patch unresolved; A4's identical suite exited 0. This is the only instance in all 112
+runs where a non-empty patch with zero failing tests was graded unresolved. Regrading those three cells
+as resolved (the substantive test outcome was a full pass):
+
+| | A1 | A2 | A3 | A4 |
+|---|---|---|---|---|
+| Primary resolve count | 13 | 14 | 12 | 17 |
+| Sensitivity resolve count | **14** | **15** | **13** | 17 |
+
+| Contrast | Primary b/c | Primary p | Sensitivity b/c | Sensitivity p |
+|---|---|---|---|---|
+| A4 vs A1 | 7 / 3 | 0.3438 | 6 / 3 | **0.5078** |
+| A4 vs A2 | 6 / 3 | 0.5078 | 5 / 3 | **0.7266** |
+| A4 vs A3 | 7 / 2 | 0.1797 | 6 / 2 | **0.2891** |
+
+Global Cochran's Q moves from 3.818 (p = 0.2818) to 2.561 (p = 0.4644).
+
+Under the sensitivity reading the A4−A1 gap falls from **+0.1429 to +0.1071**, A4−A2 from +0.1071 to
++0.0714, and A4−A3 from +0.1786 to +0.1429; all six BH-adjusted McNemar p-values become 1.000. The arm
+ordering (A4 > A2 > A1 > A3) is preserved, and the direction of the correction is conservative for the
+primary claim: it *shrinks* A4's margin over every arm. The committed `results.json` is left uncorrected
+— the sandbox verdict is the recorded experimental outcome — and this table is the sensitivity analysis
+a reader should prefer when the grader's teardown behaviour is treated as noise.
 
 ---
 
@@ -391,6 +459,12 @@ trajectories (the one non-forwarded tool, so it is absent from `tool_calls_by_na
 | `search_entity` (graph) | 0 | **13** | 0 | **15** |
 | `traverse_graph` (graph) | 0 | **0** | 0 | **0** |
 | **Total calls** | **1 212** | **1 184** | **1 263** | **1 276** |
+
+**One-call provenance note.** `tool_calls_by_name` aggregates to 166 `readCode` calls in A4 (total
+1 276); the raw `A4_full.traj.json` files contain 167 `readCode` tool calls (total 1 277). One call
+appears in the trajectory but not in the bridge counter (a call that did not reach the tool layer).
+The table above uses the counter, for consistency with the other three arms; the difference is
+immaterial to every comparison drawn from it.
 
 ### 6.2 Zero `traverse_graph` uptake under neutral prompts
 The single most striking adoption finding is that **`traverse_graph` was never called in any of the 112
@@ -437,15 +511,17 @@ does not yet self-adopt at this scale under neutral prompting.
 | LimitsExceeded (50-turn or 1800 s cap) | 11 | 12 | 13 | 12 |
 | RepeatedFormatError | 1 | 1 | 1 | 1 |
 
-**Failure taxonomy.** (1) **LimitsExceeded** is the dominant *non-Submitted* exit in every arm
-(11–13 per arm, 28 runs each) — the agent explores but hits the 50-turn / 1800 s cap before converging
-or submitting; it is marginally *highest* in the CodeStruct arm A3 (13) and A4 (12). (2)
-**RepeatedFormatError** (exactly 1 run per arm) is an edit-syntax / repeated-submission loop; notably
-A4's single such run (`youssofal__mtplx-21`, §6.5 case 3) was still graded on its patch content and
-*resolved*. (3) **Submitted-but-unresolved** is the remainder — the patch was produced but failed the
-F2P/P2P gate (a correctness, not an infrastructure, failure). There were **zero infra-unavailable** runs
-and **zero empty patches that resolved**, confirming the failures are capability-bound, not
-harness-bound.
+**Failure taxonomy.** (1) **`LimitsExceeded`** is the most common non-`Submitted` exit in every arm
+(11–13 per arm, 28 runs each) — but it is **not a failure label**: 19 of the 48 capped runs still graded
+`resolved` on the patch they had at the cap (§5.7a). It marks runs that consumed the full 50-turn /
+1800 s budget, nothing more. (2) **`RepeatedFormatError`** (exactly one run per arm) is an edit-syntax /
+repeat-detection exit; A4's single such run (`youssofal__mtplx-21`, §6.5 case 3) was still graded on its
+patch content and *resolved*. (3) **Submitted-but-unresolved** is the remainder — the patch was produced
+and failed the F2P/P2P gate (a correctness, not an infrastructure, failure). (4) **One environmental
+artifact:** `zauberzeug__nicegui-5914` in A1/A2/A3 is the only unresolved non-empty patch in the study
+with **zero failing tests** — a pytest teardown `ERROR`, not a patch defect (§5.7b). There were **zero
+infra-unavailable** runs and **zero empty patches that resolved**, confirming the remainder of the
+failures are capability-bound, not harness-bound.
 
 ### 6.5 Three verified discordant trajectory case studies
 
@@ -520,7 +596,8 @@ all F2P and P2P tests.
   context (to locate `_ToolAwareContentStreamTranslator` quickly) and `readCode`/`editCode` (to make
   a precise, compact edit with the `_marker_prefix_holdback` helper) let A4 solve the hardest
   streaming edge case in fewer steps and a smaller, more complete patch — direct evidence for the
-  **positive Context×Editing interaction** in §5.3 (simple Editing effect at Context=on = +0.1786).
+  **positive Context×Editing interaction** in §5.3 (simple Context effect at Editing=on = +0.1786;
+  the corresponding simple Editing effect at Context=on is +0.1071).
 
 ---
 
@@ -607,11 +684,12 @@ We state these limitations explicitly; none is concealed.
    also means we did not test the full interactive-graph capability at its intended strength — an
    upper-bound on what `Context` could do is unmeasured here.
 
-5. **`step_limit = 50` / 1800 s cap.** LimitsExceeded is the dominant failure mode in the ReAct arms
-   (§6.4). The 50-turn / 1800 s cap can truncate a run that would otherwise resolve, and it affects the
-   ReAct arms more than the structured ones. This is part of the *measured* behaviour (a fair,
-   SWE-bench-standard budget), but it means the A4-vs-ReAct advantage is partly an
-   "edits-converge-faster" effect, not purely a capability one.
+5. **`step_limit = 50` / 1800 s cap.** `LimitsExceeded` is the most common non-`Submitted` exit in every
+   arm (§6.4) — 48 of 112 runs — and **19 of those 48 still resolved** on the patch they held at the cap
+   (§5.7a), including 7 of A4's 12. The cap is therefore not a clean failure signal in either direction:
+   it proves neither truncation nor inability. It remains part of the *measured* behaviour (a fair,
+   SWE-bench-standard budget), but the "edits converge faster" reading of the A4 advantage must be
+   tempered by the fact that a capped patch can be a correct patch.
 
 6. **Python-only scope.** All 28 instances (and the 6 excluded) are Python. The M1 tree-sitter graph and
    M2 SHEI scoring are language-agnostic in design, but this study measures only Python behaviour; we
@@ -621,6 +699,13 @@ We state these limitations explicitly; none is concealed.
    The Latin square controlled for position drift (§4.2), but there is no cross-server/cross-day
    replication; absolute latency (and hence the paired wall-clock test) inherits single-machine variance.
 
+8. **Grading-environment noise (§5.7b).** One instance (`zauberzeug__nicegui-5914`) was graded unresolved
+   in A1/A2/A3 although zero tests failed — a pytest fixture-teardown `ERROR` made the process exit 1.
+   Resolve counts are the raw sandbox verdicts; the §5.7b sensitivity reading is the corrected one. The
+   artefact happens to run *against* the headline claim (it shrinks A4's margin), so it does not inflate
+   the reported effect, but it shows the grader treats process exit codes as truth rather than per-test
+   outcomes, which is a general vulnerability: any teardown-time flake is scored as an agent failure.
+
 ---
 
 ## 9. Reproducibility & Artifact Manifest
@@ -629,7 +714,7 @@ We state these limitations explicitly; none is concealed.
 
 **Gold-gate re-derivation & statistics (this report's data source):**
 ```
-scripts/analyze_lit4arm_n28.py
+python scripts/analyze_lit4arm_n28.py
   -> reads  benchmarks/results/final1_lit4arm_n28_results.json
   -> walks  data/swe-rebench/workspaces/.gold_check_*.json (preregistered candidate order,
             select_preregistered_candidates(DEFAULT_REBENCH_PARQUET), stop at 28th valid)
@@ -638,19 +723,25 @@ scripts/analyze_lit4arm_n28.py
 
 **Original n=28 evaluation run** (112 runs, 4 arms × 28 instances, strictly sequential):
 ```
-benchmarks/eval/runner.py  \
-  --benchmark swe-rebench \
-  --parquet data/swe-rebench/2026_03/instances_2026_03.parquet \
+VLLM_BASE_URL=http://127.0.0.1:18020/v1 VLLM_MODEL_NAME=qwen3.8-27b \
+python -m benchmarks.eval.runner \
+  --benchmark swe-rebench --split 2026_03 \
   --arms A1_react,A2_context,A3_edit,A4_full \
-  --model qwen3.8-27b \
-  --vllm-base-url http://127.0.0.1:18020/v1 \
-  --temperature 1.0 --top-p 0.95 --top-k 20 --max-tokens 8192 --seed 42 \
-  --reasoning-effort medium \
-  --step-limit 50 --wall-time-limit 1800 --grader-timeout 240 \
-  --output benchmarks/results/final1_lit4arm_n28_results.json
+  --step-limit 50 \
+  --output benchmarks/results/final1_lit4arm_n28_results.json \
+  --trajs-dir benchmarks/results/trajs_lit4arm_n28
 ```
-(`--no-graph` and graph-context are arm-gated by `arm_factors`; the 4-arm set is the `lit4arm-v1`
-2×2 factorial from commit `985ebb9`.)
+
+**Runner surface.** `benchmarks/eval/runner.py` exposes exactly `--benchmark`, `--split`,
+`--max-instances`, `--arms`, `--output`, `--trajs-dir`, `--step-limit`, `--verify-gold`, `--no-resume`.
+Model identity and endpoint are read from the `VLLM_MODEL_NAME` / `VLLM_BASE_URL` environment variables
+(`benchmarks/eval/vllm.py`), and all decoding/limit values are module defaults rather than flags:
+`DEFAULT_TEMPERATURE = 1.0`, `DEFAULT_TOP_P = 0.95`, `DEFAULT_TOP_K = 20`, `DEFAULT_SEED = 42`,
+`DEFAULT_REASONING_EFFORT = "medium"`, `DEFAULT_WALL_TIME_LIMIT_SECONDS = 1800`,
+`DEFAULT_GRADER_TIMEOUT_S = 240`. Instances are read from
+`data/swe-rebench/raw/leaderboard-2026_03.parquet` (`DEFAULT_REBENCH_PARQUET`); `2026_03` is the *split*
+name passed to `--split`, not a separate parquet path. Arms carry their own tool surface via
+`arm_factors` in `benchmarks/eval/factorial.py` (the `lit-4arm-v1` 2×2 set from commit `985ebb9`).
 
 ### 9.2 Verification gates (run on the working tree at HEAD)
 
@@ -680,6 +771,12 @@ test files import or depend on `scripts/analyze_lit4arm_n28.py`** (confirmed by 
 script is outside the test gate's dependency closure. The Linux CI gate (732 passed) and the ruff/pyright
 gates are the authoritative clean signals.
 
+**Environment caveat for re-verification.** These gates were executed on the authoring Windows host. In
+the current working tree the project `.venv` does not provide `tree_sitter`, so
+`scripts/analyze_lit4arm_n28.py` cannot import `patchwork.m1_graph` there; the determinism gate must be
+re-run after a clean `uv sync` before it is quoted again. The committed `stats.json` is unaffected by
+that environment repair.
+
 ### 9.3 Artifact manifest
 
 | Path | Role | Status |
@@ -689,29 +786,28 @@ gates are the authoritative clean signals.
 | `benchmarks/results/final1_lit4arm_n28_stats.json` | Machine statistics (arm summary, factorial, McNemar/Cochran, ANOVA, Wilcoxon/Cliff's δ, Latin-square check, 28×4 matrix, gold-gate ledger) | committed (this work) |
 | `docs/final1/lit4arm-n28-report.md` | **This report** | committed (this work) |
 | `data/swe-rebench/workspaces/.gold_check_*.json` | 34 authoritative gold-gate verdicts (6 excluded + 28 admitted) | on-disk (data, not committed) |
-| `data/swe-rebench/2026_03/instances_2026_03.parquet` | 2026_03 release split (110 instances, `created_at` 2026-03-01→2026-05-12) | on-disk (data, not committed) |
-| `benchmarks/results/trajs_lit4arm_n28/` | 112 raw trajectory JSONL + eval JSON (full agent traces, 81 MB) | **on-disk only, NOT committed** |
+| `data/swe-rebench/raw/leaderboard-2026_03.parquet` | SWE-rebench 2026_03 release split (110 instances, `created_at` 2026-03-01→2026-05-12) | on-disk (data, not committed) |
+| `benchmarks/results/trajs_lit4arm_n28/` | 224 files: 112 `.traj.json` agent traces + 112 `.eval.json` graded payloads (80.2 MB) | **committed** (`fe6b727`) |
 
-**Raw-trajectory size decision.** `benchmarks/results/trajs_lit4arm_n28/` is **81 MB** (112 trajectory
-JSONL + per-arm eval JSON). Per the task constraint (do **not** commit raw trajectory blobs > 10 MB),
-this directory is **deliberately excluded from the commit** and is not added to `.gitignore` (it is a
-local analysis artifact, referenced by path in §9.3). The committed `results.json` and `stats.json`
-carry every number this report quotes; the raw trajectories are reproducible by re-running the evaluation
-command in §9.1.
+**Raw-trajectory publication.** `benchmarks/results/trajs_lit4arm_n28/` holds 224 files (80.2 MB; no
+single file above 4.7 MB) and is committed in `fe6b727`, matching the repository's existing practice for
+`benchmarks/results/trajs_rebench/` (81 files, 25.3 MB). The largest trace is a 4.65 MB
+`A4_full.traj.json`. With the trajectories in the repository, every cell of the §7 matrix, every
+tool-call count in §6.1 and both defects in §5.7 are auditable without re-running the 12.6 h evaluation.
 
 ### 9.4 Key commit provenance
 
-| SHA | Subject |
-|---|---|
-| `985ebb9110c452100d69efc8498f3f7b81575d87` | refactor(eval): adopt clean 4-arm `lit4arm-v1` 2×2 factorial (M1 INHERITS/MRO, M2 unweighted SHEI + `traverse_graph`, M3 CodeStruct fidelity, neutral prompts, 10 K truncation) |
-| `5c7457e0d4591e45066f74010d5338f8b20728a3` | docs(mid1): complete SLR with FAST Stream A references (2026 papers) |
-| `6d681cba3f9157e01b553c228e74441b9637b81f` | docs(final1): form12 change log + evidence index |
-| `d3f4c517bd590088f238f1d97cee4cdc509613b6` | eval: gold-gate verification walk (no pre-truncation) + unbuffered arm progress |
-| `92e9b8477943548e26931815b256602571539376` | eval: full-file view budget + 10 K upstream-source truncation (M2) |
-| `cf1ea22d2f66692505779f989b6f9c72232e332e` | eval: unweighted LocAgent 4-level SHEI (M2) |
-| `1e232636e5204139f4f1337839279182195b0b15` | eval: `extract_patch_paths` timestamp/dotfile test-leakage fix |
-| `394c30a` / `f844a4f` | stats: infra-exclusion / complete-case / `agent_wall_s` guards |
-| `2405ef131f179c169515268210f611e62611232e` | **HEAD** — fix(bridge): normalise in-root absolute paths to repo-relative |
+| SHA | Subject | Role in this study |
+|---|---|---|
+| `985ebb9110c452100d69efc8498f3f7b81575d87` | refactor(eval): adopt clean 4-arm `lit4arm-v1` 2×2 factorial (A1_react/A2_context/A3_edit/A4_full) | 4-arm contract, neutral prompt, M1 INHERITS, M2 SHEI + `traverse_graph`, M3 CodeStruct, `stats.py` rewrite |
+| `5c7457e0d4591e45066f74010d5338f8b20728a3` | perf(m2): eliminate O(N) file re-read in EntityIndex L3 signatures | graph-front-end performance (feasibility of the context arms) |
+| `6d681cba3f9157e01b553c228e74441b9637b81f` | fix(benchmarks): bash top-level command + repo_root forward/fail-loud + dedup prompt | agent bridge correctness for the `bash` backbone |
+| `d3f4c517bd590088f238f1d97cee4cdc509613b6` | eval: gold-gate verification walk (no pre-truncation) + unbuffered arm progress | the 34-verdict gold gate and the 28-instance admission walk (§4.4) |
+| `cbf4ae5` | fix(eval): use role-aware test-file reset in SWE-rebench grader | V2 test-file reset in `grade_patch_rebench` (§3.7) |
+| `f844a4f` | feat(eval): add SWE-rebench adapter, V-ready dual-tool-v3 contract, and stats module | benchmark adapter and statistics module |
+| `2405ef131f179c169515268210f611e62611232e` | fix(bridge): normalise in-root absolute paths to repo-relative in container client | path contract for containerised edits |
+| `d0eb1da` | eval(lit4arm-n28): final 4-arm 2×2 factorial report, stats & deterministic re-deriver | the committed `results.json`, `stats.json`, this report and its re-deriver |
+| `fe6b727` | eval(lit4arm-n28): publish 112 raw agent trajectories (4 arms × 28 instances) | the 224-file trajectory tree audited in §5.7 and §6.1 |
 
 ---
 

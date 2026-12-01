@@ -725,6 +725,15 @@ def main(argv: list[str] | None = None) -> int:
         help=f"Per-arm step limit (default: {DEFAULT_STEP_LIMIT})",
     )
     parser.add_argument(
+        "--seed",
+        type=int,
+        default=DEFAULT_SEED,
+        help=(
+            "Sampling seed (default: %(default)s). The seed is part of the "
+            "arm cache fingerprint, so each seed resumes/validates independently."
+        ),
+    )
+    parser.add_argument(
         "--verify-gold",
         action="store_true",
         help="Also run a gold-patch verification pass.",
@@ -776,11 +785,12 @@ def main(argv: list[str] | None = None) -> int:
 
     _LOGGER.info(
         "Launching 4-arm evaluation: %d candidates (target %s instances), "
-        "arms=%s, step_limit=%d, verify_gold=%s",
+        "arms=%s, step_limit=%d, seed=%d, verify_gold=%s",
         len(all_ids),
         args.max_instances if args.max_instances is not None else "all",
         selected_arms,
         args.step_limit,
+        args.seed,
         args.verify_gold,
     )
 
@@ -788,6 +798,7 @@ def main(argv: list[str] | None = None) -> int:
         all_ids,
         arms=selected_arms,
         step_limit=args.step_limit,
+        seed=args.seed,
         out_path=out_path,
         trajectory_dir=trajs_dir,
         resume=resume,

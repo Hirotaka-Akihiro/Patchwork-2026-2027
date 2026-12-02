@@ -1,0 +1,103 @@
+{
+  "arm": "A3_edit",
+  "regime": {
+    "C": 0,
+    "E": 1,
+    "tool_mode": "codestruct"
+  },
+  "cache_config": {
+    "contract": "lit-4arm-v1",
+    "model": "qwen3.8-27b",
+    "step_limit": 50,
+    "reasoning_effort": "medium",
+    "temperature": 1.0,
+    "top_p": 0.95,
+    "top_k": 20,
+    "seed": 44
+  },
+  "instance_id": "schemathesis__schemathesis-4087",
+  "turns": 50,
+  "steps": 50,
+  "exit_status": "LimitsExceeded",
+  "prompt_tokens": 1268479,
+  "completion_tokens": 15242,
+  "reasoning_tokens": 10443,
+  "total_tokens": 1283721,
+  "agent_wall_s": 219.078,
+  "wall_time_s": 225.234,
+  "graph_build_s": 0.0,
+  "tool_calls_by_name": {
+    "readCode": 3
+  },
+  "edit_syntax_rejections": 0,
+  "editor_telemetry": {
+    "mode": "codestruct",
+    "repo_root": null,
+    "edit_calls": 0,
+    "view_calls": 0,
+    "create_calls": 0,
+    "str_replace_calls": 0,
+    "insert_calls": 0,
+    "applied": 0,
+    "changed": 0,
+    "indent_rescues": 0,
+    "compile_gate_rejections": 0,
+    "structural_rejections": 0,
+    "errors": 0,
+    "view_summaries": 0,
+    "view_unit_expansions": 0,
+    "boundary_rejections": 0,
+    "read_unit_calls": 0,
+    "edit_unit_calls": 0,
+    "selector_not_found": 0,
+    "ambiguous_selector": 0,
+    "fuzzy_matches": 0,
+    "tool_calls_by_name": {
+      "readCode": 3
+    },
+    "read_code_calls": 3,
+    "edit_code_calls": 0,
+    "search_entity_calls": 0,
+    "traverse_graph_calls": 0,
+    "edit_syntax_rejections": 0,
+    "graph_build_s": null,
+    "wall_time_s": 219.672,
+    "events": []
+  },
+  "m4_telemetry": null,
+  "finish_length_hits": 0,
+  "bash_tracked_edits": [
+    "cd /testbed && timeout 8 pip download schemathesis==3.19.4 2>&1 | head -5; echo ---; timeout 8 python -c \"import urllib.request; print(urllib.request.urlopen('https://pypi.org', timeout=5).status)\" 2>&1 | tail -1",
+    "cd /testbed && python -c \"import schemathesis; print(schemathesis.__file__)\" && python -c \"import jsonschema_rs, werkzeug; print('ok')\"",
+    "cd /testbed && cat > /tmp/repro.py <<'EOF'\nimport json\nfrom flask import Flask, jsonify, request\n\nschema = {\n    \"openapi\": \"3.1.0\",\n    \"info\": {\"title\": \"Test\", \"version\": \"1.0.0\"},\n    \"paths\": {\n        \"/buyers/{id}\": {\n            \"get\": {\n                \"parameters\": [\n                    {\"name\": \"id\", \"in\": \"path\", \"required\": True, \"schema\": {\"type\": \"string\"}},\n                    {\"name\": \"limit\", \"in\": \"query\", \"required\": False, \"schema\": {\"type\": \"integer\"}},\n                ],\n                \"responses\": {\"200\": {\"description\": \"OK\"}},\n            }\n        }\n    },\n}\n\napp = Flask(__name__)\n\n@app.route(\"/openapi.json\")\ndef spec():\n    return jsonify(schema)\n\n@app.route(\"/buyers/<id>\", methods=[\"GET\"])\ndef buyers(id):\n    return {\"ok\": True}\n\nimport schemathesis\napi = schemathesis.openapi.from_wsgi(\"/openapi.json\", app)\napi.test(check_response=None) if False else None\n\n# Run the engine in negative mode\nfrom schemathesis.config import SchemathesisConfig, GenerationConfig\nfrom schemathesis.engine import from_schema\nfrom schemathesis.generation import GenerationMode\n\nconfig = SchemathesisConfig()\nconfig.operations = config.operations  # noqa\nstream = from_schema(api).fuzz(config)\nfailures = []\nfor event in stream:\n    name = type(event).__name__\n    if \"Failure\" in name or \"Error\" in name:\n        print(\"EVENT:\", name, getattr(event, \"name\", None))\n    if name == \"TestCaseStarted\":\n        try:\n            print(\"CASE:\", event.data.get(\"method\"), event.data.get(\"path\"), event.data.get(\"query\"), event.data.get(\"headers\"), event.data.get(\"cookies\"), event.data.get(\"body\"))\n        except Exception as e:\n            print(\"CASE print err\", e)\n    if name == \"TestCaseFinished\":\n        print(\"  status:\", event.status)\nEOF\npython /tmp/repro.py 2>&1 | head -60",
+    "cd /testbed && sed -i '/config.operations/d' /tmp/repro.py && python /tmp/repro.py 2>&1 | head -80",
+    "cd /testbed && sed -i 's/stream = from_schema(api).fuzz(config)/stream = from_schema(api).fuzz()/' /tmp/repro.py && sed -i '/from schemathesis.config import SchemathesisConfig/d;/from schemathesis.generation import GenerationMode/d' /tmp/repro.py && timeout 300 python /tmp/repro.py 2>&1 | head -100",
+    "cd /testbed && cat > /tmp/repro.py <<'EOF'\nimport json\nfrom flask import Flask, jsonify, request\n\nschema = {\n    \"openapi\": \"3.1.0\",\n    \"info\": {\"title\": \"Test\", \"version\": \"1.0.0\"},\n    \"paths\": {\n        \"/buyers/{id}\": {\n            \"get\": {\n                \"parameters\": [\n                    {\"name\": \"id\", \"in\": \"path\", \"required\": True, \"schema\": {\"type\": \"string\"}},\n                    {\"name\": \"limit\", \"in\": \"query\", \"required\": False, \"schema\": {\"type\": \"integer\"}},\n                ],\n                \"responses\": {\"200\": {\"description\": \"OK\"}},\n            }\n        }\n    },\n}\n\napp = Flask(__name__)\n\n@app.route(\"/openapi.json\")\ndef spec():\n    return jsonify(schema)\n\n@app.route(\"/buyers/<id>\", methods=[\"GET\"])\ndef buyers(id):\n    return {\"ok\": True}\n\nimport schemathesis\napi = schemathesis.openapi.from_wsgi(\"/openapi.json\", app)\n\nfrom schemathesis.engine import from_schema\n\nstream = from_schema(api).fuzz()\nfor event in stream:\n    name = type(event).__name__\n    if \"Failure\" in name:\n        print(\"FAILURE:\", name, getattr(event, \"name\", None))\n    if name == \"EngineFinished\":\n        print(\"FINISHED\", event)\nEOF\ntimeout 600 python /tmp/repro.py 2>&1 | head -100",
+    "cd /testbed && sed -i 's/from_schema(api).fuzz()/from_schema(api).execute()/' /tmp/repro.py && timeout 900 python /tmp/repro.py 2>&1 | head -100",
+    "cd /testbed && sed -i 's/if \"Failure\" in name:/print(name)/' /tmp/repro.py && timeout 900 python /tmp/repro.py 2>&1 | head -60",
+    "cd /testbed && cat > /tmp/repro.py <<'EOF'\nimport json\nfrom flask import Flask, jsonify, request\n\nschema = {\n    \"openapi\": \"3.1.0\",\n    \"info\": {\"title\": \"Test\", \"version\": \"1.0.0\"},\n    \"paths\": {\n        \"/buyers/{id}\": {\n            \"get\": {\n                \"parameters\": [\n                    {\"name\": \"id\", \"in\": \"path\", \"required\": True, \"schema\": {\"type\": \"string\"}},\n                    {\"name\": \"limit\", \"in\": \"query\", \"required\": False, \"schema\": {\"type\": \"integer\"}},\n                ],\n                \"responses\": {\"200\": {\"description\": \"OK\"}},\n            }\n        }\n    },\n}\n\napp = Flask(__name__)\n\n@app.route(\"/openapi.json\")\ndef spec():\n    return jsonify(schema)\n\n@app.route(\"/buyers/<id>\", methods=[\"GET\"])\ndef buyers(id):\n    return {\"ok\": True}\n\nimport schemathesis\napi = schemathesis.openapi.from_wsgi(\"/openapi.json\", app)\n\nfrom schemathesis.engine import from_schema\n\nstream = from_schema(api).execute()\nfor event in stream:\n    name = type(event).__name__\n    if name == \"EngineStarted\":\n        print(\"STARTED\")\n    elif name == \"EngineFinished\":\n        print(\"FINISHED\", event.payload)\n    elif \"Failure\" in name:\n        print(\"FAILURE:\", name, getattr(event, \"name\", None))\n    elif name == \"PhaseStarted\":\n        print(\"PHASE:\", event.name, \"reason:\", getattr(event, \"skip_reason\", None))\n    elif name == \"PhaseFinished\":\n        print(\"PHASE DONE:\", event.name)\nEOF\ntimeout 900 python /tmp/repro.py 2>&1 | head -60",
+    "cd /testbed && cat > /tmp/repro.py <<'EOF'\nimport json\nfrom flask import Flask, jsonify, request\n\nschema = {\n    \"openapi\": \"3.1.0\",\n    \"info\": {\"title\": \"Test\", \"version\": \"1.0.0\"},\n    \"paths\": {\n        \"/buyers/{id}\": {\n            \"get\": {\n                \"parameters\": [\n                    {\"name\": \"id\", \"in\": \"path\", \"required\": True, \"schema\": {\"type\": \"string\"}},\n                    {\"name\": \"limit\", \"in\": \"query\", \"required\": False, \"schema\": {\"type\": \"integer\"}},\n                ],\n                \"responses\": {\"200\": {\"description\": \"OK\"}},\n            }\n        }\n    },\n}\n\napp = Flask(__name__)\n\n@app.route(\"/openapi.json\")\ndef spec():\n    return jsonify(schema)\n\n@app.route(\"/buyers/<id>\", methods=[\"GET\"])\ndef buyers(id):\n    return {\"ok\": True}\n\nimport schemathesis\napi = schemathesis.openapi.from_wsgi(\"/openapi.json\", app)\n\nfrom schemathesis.engine import from_schema, events\n\nstream = from_schema(api).execute()\nfor event in stream:\n    name = type(event).__name__\n    if name == \"EngineFinished\":\n        print(\"FINISHED\", event.payload)\n    elif name in (\"PhaseStarted\", \"PhaseFinished\"):\n        print(name, event.phase.name, \"status:\", getattr(event, \"status\", None))\n    elif name == \"ScenarioFinished\":\n        status = event.status\n        print(\"SCENARIO:\", event.label, \"status:\", status, \"failures:\", [getattr(f, \"name\", None) for f in getattr(event, \"failures\", [])])\n        for f in getattr(event, \"failures\", []):\n            print(\"   FAIL:\", repr(f))\n    elif name == \"NonFatalError\":\n        print(\"NONFATAL:\", getattr(event, \"name\", None))\n    elif name == \"FatalError\":\n        print(\"FATAL:\", event.exception)\nEOF\ntimeout 900 python /tmp/repro.py 2>&1 | head -60",
+    "cd /testbed && sed -i 's/print(\"NONFATAL:\", getattr(event, \"name\", None))/print(\"NONFATAL:\", getattr(event, \"name\", None), repr(getattr(event, \"exception\", getattr(event, \"error\", None))))/' /tmp/repro.py && timeout 900 python /tmp/repro.py 2>&1 | grep NONFATAL | sort -u | head"
+  ],
+  "patch_bytes": 0,
+  "patch_diff": "",
+  "grade": {
+    "resolved": false,
+    "patch_empty": true,
+    "image": "swerebench/sweb.eval.x86_64.schemathesis_1776_schemathesis-4087:latest",
+    "fail_to_pass_passed": 0,
+    "fail_to_pass_total": 2,
+    "pass_to_pass_passed": 0,
+    "pass_to_pass_total": 105,
+    "sandbox_outcome": {
+      "status": "failed",
+      "pass_count": 0,
+      "fail_count": 0,
+      "failure_summary": "empty patch diff generated by agent",
+      "exit_code": null,
+      "duration_s": 0.0,
+      "stdout": "",
+      "stderr": ""
+    }
+  }
+}

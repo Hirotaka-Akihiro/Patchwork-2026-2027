@@ -1,0 +1,103 @@
+{
+  "arm": "A4_full",
+  "regime": {
+    "C": 1,
+    "E": 1,
+    "tool_mode": "full"
+  },
+  "cache_config": {
+    "contract": "lit-4arm-v1",
+    "model": "qwen3.8-27b",
+    "step_limit": 50,
+    "reasoning_effort": "medium",
+    "temperature": 1.0,
+    "top_p": 0.95,
+    "top_k": 20,
+    "seed": 44
+  },
+  "instance_id": "tobymao__sqlglot-7479",
+  "turns": 50,
+  "steps": 50,
+  "exit_status": "LimitsExceeded",
+  "prompt_tokens": 1370693,
+  "completion_tokens": 24221,
+  "reasoning_tokens": 18708,
+  "total_tokens": 1394914,
+  "agent_wall_s": 305.078,
+  "wall_time_s": 323.375,
+  "graph_build_s": 10.734,
+  "tool_calls_by_name": {
+    "readCode": 1,
+    "editCode": 2
+  },
+  "edit_syntax_rejections": 2,
+  "editor_telemetry": {
+    "mode": "full",
+    "repo_root": "data\\swe-rebench\\workspaces\\tobymao__sqlglot-7479",
+    "edit_calls": 0,
+    "view_calls": 0,
+    "create_calls": 0,
+    "str_replace_calls": 0,
+    "insert_calls": 0,
+    "applied": 0,
+    "changed": 0,
+    "indent_rescues": 0,
+    "compile_gate_rejections": 0,
+    "structural_rejections": 0,
+    "errors": 2,
+    "view_summaries": 0,
+    "view_unit_expansions": 0,
+    "boundary_rejections": 0,
+    "read_unit_calls": 0,
+    "edit_unit_calls": 0,
+    "selector_not_found": 0,
+    "ambiguous_selector": 0,
+    "fuzzy_matches": 0,
+    "tool_calls_by_name": {
+      "readCode": 1,
+      "editCode": 2
+    },
+    "read_code_calls": 1,
+    "edit_code_calls": 2,
+    "search_entity_calls": 0,
+    "traverse_graph_calls": 0,
+    "edit_syntax_rejections": 2,
+    "graph_build_s": 10.734,
+    "wall_time_s": 305.422,
+    "events": []
+  },
+  "m4_telemetry": null,
+  "finish_length_hits": 0,
+  "bash_tracked_edits": [
+    "cd /testbed && python -c \"\nfrom sqlglot import parse_one\nfrom sqlglot import expressions as exp\nfor sql in (\n    'SELECT AI.EMBED(\\\"hello\\\")',\n    'SELECT AI.SIMILARITY(\\\"a\\\", \\\"b\\\")',\n    'SELECT AI.GENERATE(\\\"Write a haiku\\\")',\n):\n    expr = parse_one(sql, dialect='bigquery')\n    node = expr.expressions[0]\n    print(sql)\n    print('top:', type(node).__name__)\n    print('dump:', repr(node))\n    print('roundtrip:', expr.sql(dialect='bigquery'))\n\"",
+    "cd /testbed && git log --oneline -5 && python -c \"import sqlglot; print(sqlglot.__version__)\"",
+    "cd /testbed && python -c \"\nimport sqlglot\nprint(sqlglot.transpile('SELECT * FROM AI.FORECAST(TABLE t, data_col => d, horizon => 2)', read='bigquery', write='bigquery'))\nprint(sqlglot.transpile('SELECT ML.PREDICT(MODEL m, TABLE t)', read='bigquery', write='bigquery'))\nprint(sqlglot.transpile('SELECT * FROM AI.FORECAST(TABLE t)', read='bigquery', write='duckdb'))\n\"",
+    "cd /testbed && python -c \"\nimport sqlglot\nimport sqlglot.expressions as exp\ne = sqlglot.parse_one('SELECT * FROM AI.FORECAST(TABLE t)', read='bigquery')\nimport traceback\nnode = list(e.find_all(exp.AIForecast))[0]\nprint(repr(node))\nprint(node.sql(dialect='bigquery'))\n\"",
+    "cd /testbed && python -c \"\nimport sqlglot\ne = sqlglot.parse_one('SELECT * FROM AI.FORECAST(TABLE t)', read='bigquery')\nprint(repr(e))\nprint(e.sql(dialect='bigquery'))\n\"",
+    "cd /testbed && python - <<'EOF'\nimport io\npath = 'sqlglot/expressions/functions.py'\nsrc = open(path).read()\nanchor = \"class AIForecast(Expression, Func):\"\nnew = '''class AIGenerate(Expression, Func):\n    # AI.GENERATE(text [, model [, options]])\n    arg_types = {\"this\": True, \"model\": False, \"options\": False}\n\n\nclass AIEmbed(Expression, Func):\n    # AI.EMBED(content [, model [, options]])\n    arg_types = {\"this\": True, \"model\": False, \"options\": False}\n\n\nclass AISimilarity(Expression, Func):\n    # AI.SIMILARITY(left, right)\n    arg_types = {\"this\": True, \"expression\": True}\n\n\n'''\nassert src.count(anchor) == 1\nsrc = src.replace(anchor, new + anchor)\nopen(path, 'w').write(src)\nprint(\"done\")\nEOF\npython -c \"import sqlglot.expressions as exp; print(exp.AIGenerate, exp.AIEmbed, exp.AISimilarity)\"",
+    "cd /testbed && pip show sqlglotc 2>/dev/null | head -4; python -c \"\nimport sqlglot.parsers.bigquery as m\nprint(m.__file__)\nimport sqlglot.expressions.functions as f\nprint(f.__file__)\n\"",
+    "cd /testbed && python - <<'EOF'\npath = 'sqlglot/parsers/bigquery.py'\nsrc = open(path).read()\n\n# 1. add the parse method before _parse_ml\nanchor = \"    def _parse_ml(self, expr_type: type[E], **kwargs: t.Any) -> E:\"\nmethod = '''    def _parse_ai_generate_or_embed(self, expr_type: type[E]) -> E:\n        # AI.EMBED(content [, model [, options]]) and AI.GENERATE(text [, model [, options]])\n        this = self._parse_bitwise()\n\n        model = None\n        options = None\n        if self._match(TokenType.COMMA):\n            if self._match_text_seq(\"MODEL\"):\n                model = self._parse_table()\n                options = self._match(TokenType.COMMA) and self._parse_bitwise()\n            else:\n                options = self._parse_bitwise()\n\n        return self.expression(expr_type(this=this, model=model, options=options))\n\n'''\nassert src.count(anchor) == 1\nsrc = src.replace(anchor, method + anchor)\n\n# 2. FUNCTION_PARSERS entries\nanchor2 = '        \"FORECAST\": lambda self: self._parse_forecast(),'\nassert src.count(anchor2) == 1\nsrc = src.replace(\n    anchor2,\n    '        \"EMBED\": lambda self: self._parse_ai_generate_or_embed(exp.AIEmbed),\\n'\n    '        \"FORECAST\": lambda self: self._parse_forecast(),\\n'\n    '        \"GENERATE\": lambda self: self._parse_ai_generate_or_embed(exp.AIGenerate),\\n'\n    '        \"SIMILARITY\": exp.AISimilarity.from_arg_list,',\n)\n\nopen(path, 'w').write(src)\nprint(\"done\")\nEOF\npython -c \"import sqlglot.parsers.bigquery\" ",
+    "cd /testbed && python - <<'EOF'\npath = 'sqlglot/parsers/bigquery.py'\nsrc = open(path).read()\n\n# SIMILARITY belongs in FUNCTIONS (from_arg_list takes an args list, not self)\nbad = '''        \"FORECAST\": lambda self: self._parse_forecast(),\n        \"GENERATE\": lambda self: self._parse_ai_generate_or_embed(exp.AIGenerate),\n        \"SIMILARITY\": exp.AISimilarity.from_arg_list,'''\ngood = '''        \"FORECAST\": lambda self: self._parse_forecast(),\n        \"GENERATE\": lambda self: self._parse_ai_generate_or_embed(exp.AIGenerate),'''\nassert src.count(bad) == 1\nsrc = src.replace(bad, good)\n\nanchor = '        \"SHA1\": exp.SHA1Digest.from_arg_list,'\nassert src.count(anchor) == 1\nsrc = src.replace(anchor, '        \"SHA1\": exp.SHA1Digest.from_arg_list,\\n        \"SIMILARITY\": exp.AISimilarity.from_arg_list,')\n\nopen(path, 'w').write(src)\nprint(\"ok\")\nEOF"
+  ],
+  "patch_bytes": 2850,
+  "patch_diff": "diff --git a/sqlglot/expressions/functions.py b/sqlglot/expressions/functions.py\nindex 757ecbab..b121a05c 100644\n--- a/sqlglot/expressions/functions.py\n+++ b/sqlglot/expressions/functions.py\n@@ -353,6 +353,21 @@ class MLForecast(Expression, Func):\n     arg_types = {\"this\": True, \"expression\": False, \"params_struct\": False}\n \n \n+class AIGenerate(Expression, Func):\n+    # AI.GENERATE(text [, model [, options]])\n+    arg_types = {\"this\": True, \"model\": False, \"options\": False}\n+\n+\n+class AIEmbed(Expression, Func):\n+    # AI.EMBED(content [, model [, options]])\n+    arg_types = {\"this\": True, \"model\": False, \"options\": False}\n+\n+\n+class AISimilarity(Expression, Func):\n+    # AI.SIMILARITY(left, right)\n+    arg_types = {\"this\": True, \"expression\": True}\n+\n+\n class AIForecast(Expression, Func):\n     arg_types = {\n         \"this\": True,\ndiff --git a/sqlglot/parsers/bigquery.py b/sqlglot/parsers/bigquery.py\nindex 64b6042f..bee7aad5 100644\n--- a/sqlglot/parsers/bigquery.py\n+++ b/sqlglot/parsers/bigquery.py\n@@ -213,6 +213,7 @@ class BigQueryParser(parser.Parser):\n         \"LENGTH\": lambda args: exp.Length(this=seq_get(args, 0), binary=True),\n         \"MD5\": exp.MD5Digest.from_arg_list,\n         \"SHA1\": exp.SHA1Digest.from_arg_list,\n+        \"SIMILARITY\": exp.AISimilarity.from_arg_list,\n         \"NORMALIZE_AND_CASEFOLD\": lambda args: exp.Normalize(\n             this=seq_get(args, 0), form=seq_get(args, 1), is_casefold=True\n         ),\n@@ -288,7 +289,9 @@ class BigQueryParser(parser.Parser):\n         \"GENERATE_INT\": lambda self: self._parse_generate(exp.GenerateInt),\n         \"GENERATE_DOUBLE\": lambda self: self._parse_generate(exp.GenerateDouble),\n         \"VECTOR_SEARCH\": lambda self: self._parse_vector_search(),\n+        \"EMBED\": lambda self: self._parse_ai_generate_or_embed(exp.AIEmbed),\n         \"FORECAST\": lambda self: self._parse_forecast(),\n+        \"GENERATE\": lambda self: self._parse_ai_generate_or_embed(exp.AIGenerate),\n     }\n \n     NO_PAREN_FUNCTIONS: t.ClassVar = {\n@@ -578,6 +581,21 @@ class BigQueryParser(parser.Parser):\n \n         return expr\n \n+    def _parse_ai_generate_or_embed(self, expr_type: type[E]) -> E:\n+        # AI.EMBED(content [, model [, options]]) and AI.GENERATE(text [, model [, options]])\n+        this = self._parse_bitwise()\n+\n+        model = None\n+        options = None\n+        if self._match(TokenType.COMMA):\n+            if self._match_text_seq(\"MODEL\"):\n+                model = self._parse_table()\n+                options = self._match(TokenType.COMMA) and self._parse_bitwise()\n+            else:\n+                options = self._parse_bitwise()\n+\n+        return self.expression(expr_type(this=this, model=model, options=options))\n+\n     def _parse_ml(self, expr_type: type[E], **kwargs: t.Any) -> E:\n         self._match_text_seq(\"MODEL\")\n         this = self._parse_table()\n",
+  "grade": {
+    "resolved": false,
+    "patch_empty": false,
+    "image": "swerebench/sweb.eval.x86_64.tobymao_1776_sqlglot-7479:latest",
+    "fail_to_pass_passed": 0,
+    "fail_to_pass_total": 1,
+    "pass_to_pass_passed": 57,
+    "pass_to_pass_total": 57,
+    "sandbox_outcome": {
+      "status": "failed",
+      "pass_count": 57,
+      "fail_count": 1,
+      "failure_summary": "=========================\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_annotate_timestamps\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_approx_quantiles\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_approx_quantiles_to_duckdb\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_approx_qunatiles\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_array_agg\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_array_concat\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_avoid_generating_nested_comment\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_bignumeric\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_bigquery\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_bit_aggs\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_bitwise_and\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_bitwise_not\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_cast_format_with_parentheses\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_concat\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_convert\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_declare\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_errors\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_format_temporal\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_gap_fill\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_generate_date_array\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_identifier_meta\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_inline_constructor\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_json_array\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_json_extract\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_json_extract_array\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_json_lax\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_j",
+      "exit_code": 1,
+      "duration_s": 1.531,
+      "stdout": "(Stripping trailing CRs from patch; use --binary to disable.)\npatching file sqlglot/expressions/functions.py\n(Stripping trailing CRs from patch; use --binary to disable.)\npatching file sqlglot/parsers/bigquery.py\n(Stripping trailing CRs from patch; use --binary to disable.)\npatching file tests/dialects/test_bigquery.py\n============================= test session starts ==============================\ncollected 58 items\n\ntests/dialects/test_bigquery.py .............................F.......... [ 68%]\n..................                                                       [100%]\n\n=================================== FAILURES ===================================\nE   AssertionError: \"SELECT AI.EMBED('hello')\" != \"SELECT AI.A_I_EMBED('hello')\"\n    - SELECT AI.EMBED('hello')\n    + SELECT AI.A_I_EMBED('hello')\n    ?           ++++\n/opt/conda/envs/testbed/lib/python3.13/unittest/case.py:732: AssertionError: \"SELECT AI.EMBED('hello')\" != \"SELECT AI.A_I_EMBED('hello')\"\n==================================== PASSES ====================================\n=========================== short test summary info ============================\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_annotate_timestamps\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_approx_quantiles\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_approx_quantiles_to_duckdb\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_approx_qunatiles\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_array_agg\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_array_concat\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_avoid_generating_nested_comment\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_bignumeric\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_bigquery\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_bit_aggs\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_bitwise_and\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_bitwise_not\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_cast_format_with_parentheses\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_concat\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_convert\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_declare\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_errors\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_format_temporal\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_gap_fill\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_generate_date_array\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_identifier_meta\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_inline_constructor\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_json_array\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_json_extract\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_json_extract_array\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_json_lax\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_json_object\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_md5\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_merge\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_mod\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_models\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_null_ordering\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_null_ordering_in_analytic_functions\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_override_normalization_strategy\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_pseudocolumns\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_pushdown_cte_column_names\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_quoted_identifier_meta\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_range_type\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_regexp_extract\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_remove_precision_parameterized_types\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_rename_table\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_round\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_safe_math_funcs\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_select_as_struct\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_set_operations\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_string_agg\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_to_hex\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_to_json_string\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_unix_micros\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_unix_millis\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_unix_seconds\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_unnest\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_unnest_with_offset\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_user_defined_functions\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_warnings\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_week\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_with_offset\nFAILED tests/dialects/test_bigquery.py::TestBigQuery::test_ml_functions - Ass...\n========================= 1 failed, 57 passed in 0.82s =========================\nPW_REBENCH_RC=1\n",
+      "stderr": ""
+    }
+  }
+}

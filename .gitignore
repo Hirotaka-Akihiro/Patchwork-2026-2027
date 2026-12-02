@@ -112,3 +112,6 @@ venv.bak/
 # Remotion render exports
 defense/deck/remotion/out/
 defense/deck/remotion/node_modules/
+
+# Local run logs (operational, not artefacts)
+logs/

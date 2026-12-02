@@ -1,0 +1,99 @@
+{
+  "arm": "A3_edit",
+  "regime": {
+    "C": 0,
+    "E": 1,
+    "tool_mode": "codestruct"
+  },
+  "cache_config": {
+    "contract": "lit-4arm-v1",
+    "model": "qwen3.8-27b",
+    "step_limit": 50,
+    "reasoning_effort": "medium",
+    "temperature": 1.0,
+    "top_p": 0.95,
+    "top_k": 20,
+    "seed": 44
+  },
+  "instance_id": "youssofal__mtplx-21",
+  "turns": 39,
+  "steps": 39,
+  "exit_status": "RepeatedFormatError",
+  "prompt_tokens": 851309,
+  "completion_tokens": 68510,
+  "reasoning_tokens": 9430,
+  "total_tokens": 919819,
+  "agent_wall_s": 620.0,
+  "wall_time_s": 627.391,
+  "graph_build_s": 0.0,
+  "tool_calls_by_name": {
+    "readCode": 8,
+    "editCode": 7
+  },
+  "edit_syntax_rejections": 0,
+  "editor_telemetry": {
+    "mode": "codestruct",
+    "repo_root": null,
+    "edit_calls": 0,
+    "view_calls": 0,
+    "create_calls": 0,
+    "str_replace_calls": 0,
+    "insert_calls": 0,
+    "applied": 0,
+    "changed": 0,
+    "indent_rescues": 0,
+    "compile_gate_rejections": 0,
+    "structural_rejections": 0,
+    "errors": 2,
+    "view_summaries": 0,
+    "view_unit_expansions": 0,
+    "boundary_rejections": 0,
+    "read_unit_calls": 0,
+    "edit_unit_calls": 0,
+    "selector_not_found": 0,
+    "ambiguous_selector": 0,
+    "fuzzy_matches": 0,
+    "tool_calls_by_name": {
+      "readCode": 8,
+      "editCode": 7
+    },
+    "read_code_calls": 8,
+    "edit_code_calls": 7,
+    "search_entity_calls": 0,
+    "traverse_graph_calls": 0,
+    "edit_syntax_rejections": 0,
+    "graph_build_s": null,
+    "wall_time_s": 620.421,
+    "events": []
+  },
+  "m4_telemetry": null,
+  "finish_length_hits": 0,
+  "bash_tracked_edits": [
+    "sed -n 1,60p /testbed/tests/test_server_openai.py; cd /testbed && python -c \"import mtplx.server.openai as o; print(o.__file__)\" 2>&1 | tail -3",
+    "cd /testbed && python - <<'EOF'\nimport re\npath = \"mtplx/server/openai.py\"\nsrc = open(path).read()\n\n# Add marker regexes near the other tool-call regexes\nanchor = '''_TOOL_PARAMETER_BLOCK_RE = re.compile(\n    r\"",
+    "cd /testbed && python3 - <<'PYEOF'\npath = \"mtplx/server/openai.py\"\nsrc = open(path).read()\ndup = '_TOOL_CALL_START_RE = re.compile(r\"<tool_call\", re.IGNORECASE)\\n_TOOL_CALL_CLOSE_RE = re.compile(r\"_' + 'K'\", re.IGNORECASE)'\nPYEOF\necho skip",
+    "cd /testbed && cat > /tmp/fix1.py <<'PYEOF'\npath = \"mtplx/server/openai.py\"\nsrc = open(path).read()\n\nclose_open = \"<\" + \"tool_call>\"\ndup = (\n    '_TOOL_CALL_START_RE = re.compile(r\"<tool_call\", re.IGNORECASE)\\n'\n    '_TOOL_CALL_CLOSE_RE = re.compile(r\"' + close_open + '\", re.IGNORECASE)\\n'\n    '\\n\\n'\n    'def _tool_call_block_closed(text: str) -> bool:\\n'\n    '    \"\"\"True if ``text`` contains a complete, case-insensitive\\n'\n    '    ``tool_call`` block (opening and closing tags both present).\"\"\"'\n    .replace(\"opening and closing tags both present\", \"opening and closing tags\")\n    + '\\n'\n    '    match = _TOOL_CALL_BLOCK_RE.search(text)\\n'\n    '    return match is not None and match.group(0).strip() != \"\"\\n'\n)\nPYEOF\necho written",
+    "cd /testbed && cat > /tmp/dedup.py <<'PYEOF'\nimport re\npath = \"mtplx/server/openai.py\"\nsrc = open(path).read()\n\nstart_re = re.compile(r\"_TOOL_CALL_START_RE = re\\.compile\\(r\\\"<tool_call\\\", re\\.IGNORECASE\\)\\n\")\n# The first occurrence is the one directly before _tool_protocol_error;\n# remove that one (the later duplicate sits right after the func, out of place).\npositions = [m.start() for m in start_re.finditer(src)]\nprint(\"occurrences:\", positions)\nassert len(positions) == 2\n\n# Build the exact text of the first block including its helper def.\nfirst = src[positions[0]:]\n# find end: up to (exclusive) the line \"def _tool_protocol_error\"\nend = first.index(\"def _tool_protocol_error\")\nblock = first[:end]\nprint(\"removing:\", repr(block))\nsrc = src[:positions[0]] + src[positions[0] + len(block):]\nopen(path, \"w\").write(src)\nPYEOF\npython3 /tmp/dedup.py && sed -n 1049,1080p mtplx/server/openai.py"
+  ],
+  "patch_bytes": 8890,
+  "patch_diff": "diff --git a/mtplx/server/openai.py b/mtplx/server/openai.py\nindex 002afe8..4a3ad21 100644\n--- a/mtplx/server/openai.py\n+++ b/mtplx/server/openai.py\n@@ -1053,6 +1053,15 @@ _TOOL_PARAMETER_BLOCK_RE = re.compile(\n \n def _tool_protocol_error(message: str) -> HTTPException:\n     return HTTPException(status_code=422, detail=f\"malformed tool_call: {message}\")\n+_TOOL_CALL_START_RE = re.compile(r\"<tool_call\", re.IGNORECASE)\n+_TOOL_CALL_CLOSE_RE = re.compile(r\"</tool_call>\", re.IGNORECASE)\n+\n+\n+def _tool_call_block_closed(text: str) -> bool:\n+    \"\"\"True if ``text`` contains a complete, case-insensitive\n+    ``<tool_call> ... </tool_call>`` block.\"\"\"\n+    match = _TOOL_CALL_BLOCK_RE.search(text)\n+    return match is not None and match.group(0).strip() != \"\"\n \n \n def _tool_spec_name(tool: dict[str, Any]) -> str | None:\n@@ -1297,7 +1306,15 @@ def _stream_tool_call_deltas(\n \n \n class _ToolAwareContentStreamTranslator:\n-    \"\"\"Translate streamed assistant text into OpenAI tool-call deltas when needed.\"\"\"\n+    \"\"\"Translate streamed assistant text into OpenAI tool-call deltas.\n+\n+    The stream is inspected as it arrives rather than only at the start,\n+    so a response that begins with preamble prose and *later* emits\n+    ``tool_call`` markup is still split correctly: text before the first\n+    marker is streamed as ``content`` deltas, the marker onward is parsed\n+    and emitted as ``tool_calls`` deltas. Pure tool-only responses (marker\n+    on the first byte) and pure text responses behave as before.\n+    \"\"\"\n \n     _START_MARKER = \"<tool_call\"\n \n@@ -1309,9 +1326,12 @@ class _ToolAwareContentStreamTranslator:\n     ) -> None:\n         self._tools = tools\n         self._argument_chunk_chars = max(1, int(argument_chunk_chars))\n-        self._pending = \"\"\n-        self._trailing = \"\"\n-        self._mode = \"passthrough\" if not tools else \"undecided\"\n+        self._content_pending = \"\"\n+        self._tool_pending = \"\"\n+        # \"undecided\" -> scanning for a tool_call marker;\n+        # \"tool\" -> marker seen, buffering/parsing tool_call blocks;\n+        # \"streamed\" -> tool calls parsed and deltas emitted.\n+        self._tool_call_mode = \"undecided\"\n         self.tool_calls: list[dict[str, Any]] | None = None\n \n     @property\n@@ -1321,61 +1341,93 @@ class _ToolAwareContentStreamTranslator:\n     def feed(self, field: str, text: str) -> list[dict[str, Any]]:\n         if not text:\n             return []\n-        if field != \"content\" or self._mode == \"passthrough\":\n+        if field != \"content\" or not self._tools:\n             return [{field: text}]\n-        if self._mode == \"content\":\n-            return [{\"content\": text}]\n-        if self._mode == \"done\":\n-            self._trailing += text\n-            return []\n \n-        self._pending += text\n-        if self._mode == \"tool\":\n-            return self._tool_deltas_if_complete(final=False)\n-\n-        stripped = self._pending.lstrip()\n-        if not stripped:\n+        if self._tool_call_mode == \"streamed\":\n+            self._tool_pending += text\n+            if _TOOL_CALL_START_RE.search(text):\n+                # A further tool_call block is starting (the model may\n+                # emit several in a single response).\n+                if _tool_call_block_closed(self._tool_pending):\n+                    return self._stream_tool_deltas()\n+                return []\n+            if text.strip():\n+                raise _tool_protocol_error(\"text after tool_call block\")\n             return []\n-        lowered = stripped.lower()\n-        if lowered.startswith(self._START_MARKER):\n-            self._mode = \"tool\"\n-            return self._tool_deltas_if_complete(final=False)\n-        if self._START_MARKER.startswith(lowered):\n+\n+        if self._tool_call_mode == \"tool\":\n+            self._tool_pending += text\n+            if _tool_call_block_closed(self._tool_pending):\n+                return self._stream_tool_deltas()\n             return []\n \n-        self._mode = \"content\"\n-        content = self._pending\n-        self._pending = \"\"\n-        return [{\"content\": content}]\n+        # Undecided: accumulate and look for the first tool_call marker.\n+        self._content_pending += text\n+        match = _TOOL_CALL_START_RE.search(self._content_pending)\n+        if match is not None:\n+            prefix = self._content_pending[: match.start()]\n+            tool_text = self._content_pending[match.start():]\n+            self._content_pending = \"\"\n+            self._tool_pending = tool_text\n+            self._tool_call_mode = \"tool\"\n+            if prefix.strip():\n+                # Genuine preamble text precedes the marker: emit it as\n+                # content, then continue in tool mode from the marker.\n+                deltas: list[dict[str, Any]] = [{\"content\": prefix}]\n+            else:\n+                # The marker is the first non-space token: the whole\n+                # buffer is tool text (leading whitespace is skipped).\n+                deltas = []\n+            if _tool_call_block_closed(self._tool_pending):\n+                deltas.extend(self._stream_tool_deltas())\n+            return deltas\n+\n+        # No marker yet. Emit content opportunistically, holding back the\n+        # tail that could still complete a \"<tool_call\" marker start.\n+        hold = self._max_marker_prefix_len(self._content_pending)\n+        if len(self._content_pending) > hold:\n+            content = self._content_pending[: len(self._content_pending) - hold]\n+            self._content_pending = self._content_pending[len(content):]\n+            return [{\"content\": content}]\n+        return []\n \n     def finish(self) -> list[dict[str, Any]]:\n-        if self._mode == \"tool\":\n-            return self._tool_deltas_if_complete(final=True)\n-        if self._mode == \"done\":\n-            if self._trailing.strip():\n-                raise _tool_protocol_error(\"text after tool_call block\")\n+        if self._tool_call_mode == \"tool\":\n+            if not _tool_call_block_closed(self._tool_pending):\n+                raise _tool_protocol_error(\"unclosed <tool_call> block\")\n+            return self._stream_tool_deltas()\n+        if self._tool_call_mode == \"streamed\":\n+            if _tool_call_block_closed(self._tool_pending):\n+                return self._stream_tool_deltas()\n+            if self._tool_pending.strip():\n+                raise _tool_protocol_error(\"unclosed </tool_call> block\")\n             return []\n-        if self._pending:\n-            content = self._pending\n-            self._pending = \"\"\n-            self._mode = \"content\"\n+        if self._content_pending:\n+            content = self._content_pending\n+            self._content_pending = \"\"\n             return [{\"content\": content}]\n         return []\n \n-    def _tool_deltas_if_complete(self, *, final: bool) -> list[dict[str, Any]]:\n-        if not final:\n-            return []\n-        tool_calls = _parse_generated_tool_calls(self._pending, tools=self._tools)\n+    def _stream_tool_deltas(self) -> list[dict[str, Any]]:\n+        tool_calls = _parse_generated_tool_calls(\n+            self._tool_pending, tools=self._tools\n+        )\n         if not tool_calls:\n-            if final:\n-                content = self._pending\n-                self._pending = \"\"\n-                self._mode = \"content\"\n-                return [{\"content\": content}]\n+            # No parseable block (e.g. the model merely mentioned the\n+            # markup in prose). Fall back to treating it as content.\n+            self._content_pending = self._tool_pending\n+            self._tool_pending = \"\"\n+            self._tool_call_mode = \"undecided\"\n+            hold = self._max_marker_prefix_len(self._content_pending)\n+            if len(self._content_pending) > hold:\n+                prefix = self._content_pending[: len(self._content_pending) - hold]\n+                self._content_pending = self._content_pending[len(prefix):]\n+                return [{\"content\": prefix}]\n             return []\n         self.tool_calls = tool_calls\n-        self._pending = \"\"\n-        self._mode = \"done\"\n+        self._tool_pending = \"\"\n+        self._tool_call_mode = \"streamed\"\n         return list(\n             _stream_tool_call_deltas(\n                 tool_calls,\n@@ -1383,6 +1435,17 @@ class _ToolAwareContentStreamTranslator:\n             )\n         )\n \n+    @classmethod\n+    def _max_marker_prefix_len(cls, text: str) -> int:\n+        \"\"\"Length of the longest suffix of ``text`` that is a prefix of a\n+        case-insensitive ``<tool_call`` marker start.\"\"\"\n+        lowered = text.lower()\n+        max_len = 0\n+        for length in range(1, len(cls._START_MARKER) + 1):\n+            if lowered.endswith(cls._START_MARKER[:length]):\n+                max_len = length\n+        return max_len\n+\n \n def _template_tool_call(tool_call: dict[str, Any]) -> dict[str, Any]:\n     function = tool_call.get(\"function\")\n",
+  "grade": {
+    "resolved": false,
+    "patch_empty": false,
+    "image": "swerebench/sweb.eval.x86_64.youssofal_1776_mtplx-21:latest",
+    "fail_to_pass_passed": 0,
+    "fail_to_pass_total": 4,
+    "pass_to_pass_passed": 3,
+    "pass_to_pass_total": 5,
+    "sandbox_outcome": {
+      "status": "failed",
+      "pass_count": 3,
+      "fail_count": 6,
+      "failure_summary": "=========================\nPASSED tests/test_tool_aware_stream_translator.py::test_no_tools_passthrough\nPASSED tests/test_tool_aware_stream_translator.py::test_pure_text_response\nPASSED tests/test_tool_aware_stream_translator.py::test_lookalike_marker_prefix_in_content_does_not_block_emission\nFAILED tests/test_tool_aware_stream_translator.py::test_pure_tool_call_response_streamed_in_pieces\nFAILED tests/test_tool_aware_stream_translator.py::test_mixed_text_then_tool_call_in_one_chunk\nFAILED tests/test_tool_aware_stream_translator.py::test_mixed_text_then_tool_call_streamed_in_pieces\nFAILED tests/test_tool_aware_stream_translator.py::test_partial_marker_held_across_chunks_in_content_mode\nFAILED tests/test_tool_aware_stream_translator.py::test_marker_split_across_three_chunks_after_text\nFAILED tests/test_tool_aware_stream_translator.py::test_leading_whitespace_before_marker_still_dropped\n6 failed, 3 passed in 0.37s\nPW_REBENCH_RC=1",
+      "exit_code": 1,
+      "duration_s": 1.156,
+      "stdout": "(Stripping trailing CRs from patch; use --binary to disable.)\npatching file mtplx/server/openai.py\n..FFFF.FF                                                                [100%]\n=================================== FAILURES ===================================\nE   AssertionError: assert [{'tool_calls...'index': 0}]}] == []\n      \n      Left contains 2 more items, first extra item: {'tool_calls': [{'function': {'arguments': '', 'name': 'lookup'}, 'id': 'call_719fbb80c5cc4b4a9ec461c9', 'index': 0, 'type': 'function'}]}\n      Use -v to get more diff\n/testbed/tests/test_tool_aware_stream_translator.py:46: AssertionError: assert [{'tool_calls...'index': 0}]}] == []\nE   AssertionError: tool_calls should be in deltas after finish()\n    assert False\n     +  where False = any(<generator object test_mixed_text_then_tool_call_in_one_chunk.<locals>.<genexpr> at 0x710837b39700>)\n/testbed/tests/test_tool_aware_stream_translator.py:70: AssertionError: tool_calls should be in deltas after finish()\nE   assert False\n     +  where False = any(<generator object test_mixed_text_then_tool_call_streamed_in_pieces.<locals>.<genexpr> at 0x710837b38a00>)\n/testbed/tests/test_tool_aware_stream_translator.py:87: assert False\nE   assert False\n     +  where False = any(<generator object test_partial_marker_held_across_chunks_in_content_mode.<locals>.<genexpr> at 0x710837b3bed0>)\n/testbed/tests/test_tool_aware_stream_translator.py:106: assert False\nE   assert False\n     +  where False = any(<generator object test_marker_split_across_three_chunks_after_text.<locals>.<genexpr> at 0x710837b39220>)\n/testbed/tests/test_tool_aware_stream_translator.py:140: assert False\nE   assert False\n     +  where False = any(<generator object test_leading_whitespace_before_marker_still_dropped.<locals>.<genexpr> at 0x710837b39490>)\n/testbed/tests/test_tool_aware_stream_translator.py:158: assert False\n==================================== PASSES ====================================\n=========================== short test summary info ============================\nPASSED tests/test_tool_aware_stream_translator.py::test_no_tools_passthrough\nPASSED tests/test_tool_aware_stream_translator.py::test_pure_text_response\nPASSED tests/test_tool_aware_stream_translator.py::test_lookalike_marker_prefix_in_content_does_not_block_emission\nFAILED tests/test_tool_aware_stream_translator.py::test_pure_tool_call_response_streamed_in_pieces\nFAILED tests/test_tool_aware_stream_translator.py::test_mixed_text_then_tool_call_in_one_chunk\nFAILED tests/test_tool_aware_stream_translator.py::test_mixed_text_then_tool_call_streamed_in_pieces\nFAILED tests/test_tool_aware_stream_translator.py::test_partial_marker_held_across_chunks_in_content_mode\nFAILED tests/test_tool_aware_stream_translator.py::test_marker_split_across_three_chunks_after_text\nFAILED tests/test_tool_aware_stream_translator.py::test_leading_whitespace_before_marker_still_dropped\n6 failed, 3 passed in 0.37s\nPW_REBENCH_RC=1\n",
+      "stderr": ""
+    }
+  }
+}

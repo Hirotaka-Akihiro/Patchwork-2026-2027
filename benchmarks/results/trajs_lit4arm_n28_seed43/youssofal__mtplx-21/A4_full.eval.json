@@ -1,0 +1,100 @@
+{
+  "arm": "A4_full",
+  "regime": {
+    "C": 1,
+    "E": 1,
+    "tool_mode": "full"
+  },
+  "cache_config": {
+    "contract": "lit-4arm-v1",
+    "model": "qwen3.8-27b",
+    "step_limit": 50,
+    "reasoning_effort": "medium",
+    "temperature": 1.0,
+    "top_p": 0.95,
+    "top_k": 20,
+    "seed": 43
+  },
+  "instance_id": "youssofal__mtplx-21",
+  "turns": 40,
+  "steps": 40,
+  "exit_status": "RepeatedFormatError",
+  "prompt_tokens": 1149050,
+  "completion_tokens": 79453,
+  "reasoning_tokens": 10519,
+  "total_tokens": 1228503,
+  "agent_wall_s": 684.016,
+  "wall_time_s": 695.156,
+  "graph_build_s": 4.094,
+  "tool_calls_by_name": {
+    "search_entity": 1,
+    "readCode": 9,
+    "editCode": 3
+  },
+  "edit_syntax_rejections": 0,
+  "editor_telemetry": {
+    "mode": "full",
+    "repo_root": "data\\swe-rebench\\workspaces\\youssofal__mtplx-21",
+    "edit_calls": 0,
+    "view_calls": 0,
+    "create_calls": 0,
+    "str_replace_calls": 0,
+    "insert_calls": 0,
+    "applied": 0,
+    "changed": 0,
+    "indent_rescues": 0,
+    "compile_gate_rejections": 0,
+    "structural_rejections": 0,
+    "errors": 1,
+    "view_summaries": 0,
+    "view_unit_expansions": 0,
+    "boundary_rejections": 0,
+    "read_unit_calls": 0,
+    "edit_unit_calls": 0,
+    "selector_not_found": 0,
+    "ambiguous_selector": 0,
+    "fuzzy_matches": 0,
+    "tool_calls_by_name": {
+      "search_entity": 1,
+      "readCode": 9,
+      "editCode": 3
+    },
+    "read_code_calls": 9,
+    "edit_code_calls": 3,
+    "search_entity_calls": 1,
+    "traverse_graph_calls": 0,
+    "edit_syntax_rejections": 0,
+    "graph_build_s": 4.094,
+    "wall_time_s": 684.359,
+    "events": []
+  },
+  "m4_telemetry": null,
+  "finish_length_hits": 0,
+  "bash_tracked_edits": [
+    "cd /root 2>/dev/null; pwd; python - <<'EOF'\nimport io\npath = \"mtplx/server/openai.py\"\nsrc = open(path).read()\nold = \"\"\"        if tool_calls:\n            generated[\"finish_reason\"] = \"tool_calls\"\n            await store_postcommit_snapshot(\n                generated,\n                assistant_content=\"\",\n                assistant_tool_calls=tool_calls,\n            )\n            message: dict[str, Any] = {\n                \"role\": \"assistant\",\n                \"content\": None,\n                \"tool_calls\": tool_calls,\n            }\n            finish_reason = \"tool_calls\"\n\"\"\"\nnew = \"\"\"        if tool_calls:\n            preamble = _tool_call_preamble_text(str(generated[\"text\"]))\n            generated[\"finish_reason\"] = \"tool_calls\"\n            await store_postcommit_snapshot(\n                generated,\n                assistant_content=preamble,\n                assistant_tool_calls=tool_calls,\n            )\n            message: dict[str, Any] = {\n                \"role\": \"assistant\",\n                \"content\": preamble or None,\n                \"tool_calls\": tool_calls,\n            }\n            finish_reason = \"tool_calls\"\n\"\"\"\nassert src.count(old) == 1, src.count(old)\nopen(path, \"w\").write(src.replace(old, new))\nprint(\"ok\")\nEOF",
+    "cd /testbed && python - <<'EOF'\npath = \"mtplx/server/openai.py\"\nsrc = open(path).read()\nold = \"\"\"        if tool_calls:\n            generated[\"finish_reason\"] = \"tool_calls\"\n            await store_postcommit_snapshot(\n                generated,\n                assistant_content=\"\",\n                assistant_tool_calls=tool_calls,\n            )\n            message: dict[str, Any] = {\n                \"role\": \"assistant\",\n                \"content\": None,\n                \"tool_calls\": tool_calls,\n            }\n            finish_reason = \"tool_calls\"\n\"\"\"\nnew = \"\"\"        if tool_calls:\n            preamble = _tool_call_preamble_text(str(generated[\"text\"]))\n            generated[\"finish_reason\"] = \"tool_calls\"\n            await store_postcommit_snapshot(\n                generated,\n                assistant_content=preamble,\n                assistant_tool_calls=tool_calls,\n            )\n            message: dict[str, Any] = {\n                \"role\": \"assistant\",\n                \"content\": preamble or None,\n                \"tool_calls\": tool_calls,\n            }\n            finish_reason = \"tool_calls\"\n\"\"\"\nassert src.count(old) == 1, src.count(old)\nopen(path, \"w\").write(src.replace(old, new))\nprint(\"ok\")\nEOF",
+    "cd /testbed && python - <<'EOF'\npath = \"mtplx/server/openai.py\"\nsrc = open(path).read()\nold = \"\"\"                def streamed_history_content() -> str:\n                    if tool_stream.has_tool_calls:\n                        return \"\"\n                    reasoning = (\n                        \"\".join(history_reasoning_chunks)\n                        .replace(THINK_OPEN, \"\")\n                        .replace(THINK_CLOSE, \"\")\n                        .strip()\n                    )\n                    content = (\n                        \"\".join(history_content_chunks)\n                        .replace(THINK_OPEN, \"\")\n                        .replace(THINK_CLOSE, \"\")\n                        .strip()\n                    )\n                    pieces: list[str] = []\n                    if reasoning:\n                        pieces.append(f\"{THINK_OPEN}\\\\n{reasoning}\\\\n{THINK_CLOSE}\")\n                    if content:\n                        pieces.append(content)\n                    return \"\\\\n\\\\n\".join(pieces)\n\"\"\"\nnew = \"\"\"                def streamed_history_content() -> str:\n                    reasoning = (\n                        \"\".join(history_reasoning_chunks)\n                        .replace(THINK_OPEN, \"\")\n                        .replace(THINK_CLOSE, \"\")\n                        .strip()\n                    )\n                    content = (\n                        \"\".join(history_content_chunks)\n                        .replace(THINK_OPEN, \"\")\n                        .replace(THINK_CLOSE, \"\")\n                        .strip()\n                    )\n                    if tool_stream.has_tool_calls:\n                        return content\n                    pieces: list[str] = []\n                    if reasoning:\n                        pieces.append(f\"{THINK_OPEN}\\\\n{reasoning}\\\\n{THINK_CLOSE}\")\n                    if content:\n                        pieces.append(content)\n                    return \"\\\\n\\\\n\".join(pieces)\n\"\"\"\nassert src.count(old) == 1, src.count(old)\nopen(path, \"w\").write(src.replace(old, new))\nprint(\"ok\")\nEOF",
+    "cd /testbed && python - <<'EOF'\npath = \"mtplx/server/openai.py\"\nsrc = open(path).read()\nold = \"\"\"    def finish(self) -> list[dict[str, Any]]:\n        if self._mode == \"tool\":\n            return self._tool_deltas_if_complete(final=True)\n        if self._mode == \"done\":\n            if self._trailing.strip():\n                raise _tool_protocol_error(\"text after tool_call block\")\n            return []\n        if self._pending:\n            content = self._pending\n            self._pending = \"\"\n            self._mode = \"content\"\n            return [{\"content\": content}]\n        return []\n\"\"\"\nnew = old + \"\"\"\n    def _tool_deltas_if_complete(self, *, final: bool) -> list[dict[str, Any]]:\n        if not final:\n            return []\n        tool_calls = _parse_generated_tool_calls(self._pending, tools=self._tools)\n        if not tool_calls:\n            if final:\n                content = self._pending\n                self._pending = \"\"\n                self._mode = \"content\"\n                return [{\"content\": content}]\n            return []\n        self.tool_calls = tool_calls\n        self._pending = \"\"\n        self._mode = \"done\"\n        return list(\n            _stream_tool_call_deltas(\n                tool_calls,\n                argument_chunk_chars=self._argument_chunk_chars,\n            )\n        )\n\"\"\"\nassert src.count(old) == 1, src.count(old)\nopen(path, \"w\").write(src.replace(old, new))\nprint(\"ok\")\nEOF\npython -m pytest tests/test_server_openai.py -q 2>&1 | tail -6"
+  ],
+  "patch_bytes": 5374,
+  "patch_diff": "diff --git a/mtplx/server/openai.py b/mtplx/server/openai.py\nindex 002afe8..661c912 100644\n--- a/mtplx/server/openai.py\n+++ b/mtplx/server/openai.py\n@@ -1294,10 +1294,29 @@ def _stream_tool_call_deltas(\n                     }\n                 ]\n             }\n+def _tool_call_preamble_text(text: str) -> str:\n+    \"\"\"Return prose text that coexists with tool_call blocks in a response.\n+\n+    Models (e.g. Qwen with long system prompts) frequently emit a preamble\n+    such as \"I'll investigate ...\" before their first tool_call block. The\n+    text between/around fully-matched blocks is returned; if marker\n+    fragments remain (malformed response) the preamble is not reported.\n+    \"\"\"\n+    residue = _TOOL_CALL_BLOCK_RE.sub(\"\", text)\n+    if \"<tool_call\" in residue.lower() or \"_tool_call\" in residue.lower():\n+        return \"\"\n+    return residue.strip()\n \n \n class _ToolAwareContentStreamTranslator:\n-    \"\"\"Translate streamed assistant text into OpenAI tool-call deltas when needed.\"\"\"\n+    \"\"\"Translate streamed assistant text into OpenAI tool-call deltas when needed.\n+\n+    Handles mixed \"preamble text + tool_call\" responses: text before a\n+    ``<tool_call`` marker is streamed as content, and once the marker shows\n+    up (possibly split across chunk boundaries) the translator switches to\n+    tool mode so the blocks are re-emitted as structured ``tool_calls``\n+    deltas instead of leaking through as raw markup.\n+    \"\"\"\n \n     _START_MARKER = \"<tool_call\"\n \n@@ -1323,8 +1342,6 @@ class _ToolAwareContentStreamTranslator:\n             return []\n         if field != \"content\" or self._mode == \"passthrough\":\n             return [{field: text}]\n-        if self._mode == \"content\":\n-            return [{\"content\": text}]\n         if self._mode == \"done\":\n             self._trailing += text\n             return []\n@@ -1332,6 +1349,8 @@ class _ToolAwareContentStreamTranslator:\n         self._pending += text\n         if self._mode == \"tool\":\n             return self._tool_deltas_if_complete(final=False)\n+        if self._mode == \"content\":\n+            return self._content_deltas_until_marker()\n \n         stripped = self._pending.lstrip()\n         if not stripped:\n@@ -1344,9 +1363,38 @@ class _ToolAwareContentStreamTranslator:\n             return []\n \n         self._mode = \"content\"\n-        content = self._pending\n-        self._pending = \"\"\n-        return [{\"content\": content}]\n+        return self._content_deltas_until_marker()\n+\n+    def _content_deltas_until_marker(self) -> list[dict[str, Any]]:\n+        \"\"\"Emit pending content up to (excluding) any ``<tool_call`` marker.\n+\n+        A trailing fragment that could be the start of a marker is held\n+        back so markers split across chunk boundaries are still detected.\n+        \"\"\"\n+        lowered = self._pending.lower()\n+        index = lowered.find(self._START_MARKER)\n+        if index != -1:\n+            emitted = self._pending[:index]\n+            self._pending = self._pending[index:]\n+            self._mode = \"tool\"\n+            deltas: list[dict[str, Any]] = []\n+            if emitted:\n+                deltas.append({\"content\": emitted})\n+            deltas.extend(self._tool_deltas_if_complete(final=False))\n+            return deltas\n+\n+        held_back = 0\n+        for length in range(len(self._START_MARKER) - 1, 0, -1):\n+            if lowered.endswith(self._START_MARKER[:length]):\n+                held_back = length\n+                break\n+        if held_back:\n+            emitted = self._pending[:-held_back]\n+            self._pending = self._pending[held_back:]\n+        else:\n+            emitted = self._pending\n+            self._pending = \"\"\n+        return [{\"content\": emitted}] if emitted else []\n \n     def finish(self) -> list[dict[str, Any]]:\n         if self._mode == \"tool\":\n@@ -5667,8 +5715,6 @@ def create_app(state: ServerState) -> FastAPI:\n                     return chunks\n \n                 def streamed_history_content() -> str:\n-                    if tool_stream.has_tool_calls:\n-                        return \"\"\n                     reasoning = (\n                         \"\".join(history_reasoning_chunks)\n                         .replace(THINK_OPEN, \"\")\n@@ -5681,6 +5727,8 @@ def create_app(state: ServerState) -> FastAPI:\n                         .replace(THINK_CLOSE, \"\")\n                         .strip()\n                     )\n+                    if tool_stream.has_tool_calls:\n+                        return content\n                     pieces: list[str] = []\n                     if reasoning:\n                         pieces.append(f\"{THINK_OPEN}\\n{reasoning}\\n{THINK_CLOSE}\")\n@@ -5924,15 +5972,16 @@ def create_app(state: ServerState) -> FastAPI:\n             else None\n         )\n         if tool_calls:\n+            preamble = _tool_call_preamble_text(str(generated[\"text\"]))\n             generated[\"finish_reason\"] = \"tool_calls\"\n             await store_postcommit_snapshot(\n                 generated,\n-                assistant_content=\"\",\n+                assistant_content=preamble,\n                 assistant_tool_calls=tool_calls,\n             )\n             message: dict[str, Any] = {\n                 \"role\": \"assistant\",\n-                \"content\": None,\n+                \"content\": preamble or None,\n                 \"tool_calls\": tool_calls,\n             }\n             finish_reason = \"tool_calls\"\n",
+  "grade": {
+    "resolved": false,
+    "patch_empty": false,
+    "image": "swerebench/sweb.eval.x86_64.youssofal_1776_mtplx-21:latest",
+    "fail_to_pass_passed": 3,
+    "fail_to_pass_total": 4,
+    "pass_to_pass_passed": 5,
+    "pass_to_pass_total": 5,
+    "sandbox_outcome": {
+      "status": "failed",
+      "pass_count": 8,
+      "fail_count": 1,
+      "failure_summary": "=========================\nPASSED tests/test_tool_aware_stream_translator.py::test_no_tools_passthrough\nPASSED tests/test_tool_aware_stream_translator.py::test_pure_text_response\nPASSED tests/test_tool_aware_stream_translator.py::test_pure_tool_call_response_streamed_in_pieces\nPASSED tests/test_tool_aware_stream_translator.py::test_mixed_text_then_tool_call_in_one_chunk\nPASSED tests/test_tool_aware_stream_translator.py::test_mixed_text_then_tool_call_streamed_in_pieces\nPASSED tests/test_tool_aware_stream_translator.py::test_partial_marker_held_across_chunks_in_content_mode\nPASSED tests/test_tool_aware_stream_translator.py::test_lookalike_marker_prefix_in_content_does_not_block_emission\nPASSED tests/test_tool_aware_stream_translator.py::test_leading_whitespace_before_marker_still_dropped\nFAILED tests/test_tool_aware_stream_translator.py::test_marker_split_across_three_chunks_after_text\n1 failed, 8 passed in 0.32s\nPW_REBENCH_RC=1",
+      "exit_code": 1,
+      "duration_s": 1.046,
+      "stdout": "(Stripping trailing CRs from patch; use --binary to disable.)\npatching file mtplx/server/openai.py\n.......F.                                                                [100%]\n=================================== FAILURES ===================================\nE   assert False is True\n     +  where False = <mtplx.server.openai._ToolAwareContentStreamTranslator object at 0x7b3197cac5a0>.has_tool_calls\n/testbed/tests/test_tool_aware_stream_translator.py:139: assert False is True\n==================================== PASSES ====================================\n=========================== short test summary info ============================\nPASSED tests/test_tool_aware_stream_translator.py::test_no_tools_passthrough\nPASSED tests/test_tool_aware_stream_translator.py::test_pure_text_response\nPASSED tests/test_tool_aware_stream_translator.py::test_pure_tool_call_response_streamed_in_pieces\nPASSED tests/test_tool_aware_stream_translator.py::test_mixed_text_then_tool_call_in_one_chunk\nPASSED tests/test_tool_aware_stream_translator.py::test_mixed_text_then_tool_call_streamed_in_pieces\nPASSED tests/test_tool_aware_stream_translator.py::test_partial_marker_held_across_chunks_in_content_mode\nPASSED tests/test_tool_aware_stream_translator.py::test_lookalike_marker_prefix_in_content_does_not_block_emission\nPASSED tests/test_tool_aware_stream_translator.py::test_leading_whitespace_before_marker_still_dropped\nFAILED tests/test_tool_aware_stream_translator.py::test_marker_split_across_three_chunks_after_text\n1 failed, 8 passed in 0.32s\nPW_REBENCH_RC=1\n",
+      "stderr": ""
+    }
+  }
+}

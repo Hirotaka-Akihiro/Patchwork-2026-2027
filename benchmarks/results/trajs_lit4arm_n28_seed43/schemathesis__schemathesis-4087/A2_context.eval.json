@@ -1,0 +1,98 @@
+{
+  "arm": "A2_context",
+  "regime": {
+    "C": 1,
+    "E": 0,
+    "tool_mode": "context"
+  },
+  "cache_config": {
+    "contract": "lit-4arm-v1",
+    "model": "qwen3.8-27b",
+    "step_limit": 50,
+    "reasoning_effort": "medium",
+    "temperature": 1.0,
+    "top_p": 0.95,
+    "top_k": 20,
+    "seed": 43
+  },
+  "instance_id": "schemathesis__schemathesis-4087",
+  "turns": 50,
+  "steps": 50,
+  "exit_status": "LimitsExceeded",
+  "prompt_tokens": 1336241,
+  "completion_tokens": 17347,
+  "reasoning_tokens": 12652,
+  "total_tokens": 1353588,
+  "agent_wall_s": 222.828,
+  "wall_time_s": 239.343,
+  "graph_build_s": 10.485,
+  "tool_calls_by_name": {
+    "search_entity": 1
+  },
+  "edit_syntax_rejections": 0,
+  "editor_telemetry": {
+    "mode": "context",
+    "repo_root": "data\\swe-rebench\\workspaces\\schemathesis__schemathesis-4087",
+    "edit_calls": 0,
+    "view_calls": 0,
+    "create_calls": 0,
+    "str_replace_calls": 0,
+    "insert_calls": 0,
+    "applied": 0,
+    "changed": 0,
+    "indent_rescues": 0,
+    "compile_gate_rejections": 0,
+    "structural_rejections": 0,
+    "errors": 0,
+    "view_summaries": 0,
+    "view_unit_expansions": 0,
+    "boundary_rejections": 0,
+    "read_unit_calls": 0,
+    "edit_unit_calls": 0,
+    "selector_not_found": 0,
+    "ambiguous_selector": 0,
+    "fuzzy_matches": 0,
+    "tool_calls_by_name": {
+      "search_entity": 1
+    },
+    "read_code_calls": 0,
+    "edit_code_calls": 0,
+    "search_entity_calls": 1,
+    "traverse_graph_calls": 0,
+    "edit_syntax_rejections": 0,
+    "graph_build_s": 10.485,
+    "wall_time_s": 223.562,
+    "events": []
+  },
+  "m4_telemetry": null,
+  "finish_length_hits": 0,
+  "bash_tracked_edits": [
+    "cd /testbed && python -c \"import schemathesis; print(schemathesis.__file__, schemathesis.__version__)\" 2>&1; python -V; pip show schemathesis 2>/dev/null | head -4",
+    "cd /testbed && python -c \"import flask; print(flask.__version__)\" 2>&1; python -c \"import hypothesis; print(hypothesis.__version__)\"",
+    "cd /testbed && cat > /tmp/repro.py <<'EOF'\nimport json\nfrom flask import Flask, request, jsonify\nimport schemathesis\nfrom schemathesis.specs.openapi.checks import negative_data_rejection\n\nSCHEMA = {\n    \"openapi\": \"3.1.0\",\n    \"info\": {\"title\": \"Test\", \"version\": \"1.0.0\"},\n    \"paths\": {\n        \"/buyers/{id}\": {\n            \"get\": {\n                \"parameters\": [\n                    {\"in\": \"path\", \"name\": \"id\", \"required\": True, \"schema\": {\"type\": \"string\"}},\n                    {\"in\": \"query\", \"name\": \"name\", \"schema\": {\"type\": \"string\"}},\n                    {\"in\": \"query\", \"name\": \"limit\", \"schema\": {\"type\": \"integer\", \"minimum\": 1}},\n                ],\n                \"responses\": {\"200\": {\"description\": \"OK\"}},\n            }\n        }\n    },\n}\n\napp = Flask(\"repro\")\n\n@app.route(\"/buyers/<id>\", methods=[\"GET\"])\ndef buyer(id):\n    return jsonify({\"ok\": True, \"id\": id, \"args\": dict(request.args)}), 200\n\nschema = schemathesis.openapi.from_wsgi(SCHEMA, app)\noperation = schema[\"/buyers/{id}\"][\"GET\"]\n\nfailures = []\n\ndef collector(response, case=None, error=None):\n    # Use check directly: negative_data_rejection raises on failure\n    if error is not None:\n        failures.append(error)\n\noperation.test(\n    checks=[negative_data_rejection],\n    phases=[\"coverage\", \"fuzzing\"],\n    max_examples=40,\n    header=None,\n    raise_server_exceptions=False,\n)\nprint(\"Done, no exceptions\")\nEOF\npython /tmp/repro.py 2>&1 | tail -40",
+    "cd /testbed && sed -i 's/from_wsgi(SCHEMA, app)/from_wsgi(\"/\", app, SCHEMA)/' /tmp/repro.py && python -c \"import inspect; from schemathesis.openapi import loaders; print(inspect.signature(loaders.from_wsgi))\"",
+    "cd /testbed && python -c \"import inspect; from schemathesis.openapi import loaders; print(inspect.signature(loaders.from_wsgi)); print(inspect.signature(loaders.from_dict))\"",
+    "cd /testbed && cat > /tmp/repro.py <<'EOF'\nimport json\nfrom flask import Flask, request, jsonify\nimport schemathesis\nfrom schemathesis.specs.openapi.checks import negative_data_rejection\n\nSCHEMA = {\n    \"openapi\": \"3.1.0\",\n    \"info\": {\"title\": \"Test\", \"version\": \"1.0.0\"},\n    \"paths\": {\n        \"/buyers/{id}\": {\n            \"get\": {\n                \"parameters\": [\n                    {\"in\": \"path\", \"name\": \"id\", \"required\": True, \"schema\": {\"type\": \"string\"}},\n                    {\"in\": \"query\", \"name\": \"name\", \"schema\": {\"type\": \"string\"}},\n                    {\"in\": \"query\", \"name\": \"limit\", \"schema\": {\"type\": \"integer\", \"minimum\": 1}},\n                ],\n                \"responses\": {\"200\": {\"description\": \"OK\"}},\n            }\n        }\n    },\n}\n\napp = Flask(\"repro\")\n\n@app.route(\"/schema.json\")\ndef schema():\n    return jsonify(SCHEMA)\n\n@app.route(\"/buyers/<id>\", methods=[\"GET\"])\ndef buyer(id):\n    return jsonify({\"ok\": True, \"id\": id, \"args\": dict(request.args)}), 200\n\nschema = schemathesis.openapi.from_wsgi(\"/schema.json\", app)\noperation = schema[\"/buyers/{id}\"][\"GET\"]\n\noperation.test(\n    checks=[negative_data_rejection],\n    phases=[\"coverage\", \"fuzzing\"],\n    max_examples=50,\n    raise_server_exceptions=False,\n)\nprint(\"DONE\")\nEOF\ntimeout 600 python /tmp/repro.py 2>&1 | tail -60"
+  ],
+  "patch_bytes": 0,
+  "patch_diff": "",
+  "grade": {
+    "resolved": false,
+    "patch_empty": true,
+    "image": "swerebench/sweb.eval.x86_64.schemathesis_1776_schemathesis-4087:latest",
+    "fail_to_pass_passed": 0,
+    "fail_to_pass_total": 2,
+    "pass_to_pass_passed": 0,
+    "pass_to_pass_total": 105,
+    "sandbox_outcome": {
+      "status": "failed",
+      "pass_count": 0,
+      "fail_count": 0,
+      "failure_summary": "empty patch diff generated by agent",
+      "exit_code": null,
+      "duration_s": 0.0,
+      "stdout": "",
+      "stderr": ""
+    }
+  }
+}

@@ -1,0 +1,97 @@
+{
+  "arm": "A3_edit",
+  "regime": {
+    "C": 0,
+    "E": 1,
+    "tool_mode": "codestruct"
+  },
+  "cache_config": {
+    "contract": "lit-4arm-v1",
+    "model": "qwen3.8-27b",
+    "step_limit": 50,
+    "reasoning_effort": "medium",
+    "temperature": 1.0,
+    "top_p": 0.95,
+    "top_k": 20,
+    "seed": 44
+  },
+  "instance_id": "pyinfra-dev__pyinfra-1679_interface",
+  "turns": 27,
+  "steps": 27,
+  "exit_status": "Submitted",
+  "prompt_tokens": 405727,
+  "completion_tokens": 9366,
+  "reasoning_tokens": 5042,
+  "total_tokens": 415093,
+  "agent_wall_s": 129.281,
+  "wall_time_s": 136.454,
+  "graph_build_s": 0.0,
+  "tool_calls_by_name": {
+    "readCode": 8,
+    "editCode": 5
+  },
+  "edit_syntax_rejections": 2,
+  "editor_telemetry": {
+    "mode": "codestruct",
+    "repo_root": null,
+    "edit_calls": 0,
+    "view_calls": 0,
+    "create_calls": 0,
+    "str_replace_calls": 0,
+    "insert_calls": 0,
+    "applied": 0,
+    "changed": 0,
+    "indent_rescues": 0,
+    "compile_gate_rejections": 0,
+    "structural_rejections": 0,
+    "errors": 3,
+    "view_summaries": 0,
+    "view_unit_expansions": 0,
+    "boundary_rejections": 0,
+    "read_unit_calls": 0,
+    "edit_unit_calls": 0,
+    "selector_not_found": 0,
+    "ambiguous_selector": 0,
+    "fuzzy_matches": 0,
+    "tool_calls_by_name": {
+      "readCode": 8,
+      "editCode": 5
+    },
+    "read_code_calls": 8,
+    "edit_code_calls": 5,
+    "search_entity_calls": 0,
+    "traverse_graph_calls": 0,
+    "edit_syntax_rejections": 2,
+    "graph_build_s": null,
+    "wall_time_s": 129.703,
+    "events": []
+  },
+  "m4_telemetry": null,
+  "finish_length_hits": 0,
+  "bash_tracked_edits": [
+    "python - <<'EOF'\nimport re\np = \"src/pyinfra/connectors/sshuserclient/client.py\"\nsrc = open(p).read()\nold = \"\"\"        config = {\n            \"port\": base_config.get(\"port\", 22),\n            \"username\": base_config.get(\"user\"),\n        }\n        config.update(shorthand_config)\n\"\"\"\nnew = \"\"\"        config = {\n            \"port\": base_config.get(\"port\", 22),\n            \"username\": base_config.get(\"user\"),\n        }\n\n        # Honor ConnectTimeout (paramiko's connect accepts `timeout`)\n        if base_config.get(\"connecttimeout\"):\n            config[\"timeout\"] = float(base_config[\"connecttimeout\"])\n\n        config.update(shorthand_config)\n\"\"\"\nassert src.count(old) == 1\nopen(p, \"w\").write(src.replace(old, new))\nprint(\"done\")\nEOF\npython -m py_compile src/pyinfra/connectors/sshuserclient/client.py && echo COMPILES",
+    "python - <<'EOF'\nfrom unittest import mock\nfrom pyinfra.connectors.sshuserclient import SSHClient\n\nSSH_CONFIG = \"\"\"\nHost sshJump\n    HostName myhost.com\n    User me\n    ConnectTimeout 7\n\nHost device\n    HostName 10.0.0.170\n    ProxyJump sshJump\n    ConnectTimeout 5\n    User nvidia\n\"\"\"\n\nwith mock.patch(\"pyinfra.connectors.sshuserclient.client.open\", mock.mock_open(read_data=SSH_CONFIG), create=True), \\\n     mock.patch(\"pyinfra.connectors.sshuserclient.config.open\", mock.mock_open(read_data=SSH_CONFIG), create=True), \\\n     mock.patch(\"pyinfra.connectors.sshuserclient.SSHClient.connect\") as fake_connect, \\\n     mock.patch(\"pyinfra.connectors.sshuserclient.SSHClient.gateway\") as fake_gateway:\n    client = SSHClient()\n    hostname, cfg, *_ = client.parse_config(\"device\", {\"timeout\": 10})\n    print(\"hostname:\", hostname)\n    print(\"cfg timeout:\", cfg.get(\"timeout\"))\n    print(\"gateway call:\", fake_gateway.call_args)\n    print(\"hop connect:\", fake_connect.call_args)\nEOF",
+    "python - <<'EOF'\nimport tempfile, os\nfrom unittest import mock\nfrom pyinfra.connectors.sshuserclient import SSHClient\n\nSSH_CONFIG = \"\"\"\nHost sshJump\n    HostName myhost.com\n    User me\n    ConnectTimeout 7\n\nHost device\n    HostName 10.0.0.170\n    ProxyJump sshJump\n    ConnectTimeout 5\n    User nvidia\n\"\"\"\nf = tempfile.NamedTemporaryFile(\"w\", delete=False, suffix=\".cfg\")\nf.write(SSH_CONFIG); f.close()\n\nwith mock.patch(\"pyinfra.connectors.sshuserclient.config.open\", mock.mock_open(read_data=SSH_CONFIG), create=True), \\\n     mock.patch(\"pyinfra.connectors.sshuserclient.SSHClient.connect\") as fake_connect, \\\n     mock.patch(\"pyinfra.connectors.sshuserclient.SSHClient.gateway\") as fake_gateway:\n    client = SSHClient()\n    hostname, cfg, *_ = client.parse_config(\"device\", {\"timeout\": 10}, ssh_config_file=f.name)\n    print(\"hostname:\", hostname)\n    print(\"cfg timeout:\", cfg.get(\"timeout\"))\n    print(\"gateway call:\", fake_gateway.call_args)\n    print(\"hop connect:\", fake_connect.call_args)\n    # Also: user-supplied paramiko kwargs should still override (handled in connect(), not parse_config)\n    os.unlink(f.name)\nEOF"
+  ],
+  "patch_bytes": 2861,
+  "patch_diff": "diff --git a/src/pyinfra/connectors/sshuserclient/client.py b/src/pyinfra/connectors/sshuserclient/client.py\nindex 70810f8f..623bc2f1 100644\n--- a/src/pyinfra/connectors/sshuserclient/client.py\n+++ b/src/pyinfra/connectors/sshuserclient/client.py\n@@ -220,13 +220,14 @@ class SSHClient(ParamikoClient):\n             session = transport.open_session()\n             AgentRequestHandler(session)\n \n-    def gateway(self, hostname, host_port, target, target_port):\n+    def gateway(self, hostname, host_port, target, target_port, timeout=None):\n         transport = self.get_transport()\n         assert transport is not None, \"No transport\"\n         return transport.open_channel(\n             \"direct-tcpip\",\n             (target, target_port),\n             (hostname, host_port),\n+            timeout=timeout,\n         )\n \n     def parse_config(\n@@ -284,6 +285,10 @@ class SSHClient(ParamikoClient):\n         if \"port\" in host_config:\n             cfg[\"port\"] = int(host_config[\"port\"])\n \n+        # Honor ConnectTimeout (paramiko's connect accepts `timeout`)\n+        if \"connecttimeout\" in host_config:\n+            cfg[\"timeout\"] = float(host_config[\"connecttimeout\"])\n+\n         if \"serveraliveinterval\" in host_config:\n             keep_alive = int(host_config[\"serveraliveinterval\"])\n \n@@ -310,11 +315,22 @@ class SSHClient(ParamikoClient):\n \n                 if i == len(hops) - 1:\n                     target = hostname\n-                    target_config = {\"port\": cfg[\"port\"]}\n+                    target_config = {\n+                        \"port\": cfg[\"port\"],\n+                        \"timeout\": cfg.get(\"timeout\"),\n+                    }\n                 else:\n                     target, target_config = self.derive_shorthand(ssh_config, hops[i + 1])\n \n-                sock = c.gateway(hostname, cfg[\"port\"], target, target_config[\"port\"])\n+                # If the target has a timeout (e.g. ConnectTimeout), use it to\n+                # bound the channel-open handshake so an unreachable target\n+                # doesn't hang the connection forever.\n+                sock_kwargs = {}\n+                if target_config.get(\"timeout\") is not None:\n+                    sock_kwargs[\"timeout\"] = target_config[\"timeout\"]\n+                sock = c.gateway(\n+                    hostname, cfg[\"port\"], target, target_config[\"port\"], **sock_kwargs\n+                )\n             cfg[\"sock\"] = sock\n \n         return (\n@@ -354,6 +370,11 @@ class SSHClient(ParamikoClient):\n             \"port\": base_config.get(\"port\", 22),\n             \"username\": base_config.get(\"user\"),\n         }\n+\n+        # Honor ConnectTimeout (paramiko's connect accepts `timeout`)\n+        if base_config.get(\"connecttimeout\"):\n+            config[\"timeout\"] = float(base_config[\"connecttimeout\"])\n+\n         config.update(shorthand_config)\n \n         return hostname, config\n",
+  "grade": {
+    "resolved": false,
+    "patch_empty": false,
+    "image": "swerebench/sweb.eval.x86_64.pyinfra-dev_1776_pyinfra-1679_interface:latest",
+    "fail_to_pass_passed": 2,
+    "fail_to_pass_total": 3,
+    "pass_to_pass_passed": 10,
+    "pass_to_pass_total": 10,
+    "sandbox_outcome": {
+      "status": "failed",
+      "pass_count": 12,
+      "fail_count": 1,
+      "failure_summary": "=========================\nPASSED tests/test_connectors/test_sshuserclient.py::TestSSHUserConfigMissing::test_load_ssh_config_no_exist\nPASSED tests/test_connectors/test_sshuserclient.py::TestSSHUserConfig::test_connecttimeout_sets_timeout_kwarg\nPASSED tests/test_connectors/test_sshuserclient.py::TestSSHUserConfig::test_include_loop_ssh_config\nPASSED tests/test_connectors/test_sshuserclient.py::TestSSHUserConfig::test_invalid_ssh_config\nPASSED tests/test_connectors/test_sshuserclient.py::TestSSHUserConfig::test_load_ssh_config\nPASSED tests/test_connectors/test_sshuserclient.py::TestSSHUserConfig::test_load_ssh_config_identity_agent\nPASSED tests/test_connectors/test_sshuserclient.py::TestSSHUserConfig::test_load_ssh_config_identity_agent_none\nPASSED tests/test_connectors/test_sshuserclient.py::TestSSHUserConfig::test_load_ssh_config_inline_comments\nPASSED tests/test_connectors/test_sshuserclient.py::TestSSHUserConfig::test_load_ssh_config_multiple_known_hosts\nPASSED tests/test_connectors/test_sshuserclient.py::TestSSHUserConfig::test_missing_hostkey\nPASSED tests/test_connectors/test_sshuserclient.py::TestSSHUserConfig::test_proxyjump_propagates_connecttimeout\nPASSED tests/test_connectors/test_sshuserclient.py::TestSSHUserConfig::test_test_paramiko_connect_kwargs\nFAILED tests/test_connectors/test_sshuserclient.py::TestSSHUserConfig::test_load_ssh_config_proxyjump\n========================= 1 failed, 12 passed in 0.21s =========================\nPW_REBENCH_RC=1",
+      "exit_code": 1,
+      "duration_s": 1.094,
+      "stdout": "(Stripping trailing CRs from patch; use --binary to disable.)\npatching file src/pyinfra/connectors/sshuserclient/client.py\n(Stripping trailing CRs from patch; use --binary to disable.)\npatching file tests/test_connectors/test_sshuserclient.py\n============================= test session starts ==============================\ncollected 13 items\n\ntests/test_connectors/test_sshuserclient.py .........F...                [100%]\n\n=================================== FAILURES ===================================\n/opt/conda/envs/testbed/lib/python3.13/unittest/mock.py:979: AssertionError: expected call not found.\n==================================== PASSES ====================================\n____________ TestSSHUserConfigMissing.test_load_ssh_config_no_exist ____________\n------------------------------ Captured log call -------------------------------\nDEBUG    pyinfra:client.py:111 Loading SSH config: None\n___________ TestSSHUserConfig.test_connecttimeout_sets_timeout_kwarg ___________\n------------------------------ Captured log call -------------------------------\nDEBUG    pyinfra:client.py:111 Loading SSH config: None\n________________ TestSSHUserConfig.test_include_loop_ssh_config ________________\n------------------------------ Captured log call -------------------------------\nDEBUG    pyinfra:client.py:111 Loading SSH config: None\n__________________ TestSSHUserConfig.test_invalid_ssh_config ___________________\n------------------------------ Captured log call -------------------------------\nDEBUG    pyinfra:client.py:111 Loading SSH config: None\n____________________ TestSSHUserConfig.test_load_ssh_config ____________________\n------------------------------ Captured log call -------------------------------\nDEBUG    pyinfra:client.py:111 Loading SSH config: None\n____________ TestSSHUserConfig.test_load_ssh_config_identity_agent _____________\n------------------------------ Captured log call -------------------------------\nDEBUG    pyinfra:client.py:111 Loading SSH config: None\n__________ TestSSHUserConfig.test_load_ssh_config_identity_agent_none __________\n------------------------------ Captured log call -------------------------------\nDEBUG    pyinfra:client.py:111 Loading SSH config: None\n____________ TestSSHUserConfig.test_load_ssh_config_inline_comments ____________\n------------------------------ Captured log call -------------------------------\nDEBUG    pyinfra:client.py:111 Loading SSH config: None\n_________ TestSSHUserConfig.test_load_ssh_config_multiple_known_hosts __________\n------------------------------ Captured log call -------------------------------\nDEBUG    pyinfra:client.py:111 Loading SSH config: None\n____________________ TestSSHUserConfig.test_missing_hostkey ____________________\n------------------------------ Captured log call -------------------------------\nWARNING  pyinfra:client.py:87 Added host key for new_host to known_hosts\n__________ TestSSHUserConfig.test_proxyjump_propagates_connecttimeout __________\n------------------------------ Captured log call -------------------------------\nDEBUG    pyinfra:client.py:111 Loading SSH config: None\nDEBUG    pyinfra:client.py:309 SSH ProxyJump through jump:22\n_____________ TestSSHUserConfig.test_test_paramiko_connect_kwargs ______________\n------------------------------ Captured log call -------------------------------\nDEBUG    pyinfra:client.py:111 Loading SSH config: None\nWARNING  pyinfra:client.py:141 Failed to load host keys from ~/.ssh/known_hosts: [Errno 2] No such file or directory: '~/.ssh/known_hosts'\n=========================== short test summary info ============================\nPASSED tests/test_connectors/test_sshuserclient.py::TestSSHUserConfigMissing::test_load_ssh_config_no_exist\nPASSED tests/test_connectors/test_sshuserclient.py::TestSSHUserConfig::test_connecttimeout_sets_timeout_kwarg\nPASSED tests/test_connectors/test_sshuserclient.py::TestSSHUserConfig::test_include_loop_ssh_config\nPASSED tests/test_connectors/test_sshuserclient.py::TestSSHUserConfig::test_invalid_ssh_config\nPASSED tests/test_connectors/test_sshuserclient.py::TestSSHUserConfig::test_load_ssh_config\nPASSED tests/test_connectors/test_sshuserclient.py::TestSSHUserConfig::test_load_ssh_config_identity_agent\nPASSED tests/test_connectors/test_sshuserclient.py::TestSSHUserConfig::test_load_ssh_config_identity_agent_none\nPASSED tests/test_connectors/test_sshuserclient.py::TestSSHUserConfig::test_load_ssh_config_inline_comments\nPASSED tests/test_connectors/test_sshuserclient.py::TestSSHUserConfig::test_load_ssh_config_multiple_known_hosts\nPASSED tests/test_connectors/test_sshuserclient.py::TestSSHUserConfig::test_missing_hostkey\nPASSED tests/test_connectors/test_sshuserclient.py::TestSSHUserConfig::test_proxyjump_propagates_connecttimeout\nPASSED tests/test_connectors/test_sshuserclient.py::TestSSHUserConfig::test_test_paramiko_connect_kwargs\nFAILED tests/test_connectors/test_sshuserclient.py::TestSSHUserConfig::test_load_ssh_config_proxyjump\n========================= 1 failed, 12 passed in 0.21s =========================\nPW_REBENCH_RC=1\n",
+      "stderr": ""
+    }
+  }
+}

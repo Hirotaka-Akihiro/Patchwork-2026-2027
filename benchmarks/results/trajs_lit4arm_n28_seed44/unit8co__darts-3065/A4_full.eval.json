@@ -1,0 +1,102 @@
+{
+  "arm": "A4_full",
+  "regime": {
+    "C": 1,
+    "E": 1,
+    "tool_mode": "full"
+  },
+  "cache_config": {
+    "contract": "lit-4arm-v1",
+    "model": "qwen3.8-27b",
+    "step_limit": 50,
+    "reasoning_effort": "medium",
+    "temperature": 1.0,
+    "top_p": 0.95,
+    "top_k": 20,
+    "seed": 44
+  },
+  "instance_id": "unit8co__darts-3065",
+  "turns": 18,
+  "steps": 18,
+  "exit_status": "Submitted",
+  "prompt_tokens": 210994,
+  "completion_tokens": 9612,
+  "reasoning_tokens": 5312,
+  "total_tokens": 220606,
+  "agent_wall_s": 124.172,
+  "wall_time_s": 136.984,
+  "graph_build_s": 3.937,
+  "tool_calls_by_name": {
+    "readCode": 1,
+    "editCode": 2
+  },
+  "edit_syntax_rejections": 0,
+  "editor_telemetry": {
+    "mode": "full",
+    "repo_root": "data\\swe-rebench\\workspaces\\unit8co__darts-3065",
+    "edit_calls": 0,
+    "view_calls": 0,
+    "create_calls": 0,
+    "str_replace_calls": 0,
+    "insert_calls": 0,
+    "applied": 0,
+    "changed": 0,
+    "indent_rescues": 0,
+    "compile_gate_rejections": 0,
+    "structural_rejections": 0,
+    "errors": 0,
+    "view_summaries": 0,
+    "view_unit_expansions": 0,
+    "boundary_rejections": 0,
+    "read_unit_calls": 0,
+    "edit_unit_calls": 0,
+    "selector_not_found": 0,
+    "ambiguous_selector": 0,
+    "fuzzy_matches": 0,
+    "tool_calls_by_name": {
+      "readCode": 1,
+      "editCode": 2
+    },
+    "read_code_calls": 1,
+    "edit_code_calls": 2,
+    "search_entity_calls": 0,
+    "traverse_graph_calls": 0,
+    "edit_syntax_rejections": 0,
+    "graph_build_s": 3.937,
+    "wall_time_s": 124.516,
+    "events": []
+  },
+  "m4_telemetry": null,
+  "finish_length_hits": 0,
+  "bash_tracked_edits": [
+    "cd /tmp 2>/dev/null; python -c \"import sklearn, numpy; print(sklearn.__version__, numpy.__version__)\"; python - <<'EOF'\nimport inspect\nfrom sklearn.preprocessing import OneHotEncoder\nprint(inspect.getsource(OneHotEncoder.get_feature_names_out))\nEOF",
+    "python - <<'EOF'\nimport numpy as np\nfrom sklearn.preprocessing import OneHotEncoder\na = np.array([[\"a\"],[\"c\"],[\"b\"]])\ne = OneHotEncoder(drop=\"first\").fit(a)\nprint(e.get_feature_names_out())\nprint(e.get_feature_names_out(input_features=[\"__0__\"]))\ne2 = OneHotEncoder(drop=\"if_binary\").fit(np.array([[\"a\",\"x\"],[\"c\",\"x\"],[\"b\",\"y\"]]))\nprint(e2.get_feature_names_out(input_features=[\"__0__\",\"__1__\"]))\nprint(hasattr(e, \"feature_names_in_\"))\nEOF",
+    "python - <<'EOF'\nimport numpy as np\nimport pandas as pd\nfrom darts import TimeSeries\nfrom darts.dataprocessing.transformers import StaticCovariatesTransformer\nfrom sklearn.preprocessing import OneHotEncoder\n\nfor drop in (\"first\", \"if_binary\", None):\n    covs = [\"a\", \"c\", \"b\"]\n    static_covs = pd.DataFrame(data={\"cat\": covs})\n    series = TimeSeries.from_values(\n        values=np.random.random((10, 3)),\n        columns=[\"comp1\", \"comp2\", \"comp3\"],\n        static_covariates=static_covs,\n    )\n    transformer = StaticCovariatesTransformer(transformer_cat=OneHotEncoder(drop=drop))\n    s_t = transformer.fit_transform(series)\n    s_it = transformer.inverse_transform(s_t)\n    print(drop, \"->\", s_t.static_covariates.columns.tolist())\n    print(s_t.static_covariates.values)\n    print(\"inverse:\", s_it.static_covariates.columns.tolist(), s_it.static_covariates.values.tolist())\nEOF",
+    "python - <<'EOF'\nimport numpy as np\nimport pandas as pd\nfrom darts import TimeSeries\nfrom darts.dataprocessing.transformers import StaticCovariatesTransformer\nfrom sklearn.preprocessing import OneHotEncoder\n\ncovs = pd.DataFrame({\"cat1\": [\"a\", \"c\", \"b\"], \"cat2\": [\"x\", \"x\", \"y\"]})\nseries = TimeSeries.from_values(np.random.random((3, 2)), columns=[\"c1\", \"c2\"], static_covariates=covs)\nfor drop in (\"first\", \"if_binary\", None):\n    t = StaticCovariatesTransformer(transformer_cat=OneHotEncoder(drop=drop))\n    s_t = t.fit_transform(series)\n    s_it = t.inverse_transform(s_t)\n    print(drop, s_t.static_covariates.columns.tolist())\n    print(s_it.static_covariates.values.tolist())\nEOF",
+    "python - <<'EOF'\nimport numpy as np\nimport pandas as pd\nfrom darts import TimeSeries\nfrom darts.dataprocessing.transformers import StaticCovariatesTransformer\nfrom sklearn.preprocessing import OneHotEncoder\n\n# 2 components, 2 rows of static covs per series\ncovs = pd.DataFrame({\"cat1\": [\"a\", \"c\"], \"cat2\": [\"x\", \"y\"]}, index=[0, 1])\nseries = TimeSeries.from_values(np.random.random((2, 2)), columns=[\"c1\", \"c2\"], static_covariates=covs)\nfor drop in (\"first\", \"if_binary\", None):\n    t = StaticCovariatesTransformer(transformer_cat=OneHotEncoder(drop=drop))\n    s_t = t.fit_transform(series)\n    s_it = t.inverse_transform(s_t)\n    print(drop, s_t.static_covariates.columns.tolist(), s_t.static_covariates.values.tolist())\n    print(\"  inv:\", s_it.static_covariates.values.tolist())\nEOF",
+    "python - <<'EOF'\nimport numpy as np\nimport pandas as pd\nfrom darts import TimeSeries\nfrom darts.dataprocessing.transformers import StaticCovariatesTransformer\nfrom sklearn.preprocessing import OneHotEncoder\n\n# cat1: 3 categories, cat2: 1 category -> mixed per-column output counts with drop\ncovs = pd.DataFrame({\"cat1\": [\"a\", \"b\"], \"cat2\": [\"z\", \"z\"]}, index=[0, 1])\nseries = TimeSeries.from_values(np.random.random((2, 2)), columns=[\"c1\", \"c2\"], static_covariates=covs)\nfor drop in (\"first\", \"if_binary\", None):\n    t = StaticCovariatesTransformer(transformer_cat=OneHotEncoder(drop=drop))\n    s_t = t.fit_transform(series)\n    s_it = t.inverse_transform(s_t)\n    print(drop, s_t.static_covariates.columns.tolist(), s_t.static_covariates.values.tolist())\n    print(\"  inv:\", s_it.static_covariates.values.tolist())\n\n# also numeric + categorical mix\nfrom sklearn.preprocessing import StandardScaler\ncovs = pd.DataFrame({\"num\": [1.0, 2.0], \"cat\": [\"a\", \"b\"]}, index=[0, 1])\nseries = TimeSeries.from_values(np.random.random((2, 2)), columns=[\"c1\", \"c2\"], static_covariates=covs)\nt = StaticCovariatesTransformer(transformer_num=StandardScaler(), transformer_cat=OneHotEncoder(drop=\"first\"))\ns_t = t.fit_transform(series)\ns_it = t.inverse_transform(s_t)\nprint(\"num+cat:\", s_t.static_covariates.columns.tolist(), s_t.static_covariates.values.tolist())\nprint(\"  inv:\", s_it.static_covariates.values.tolist())\nEOF",
+    "python - <<'EOF'\nimport numpy as np\nimport pandas as pd\nfrom darts import TimeSeries\nfrom darts.dataprocessing.transformers import StaticCovariatesTransformer\nfrom sklearn.preprocessing import OneHotEncoder, OrdinalEncoder\n\n# original repro\ncovs = [\"a\", \"c\", \"b\"]\nstatic_covs = pd.DataFrame(data={\"cat\": covs})\nseries = TimeSeries.from_values(\n    values=np.random.random((10, 3)),\n    columns=[\"comp1\", \"comp2\", \"comp3\"],\n    static_covariates=static_covs,\n)\nfor drop in (\"first\", \"if_binary\", None):\n    t = StaticCovariatesTransformer(transformer_cat=OneHotEncoder(drop=drop))\n    s_t = t.fit_transform(series)\n    s_it = t.inverse_transform(s_t)\n    print(drop, s_t.static_covariates.columns.tolist(), s_it.static_covariates.values.tolist())\n\n# custom name combiner -> should fall back gracefully\nt = StaticCovariatesTransformer(transformer_cat=OneHotEncoder(name_transform=\"separable\", drop=\"first\"))\ns_t = t.fit_transform(series)\nprint(\"custom combiner:\", s_t.static_covariates.columns.tolist())\n\n# ordinal encoder (1-1)\nt = StaticCovariatesTransformer(transformer_cat=OrdinalEncoder())\ns_t = t.fit_transform(series)\nprint(\"ordinal:\", s_t.static_covariates.columns.tolist(), s_t.static_covariates.values.tolist())\nEOF\npython -m pytest darts/tests/dataprocessing/ -q 2>&1 | tail -2",
+    "python - <<'EOF'\nimport numpy as np, pandas as pd\nfrom darts import TimeSeries\nfrom darts.dataprocessing.transformers import StaticCovariatesTransformer\nfrom sklearn.preprocessing import OrdinalEncoder\n\nstatic_covs = pd.DataFrame({\"cat\": [\"a\", \"c\", \"b\"]})\nseries = TimeSeries.from_values(np.random.random((10, 3)), columns=[\"c1\", \"c2\", \"c3\"], static_covariates=static_covs)\nt = StaticCovariatesTransformer(transformer_cat=OrdinalEncoder())\ns_t = t.fit_transform(series)\ns_it = t.inverse_transform(s_t)\nprint(\"ordinal:\", s_t.static_covariates.columns.tolist(), s_t.static_covariates.values.tolist())\nprint(\"inv:\", s_it.static_covariates.values.tolist())\nEOF"
+  ],
+  "patch_bytes": 3758,
+  "patch_diff": "diff --git a/darts/dataprocessing/transformers/static_covariates_transformer.py b/darts/dataprocessing/transformers/static_covariates_transformer.py\nindex ca62ce9..14f882e 100644\n--- a/darts/dataprocessing/transformers/static_covariates_transformer.py\n+++ b/darts/dataprocessing/transformers/static_covariates_transformer.py\n@@ -291,13 +291,21 @@ class StaticCovariatesTransformer(FittableDataTransformer, InvertibleDataTransfo\n                 col_map_cat = inv_col_map_cat = OrderedDict({\n                     col: [col] for col in cols_cat\n                 })\n-            # transformer generates more features (i.e. OneHotEncoder) -> create a 1-many column map\n+            # transformer generates a different number of features than the number of categorical\n+            # columns (e.g. OneHotEncoder, which generates one feature per category, or a reduced\n+            # number of features if a category is dropped) -> create a 1-many column map based on\n+            # the features actually generated per categorical column\n             else:\n+                transformed_cats_per_col = (\n+                    StaticCovariatesTransformer._get_transformed_categories_per_col(\n+                        transformer_cat\n+                    )\n+                )\n                 col_map_cat = OrderedDict()\n                 inv_col_map_cat = OrderedDict()\n-                for col, categories in zip(cols_cat, transformer_cat.categories_):\n+                for col, cats in zip(cols_cat, transformed_cats_per_col):\n                     col_map_cat_i = []\n-                    for cat in categories:\n+                    for cat in cats:\n                         col_map_cat_i.append(str(col) + \"_\" + str(cat))\n                         inv_col_map_cat[str(col) + \"_\" + str(cat)] = [col]\n                     col_map_cat[col] = col_map_cat_i\n@@ -307,6 +315,45 @@ class StaticCovariatesTransformer(FittableDataTransformer, InvertibleDataTransfo\n             inv_col_map_cat = {}\n         return col_map_cat, inv_col_map_cat\n \n+    @staticmethod\n+    def _get_transformed_categories_per_col(\n+        transformer_cat,\n+    ) -> list[list[Any]]:\n+        \"\"\"\n+        Returns the list of output categories (feature values) generated per categorical\n+        input column by `transformer_cat`, taking into account features that may be\n+        dropped by the transformer (e.g. `OneHotEncoder(drop='first')`).\n+\n+        Falls back to `transformer_cat.categories_` if the number of output features per\n+        input column cannot be determined.\n+        \"\"\"\n+        n_cols = len(transformer_cat.categories_)\n+        cats_per_col: list[list[Any] | None] = [None] * n_cols\n+        # use unique, unambiguous input feature names to group the output feature names\n+        input_features = [f\"__{i}__\" for i in range(n_cols)]\n+        try:\n+            feature_names = transformer_cat.get_feature_names_out(\n+                input_features=input_features\n+            )\n+            for i in range(n_cols):\n+                prefix = input_features[i] + \"_\"\n+                cats_per_col[i] = [\n+                    name[len(prefix):]\n+                    for name in feature_names\n+                    if str(name).startswith(prefix)\n+                ]\n+            if (\n+                any(cats is None for cats in cats_per_col)\n+                or sum(len(cats) for cats in cats_per_col) != len(feature_names)\n+            ):\n+                cats_per_col = None\n+        except Exception:\n+            cats_per_col = None\n+\n+        if cats_per_col is None:\n+            cats_per_col = [list(cats) for cats in transformer_cat.categories_]\n+        return cats_per_col\n+\n     @staticmethod\n     def _create_inv_component_masks(\n         mask_num: np.ndarray,\n",
+  "grade": {
+    "resolved": true,
+    "patch_empty": false,
+    "image": "swerebench/sweb.eval.x86_64.unit8co_1776_darts-3065:latest",
+    "fail_to_pass_passed": 4,
+    "fail_to_pass_total": 4,
+    "pass_to_pass_passed": 8,
+    "pass_to_pass_total": 8,
+    "sandbox_outcome": {
+      "status": "passed",
+      "pass_count": 12,
+      "fail_count": 0,
+      "failure_summary": "",
+      "exit_code": 0,
+      "duration_s": 2.766,
+      "stdout": "(Stripping trailing CRs from patch; use --binary to disable.)\npatching file darts/dataprocessing/transformers/static_covariates_transformer.py\n(Stripping trailing CRs from patch; use --binary to disable.)\npatching file darts/tests/dataprocessing/transformers/test_static_covariates_transformer.py\n============================= test session starts ==============================\ncollected 12 items\n\ndarts/tests/dataprocessing/transformers/test_static_covariates_transformer.py . [  8%]\n...........                                                              [100%]\n\n==================================== PASSES ====================================\n=========================== short test summary info ============================\nPASSED darts/tests/dataprocessing/transformers/test_static_covariates_transformer.py::TestStaticCovariatesTransformer::test_scaling_single_series[None]\nPASSED darts/tests/dataprocessing/transformers/test_static_covariates_transformer.py::TestStaticCovariatesTransformer::test_scaling_single_series[component_mask1]\nPASSED darts/tests/dataprocessing/transformers/test_static_covariates_transformer.py::TestStaticCovariatesTransformer::test_single_type_scaler\nPASSED darts/tests/dataprocessing/transformers/test_static_covariates_transformer.py::TestStaticCovariatesTransformer::test_selected_columns\nPASSED darts/tests/dataprocessing/transformers/test_static_covariates_transformer.py::TestStaticCovariatesTransformer::test_custom_scaler\nPASSED darts/tests/dataprocessing/transformers/test_static_covariates_transformer.py::TestStaticCovariatesTransformer::test_scaling_multi_series\nPASSED darts/tests/dataprocessing/transformers/test_static_covariates_transformer.py::TestStaticCovariatesTransformer::test_zero_cardinality_multi_series\nPASSED darts/tests/dataprocessing/transformers/test_static_covariates_transformer.py::TestStaticCovariatesTransformer::test_cols_cat_order_different_from_data\nPASSED darts/tests/dataprocessing/transformers/test_static_covariates_transformer.py::TestStaticCovariatesTransformer::test_one_hot_encoder_with_drop_single_series[first]\nPASSED darts/tests/dataprocessing/transformers/test_static_covariates_transformer.py::TestStaticCovariatesTransformer::test_one_hot_encoder_with_drop_single_series[if_binary]\nPASSED darts/tests/dataprocessing/transformers/test_static_covariates_transformer.py::TestStaticCovariatesTransformer::test_one_hot_encoder_with_drop_multi_series[first]\nPASSED darts/tests/dataprocessing/transformers/test_static_covariates_transformer.py::TestStaticCovariatesTransformer::test_one_hot_encoder_with_drop_multi_series[if_binary]\n============================== 12 passed in 0.63s ==============================\nPW_REBENCH_RC=0\n",
+      "stderr": ""
+    }
+  }
+}

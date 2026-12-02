@@ -1,0 +1,101 @@
+{
+  "arm": "A3_edit",
+  "regime": {
+    "C": 0,
+    "E": 1,
+    "tool_mode": "codestruct"
+  },
+  "cache_config": {
+    "contract": "lit-4arm-v1",
+    "model": "qwen3.8-27b",
+    "step_limit": 50,
+    "reasoning_effort": "medium",
+    "temperature": 1.0,
+    "top_p": 0.95,
+    "top_k": 20,
+    "seed": 43
+  },
+  "instance_id": "agronholm__anyio-1134",
+  "turns": 21,
+  "steps": 21,
+  "exit_status": "Submitted",
+  "prompt_tokens": 196623,
+  "completion_tokens": 6752,
+  "reasoning_tokens": 3294,
+  "total_tokens": 203375,
+  "agent_wall_s": 172.156,
+  "wall_time_s": 184.14,
+  "graph_build_s": 0.0,
+  "tool_calls_by_name": {
+    "readCode": 1,
+    "editCode": 1
+  },
+  "edit_syntax_rejections": 0,
+  "editor_telemetry": {
+    "mode": "codestruct",
+    "repo_root": null,
+    "edit_calls": 0,
+    "view_calls": 0,
+    "create_calls": 0,
+    "str_replace_calls": 0,
+    "insert_calls": 0,
+    "applied": 0,
+    "changed": 0,
+    "indent_rescues": 0,
+    "compile_gate_rejections": 0,
+    "structural_rejections": 0,
+    "errors": 1,
+    "view_summaries": 0,
+    "view_unit_expansions": 0,
+    "boundary_rejections": 0,
+    "read_unit_calls": 0,
+    "edit_unit_calls": 0,
+    "selector_not_found": 0,
+    "ambiguous_selector": 0,
+    "fuzzy_matches": 0,
+    "tool_calls_by_name": {
+      "readCode": 1,
+      "editCode": 1
+    },
+    "read_code_calls": 1,
+    "edit_code_calls": 1,
+    "search_entity_calls": 0,
+    "traverse_graph_calls": 0,
+    "edit_syntax_rejections": 0,
+    "graph_build_s": null,
+    "wall_time_s": 172.531,
+    "events": []
+  },
+  "m4_telemetry": null,
+  "finish_length_hits": 0,
+  "bash_tracked_edits": [
+    "cd /root && python - <<'EOF'\nimport re\np = \"src/anyio/to_process.py\"\ns = open(p).read()\n\nold_import = \"from importlib.util import module_from_spec, spec_from_file_location\"\nnew_import = (\n    \"from importlib.machinery import SourceFileLoader, SourcelessFileLoader\\n\"\n    \"from importlib.util import module_from_spec, spec_from_file_location, spec_from_loader\"\n)\nassert old_import in s\ns = s.replace(old_import, new_import)\n\nold_block = \"\"\"                if main_module_path and os.path.isfile(main_module_path):\n                    # Load the parent's main module but as __mp_main__ instead of\n                    # __main__ (like multiprocessing does) to avoid infinite recursion\n                    try:\n                        spec = spec_from_file_location(\"__mp_main__\", main_module_path)\n                        if spec and spec.loader:\n                            main = module_from_spec(spec)\n                            spec.loader.exec_module(main)\n                            sys.modules[\"__main__\"] = main\n                    except BaseException as exc:\n                        exception = exc\n\"\"\"\nnew_block = \"\"\"                if main_module_path and os.path.isfile(main_module_path):\n                    # Load the parent's main module but as __mp_main__ instead of\n                    # __main__ (like multiprocessing does) to avoid infinite recursion\n                    try:\n                        # Use spec_from_file_location only if the path has an\n                        # appropriate extension, as spec_from_file_location() returns\n                        # None for paths without a known Python file extension (e.g.\n                        # when the parent process was started from an entry point)\n                        if main_module_path.endswith(\".pyc\"):\n                            spec = spec_from_file_location(\n                                \"__mp_main__\", main_module_path\n                            )\n                        else:\n                            loader = (\n                                SourcelessFileLoader\n                                if main_module_path.endswith(\".pyc\")\n                                else SourceFileLoader\n                            )\n                            spec = spec_from_loader(\n                                \"__mp_main__\", loader(\"__mp_main__\", main_module_path)\n                            )\n                        if spec and spec.loader:\n                            main = module_from_spec(spec)\n                            spec.loader.exec_module(main)\n                            sys.modules[\"__main__\"] = main\n                    except BaseException as exc:\n                        exception = exc\n\"\"\"\nassert old_block in s\ns = s.replace(old_block, new_block)\nopen(p, \"w\").write(s)\nprint(\"done\")\nEOF",
+    "cd /testbed && python - <<'EOF'\np = \"src/anyio/to_process.py\"\ns = open(p).read()\n\nold_import = \"from importlib.util import module_from_spec, spec_from_file_location\"\nnew_import = (\n    \"from importlib.machinery import SourceFileLoader, SourcelessFileLoader\\n\"\n    \"from importlib.util import module_from_spec, spec_from_file_location, spec_from_loader\"\n)\nassert old_import in s\ns = s.replace(old_import, new_import)\n\nold_block = \"\"\"                if main_module_path and os.path.isfile(main_module_path):\n                    # Load the parent's main module but as __mp_main__ instead of\n                    # __main__ (like multiprocessing does) to avoid infinite recursion\n                    try:\n                        spec = spec_from_file_location(\"__mp_main__\", main_module_path)\n                        if spec and spec.loader:\n                            main = module_from_spec(spec)\n                            spec.loader.exec_module(main)\n                            sys.modules[\"__main__\"] = main\n                    except BaseException as exc:\n                        exception = exc\n\"\"\"\nnew_block = \"\"\"                if main_module_path and os.path.isfile(main_module_path):\n                    # Load the parent's main module but as __mp_main__ instead of\n                    # __main__ (like multiprocessing does) to avoid infinite recursion\n                    try:\n                        # spec_from_file_location() returns None for paths without\n                        # a recognized Python file extension (e.g. when the parent\n                        # process was started from a script without a .py extension,\n                        # such as an entry point), so fall back to a manual loader\n                        loader_cls = (\n                            SourcelessFileLoader\n                            if main_module_path.endswith(\".pyc\")\n                            else SourceFileLoader\n                        )\n                        spec = spec_from_loader(\n                            \"__mp_main__\",\n                            loader_cls(\"__mp_main__\", main_module_path),\n                        )\n                        if spec and spec.loader:\n                            main = module_from_spec(spec)\n                            spec.loader.exec_module(main)\n                            sys.modules[\"__main__\"] = main\n                    except BaseException as exc:\n                        exception = exc\n\"\"\"\nassert old_block in s\ns = s.replace(old_block, new_block)\nopen(p, \"w\").write(s)\nprint(\"done\")\nEOF",
+    "cd /testbed && sed -i 's/from importlib.util import module_from_spec, spec_from_file_location, spec_from_loader/from importlib.util import module_from_spec, spec_from_loader/' src/anyio/to_process.py && python -c \"import anyio; import anyio.to_process; print('ok')\"",
+    "cd /testbed && cat > /tmp/repro.py <<'EOF'\nimport os\nimport sys\n\nos.makedirs(\"/tmp/ep\", exist_ok=True)\nwith open(\"/tmp/ep/myentry\", \"w\") as f:  # no .py extension, like a console script\n    f.write(\"x = 42\\n\")\n\n# Simulate being run from an entry point: __main__ has a __file__ without .py ext\nsys.modules[\"__main__\"].__file__ = \"/tmp/ep/myentry\"\n\nimport anyio\nimport anyio.to_process\n\n\ndef check():\n    # This is what dill does: it fails with ModuleNotFoundError when __main__\n    # is not set up in the worker\n    import __main__\n    return getattr(__main__, \"x\", None)\n\n\nasync def main():\n    result = await anyio.to_process.run_sync(check)\n    assert result == 42, f\"unexpected result: {result!r}\"\n    print(\"OK: __main__ set up correctly, x =\", result)\n\n\nanyio.run(main, backend=\"asyncio\")\nEOF\npython /tmp/repro.py",
+    "cd /testbed && cat > /tmp/ep/epcheck.py <<'EOF'\ndef check():\n    # This is what dill does; fails with ModuleNotFoundError when __main__\n    # is not set up in the worker\n    import __main__\n    return getattr(__main__, \"x\", None)\nEOF\ncat > /tmp/repro.py <<'EOF'\nimport os\nimport sys\n\nsys.path.insert(0, \"/tmp/ep\")\nos.makedirs(\"/tmp/ep\", exist_ok=True)\nwith open(\"/tmp/ep/myentry\", \"w\") as f:  # no .py extension, like a console script\n    f.write(\"x = 42\\n\")\n\n# Simulate being run from an entry point: __main__ has a __file__ without .py ext\nsys.modules[\"__main__\"].__file__ = \"/tmp/ep/myentry\"\n\nimport anyio\nfrom epcheck import check\n\n\nasync def main():\n    result = await anyio.to_process.run_sync(check)\n    assert result == 42, f\"unexpected result: {result!r}\"\n    print(\"OK: __main__ set up correctly, x =\", result)\n\n\nanyio.run(main, backend=\"asyncio\")\nEOF\npython /tmp/repro.py",
+    "cd /testbed && sed -i 's/^import anyio$/import anyio\\nimport anyio.to_process/' /tmp/repro.py && sed -i 's/anyio.to_process.run_sync/run_sync_placeholder/' /tmp/repro.py; python - <<'EOF'\ns = open('/tmp/repro.py').read()\ns = s.replace(\"run_sync_placeholder\", \"anyio.to_process.run_sync\")\nopen('/tmp/repro.py','w').write(s)\nEOF\npython /tmp/repro.py",
+    "cd /testbed && grep -n \"mp_main\\|__main__\" tests/test_to_process.py; python - <<'EOF'\n# Extra check: normal .py main module still loads in worker\nimport anyio, anyio.to_process\n\ndef check():\n    import __main__\n    return getattr(__main__, \"x\", None)\n\nimport sys\nsys.modules[\"__main__\"].__file__ = \"/tmp/ep/epcheck.py\"\n\nasync def main():\n    r = await anyio.to_process.run_sync(check)\n    print(\"py-main OK:\", r)\n\nanyio.run(main, backend=\"asyncio\")\nEOF"
+  ],
+  "patch_bytes": 1871,
+  "patch_diff": "diff --git a/src/anyio/to_process.py b/src/anyio/to_process.py\nindex b289234..84f0d1b 100644\n--- a/src/anyio/to_process.py\n+++ b/src/anyio/to_process.py\n@@ -12,7 +12,8 @@ import subprocess\n import sys\n from collections import deque\n from collections.abc import Callable\n-from importlib.util import module_from_spec, spec_from_file_location\n+from importlib.machinery import SourceFileLoader, SourcelessFileLoader\n+from importlib.util import module_from_spec, spec_from_loader\n from typing import TypeVar, cast\n \n from ._core._eventloop import current_time, get_async_backend, get_cancelled_exc_class\n@@ -235,7 +236,19 @@ def process_worker() -> None:\n                     # Load the parent's main module but as __mp_main__ instead of\n                     # __main__ (like multiprocessing does) to avoid infinite recursion\n                     try:\n-                        spec = spec_from_file_location(\"__mp_main__\", main_module_path)\n+                        # spec_from_file_location() returns None for paths without\n+                        # a recognized Python file extension (e.g. when the parent\n+                        # process was started from a script without a .py extension,\n+                        # such as an entry point), so fall back to a manual loader\n+                        loader_cls = (\n+                            SourcelessFileLoader\n+                            if main_module_path.endswith(\".pyc\")\n+                            else SourceFileLoader\n+                        )\n+                        spec = spec_from_loader(\n+                            \"__mp_main__\",\n+                            loader_cls(\"__mp_main__\", main_module_path),\n+                        )\n                         if spec and spec.loader:\n                             main = module_from_spec(spec)\n                             spec.loader.exec_module(main)\n",
+  "grade": {
+    "resolved": false,
+    "patch_empty": false,
+    "image": "swerebench/sweb.eval.x86_64.agronholm_1776_anyio-1134:latest",
+    "fail_to_pass_passed": 0,
+    "fail_to_pass_total": 4,
+    "pass_to_pass_passed": 36,
+    "pass_to_pass_total": 36,
+    "sandbox_outcome": {
+      "status": "failed",
+      "pass_count": 36,
+      "fail_count": 4,
+      "failure_summary": "=========================\nPASSED tests/test_to_process.py::test_run_sync_in_process_pool[asyncio]\nPASSED tests/test_to_process.py::test_run_sync_in_process_pool[asyncio+uvloop]\nPASSED tests/test_to_process.py::test_run_sync_in_process_pool[asyncio+eager]\nPASSED tests/test_to_process.py::test_run_sync_in_process_pool[trio]\nPASSED tests/test_to_process.py::test_identical_sys_path[asyncio]\nPASSED tests/test_to_process.py::test_identical_sys_path[asyncio+uvloop]\nPASSED tests/test_to_process.py::test_identical_sys_path[asyncio+eager]\nPASSED tests/test_to_process.py::test_identical_sys_path[trio]\nPASSED tests/test_to_process.py::test_partial[asyncio]\nPASSED tests/test_to_process.py::test_partial[asyncio+uvloop]\nPASSED tests/test_to_process.py::test_partial[asyncio+eager]\nPASSED tests/test_to_process.py::test_partial[trio]\nPASSED tests/test_to_process.py::test_exception[asyncio]\nPASSED tests/test_to_process.py::test_exception[asyncio+uvloop]\nPASSED tests/test_to_process.py::test_exception[asyncio+eager]\nPASSED tests/test_to_process.py::test_exception[trio]\nPASSED tests/test_to_process.py::test_print[asyncio]\nPASSED tests/test_to_process.py::test_print[asyncio+uvloop]\nPASSED tests/test_to_process.py::test_print[asyncio+eager]\nPASSED tests/test_to_process.py::test_print[trio]\nPASSED tests/test_to_process.py::test_cancel_before[asyncio]\nPASSED tests/test_to_process.py::test_cancel_before[asyncio+uvloop]\nPASSED tests/test_to_process.py::test_cancel_before[asyncio+eager]\nPASSED tests/test_to_process.py::test_cancel_before[trio]\nPASSED tests/test_to_process.py::test_cancel_during[asyncio]\nPASSED tests/test_to_process.py::test_cancel_during[asyncio+uvloop]\nPASSED tests/test_to_process.py::test_cancel_during[asyncio+eager]\nPASSED tests/test_to_process.py::test_cancel_during[trio]\nPASSED tests/test_to_process.py::test_exec_while_pruning[asyncio]\nPASSED tests/test_to_process.py::test_exec_while_pruning[asyncio+uvloop]\nPASSED tests/test_to_process.py::test_exec_while_pruning[asyncio+",
+      "exit_code": 1,
+      "duration_s": 5.937,
+      "stdout": "(Stripping trailing CRs from patch; use --binary to disable.)\npatching file src/anyio/to_process.py\n(Stripping trailing CRs from patch; use --binary to disable.)\npatching file tests/test_to_process.py\n============================= test session starts ==============================\ncollected 40 items\n\ntests/test_to_process.py ....................................FFFF        [100%]\n\n=================================== FAILURES ===================================\nE   KeyError: '__mp_main__'\n/testbed/src/anyio/to_process.py:98: KeyError: '__mp_main__'\nE   KeyError: '__mp_main__'\n/testbed/src/anyio/to_process.py:98: KeyError: '__mp_main__'\nE   KeyError: '__mp_main__'\n/testbed/src/anyio/to_process.py:98: KeyError: '__mp_main__'\nE   KeyError: '__mp_main__'\n/testbed/src/anyio/to_process.py:98: KeyError: '__mp_main__'\n==================================== PASSES ====================================\n=========================== short test summary info ============================\nPASSED tests/test_to_process.py::test_run_sync_in_process_pool[asyncio]\nPASSED tests/test_to_process.py::test_run_sync_in_process_pool[asyncio+uvloop]\nPASSED tests/test_to_process.py::test_run_sync_in_process_pool[asyncio+eager]\nPASSED tests/test_to_process.py::test_run_sync_in_process_pool[trio]\nPASSED tests/test_to_process.py::test_identical_sys_path[asyncio]\nPASSED tests/test_to_process.py::test_identical_sys_path[asyncio+uvloop]\nPASSED tests/test_to_process.py::test_identical_sys_path[asyncio+eager]\nPASSED tests/test_to_process.py::test_identical_sys_path[trio]\nPASSED tests/test_to_process.py::test_partial[asyncio]\nPASSED tests/test_to_process.py::test_partial[asyncio+uvloop]\nPASSED tests/test_to_process.py::test_partial[asyncio+eager]\nPASSED tests/test_to_process.py::test_partial[trio]\nPASSED tests/test_to_process.py::test_exception[asyncio]\nPASSED tests/test_to_process.py::test_exception[asyncio+uvloop]\nPASSED tests/test_to_process.py::test_exception[asyncio+eager]\nPASSED tests/test_to_process.py::test_exception[trio]\nPASSED tests/test_to_process.py::test_print[asyncio]\nPASSED tests/test_to_process.py::test_print[asyncio+uvloop]\nPASSED tests/test_to_process.py::test_print[asyncio+eager]\nPASSED tests/test_to_process.py::test_print[trio]\nPASSED tests/test_to_process.py::test_cancel_before[asyncio]\nPASSED tests/test_to_process.py::test_cancel_before[asyncio+uvloop]\nPASSED tests/test_to_process.py::test_cancel_before[asyncio+eager]\nPASSED tests/test_to_process.py::test_cancel_before[trio]\nPASSED tests/test_to_process.py::test_cancel_during[asyncio]\nPASSED tests/test_to_process.py::test_cancel_during[asyncio+uvloop]\nPASSED tests/test_to_process.py::test_cancel_during[asyncio+eager]\nPASSED tests/test_to_process.py::test_cancel_during[trio]\nPASSED tests/test_to_process.py::test_exec_while_pruning[asyncio]\nPASSED tests/test_to_process.py::test_exec_while_pruning[asyncio+uvloop]\nPASSED tests/test_to_process.py::test_exec_while_pruning[asyncio+eager]\nPASSED tests/test_to_process.py::test_exec_while_pruning[trio]\nPASSED tests/test_to_process.py::test_nonexistent_main_module[asyncio]\nPASSED tests/test_to_process.py::test_nonexistent_main_module[asyncio+uvloop]\nPASSED tests/test_to_process.py::test_nonexistent_main_module[asyncio+eager]\nPASSED tests/test_to_process.py::test_nonexistent_main_module[trio]\nFAILED tests/test_to_process.py::test_entrypoint_main_module[asyncio] - KeyEr...\nFAILED tests/test_to_process.py::test_entrypoint_main_module[asyncio+uvloop]\nFAILED tests/test_to_process.py::test_entrypoint_main_module[asyncio+eager]\nFAILED tests/test_to_process.py::test_entrypoint_main_module[trio] - KeyError...\n========================= 4 failed, 36 passed in 5.13s =========================\nPW_REBENCH_RC=1\n",
+      "stderr": ""
+    }
+  }
+}

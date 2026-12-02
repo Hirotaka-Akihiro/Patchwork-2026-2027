@@ -1,0 +1,100 @@
+{
+  "arm": "A3_edit",
+  "regime": {
+    "C": 0,
+    "E": 1,
+    "tool_mode": "codestruct"
+  },
+  "cache_config": {
+    "contract": "lit-4arm-v1",
+    "model": "qwen3.8-27b",
+    "step_limit": 50,
+    "reasoning_effort": "medium",
+    "temperature": 1.0,
+    "top_p": 0.95,
+    "top_k": 20,
+    "seed": 43
+  },
+  "instance_id": "tobymao__sqlglot-7479",
+  "turns": 50,
+  "steps": 50,
+  "exit_status": "LimitsExceeded",
+  "prompt_tokens": 1074724,
+  "completion_tokens": 23997,
+  "reasoning_tokens": 18754,
+  "total_tokens": 1098721,
+  "agent_wall_s": 297.562,
+  "wall_time_s": 304.953,
+  "graph_build_s": 0.0,
+  "tool_calls_by_name": {
+    "editCode": 4
+  },
+  "edit_syntax_rejections": 2,
+  "editor_telemetry": {
+    "mode": "codestruct",
+    "repo_root": null,
+    "edit_calls": 0,
+    "view_calls": 0,
+    "create_calls": 0,
+    "str_replace_calls": 0,
+    "insert_calls": 0,
+    "applied": 0,
+    "changed": 0,
+    "indent_rescues": 0,
+    "compile_gate_rejections": 0,
+    "structural_rejections": 0,
+    "errors": 3,
+    "view_summaries": 0,
+    "view_unit_expansions": 0,
+    "boundary_rejections": 0,
+    "read_unit_calls": 0,
+    "edit_unit_calls": 0,
+    "selector_not_found": 0,
+    "ambiguous_selector": 0,
+    "fuzzy_matches": 0,
+    "tool_calls_by_name": {
+      "editCode": 4
+    },
+    "read_code_calls": 0,
+    "edit_code_calls": 4,
+    "search_entity_calls": 0,
+    "traverse_graph_calls": 0,
+    "edit_syntax_rejections": 2,
+    "graph_build_s": null,
+    "wall_time_s": 297.906,
+    "events": []
+  },
+  "m4_telemetry": null,
+  "finish_length_hits": 0,
+  "bash_tracked_edits": [
+    "cd /testbed && python -c \"\nfrom sqlglot import parse_one\nfrom sqlglot import expressions as exp\n\nfor sql in (\n    'SELECT AI.EMBED(\\\"hello\\\")',\n    'SELECT AI.SIMILARITY(\\\"a\\\", \\\"b\\\")',\n    'SELECT AI.GENERATE(\\\"Write a haiku\\\")',\n):\n    expr = parse_one(sql, dialect='bigquery')\n    node = expr.expressions[0]\n    fn = node.expression if isinstance(node, exp.Dot) else None\n    print(sql)\n    print('top:', type(node).__name__)\n    print('fn:', type(fn).__name__ if fn else None)\n    print('roundtrip:', expr.sql(dialect='bigquery'))\n    print(repr(node))\n    print()\n\"",
+    "cd /testbed && python -c \"\nimport sqlglot\nfor sql in [\n  \\\"SELECT * FROM ML.FORECAST(MODEL m, TABLE t, STRUCT(30 AS horizon))\\\",\n  \\\"SELECT * FROM AI.FORECAST(TABLE t, data_col => 'd', horizon => 30)\\\",\n  \\\"SELECT AI.GENERATE_TEXT(MODEL \\`m\\`, 'hi')\\\",\n]:\n    e = sqlglot.parse_one(sql, dialect='bigquery')\n    print(sql)\n    print('   ', e.sql(dialect='bigquery'))\n    print(repr(e.expressions[0])[:300] if hasattr(e,'expressions') else '')\n    print()\n\"",
+    "cd /testbed && python -c \"\nimport sqlglot\ne = sqlglot.parse_one('SELECT (SELECT * FROM ML.FORECAST(MODEL m, TABLE t, STRUCT(30 AS horizon))).__col0', dialect='bigquery')\nimport re\ns = repr(e)\ni = s.find('FORECAST')\nprint(s[max(0,i-300):i+100])\n\"",
+    "cd /testbed && python -c \"\nimport sqlglot\nfrom sqlglot import expressions as exp\ne = sqlglot.parse_one('SELECT * FROM ML.FORECAST(MODEL m, TABLE t, STRUCT(30 AS horizon))', dialect='bigquery')\nfor node in e.walk():\n    n = node[0] if isinstance(node, tuple) else node\n    if isinstance(n, (exp.Dot, exp.MLForecast, exp.Table, exp.AIForecast)):\n        print(type(n).__name__, repr(n))\n\"",
+    "cd /testbed && python -c \"\nimport sqlglot\nfor sql in [\n  \\\"SELECT AI.EMBED(MODEL \\\\\\`ds.model\\\\\\`, 'hello')\\\",\n  \\\"SELECT AI.EMBED(MODEL ds.model, 'hello', '{\\\\\\\"dimension\\\\\\\": 512}')\\\",\n  \\\"SELECT AI.SIMILARITY('[1, 2, 3]', '[1, 1, 3]')\\\",\n  \\\"SELECT AI.GENERATE(MODEL \\\\\\`ds.model\\\\\\`, 'Write a haiku')\\\",\n]:\n    try:\n        e = sqlglot.parse_one(sql, dialect='bigquery')\n        print(sql)\n        print('   ', e.sql(dialect='bigquery'))\n        print(repr(e.expressions[0]))\n    except Exception as ex:\n        print(sql, 'ERROR:', ex)\n    print()\n\"",
+    "cd /testbed && python << 'EOF'\nimport sqlglot\nfor sql in [\n  \"SELECT AI.EMBED(MODEL `ds.model`, 'hello')\",\n  \"SELECT AI.EMBED(MODEL ds.model, 'hello', '{\\\"dimension\\\": 512}')\",\n  \"SELECT AI.SIMILARITY('[1, 2, 3]', '[1, 1, 3]', '{\\\"distance_type\\\": \\\"DOT_PRODUCT\\\"}')\",\n  \"SELECT AI.GENERATE(MODEL `ds.model`, 'Write a haiku')\",\n]:\n    try:\n        e = sqlglot.parse_one(sql, dialect='bigquery')\n        print(sql)\n        print('   ', e.sql(dialect='bigquery'))\n    except Exception as ex:\n        print(sql, 'ERROR:', ex)\nEOF",
+    "cd /testbed && grep -n \"def camel_to_snake_case\" sqlglot/helper.py && sed -n \"$(grep -n 'def camel_to_snake_case' sqlglot/helper.py | cut -d: -f1),+10p\" sqlglot/helper.py && python -c \"from sqlglot.helper import camel_to_snake_case; print(camel_to_snake_case('AIEembed'), camel_to_snake_case('AISimilarity'), camel_to_snake_case('AIGenerate'))\"",
+    "cd /testbed && git diff --stat && git checkout sqlglot/parsers/bigquery.py && sed -n '620,655p' sqlglot/parsers/bigquery.py"
+  ],
+  "patch_bytes": 1123,
+  "patch_diff": "diff --git a/sqlglot/expressions/functions.py b/sqlglot/expressions/functions.py\nindex 757ecbab..386f0c88 100644\n--- a/sqlglot/expressions/functions.py\n+++ b/sqlglot/expressions/functions.py\n@@ -319,6 +319,25 @@ class SessionUser(Expression, Func):\n class AIClassify(Expression, Func):\n     arg_types = {\"this\": True, \"categories\": True, \"config\": False}\n     _sql_names = [\"AI_CLASSIFY\"]\n+    class AIEembed(Expression, Func):\n+        # AI.EMBED(MODEL model_name, input [, options])\n+        arg_types = {\"this\": True, \"expressions\": False}\n+        is_var_len_args = True\n+        _sql_names = [\"AI.EMBED\"]\n+\n+\n+    class AISimilarity(Expression, Func):\n+        # AI.SIMILARITY(vector_a, vector_b [, options])\n+        arg_types = {\"this\": True, \"expressions\": False}\n+        is_var_len_args = True\n+        _sql_names = [\"AI.SIMILARITY\"]\n+\n+\n+    class AIGenerate(Expression, Func):\n+        # AI.GENERATE(MODEL model_name, prompt [, options])\n+        arg_types = {\"this\": True, \"expressions\": False}\n+        is_var_len_args = True\n+        _sql_names = [\"AI.GENERATE\"]\n \n \n class FeaturesAtTime(Expression, Func):\n",
+  "grade": {
+    "resolved": false,
+    "patch_empty": false,
+    "image": "swerebench/sweb.eval.x86_64.tobymao_1776_sqlglot-7479:latest",
+    "fail_to_pass_passed": 0,
+    "fail_to_pass_total": 1,
+    "pass_to_pass_passed": 57,
+    "pass_to_pass_total": 57,
+    "sandbox_outcome": {
+      "status": "failed",
+      "pass_count": 57,
+      "fail_count": 1,
+      "failure_summary": "=========================\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_annotate_timestamps\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_approx_quantiles\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_approx_quantiles_to_duckdb\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_approx_qunatiles\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_array_agg\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_array_concat\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_avoid_generating_nested_comment\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_bignumeric\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_bigquery\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_bit_aggs\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_bitwise_and\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_bitwise_not\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_cast_format_with_parentheses\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_concat\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_convert\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_declare\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_errors\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_format_temporal\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_gap_fill\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_generate_date_array\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_identifier_meta\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_inline_constructor\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_json_array\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_json_extract\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_json_extract_array\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_json_lax\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_j",
+      "exit_code": 1,
+      "duration_s": 1.468,
+      "stdout": "(Stripping trailing CRs from patch; use --binary to disable.)\npatching file sqlglot/expressions/functions.py\n(Stripping trailing CRs from patch; use --binary to disable.)\npatching file tests/dialects/test_bigquery.py\n============================= test session starts ==============================\ncollected 58 items\n\ntests/dialects/test_bigquery.py .............................F.......... [ 68%]\n..................                                                       [100%]\n\n=================================== FAILURES ===================================\nE   AttributeError: module 'sqlglot.expressions' has no attribute 'AIEmbed'\n/testbed/tests/dialects/test_bigquery.py:2450: AttributeError: module 'sqlglot.expressions' has no attribute 'AIEmbed'\n==================================== PASSES ====================================\n=========================== short test summary info ============================\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_annotate_timestamps\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_approx_quantiles\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_approx_quantiles_to_duckdb\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_approx_qunatiles\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_array_agg\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_array_concat\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_avoid_generating_nested_comment\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_bignumeric\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_bigquery\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_bit_aggs\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_bitwise_and\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_bitwise_not\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_cast_format_with_parentheses\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_concat\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_convert\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_declare\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_errors\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_format_temporal\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_gap_fill\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_generate_date_array\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_identifier_meta\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_inline_constructor\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_json_array\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_json_extract\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_json_extract_array\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_json_lax\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_json_object\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_md5\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_merge\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_mod\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_models\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_null_ordering\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_null_ordering_in_analytic_functions\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_override_normalization_strategy\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_pseudocolumns\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_pushdown_cte_column_names\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_quoted_identifier_meta\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_range_type\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_regexp_extract\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_remove_precision_parameterized_types\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_rename_table\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_round\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_safe_math_funcs\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_select_as_struct\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_set_operations\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_string_agg\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_to_hex\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_to_json_string\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_unix_micros\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_unix_millis\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_unix_seconds\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_unnest\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_unnest_with_offset\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_user_defined_functions\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_warnings\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_week\nPASSED tests/dialects/test_bigquery.py::TestBigQuery::test_with_offset\nFAILED tests/dialects/test_bigquery.py::TestBigQuery::test_ml_functions - Att...\n========================= 1 failed, 57 passed in 0.78s =========================\nPW_REBENCH_RC=1\n",
+      "stderr": ""
+    }
+  }
+}

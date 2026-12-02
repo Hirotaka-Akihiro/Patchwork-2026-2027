@@ -1,0 +1,94 @@
+{
+  "arm": "A4_full",
+  "regime": {
+    "C": 1,
+    "E": 1,
+    "tool_mode": "full"
+  },
+  "cache_config": {
+    "contract": "lit-4arm-v1",
+    "model": "qwen3.8-27b",
+    "step_limit": 50,
+    "reasoning_effort": "medium",
+    "temperature": 1.0,
+    "top_p": 0.95,
+    "top_k": 20,
+    "seed": 44
+  },
+  "instance_id": "youssofal__mtplx-21",
+  "turns": 21,
+  "steps": 21,
+  "exit_status": "RepeatedFormatError",
+  "prompt_tokens": 322360,
+  "completion_tokens": 23652,
+  "reasoning_tokens": 12118,
+  "total_tokens": 346012,
+  "agent_wall_s": 240.5,
+  "wall_time_s": 252.172,
+  "graph_build_s": 4.297,
+  "tool_calls_by_name": {
+    "readCode": 2
+  },
+  "edit_syntax_rejections": 0,
+  "editor_telemetry": {
+    "mode": "full",
+    "repo_root": "data\\swe-rebench\\workspaces\\youssofal__mtplx-21",
+    "edit_calls": 0,
+    "view_calls": 0,
+    "create_calls": 0,
+    "str_replace_calls": 0,
+    "insert_calls": 0,
+    "applied": 0,
+    "changed": 0,
+    "indent_rescues": 0,
+    "compile_gate_rejections": 0,
+    "structural_rejections": 0,
+    "errors": 0,
+    "view_summaries": 0,
+    "view_unit_expansions": 0,
+    "boundary_rejections": 0,
+    "read_unit_calls": 0,
+    "edit_unit_calls": 0,
+    "selector_not_found": 0,
+    "ambiguous_selector": 0,
+    "fuzzy_matches": 0,
+    "tool_calls_by_name": {
+      "readCode": 2
+    },
+    "read_code_calls": 2,
+    "edit_code_calls": 0,
+    "search_entity_calls": 0,
+    "traverse_graph_calls": 0,
+    "edit_syntax_rejections": 0,
+    "graph_build_s": 4.297,
+    "wall_time_s": 240.875,
+    "events": []
+  },
+  "m4_telemetry": null,
+  "finish_length_hits": 0,
+  "bash_tracked_edits": [
+    "cd /testbed && python - <<'EOF'\nimport re\npath = \"mtplx/server/openai.py\"\nsrc = open(path).read()\n\nold = '''    def feed(self, field: str, text: str) -> list[dict[str, Any]]:\n        if not text:\n            return []\n        if field != \"content\" or self._mode == \"passthrough\":\n            return [{field: text}]\n        if self._mode == \"content\":\n            return [{\"content\": text}]\n        if self._mode == \"done\":\n            self._trailing += text\n            return []\n\n        self._pending += text\n        if self._mode == \"tool\":\n            return self._tool_deltas_if_complete(final=False)\n\n        stripped = self._pending.lstrip()\n        if not stripped:\n            return []\n        lowered = stripped.lower()\n        if lowered.startswith(self._START_MARKER):\n            self._mode = \"tool\"\n            return self._tool_deltas_if_complete(final=False)\n        if self._START_MARKER.startswith(lowered):\n            return []\n\n        self._mode = \"content\"\n        content = self._pending\n        self._pending = \"\"\n        return [{\"content\": content}]\n\n    def finish(self) -> list[dict[str, Any]]:\n        if self._mode == \"tool\":\n            return self._tool_deltas_if_complete(final=True)\n        if self._mode == \"done\":\n            if self._trailing.strip():\n                raise _tool_protocol_error(\"text after tool_call block\")\n            return []\n        if self._pending:\n            content = self._pending\n            self._pending = \"\"\n            self._mode = \"content\"\n            return [{\"content\": content}]\n        return []\n'''\n\nnew = '''    def feed(self, field: str, text: str) -> list[dict[str, Any]]:\n        if not text:\n            return []\n        if field != \"content\" or self._mode == \"passthrough\":\n            return [{field: text}]\n        if self._mode == \"done\":\n            self._trailing += text\n            return []\n\n        self._pending += text\n        if self._mode == \"tool\":\n            return self._tool_deltas_if_complete(final=False)\n\n        lowered = self._pending.lower()\n        marker_idx = lowered.find(self._START_MARKER)\n        if marker_idx != -1:\n            # Preamble text followed by a tool_call block: emit the text\n            # before the marker as content, then switch to tool mode.\n            preamble = self._pending[:marker_idx]\n            self._pending = self._pending[marker_idx:]\n            self._mode = \"tool\"\n            deltas: list[dict[str, Any]] = []\n            if preamble.strip():\n                deltas.append({\"content\": preamble})\n            return deltas\n\n        if not self._pending.lstrip():\n            return []\n\n        # No complete marker yet. Flush content up to the longest suffix\n        # that could still grow into a marker start, so a tool_call block\n        # arriving later is still detected.\n        hold = self._holdback_len(self._pending)\n        if hold == len(self._pending):\n            return []\n        content = self._pending if hold == 0 else self._pending[:-hold]\n        self._pending = \"\" if hold == 0 else self._pending[hold:]\n        return [{\"content\": content}]\n\n    def _holdback_len(self, text: str) -> int:\n        lowered = text.lower()\n        max_hold = min(len(self._START_MARKER) - 1, len(lowered))\n        for length in range(max_hold, 0, -1):\n            if self._START_MARKER.startswith(lowered[-length:]):\n                return length\n        return 0\n\n    def finish(self) -> list[dict[str, Any]]:\n        if self._mode == \"tool\":\n            return self._tool_deltas_if_complete(final=True)\n        if self._mode == \"done\":\n            if self._trailing.strip():\n                raise _tool_protocol_error(\"text after tool_call block\")\n            return []\n        if not self._pending:\n            return []\n        if self._pending.lower().find(self._START_MARKER) != -1:\n            self._mode = \"tool\"\n            return self._tool_deltas_if_complete(final=True)\n        content = self._pending\n        self._pending = \"\"\n        self._mode = \"content\"\n        return [{\"content\": content}]\n'''\n\nassert old in src, \"old block not found\"\nsrc = src.replace(old, new)\nopen(path, \"w\").write(src)\nprint(\"patched\")\nEOF",
+    "cd /testbed && python -c \"import ast; ast.parse(open('mtplx/server/openai.py').read())\" && python -m pytest tests/test_server_openai.py -x -q 2>&1 | tail -5"
+  ],
+  "patch_bytes": 3487,
+  "patch_diff": "diff --git a/mtplx/server/openai.py b/mtplx/server/openai.py\nindex 002afe8..6017d3f 100644\n--- a/mtplx/server/openai.py\n+++ b/mtplx/server/openai.py\n@@ -1323,8 +1323,6 @@ class _ToolAwareContentStreamTranslator:\n             return []\n         if field != \"content\" or self._mode == \"passthrough\":\n             return [{field: text}]\n-        if self._mode == \"content\":\n-            return [{\"content\": text}]\n         if self._mode == \"done\":\n             self._trailing += text\n             return []\n@@ -1333,21 +1331,40 @@ class _ToolAwareContentStreamTranslator:\n         if self._mode == \"tool\":\n             return self._tool_deltas_if_complete(final=False)\n \n-        stripped = self._pending.lstrip()\n-        if not stripped:\n-            return []\n-        lowered = stripped.lower()\n-        if lowered.startswith(self._START_MARKER):\n+        lowered = self._pending.lower()\n+        marker_idx = lowered.find(self._START_MARKER)\n+        if marker_idx != -1:\n+            # Preamble text followed by a tool_call block: emit the text\n+            # before the marker as content, then switch to tool mode.\n+            preamble = self._pending[:marker_idx]\n+            self._pending = self._pending[marker_idx:]\n             self._mode = \"tool\"\n-            return self._tool_deltas_if_complete(final=False)\n-        if self._START_MARKER.startswith(lowered):\n+            deltas: list[dict[str, Any]] = []\n+            if preamble.strip():\n+                deltas.append({\"content\": preamble})\n+            return deltas\n+\n+        if not self._pending.lstrip():\n             return []\n \n-        self._mode = \"content\"\n-        content = self._pending\n-        self._pending = \"\"\n+        # No complete marker yet. Flush content up to the longest suffix\n+        # that could still grow into a marker start, so a tool_call block\n+        # arriving later is still detected.\n+        hold = self._holdback_len(self._pending)\n+        if hold == len(self._pending):\n+            return []\n+        content = self._pending if hold == 0 else self._pending[:-hold]\n+        self._pending = \"\" if hold == 0 else self._pending[hold:]\n         return [{\"content\": content}]\n \n+    def _holdback_len(self, text: str) -> int:\n+        lowered = text.lower()\n+        max_hold = min(len(self._START_MARKER) - 1, len(lowered))\n+        for length in range(max_hold, 0, -1):\n+            if self._START_MARKER.startswith(lowered[-length:]):\n+                return length\n+        return 0\n+\n     def finish(self) -> list[dict[str, Any]]:\n         if self._mode == \"tool\":\n             return self._tool_deltas_if_complete(final=True)\n@@ -1355,12 +1372,15 @@ class _ToolAwareContentStreamTranslator:\n             if self._trailing.strip():\n                 raise _tool_protocol_error(\"text after tool_call block\")\n             return []\n-        if self._pending:\n-            content = self._pending\n-            self._pending = \"\"\n-            self._mode = \"content\"\n-            return [{\"content\": content}]\n-        return []\n+        if not self._pending:\n+            return []\n+        if self._pending.lower().find(self._START_MARKER) != -1:\n+            self._mode = \"tool\"\n+            return self._tool_deltas_if_complete(final=True)\n+        content = self._pending\n+        self._pending = \"\"\n+        self._mode = \"content\"\n+        return [{\"content\": content}]\n \n     def _tool_deltas_if_complete(self, *, final: bool) -> list[dict[str, Any]]:\n         if not final:\n",
+  "grade": {
+    "resolved": true,
+    "patch_empty": false,
+    "image": "swerebench/sweb.eval.x86_64.youssofal_1776_mtplx-21:latest",
+    "fail_to_pass_passed": 4,
+    "fail_to_pass_total": 4,
+    "pass_to_pass_passed": 5,
+    "pass_to_pass_total": 5,
+    "sandbox_outcome": {
+      "status": "passed",
+      "pass_count": 9,
+      "fail_count": 0,
+      "failure_summary": "",
+      "exit_code": 0,
+      "duration_s": 1.047,
+      "stdout": "(Stripping trailing CRs from patch; use --binary to disable.)\npatching file mtplx/server/openai.py\n.........                                                                [100%]\n==================================== PASSES ====================================\n=========================== short test summary info ============================\nPASSED tests/test_tool_aware_stream_translator.py::test_no_tools_passthrough\nPASSED tests/test_tool_aware_stream_translator.py::test_pure_text_response\nPASSED tests/test_tool_aware_stream_translator.py::test_pure_tool_call_response_streamed_in_pieces\nPASSED tests/test_tool_aware_stream_translator.py::test_mixed_text_then_tool_call_in_one_chunk\nPASSED tests/test_tool_aware_stream_translator.py::test_mixed_text_then_tool_call_streamed_in_pieces\nPASSED tests/test_tool_aware_stream_translator.py::test_partial_marker_held_across_chunks_in_content_mode\nPASSED tests/test_tool_aware_stream_translator.py::test_lookalike_marker_prefix_in_content_does_not_block_emission\nPASSED tests/test_tool_aware_stream_translator.py::test_marker_split_across_three_chunks_after_text\nPASSED tests/test_tool_aware_stream_translator.py::test_leading_whitespace_before_marker_still_dropped\n9 passed in 0.31s\nPW_REBENCH_RC=0\n",
+      "stderr": ""
+    }
+  }
+}

@@ -1,0 +1,98 @@
+{
+  "arm": "A4_full",
+  "regime": {
+    "C": 1,
+    "E": 1,
+    "tool_mode": "full"
+  },
+  "cache_config": {
+    "contract": "lit-4arm-v1",
+    "model": "qwen3.8-27b",
+    "step_limit": 50,
+    "reasoning_effort": "medium",
+    "temperature": 1.0,
+    "top_p": 0.95,
+    "top_k": 20,
+    "seed": 44
+  },
+  "instance_id": "microsoft__qcodes-8039",
+  "turns": 21,
+  "steps": 21,
+  "exit_status": "Submitted",
+  "prompt_tokens": 244516,
+  "completion_tokens": 9884,
+  "reasoning_tokens": 6983,
+  "total_tokens": 254400,
+  "agent_wall_s": 145.437,
+  "wall_time_s": 164.843,
+  "graph_build_s": 8.344,
+  "tool_calls_by_name": {
+    "readCode": 3,
+    "editCode": 1
+  },
+  "edit_syntax_rejections": 0,
+  "editor_telemetry": {
+    "mode": "full",
+    "repo_root": "data\\swe-rebench\\workspaces\\microsoft__qcodes-8039",
+    "edit_calls": 0,
+    "view_calls": 0,
+    "create_calls": 0,
+    "str_replace_calls": 0,
+    "insert_calls": 0,
+    "applied": 0,
+    "changed": 0,
+    "indent_rescues": 0,
+    "compile_gate_rejections": 0,
+    "structural_rejections": 0,
+    "errors": 0,
+    "view_summaries": 0,
+    "view_unit_expansions": 0,
+    "boundary_rejections": 0,
+    "read_unit_calls": 0,
+    "edit_unit_calls": 0,
+    "selector_not_found": 0,
+    "ambiguous_selector": 0,
+    "fuzzy_matches": 0,
+    "tool_calls_by_name": {
+      "readCode": 3,
+      "editCode": 1
+    },
+    "read_code_calls": 3,
+    "edit_code_calls": 1,
+    "search_entity_calls": 0,
+    "traverse_graph_calls": 0,
+    "edit_syntax_rejections": 0,
+    "graph_build_s": 8.344,
+    "wall_time_s": 145.812,
+    "events": []
+  },
+  "m4_telemetry": null,
+  "finish_length_hits": 0,
+  "bash_tracked_edits": [
+    "cd /testbed && python -c \"\nimport qcodes\nclass Foo(qcodes.Instrument):\n    @property\n    def foo(self):\n        return self.bar\n\nf = Foo('foo')\ntry:\n    f.foo\nexcept Exception as e:\n    import traceback\n    traceback.print_exc()\n\" 2>&1 | tail -30",
+    "cd /testbed && python -c \"\nimport qcodes\nclass Foo(qcodes.Instrument):\n    @property\n    def foo(self):\n        return self.bar\n\nf = Foo('foo')\ntry:\n    f.foo\nexcept Exception:\n    import traceback\n    traceback.print_exc()\n\" 2>&1 | tail -15",
+    "cd /testbed && python -c \"\nfrom typing import ClassVar\nfrom qcodes.utils import DelegateAttributes\n\n# 1. property that raises AttributeError, no delegate has key -> original error propagates\nclass A(DelegateAttributes):\n    delegate_attr_dicts: ClassVar[list[str]] = ['d']\n    @property\n    def broken(self):\n        return self.nonexistent\n\na = A()\na.d = {'x': 1}\ntry:\n    a.broken\nexcept AttributeError as e:\n    print('1:', e)\n\n# 2. delegate has the same key -> delegate wins (previous behavior preserved)\nclass B(DelegateAttributes):\n    delegate_attr_dicts: ClassVar[list[str]] = ['d']\n    @property\n    def x(self):\n        return self.nonexistent\n\nb = B()\nb.d = {'x': 'from-dict'}\nprint('2:', b.x)\n\n# 3. totally missing attribute -> generic error\ntry:\n    a.nope\nexcept AttributeError as e:\n    print('3:', e)\n\n# 4. dict not yet created -> still clear error\nclass C(DelegateAttributes):\n    delegate_attr_dicts: ClassVar[list[str]] = ['d']\n    delegate_attr_objects: ClassVar[list[str]] = ['o']\nc = C()\ntry:\n    c.d\nexcept AttributeError as e:\n    print('4d:', e)\ntry:\n    c.o\nexcept AttributeError as e:\n    print('4o:', e)\n\n# 5. working property still works\nclass D(DelegateAttributes):\n    delegate_attr_dicts: ClassVar[list[str]] = ['d']\n    @property\n    def good(self):\n        return 42\nd = D()\nd.d = {}\nprint('5:', d.good)\n\n# 6. non-AttributeError raised in property propagates unchanged\nclass E(DelegateAttributes):\n    delegate_attr_dicts: ClassVar[list[str]] = ['d']\n    @property\n    def boom(self):\n        raise ValueError('boom')\ne = E()\ne.d = {}\ntry:\n    e.boom\nexcept ValueError as ex:\n    print('6:', ex)\n\" 2>&1 | grep -v NoTagError",
+    "cd /testbed && python -c \"\nimport qcodes\n\nclass Foo(qcodes.Instrument):\n    @property\n    def foo(self):\n        return self.bar\n\nfoo = Foo('foo')\nfoo.foo\n\" 2>&1 | grep -v NoTagError; python -m pytest tests/helpers/test_delegate_attribues.py -q 2>&1 | tail -1"
+  ],
+  "patch_bytes": 1040,
+  "patch_diff": "diff --git a/src/qcodes/utils/attribute_helpers.py b/src/qcodes/utils/attribute_helpers.py\nindex 5a8fc6c25..ab271d6ed 100644\n--- a/src/qcodes/utils/attribute_helpers.py\n+++ b/src/qcodes/utils/attribute_helpers.py\n@@ -68,6 +68,16 @@ class DelegateAttributes:\n             except AttributeError:\n                 pass\n \n+        # If the attribute exists on one of the classes of the MRO (e.g. as\n+        # a property whose getter raised an AttributeError), re-run the\n+        # standard attribute lookup to re-raise the original exception\n+        # instead of obscuring it with a generic error. This can happen\n+        # because a descriptor raising an AttributeError as a result of a\n+        # regular attribute lookup triggers a fallback to ``__getattr__``.\n+        for klass in type(self).__mro__:\n+            if key in vars(klass):\n+                return object.__getattribute__(self, key)\n+\n         raise AttributeError(\n             f\"'{self.__class__.__name__}' object and its delegates have no attribute '{key}'\"\n         )\n",
+  "grade": {
+    "resolved": true,
+    "patch_empty": false,
+    "image": "swerebench/sweb.eval.x86_64.microsoft_1776_qcodes-8039:latest",
+    "fail_to_pass_passed": 2,
+    "fail_to_pass_total": 2,
+    "pass_to_pass_passed": 6,
+    "pass_to_pass_total": 6,
+    "sandbox_outcome": {
+      "status": "passed",
+      "pass_count": 8,
+      "fail_count": 0,
+      "failure_summary": "",
+      "exit_code": 0,
+      "duration_s": 4.875,
+      "stdout": "(Stripping trailing CRs from patch; use --binary to disable.)\npatching file src/qcodes/utils/attribute_helpers.py\n(Stripping trailing CRs from patch; use --binary to disable.)\npatching file tests/helpers/test_delegate_attribues.py\n============================= test session starts ==============================\ncreated: 4/4 workers\n4 workers [8 items]\n\n........                                                                 [100%]\n==================================== PASSES ====================================\n=========================== short test summary info ============================\nPASSED tests/helpers/test_delegate_attribues.py::test_delegate_dict\nPASSED tests/helpers/test_delegate_attribues.py::test_delegate_dicts\nPASSED tests/helpers/test_delegate_attribues.py::test_delegate_object\nPASSED tests/helpers/test_delegate_attribues.py::test_delegate_objects\nPASSED tests/helpers/test_delegate_attribues.py::test_delegate_both\nPASSED tests/helpers/test_delegate_attribues.py::test_faulty_property_surfaces_original_attribute_error\nPASSED tests/helpers/test_delegate_attribues.py::test_faulty_property_preserves_inner_traceback\nPASSED tests/helpers/test_delegate_attribues.py::test_working_property_still_returns_value\n============================== 8 passed in 2.46s ===============================\nPW_REBENCH_RC=0\n",
+      "stderr": "NoTagError: `git describe --long --dirty --always --tags '--match=v*'` could not find a tag\n"
+    }
+  }
+}

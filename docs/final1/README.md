@@ -13,6 +13,7 @@ Active Final-1 engineering specifications, empirical analyses, governance disclo
 | [`traceability.md`](traceability.md) | **PW-RTM v2.1** — Requirements-to-code-and-test traceability matrix (`505` tests) | Synchronized |
 | [`test-deployment-handover.md`](test-deployment-handover.md) | Exit Gate 3 verification plan, WSL2 runtime/Docker deployment, rollback, and FYP-2 handover | Synchronized |
 | [`rebench-analysis.md`](rebench-analysis.md) | Confirmatory `dual-tool-v3` (`SWE-rebench 2026_03`, `N=10`, 40 rollouts) statistics, `k=3` (`120`-rollout) verification, and `6`-arm (`180`-rollout) visible CodeStruct (`read_unit`/`edit_unit`) study | Synchronized (`6`-Arm `180` Rollouts) |
+| [`lit4arm-k3-report.md`](lit4arm-k3-report.md) | Pooled `k=3` replication of the 4-arm literature study (`lit4arm-n28`, seeds `42/43/44`, `336` rollouts): per-seed and pooled resolve, seed variance/ICC, majority-of-seeds McNemar, cost and tool-adoption dose | Synchronized (`k=3` Pooled) |
 | [`case-study.md`](case-study.md) | Empirical case studies across `dual-tool-v2` (11/12 SWE-bench Pro ceiling) and `dual-tool-v3` (`SWE-rebench 2026_03` discordant & visible-M3 trajectories) | Synchronized (`6`-Arm Complete) |
 | [`form12-change-log.md`](form12-change-log.md) | Form 12 architectural change control log (`Mid-1 -> Final-1`: `CHG-01`..`CHG-09`) | Synchronized |
 | [`form13-disclosure.md`](form13-disclosure.md) | Form 13 external OSS library, benchmark dataset, local LLM (`qwen3.8-27b`), and AI coding-tool disclosure | Synchronized |
@@ -24,6 +25,13 @@ Active Final-1 engineering specifications, empirical analyses, governance disclo
 | [`report/F26_008_i232523_i232538_i232536_Final1.pdf`](report/F26_008_i232523_i232538_i232536_Final1.pdf) | Compiled FYP-1 Final Technical Report (`docs/final1/report/main.tex` via XeLaTeX) | Compiled (`v2.2`) |
 
 ## Verified Baseline Summary
+
+- **k=3 literature-4-arm replication (`lit4arm-n28`, seeds 42/43/44, 336 rollouts)**: pooled resolve
+  `A1_react` 40/84 (47.6 %), `A2_context` 46/84 (54.8 %), `A3_edit` 37/84 (44.0 %), `A4_full` 46/84
+  (54.8 %); no pairwise contrast survives BH-FDR (closest: `A2` vs `A3`, 4–0, raw `p=0.125`). Seed
+  variance dominates the arm effect (per-arm seed range 3.6–28.6 pp; ICC 0.39–0.62), and the seed-42
+  `A4`-best ranking does not replicate. See [`lit4arm-k3-report.md`](lit4arm-k3-report.md) and
+  `benchmarks/results/final1_lit4arm_k3_stats.json`.
 
 - **Automated Verification Suite**: `505` pytest cases passing (`tests/m1`: 36, `tests/m2`: 98, `tests/m3`: 94, `tests/evalcorpus`: 113, `tests/reporting`: 22, root test modules: 142), plus clean `ruff check`, `ruff format --check`, `pyright`, and `pyright benchmarks`.
 - **Static Localization Gates**: Requests E1 (`n=10`) achieves `File@1 = 0.70` (gate `>= 2/3`) and `Func MRR = 0.525` (gate `>= 0.50`); 79-instance held-out SWE-bench Pro achieves `File@10 = 0.785` and `Func MRR = 0.394` (`N_boot = 1,000`).

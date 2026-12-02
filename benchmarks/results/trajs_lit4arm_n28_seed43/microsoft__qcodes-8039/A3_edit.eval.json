@@ -1,0 +1,96 @@
+{
+  "arm": "A3_edit",
+  "regime": {
+    "C": 0,
+    "E": 1,
+    "tool_mode": "codestruct"
+  },
+  "cache_config": {
+    "contract": "lit-4arm-v1",
+    "model": "qwen3.8-27b",
+    "step_limit": 50,
+    "reasoning_effort": "medium",
+    "temperature": 1.0,
+    "top_p": 0.95,
+    "top_k": 20,
+    "seed": 43
+  },
+  "instance_id": "microsoft__qcodes-8039",
+  "turns": 24,
+  "steps": 24,
+  "exit_status": "Submitted",
+  "prompt_tokens": 315540,
+  "completion_tokens": 9121,
+  "reasoning_tokens": 6344,
+  "total_tokens": 324661,
+  "agent_wall_s": 473.968,
+  "wall_time_s": 485.938,
+  "graph_build_s": 0.0,
+  "tool_calls_by_name": {
+    "readCode": 4,
+    "editCode": 2
+  },
+  "edit_syntax_rejections": 0,
+  "editor_telemetry": {
+    "mode": "codestruct",
+    "repo_root": null,
+    "edit_calls": 0,
+    "view_calls": 0,
+    "create_calls": 0,
+    "str_replace_calls": 0,
+    "insert_calls": 0,
+    "applied": 0,
+    "changed": 0,
+    "indent_rescues": 0,
+    "compile_gate_rejections": 0,
+    "structural_rejections": 0,
+    "errors": 1,
+    "view_summaries": 0,
+    "view_unit_expansions": 0,
+    "boundary_rejections": 0,
+    "read_unit_calls": 0,
+    "edit_unit_calls": 0,
+    "selector_not_found": 0,
+    "ambiguous_selector": 0,
+    "fuzzy_matches": 0,
+    "tool_calls_by_name": {
+      "readCode": 4,
+      "editCode": 2
+    },
+    "read_code_calls": 4,
+    "edit_code_calls": 2,
+    "search_entity_calls": 0,
+    "traverse_graph_calls": 0,
+    "edit_syntax_rejections": 0,
+    "graph_build_s": null,
+    "wall_time_s": 474.359,
+    "events": []
+  },
+  "m4_telemetry": null,
+  "finish_length_hits": 0,
+  "bash_tracked_edits": [
+    "cd /home/workspace 2>/dev/null; python - <<'EOF'\nimport traceback\nimport qcodes\n\nclass Foo(qcodes.Instrument):\n    @property\n    def foo(self):\n        return self.bar\n\nfoo = Foo('foo')\ntry:\n    foo.foo\nexcept AttributeError as e:\n    traceback.print_exc()\nEOF",
+    "cd /testbed && python - <<'EOF'\nimport traceback\nimport qcodes\nfrom qcodes.utils import DelegateAttributes\n\n# 1. working property still works\nclass A(qcodes.Instrument):\n    @property\n    def ok(self):\n        return 42\na = A(\"a\")\nassert a.ok == 42\n\n# 2. missing attribute still gives generic error\ntry:\n    a.missing\nexcept AttributeError as e:\n    assert \"delegates have no attribute 'missing'\" in str(e)\n    print(\"missing attr ok:\", e)\n\n# 3. readonly property (no getter) now surfaces its own error\nclass B(DelegateAttributes):\n    @property\n    def readonly_prop(self):\n        pass\nb = B()\ntry:\n    b.readonly_prop\nexcept AttributeError as e:\n    print(\"readonly:\", e)\n\n# 4. property with setter (full data descriptor)\nclass C(DelegateAttributes):\n    @property\n    def p(self):\n        raise ValueError(\"boom from property\")\nc = C()\ntry:\n    c.p\nexcept ValueError as e:\n    print(\"non-AttributeError propagates:\", e)\nprint(\"all edge cases fine\")\nEOF"
+  ],
+  "patch_bytes": 1222,
+  "patch_diff": "diff --git a/src/qcodes/utils/attribute_helpers.py b/src/qcodes/utils/attribute_helpers.py\nindex 5a8fc6c25..833157508 100644\n--- a/src/qcodes/utils/attribute_helpers.py\n+++ b/src/qcodes/utils/attribute_helpers.py\n@@ -43,6 +43,20 @@ class DelegateAttributes:\n                 f\"'{self.__class__.__name__}' does not delegate attribute {key}\"\n             )\n \n+        # If a data descriptor (e.g. a property) of one of the classes of\n+        # this object was looked up and its getter raised\n+        # AttributeError, that is the actual reason for ending up in\n+        # ``__getattr__``. Re-raise the original error so that the\n+        # traceback points to the real source of the failure instead of\n+        # being obscured by a generic delegation error.\n+        for klass in type(self).__mro__:\n+            if key in klass.__dict__:\n+                value = klass.__dict__[key]\n+                if hasattr(value, \"__get__\") and (\n+                    hasattr(value, \"__set__\") or hasattr(value, \"__delete__\")\n+                ):\n+                    return value.__get__(self, klass)\n+\n         for name in self.delegate_attr_dicts:\n             if key == name:\n                 # needed to prevent infinite loops!\n",
+  "grade": {
+    "resolved": true,
+    "patch_empty": false,
+    "image": "swerebench/sweb.eval.x86_64.microsoft_1776_qcodes-8039:latest",
+    "fail_to_pass_passed": 2,
+    "fail_to_pass_total": 2,
+    "pass_to_pass_passed": 6,
+    "pass_to_pass_total": 6,
+    "sandbox_outcome": {
+      "status": "passed",
+      "pass_count": 8,
+      "fail_count": 0,
+      "failure_summary": "",
+      "exit_code": 0,
+      "duration_s": 4.797,
+      "stdout": "(Stripping trailing CRs from patch; use --binary to disable.)\npatching file src/qcodes/utils/attribute_helpers.py\n(Stripping trailing CRs from patch; use --binary to disable.)\npatching file tests/helpers/test_delegate_attribues.py\n============================= test session starts ==============================\ncreated: 4/4 workers\n4 workers [8 items]\n\n........                                                                 [100%]\n==================================== PASSES ====================================\n=========================== short test summary info ============================\nPASSED tests/helpers/test_delegate_attribues.py::test_delegate_dict\nPASSED tests/helpers/test_delegate_attribues.py::test_delegate_dicts\nPASSED tests/helpers/test_delegate_attribues.py::test_delegate_object\nPASSED tests/helpers/test_delegate_attribues.py::test_delegate_objects\nPASSED tests/helpers/test_delegate_attribues.py::test_delegate_both\nPASSED tests/helpers/test_delegate_attribues.py::test_faulty_property_surfaces_original_attribute_error\nPASSED tests/helpers/test_delegate_attribues.py::test_faulty_property_preserves_inner_traceback\nPASSED tests/helpers/test_delegate_attribues.py::test_working_property_still_returns_value\n============================== 8 passed in 2.45s ===============================\nPW_REBENCH_RC=0\n",
+      "stderr": "NoTagError: `git describe --long --dirty --always --tags '--match=v*'` could not find a tag\n"
+    }
+  }
+}

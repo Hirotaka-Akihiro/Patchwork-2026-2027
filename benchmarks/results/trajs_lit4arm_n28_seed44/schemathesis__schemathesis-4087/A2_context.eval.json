@@ -1,0 +1,95 @@
+{
+  "arm": "A2_context",
+  "regime": {
+    "C": 1,
+    "E": 0,
+    "tool_mode": "context"
+  },
+  "cache_config": {
+    "contract": "lit-4arm-v1",
+    "model": "qwen3.8-27b",
+    "step_limit": 50,
+    "reasoning_effort": "medium",
+    "temperature": 1.0,
+    "top_p": 0.95,
+    "top_k": 20,
+    "seed": 44
+  },
+  "instance_id": "schemathesis__schemathesis-4087",
+  "turns": 50,
+  "steps": 50,
+  "exit_status": "LimitsExceeded",
+  "prompt_tokens": 1075435,
+  "completion_tokens": 11952,
+  "reasoning_tokens": 8280,
+  "total_tokens": 1087387,
+  "agent_wall_s": 171.562,
+  "wall_time_s": 189.547,
+  "graph_build_s": 11.782,
+  "tool_calls_by_name": {
+    "search_entity": 1
+  },
+  "edit_syntax_rejections": 0,
+  "editor_telemetry": {
+    "mode": "context",
+    "repo_root": "data\\swe-rebench\\workspaces\\schemathesis__schemathesis-4087",
+    "edit_calls": 0,
+    "view_calls": 0,
+    "create_calls": 0,
+    "str_replace_calls": 0,
+    "insert_calls": 0,
+    "applied": 0,
+    "changed": 0,
+    "indent_rescues": 0,
+    "compile_gate_rejections": 0,
+    "structural_rejections": 0,
+    "errors": 0,
+    "view_summaries": 0,
+    "view_unit_expansions": 0,
+    "boundary_rejections": 0,
+    "read_unit_calls": 0,
+    "edit_unit_calls": 0,
+    "selector_not_found": 0,
+    "ambiguous_selector": 0,
+    "fuzzy_matches": 0,
+    "tool_calls_by_name": {
+      "search_entity": 1
+    },
+    "read_code_calls": 0,
+    "edit_code_calls": 0,
+    "search_entity_calls": 1,
+    "traverse_graph_calls": 0,
+    "edit_syntax_rejections": 0,
+    "graph_build_s": 11.782,
+    "wall_time_s": 172.187,
+    "events": []
+  },
+  "m4_telemetry": null,
+  "finish_length_hits": 0,
+  "bash_tracked_edits": [
+    "cd /testbed && pip show schemathesis 2>/dev/null | head -3; python -c \"import schemathesis; print(schemathesis.__version__)\"",
+    "cd /testbed && python -c \"import schemathesis; print(schemathesis.__file__)\"; pip show -f schemathesis 2>/dev/null | grep -i \"location\\|editable\" | head",
+    "cd /testbed && cat > /tmp/repro.py <<'EOF'\nimport json, threading, sys\nfrom http.server import BaseHTTPRequestHandler, HTTPServer\n\nSCHEMA = {\n    \"openapi\": \"3.1.0\",\n    \"info\": {\"title\": \"test\", \"version\": \"1\"},\n    \"paths\": {\n        \"/buyers/{buyer_id}\": {\n            \"get\": {\n                \"parameters\": [\n                    {\"name\": \"buyer_id\", \"in\": \"path\", \"required\": True, \"schema\": {\"type\": \"string\"}},\n                    {\"name\": \"page\", \"in\": \"query\", \"schema\": {\"type\": \"integer\"}},\n                ],\n                \"responses\": {\"200\": {\"description\": \"ok\"}},\n            }\n        }\n    },\n}\n\nclass Handler(BaseHTTPRequestHandler):\n    def do_GET(self):\n        if self.path == \"/schema.json\":\n            body = json.dumps(SCHEMA).encode()\n            self.send_response(200)\n            self.send_header(\"Content-Type\", \"application/json\")\n            self.send_header(\"Content-Length\", str(len(body)))\n            self.end_headers()\n            self.wfile.write(body)\n            return\n        body = b'{\"ok\": true}'\n        self.send_response(200)\n        self.send_header(\"Content-Type\", \"application/json\")\n        self.send_header(\"Content-Length\", str(len(body)))\n        self.end_headers()\n        self.wfile.write(body)\n    def log_message(self, *a):\n        pass\n\nserver = HTTPServer((\"127.0.0.1\", 0), Handler)\nport = server.server_address[1]\nthreading.Thread(target=server.serve_forever, daemon=True).start()\n\nimport schemathesis\nfrom schemathesis.engine import events, from_schema\n\nschema = schemathesis.openapi.from_url(f\"http://127.0.0.1:{port}/schema.json\")\nstream = from_schema(schema, phases={\"examples\": False, \"coverage\": True, \"fuzzing\": True, \"stateful\": False})\nseen_queries = []\nneg_failures = []\nfor event in stream:\n    if isinstance(event, events.StepStarted):\n        pass\n    if isinstance(event, events.ScenarioFinished):\n        for case_id, case in event.recorder.cases.items():\n            pass\n        for checks in event.recorder.checks.values():\n            for check in checks:\n                if \"negative_data_rejection\" in getattr(check, \"check\", \"\").__name__:\n                    neg_failures.append(check)\n        for case_id, case in event.recorder.cases.items():\n            if case.meta is not None:\n                comps = case.meta.components\n                if comps is not None:\n                    from schemathesis.core.parameters import ParameterLocation\n                    q = comps.get(ParameterLocation.QUERY)\n                    if q is not None and q.mode.is_negative:\n                        seen_queries.append(case.query)\n\nprint(\"Negative query cases seen:\")\nfor q in seen_queries[:20]:\n    print(\"  \", q)\nprint(\"Negative data rejection failures:\", len(neg_failures))\nfor f in neg_failures[:5]:\n    print(f)\nEOF\ntimeout 300 python /tmp/repro.py"
+  ],
+  "patch_bytes": 0,
+  "patch_diff": "",
+  "grade": {
+    "resolved": false,
+    "patch_empty": true,
+    "image": "swerebench/sweb.eval.x86_64.schemathesis_1776_schemathesis-4087:latest",
+    "fail_to_pass_passed": 0,
+    "fail_to_pass_total": 2,
+    "pass_to_pass_passed": 0,
+    "pass_to_pass_total": 105,
+    "sandbox_outcome": {
+      "status": "failed",
+      "pass_count": 0,
+      "fail_count": 0,
+      "failure_summary": "empty patch diff generated by agent",
+      "exit_code": null,
+      "duration_s": 0.0,
+      "stdout": "",
+      "stderr": ""
+    }
+  }
+}

@@ -1,0 +1,102 @@
+{
+  "arm": "A3_edit",
+  "regime": {
+    "C": 0,
+    "E": 1,
+    "tool_mode": "codestruct"
+  },
+  "cache_config": {
+    "contract": "lit-4arm-v1",
+    "model": "qwen3.8-27b",
+    "step_limit": 50,
+    "reasoning_effort": "medium",
+    "temperature": 1.0,
+    "top_p": 0.95,
+    "top_k": 20,
+    "seed": 43
+  },
+  "instance_id": "tox-dev__tox-3931",
+  "turns": 42,
+  "steps": 42,
+  "exit_status": "Submitted",
+  "prompt_tokens": 644667,
+  "completion_tokens": 10898,
+  "reasoning_tokens": 6299,
+  "total_tokens": 655565,
+  "agent_wall_s": 213.421,
+  "wall_time_s": 220.39,
+  "graph_build_s": 0.0,
+  "tool_calls_by_name": {
+    "editCode": 1
+  },
+  "edit_syntax_rejections": 0,
+  "editor_telemetry": {
+    "mode": "codestruct",
+    "repo_root": null,
+    "edit_calls": 0,
+    "view_calls": 0,
+    "create_calls": 0,
+    "str_replace_calls": 0,
+    "insert_calls": 0,
+    "applied": 0,
+    "changed": 0,
+    "indent_rescues": 0,
+    "compile_gate_rejections": 0,
+    "structural_rejections": 0,
+    "errors": 1,
+    "view_summaries": 0,
+    "view_unit_expansions": 0,
+    "boundary_rejections": 0,
+    "read_unit_calls": 0,
+    "edit_unit_calls": 0,
+    "selector_not_found": 0,
+    "ambiguous_selector": 0,
+    "fuzzy_matches": 0,
+    "tool_calls_by_name": {
+      "editCode": 1
+    },
+    "read_code_calls": 0,
+    "edit_code_calls": 1,
+    "search_entity_calls": 0,
+    "traverse_graph_calls": 0,
+    "edit_syntax_rejections": 0,
+    "graph_build_s": null,
+    "wall_time_s": 213.812,
+    "events": []
+  },
+  "m4_telemetry": null,
+  "finish_length_hits": 0,
+  "bash_tracked_edits": [
+    "cd /testbed && python - <<'EOF'\nfrom pathlib import Path\np = Path(\"src/tox/session/cmd/schema.py\")\ns = p.read_text()\ns = s.replace(\n    \"import tox.tox_env.python.pip.req_file\",\n    \"from tox.tox_env.python.pip.req_file import PythonConstraints, PythonDeps\",\n)\nold = \"\"\"    if of_type in {\n        Path,\n        str,\n        packaging.version.Version,\n        packaging.requirements.Requirement,\n        tox.tox_env.python.pip.req_file.PythonDeps,\n        tox.tox_env.python.pip.req_file.PythonConstraints,\n    }:\n        return {\"type\": \"string\"}\n\"\"\"\nnew = \"\"\"    if of_type in {\n        Path,\n        str,\n        packaging.version.Version,\n        packaging.requirements.Requirement,\n    }:\n        return {\"type\": \"string\"}\n    if of_type in {PythonDeps, PythonConstraints}:\n        # deps/constraints can be given as a single string (newline-separated or a\n        # requirements file) or as a list of dependency/requirements file arguments\n        return {\n            \"oneOf\": [\n                {\"type\": \"string\"},\n                {\"type\": \"array\", \"items\": {\"$ref\": \"#/definitions/subs\"}},\n            ],\n        }\n\"\"\"\nassert old in s\ns = s.replace(old, new)\np.write_text(s)\nprint(\"ok\")\nEOF",
+    "cd /testbed && python -m tox -qq schema > src/tox/tox.schema.json 2>/tmp/schema_err.txt; echo rc=$?; cat /tmp/schema_err.txt; git diff --stat",
+    "cd /tmp && rm -rf schema_gen && mkdir schema_gen && cd schema_gen && printf 'env_list = [\"py\"]\\n' > tox.toml && printf '[build-system]\\nrequires = [\"setuptools\"]\\nbuild-backend = \"setuptools.build_meta\"\\n' > pyproject.toml && python -m tox -qq schema > /testbed/src/tox/tox.schema.json 2>/tmp/schema_err.txt; echo rc=$?; cat /tmp/schema_err.txt",
+    "cd /testbed && git show HEAD:src/tox/tox.schema.json > /tmp/orig_schema.json && python - <<'EOF'\nimport json\n\ndef fmt(obj, indent=0, inline_threshold=88):\n    pad = \" \" * indent\n    pad_in = \" \" * (indent + 2)\n    if isinstance(obj, dict):\n        if not obj:\n            return \"{}\"\n        lines = []\n        for k, v in obj.items():\n            lines.append(f'{pad_in}{json.dumps(k)}: {fmt(v, indent + 2, inline_threshold)}')\n        return \"{\\n\" + \",\\n\".join(lines) + f\"\\n{pad}}}\"\n    if isinstance(obj, list):\n        if not obj:\n            return \"[]\"\n        if all(isinstance(i, (str, int, float, bool)) or i is None for i in obj):\n            compact = \"[\" + \", \".join(json.dumps(i) for i in obj) + \"]\"\n            if len(compact) <= inline_threshold:\n                return compact\n        items = [pad_in + fmt(i, indent + 2, inline_threshold) for i in obj]\n        return \"[\\n\" + \",\\n\".join(items) + f\"\\n{pad}]\"\n    return json.dumps(obj)\n\ndata = json.load(open(\"/tmp/orig_schema.json\"))\nout = fmt(data) + \"\\n\"\norig = open(\"/tmp/orig_schema.json\").read()\nprint(\"reproduces original:\", out == orig)\nif out != orig:\n    import difflib\n    for line in list(difflib.unified_diff(orig.splitlines(), out.splitlines(), lineterm=\"\"))[:40]:\n        print(line)\nEOF",
+    "cd /testbed && python - <<'EOF'\nimport json\n\ndef fmt(obj, indent=0, inline_threshold=88):\n    pad = \" \" * indent\n    pad_in = \" \" * (indent + 2)\n    if isinstance(obj, dict):\n        if not obj:\n            return \"{}\"\n        lines = []\n        for k, v in obj.items():\n            lines.append(f'{pad_in}{json.dumps(k)}: {fmt(v, indent + 2, inline_threshold)}')\n        return \"{\\n\" + \",\\n\".join(lines) + f\"\\n{pad}}}\"\n    if isinstance(obj, list):\n        if not obj:\n            return \"[]\"\n        if all(isinstance(i, (str, int, float, bool)) or i is None for i in obj):\n            compact = \"[\" + \", \".join(json.dumps(i) for i in obj) + \"]\"\n            if len(compact) <= inline_threshold:\n                return compact\n        items = [pad_in + fmt(i, indent + 2, inline_threshold) for i in obj]\n        return \"[\\n\" + \",\\n\".join(items) + f\"\\n{pad}]\"\n    return json.dumps(obj)\n\np = \"src/tox/tox.schema.json\"\ndata = json.load(open(p))\nwith open(p, \"w\") as f:\n    f.write(fmt(data) + \"\\n\")\nEOF\ngit diff src/tox/tox.schema.json",
+    "cd /testbed && python -c \"import jsonschema; print(jsonschema.__version__)\" 2>&1",
+    "pip install jsonschema 2>&1 | tail -1",
+    "cd /testbed && python - <<'EOF'\nimport json\ns = json.load(open(\"src/tox/tox.schema.json\"))\nprint(json.dumps(s[\"properties\"][\"env_run_base\"][\"properties\"][\"deps\"], indent=2))\nprint(json.dumps(s[\"properties\"][\"env_run_base\"][\"properties\"][\"constraints\"], indent=2)[:200])\nEOF",
+    "rm -rf /tmp/deps_check && mkdir /tmp/deps_check && cd /tmp/deps_check && printf 'env_list = [\"py\"]\\n\\n[env_run_base]\\ndeps = [\"packaging\"]\\ncommands = [\"python\", \"-c\", \"import packaging; print(packaging.__version__)\"]\\n' > tox.toml && timeout 300 python -m tox -q 2>&1 | tail -3",
+    "cd /testbed && python -c \"import ast; ast.parse(open('src/tox/session/cmd/schema.py').read()); print('syntax ok')\" && git diff --stat"
+  ],
+  "patch_bytes": 2604,
+  "patch_diff": "diff --git a/src/tox/session/cmd/schema.py b/src/tox/session/cmd/schema.py\nindex 8160434..42f995b 100644\n--- a/src/tox/session/cmd/schema.py\n+++ b/src/tox/session/cmd/schema.py\n@@ -14,7 +14,7 @@ import packaging.version\n \n import tox.config.set_env\n import tox.config.types\n-import tox.tox_env.python.pip.req_file\n+from tox.tox_env.python.pip.req_file import PythonConstraints, PythonDeps\n from tox.config.cli.parser import CORE\n from tox.plugin import impl\n \n@@ -214,10 +214,17 @@ def _process_type(of_type: typing.Any) -> dict[str, typing.Any]:  # noqa: C901,\n         str,\n         packaging.version.Version,\n         packaging.requirements.Requirement,\n-        tox.tox_env.python.pip.req_file.PythonDeps,\n-        tox.tox_env.python.pip.req_file.PythonConstraints,\n     }:\n         return {\"type\": \"string\"}\n+    if of_type in {PythonDeps, PythonConstraints}:\n+        # deps/constraints can be given as a single string (newline-separated or a\n+        # requirements file) or as a list of dependency/requirements file arguments\n+        return {\n+            \"oneOf\": [\n+                {\"type\": \"string\"},\n+                {\"type\": \"array\", \"items\": {\"$ref\": \"#/definitions/subs\"}},\n+            ],\n+        }\n     if typing.get_origin(of_type) is typing.Union or isinstance(of_type, UnionType):\n         types = [x for x in typing.get_args(of_type) if x is not type(None)]\n         if len(types) == 1:\ndiff --git a/src/tox/tox.schema.json b/src/tox/tox.schema.json\nindex e2b5b38..70d5317 100644\n--- a/src/tox/tox.schema.json\n+++ b/src/tox/tox.schema.json\n@@ -267,7 +267,17 @@\n           \"description\": \"command used to install packages\"\n         },\n         \"constraints\": {\n-          \"type\": \"string\",\n+          \"oneOf\": [\n+            {\n+              \"type\": \"string\"\n+            },\n+            {\n+              \"type\": \"array\",\n+              \"items\": {\n+                \"$ref\": \"#/definitions/subs\"\n+              }\n+            }\n+          ],\n           \"description\": \"constraints to apply to installed python dependencies\"\n         },\n         \"constrain_package_deps\": {\n@@ -400,7 +410,17 @@\n           \"deprecated\": true\n         },\n         \"deps\": {\n-          \"type\": \"string\",\n+          \"oneOf\": [\n+            {\n+              \"type\": \"string\"\n+            },\n+            {\n+              \"type\": \"array\",\n+              \"items\": {\n+                \"$ref\": \"#/definitions/subs\"\n+              }\n+            }\n+          ],\n           \"description\": \"python dependencies with optional version specifiers, as specified by PEP-440\"\n         },\n         \"dependency_groups\": {\n",
+  "grade": {
+    "resolved": true,
+    "patch_empty": false,
+    "image": "swerebench/sweb.eval.x86_64.tox-dev_1776_tox-3931:latest",
+    "fail_to_pass_passed": 1,
+    "fail_to_pass_total": 1,
+    "pass_to_pass_passed": 2,
+    "pass_to_pass_total": 2,
+    "sandbox_outcome": {
+      "status": "passed",
+      "pass_count": 3,
+      "fail_count": 0,
+      "failure_summary": "",
+      "exit_code": 0,
+      "duration_s": 0.953,
+      "stdout": "(Stripping trailing CRs from patch; use --binary to disable.)\npatching file src/tox/session/cmd/schema.py\n(Stripping trailing CRs from patch; use --binary to disable.)\npatching file src/tox/tox.schema.json\n(Stripping trailing CRs from patch; use --binary to disable.)\npatching file tests/session/cmd/test_schema.py\n============================= test session starts ==============================\ncollected 5 items\n\ntests/session/cmd/test_schema.py ...ss                                   [100%]\n\n==================================== PASSES ====================================\n=========================== short test summary info ============================\nPASSED tests/session/cmd/test_schema.py::test_show_schema_empty_dir\nPASSED tests/session/cmd/test_schema.py::test_schema_freshness\nPASSED tests/session/cmd/test_schema.py::test_schema_allows_deps_array\nSKIPPED [2] tests/session/cmd/test_schema.py:71: tombi not installed\n========================= 3 passed, 2 skipped in 0.07s =========================\nPW_REBENCH_RC=0\n",
+      "stderr": ""
+    }
+  }
+}

@@ -1,0 +1,99 @@
+{
+  "arm": "A3_edit",
+  "regime": {
+    "C": 0,
+    "E": 1,
+    "tool_mode": "codestruct"
+  },
+  "cache_config": {
+    "contract": "lit-4arm-v1",
+    "model": "qwen3.8-27b",
+    "step_limit": 50,
+    "reasoning_effort": "medium",
+    "temperature": 1.0,
+    "top_p": 0.95,
+    "top_k": 20,
+    "seed": 43
+  },
+  "instance_id": "marshmallow-code__marshmallow-2925_interface",
+  "turns": 29,
+  "steps": 29,
+  "exit_status": "Submitted",
+  "prompt_tokens": 510890,
+  "completion_tokens": 15260,
+  "reasoning_tokens": 9936,
+  "total_tokens": 526150,
+  "agent_wall_s": 172.0,
+  "wall_time_s": 179.141,
+  "graph_build_s": 0.0,
+  "tool_calls_by_name": {
+    "readCode": 2,
+    "editCode": 8
+  },
+  "edit_syntax_rejections": 0,
+  "editor_telemetry": {
+    "mode": "codestruct",
+    "repo_root": null,
+    "edit_calls": 0,
+    "view_calls": 0,
+    "create_calls": 0,
+    "str_replace_calls": 0,
+    "insert_calls": 0,
+    "applied": 0,
+    "changed": 0,
+    "indent_rescues": 0,
+    "compile_gate_rejections": 0,
+    "structural_rejections": 0,
+    "errors": 1,
+    "view_summaries": 0,
+    "view_unit_expansions": 0,
+    "boundary_rejections": 0,
+    "read_unit_calls": 0,
+    "edit_unit_calls": 0,
+    "selector_not_found": 0,
+    "ambiguous_selector": 0,
+    "fuzzy_matches": 0,
+    "tool_calls_by_name": {
+      "readCode": 2,
+      "editCode": 8
+    },
+    "read_code_calls": 2,
+    "edit_code_calls": 8,
+    "search_entity_calls": 0,
+    "traverse_graph_calls": 0,
+    "edit_syntax_rejections": 0,
+    "graph_build_s": null,
+    "wall_time_s": 172.359,
+    "events": []
+  },
+  "m4_telemetry": null,
+  "finish_length_hits": 0,
+  "bash_tracked_edits": [
+    "cd /testbed && pip show marshmallow 2>/dev/null | head -5; python -c \"import marshmallow; print(marshmallow.__file__, marshmallow.__version__)\"; pip list 2>/dev/null | grep -i marsh",
+    "cd /testbed && git checkout src/marshmallow/fields.py && git diff --stat",
+    "cd /testbed && python - <<'EOF'\nimport re\np = 'src/marshmallow/fields.py'\nsrc = open(p).read()\n\n# --- Number docstring ---\nold = \"\"\"    .. versionchanged:: 3.24.0\n        `Number <marshmallow.fields.Number>` should no longer be used as a field within a `Schema <marshmallow.Schema>`.\n        Use `Integer <marshmallow.fields.Integer>`, `Float <marshmallow.fields.Float>`, or `Decimal <marshmallow.fields.Decimal>` instead.\n    \\\"\\\"\\\"\n\n    num_type: type[_NumT]\n\"\"\"\nnew = \"\"\"    .. versionchanged:: 3.24.0\n        `Number <marshmallow.fields.Number>` should no longer be used as a field within a `Schema <marshmallow.Schema>`.\n        Use `Integer <marshmallow.fields.Integer>`, `Float <marshmallow.fields.Float>`, or `Decimal <marshmallow.fields.Decimal>` instead.\n    .. versionchanged:: 4.3.0\n        `Number` cannot be instantiated directly. Subclasses must set ``num_type``\n        to a concrete type.\n    \\\"\\\"\\\"\n\n    #: The concrete numeric type used for (de)serialization.\n    #: ``None`` for the abstract base class; subclasses must define it.\n    num_type: typing.ClassVar[type[_NumT] | None] = None\n\"\"\"\nassert src.count(old) == 1\nsrc = src.replace(old, new)\n\n# --- Number.__init__ ---\nold = \"\"\"    def __init__(self, *, as_string: bool = False, **kwargs: Unpack[_BaseFieldKwargs]):\n        self.as_string = as_string\n        super().__init__(**kwargs)\n\"\"\"\nnew = \"\"\"    def __init__(self, *, as_string: bool = False, **kwargs: Unpack[_BaseFieldKwargs]):\n        if type(self).num_type is None:\n            raise TypeError(\n                f\"{type(self).__name__} is an abstract field class and cannot be \"\n                \"instantiated. Subclasses must define `num_type` with a concrete \"\n                \"numeric type. Use `Integer`, `Float`, or `Decimal` instead.\"\n            )\n        self.as_string = as_string\n        super().__init__(**kwargs)\n\"\"\"\nassert src.count(old) == 1\nsrc = src.replace(old, new)\n\n# --- Mapping docstring + mapping_type ---\nold = \"\"\"    .. versionchanged:: 3.24.0\n        `Mapping <marshmallow.fields.Mapping>` should no longer be used as a field within a `Schema <marshmallow.Schema>`.\n        Use `Dict <marshmallow.fields.Dict>` instead.\n    \\\"\\\"\\\"\n\n    mapping_type: type[_MappingT]\n\"\"\"\nnew = \"\"\"    .. versionchanged:: 3.24.0\n        `Mapping <marshmallow.fields.Mapping>` should no longer be used as a field within a `Schema <marshmallow.Schema>`.\n        Use `Dict <marshmallow.fields.Dict>` instead.\n    .. versionchanged:: 4.3.0\n        `Mapping` cannot be instantiated directly. Subclasses must set\n        ``mapping_type`` to a concrete type.\n    \\\"\\\"\\\"\n\n    #: The concrete mapping type used for (de)serialization.\n    #: ``None`` for the abstract base class; subclasses must define it.\n    mapping_type: typing.ClassVar[type[_MappingT] | None] = None\n\"\"\"\nassert src.count(old) == 1\nsrc = src.replace(old, new)\n\n# --- Mapping.__init__ ---\nold = \"\"\"        **kwargs: Unpack[_BaseFieldKwargs],\n    ):\n        super().__init__(**kwargs)\n        if keys is None:\n\"\"\"\nnew = \"\"\"        **kwargs: Unpack[_BaseFieldKwargs],\n    ):\n        if type(self).mapping_type is None:\n            raise TypeError(\n                f\"{type(self).__name__} is an abstract field class and cannot be \"\n                \"instantiated. Subclasses must define `mapping_type` with a concrete \"\n                \"mapping type. Use `Dict` instead.\"\n            )\n        super().__init__(**kwargs)\n        if keys is None:\n\"\"\"\nassert src.count(old) == 1\nsrc = src.replace(old, new)\n\nopen(p, 'w').write(src)\nprint(\"OK\")\nEOF\ngit diff",
+    "cd /testbed && python - <<'EOF'\nimport decimal\nfrom marshmallow import Schema, fields\n\n# 1. Abstract bases fail immediately\nfor cls in (fields.Number, fields.Mapping):\n    try:\n        cls()\n    except TypeError as e:\n        print(\"OK raised:\", e)\n    else:\n        raise SystemExit(f\"FAIL: {cls} was instantiated\")\n\n# generic alias form\ntry:\n    fields.Number[int]()\nexcept TypeError as e:\n    print(\"OK raised (alias):\", e)\n\n# 2. Concrete subclasses work\nf = fields.Integer(); print(\"Integer ok:\", f._format_num(\"3\"))\nf = fields.Float(); print(\"Float ok:\", f._format_num(1.5))\nf = fields.Decimal(); print(\"Decimal ok:\", f._format_num(\"1.25\"))\nf = fields.Dict(); print(\"Dict ok:\", f._serialize({\"a\": 1}, None, None))\n\n# 3. User-defined subclasses providing the hook\nclass MyNum(fields.Number):\n    num_type = decimal.Decimal\nf = MyNum(); print(\"MyNum ok:\", f._format_num(\"0.5\"))\n\nclass MyMap(fields.Mapping):\n    mapping_type = dict\nf = MyMap(); print(\"MyMap ok:\", f._deserialize({\"a\": 1}, None, None))\n\n# 4. End-to-end schema\nclass S(Schema):\n    i = fields.Integer()\n    d = fields.Dict()\nprint(S().load({\"i\": \"3\", \"d\": {\"a\": \"1\"}}))\nEOF",
+    "cd /testbed && python -m pytest tests/ -q 2>&1 | tail -2 && git diff --stat && python -c \"\nimport marshmallow.fields as f\nprint(f.Number.num_type, f.Mapping.mapping_type, f.Dict.mapping_type, f.Integer.num_type, f.Decimal.num_type)\n\""
+  ],
+  "patch_bytes": 2842,
+  "patch_diff": "diff --git a/src/marshmallow/fields.py b/src/marshmallow/fields.py\nindex dc961e63..5e3e159d 100644\n--- a/src/marshmallow/fields.py\n+++ b/src/marshmallow/fields.py\n@@ -916,9 +916,14 @@ class Number(Field[_NumT]):\n     .. versionchanged:: 3.24.0\n         `Number <marshmallow.fields.Number>` should no longer be used as a field within a `Schema <marshmallow.Schema>`.\n         Use `Integer <marshmallow.fields.Integer>`, `Float <marshmallow.fields.Float>`, or `Decimal <marshmallow.fields.Decimal>` instead.\n+    .. versionchanged:: 4.3.0\n+        `Number` cannot be instantiated directly. Subclasses must set ``num_type``\n+        to a concrete type.\n     \"\"\"\n \n-    num_type: type[_NumT]\n+    #: The concrete numeric type used for (de)serialization.\n+    #: ``None`` for the abstract base class; subclasses must define it.\n+    num_type: typing.ClassVar[type[_NumT] | None] = None\n \n     #: Default error messages.\n     default_error_messages = {\n@@ -927,6 +932,12 @@ class Number(Field[_NumT]):\n     }\n \n     def __init__(self, *, as_string: bool = False, **kwargs: Unpack[_BaseFieldKwargs]):\n+        if type(self).num_type is None:\n+            raise TypeError(\n+                f\"{type(self).__name__} is an abstract field class and cannot be \"\n+                \"instantiated. Subclasses must define `num_type` with a concrete \"\n+                \"numeric type. Use `Integer`, `Float`, or `Decimal` instead.\"\n+            )\n         self.as_string = as_string\n         super().__init__(**kwargs)\n \n@@ -1559,9 +1570,14 @@ class Mapping(Field[_MappingT]):\n     .. versionchanged:: 3.24.0\n         `Mapping <marshmallow.fields.Mapping>` should no longer be used as a field within a `Schema <marshmallow.Schema>`.\n         Use `Dict <marshmallow.fields.Dict>` instead.\n+    .. versionchanged:: 4.3.0\n+        `Mapping` cannot be instantiated directly. Subclasses must set\n+        ``mapping_type`` to a concrete type.\n     \"\"\"\n \n-    mapping_type: type[_MappingT]\n+    #: The concrete mapping type used for (de)serialization.\n+    #: ``None`` for the abstract base class; subclasses must define it.\n+    mapping_type: typing.ClassVar[type[_MappingT] | None] = None\n \n     #: Default error messages.\n     default_error_messages = {\"invalid\": \"Not a valid mapping type.\"}\n@@ -1572,6 +1588,12 @@ class Mapping(Field[_MappingT]):\n         values: Field | type[Field] | None = None,\n         **kwargs: Unpack[_BaseFieldKwargs],\n     ):\n+        if type(self).mapping_type is None:\n+            raise TypeError(\n+                f\"{type(self).__name__} is an abstract field class and cannot be \"\n+                \"instantiated. Subclasses must define `mapping_type` with a concrete \"\n+                \"mapping type. Use `Dict` instead.\"\n+            )\n         super().__init__(**kwargs)\n         if keys is None:\n             self.key_field = None\n",
+  "grade": {
+    "resolved": true,
+    "patch_empty": false,
+    "image": "swerebench/sweb.eval.x86_64.marshmallow-code_1776_marshmallow-2925_interface:latest",
+    "fail_to_pass_passed": 2,
+    "fail_to_pass_total": 2,
+    "pass_to_pass_passed": 219,
+    "pass_to_pass_total": 219,
+    "sandbox_outcome": {
+      "status": "passed",
+      "pass_count": 221,
+      "fail_count": 0,
+      "failure_summary": "",
+      "exit_code": 0,
+      "duration_s": 0.782,
+      "stdout": "est_serialization.py::TestFieldSerialization::test_datetime_field_timestamp[timestamp_ms-value4-1384043025000]\nPASSED tests/test_serialization.py::TestFieldSerialization::test_datetime_field_timestamp[timestamp_ms-value5-1384043025000]\nPASSED tests/test_serialization.py::TestFieldSerialization::test_datetime_field_timestamp[timestamp_ms-value6-1384064625000]\nPASSED tests/test_serialization.py::TestFieldSerialization::test_datetime_field_iso8601[value0-2013-11-10T01:23:45-iso]\nPASSED tests/test_serialization.py::TestFieldSerialization::test_datetime_field_iso8601[value0-2013-11-10T01:23:45-iso8601]\nPASSED tests/test_serialization.py::TestFieldSerialization::test_datetime_field_iso8601[value0-2013-11-10T01:23:45-None]\nPASSED tests/test_serialization.py::TestFieldSerialization::test_datetime_field_iso8601[value1-2013-11-10T01:23:45.123456+00:00-iso]\nPASSED tests/test_serialization.py::TestFieldSerialization::test_datetime_field_iso8601[value1-2013-11-10T01:23:45.123456+00:00-iso8601]\nPASSED tests/test_serialization.py::TestFieldSerialization::test_datetime_field_iso8601[value1-2013-11-10T01:23:45.123456+00:00-None]\nPASSED tests/test_serialization.py::TestFieldSerialization::test_datetime_field_iso8601[value2-2013-11-10T01:23:45+00:00-iso]\nPASSED tests/test_serialization.py::TestFieldSerialization::test_datetime_field_iso8601[value2-2013-11-10T01:23:45+00:00-iso8601]\nPASSED tests/test_serialization.py::TestFieldSerialization::test_datetime_field_iso8601[value2-2013-11-10T01:23:45+00:00-None]\nPASSED tests/test_serialization.py::TestFieldSerialization::test_datetime_field_iso8601[value3-2013-11-10T01:23:45-06:00-iso]\nPASSED tests/test_serialization.py::TestFieldSerialization::test_datetime_field_iso8601[value3-2013-11-10T01:23:45-06:00-iso8601]\nPASSED tests/test_serialization.py::TestFieldSerialization::test_datetime_field_iso8601[value3-2013-11-10T01:23:45-06:00-None]\nPASSED tests/test_serialization.py::TestFieldSerialization::test_datetime_field_format\nPASSED tests/test_serialization.py::TestFieldSerialization::test_string_field\nPASSED tests/test_serialization.py::TestFieldSerialization::test_string_field_default_to_empty_string\nPASSED tests/test_serialization.py::TestFieldSerialization::test_time_field\nPASSED tests/test_serialization.py::TestFieldSerialization::test_time_field_iso8601[value0-01:23:45-iso]\nPASSED tests/test_serialization.py::TestFieldSerialization::test_time_field_iso8601[value0-01:23:45-iso8601]\nPASSED tests/test_serialization.py::TestFieldSerialization::test_time_field_iso8601[value0-01:23:45-None]\nPASSED tests/test_serialization.py::TestFieldSerialization::test_time_field_iso8601[value1-01:23:45.123000-iso]\nPASSED tests/test_serialization.py::TestFieldSerialization::test_time_field_iso8601[value1-01:23:45.123000-iso8601]\nPASSED tests/test_serialization.py::TestFieldSerialization::test_time_field_iso8601[value1-01:23:45.123000-None]\nPASSED tests/test_serialization.py::TestFieldSerialization::test_time_field_iso8601[value2-01:23:45.123456-iso]\nPASSED tests/test_serialization.py::TestFieldSerialization::test_time_field_iso8601[value2-01:23:45.123456-iso8601]\nPASSED tests/test_serialization.py::TestFieldSerialization::test_time_field_iso8601[value2-01:23:45.123456-None]\nPASSED tests/test_serialization.py::TestFieldSerialization::test_time_field_format\nPASSED tests/test_serialization.py::TestFieldSerialization::test_date_field\nPASSED tests/test_serialization.py::TestFieldSerialization::test_timedelta_field\nPASSED tests/test_serialization.py::TestFieldSerialization::test_datetime_list_field\nPASSED tests/test_serialization.py::TestFieldSerialization::test_list_field_serialize_none_returns_none\nPASSED tests/test_serialization.py::TestFieldSerialization::test_list_field_work_with_generator_single_value\nPASSED tests/test_serialization.py::TestFieldSerialization::test_list_field_work_with_generators_multiple_values\nPASSED tests/test_serialization.py::TestFieldSerialization::test_list_field_work_with_generators_empty_generator_returns_none_for_every_non_returning_yield_statement\nPASSED tests/test_serialization.py::TestFieldSerialization::test_list_field_work_with_set\nPASSED tests/test_serialization.py::TestFieldSerialization::test_list_field_work_with_custom_class_with_iterator_protocol\nPASSED tests/test_serialization.py::TestFieldSerialization::test_bad_list_field\nPASSED tests/test_serialization.py::TestFieldSerialization::test_datetime_integer_tuple_field\nPASSED tests/test_serialization.py::TestFieldSerialization::test_tuple_field_serialize_none_returns_none\nPASSED tests/test_serialization.py::TestFieldSerialization::test_bad_tuple_field\nPASSED tests/test_serialization.py::TestFieldSerialization::test_serialize_does_not_apply_validators\nPASSED tests/test_serialization.py::TestFieldSerialization::test_constant_field_serialization\nPASSED tests/test_serialization.py::TestFieldSerialization::test_constant_is_always_included_in_serialized_data\nPASSED tests/test_serialization.py::TestFieldSerialization::test_constant_field_serialize_when_omitted\nPASSED tests/test_serialization.py::TestFieldSerialization::test_all_fields_serialize_none_to_none[String]\nPASSED tests/test_serialization.py::TestFieldSerialization::test_all_fields_serialize_none_to_none[Integer]\nPASSED tests/test_serialization.py::TestFieldSerialization::test_all_fields_serialize_none_to_none[Boolean]\nPASSED tests/test_serialization.py::TestFieldSerialization::test_all_fields_serialize_none_to_none[Float]\nPASSED tests/test_serialization.py::TestFieldSerialization::test_all_fields_serialize_none_to_none[DateTime]\nPASSED tests/test_serialization.py::TestFieldSerialization::test_all_fields_serialize_none_to_none[Time]\nPASSED tests/test_serialization.py::TestFieldSerialization::test_all_fields_serialize_none_to_none[Date]\nPASSED tests/test_serialization.py::TestFieldSerialization::test_all_fields_serialize_none_to_none[TimeDelta]\nPASSED tests/test_serialization.py::TestFieldSerialization::test_all_fields_serialize_none_to_none[Dict]\nPASSED tests/test_serialization.py::TestFieldSerialization::test_all_fields_serialize_none_to_none[Url]\nPASSED tests/test_serialization.py::TestFieldSerialization::test_all_fields_serialize_none_to_none[Email]\nPASSED tests/test_serialization.py::TestFieldSerialization::test_all_fields_serialize_none_to_none[UUID]\nPASSED tests/test_serialization.py::TestFieldSerialization::test_all_fields_serialize_none_to_none[Decimal]\nPASSED tests/test_serialization.py::TestFieldSerialization::test_all_fields_serialize_none_to_none[IP]\nPASSED tests/test_serialization.py::TestFieldSerialization::test_all_fields_serialize_none_to_none[IPv4]\nPASSED tests/test_serialization.py::TestFieldSerialization::test_all_fields_serialize_none_to_none[IPv6]\nPASSED tests/test_serialization.py::TestFieldSerialization::test_all_fields_serialize_none_to_none[IPInterface]\nPASSED tests/test_serialization.py::TestFieldSerialization::test_all_fields_serialize_none_to_none[IPv4Interface]\nPASSED tests/test_serialization.py::TestFieldSerialization::test_all_fields_serialize_none_to_none[IPv6Interface]\nPASSED tests/test_serialization.py::TestFieldSerialization::test_all_fields_serialize_none_to_none[FieldClass19]\nPASSED tests/test_serialization.py::TestFieldSerialization::test_all_fields_serialize_none_to_none[FieldClass20]\nPASSED tests/test_serialization.py::TestFieldSerialization::test_all_fields_serialize_none_to_none[FieldClass21]\nPASSED tests/test_serialization.py::TestSchemaSerialization::test_serialize_with_missing_param_value\nPASSED tests/test_serialization.py::TestSchemaSerialization::test_serialize_with_missing_param_callable\nPASSED tests/test_serialization.py::test_serializing_named_tuple\nPASSED tests/test_serialization.py::test_serializing_named_tuple_with_meta\nPASSED tests/test_serialization.py::test_serializing_slice\nPASSED tests/test_serialization.py::test_nested_field_many_serializing_generator\n============================= 224 passed in 0.27s ==============================\nPW_REBENCH_RC=0\n",
+      "stderr": ""
+    }
+  }
+}

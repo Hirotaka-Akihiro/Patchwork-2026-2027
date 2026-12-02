@@ -1,0 +1,116 @@
+\chapter{Empirical Evaluation and Trajectory Forensics}
+
+This chapter reports all empirical evidence collected through FYP-1 Final: first, the deterministic localization benchmarks verifying Modules~1 and~2 in isolation; second, our canonical 336-rollout controlled $2 \times 2$ factorial study measuring end-to-end bug resolution; and third, deep trajectory forensics uncovering the causal mechanisms behind the quantitative results.
+
+\section{Iteration 1: Deterministic Graph and Localization Baseline}
+Before introducing an LLM agent into the loop, Modules~1 and~2 were verified deterministically on two open-source Python codebases (the HTTP library \textit{Requests} and the browser \textit{qutebrowser}) and a 79-instance held-out localization suite drawn from SWE-bench Pro \cite{swepro}. Table~\ref{tab:e1_baseline} confirms that all Mid-1 and Final-1 performance and accuracy gates were satisfied cleanly.
+
+\begin{table}[htbp]
+\centering
+\caption{Verified deterministic graph-build and offline localization performance (Modules 1 and 2).}
+\label{tab:e1_baseline}
+\begin{tabularx}{\textwidth}{@{}p{0.27\textwidth}p{0.25\textwidth}p{0.24\textwidth}X@{}}
+\toprule
+\textbf{Benchmark / Corpus} & \textbf{Metric} & \textbf{Measured Result} & \textbf{Gate / 95\% CI} \\
+\midrule
+Requests (37 files) & Graph Size \& Build Time & 1,282 nodes, 3,900 edges; 0.081\,s & Sub-second target met \\
+Qutebrowser (419 files) & Graph Size \& Build Time & 9,658 nodes, 41,720 edges; 0.907\,s & Target $\le 1.0$\,s ($\ge 9{,}500$ nodes) \\
+Requests E1 ($n=10$) & Top-1 File Accuracy (File@1) & \textbf{0.700} (File@10 = 0.900) & Gate $\ge 0.667$; CI [0.40, 0.90] \\
+Requests E1 ($n=10$) & Function MRR & \textbf{0.525} (Func@10 = 0.800) & Gate $\ge 0.500$; CI [0.258, 0.792] \\
+Held-Out Python ($n=79$) & Top-10 File Recall (File@10) & \textbf{0.785} & 95\% CI [0.696, 0.873] \\
+Held-Out Python ($n=79$) & Function MRR & \textbf{0.394} & 95\% CI [0.303, 0.487] \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Iteration 2: Controlled $2 \times 2$ Factorial Experimental Setup}
+To evaluate whether structural tools improve autonomous end-to-end issue resolution, we executed a balanced $2 \times 2$ factorial experiment over two binary factors---Graph Context Tools (\textbf{C}) and Guarded Structural Editing (\textbf{E})---producing four arms:
+\begin{itemize}
+  \item \textbf{A1 (Baseline):} Standard shell access only.
+  \item \textbf{A2 (Context):} Shell plus interactive entity search and bounded graph traversal.
+  \item \textbf{A3 (Guarded Edit):} Shell plus syntax- and scope-guarded structural read and edit tools.
+  \item \textbf{A4 (Full System):} Shell plus both graph navigation and guarded editing tools.
+\end{itemize}
+
+\textbf{Decontamination and Protocol.} Tasks were drawn from the March 2026 split of \textit{SWE-rebench} \cite{swerebench2025}, ensuring issues post-date standard pre-training cutoffs. Every candidate task passed a strict gold-patch verification walk (empty patch fails target tests; ground-truth patch passes all Fail-to-Pass and Pass-to-Pass tests), yielding \textbf{28 verified Python tasks}. All runs used locally served \textit{Qwen3.8-27B} (4-bit weight / 16-bit activation quantization, 150K context window, temperature $1.0$, top-$p$ $0.95$, maximum 16,384 tokens per turn) under a 50-turn and 1,800-second budget per rollout. Prompts were byte-identical across all four arms, arm execution order was rotated via a Latin square, and the complete 112-rollout matrix was replicated across three independent random seeds (42, 43, and 44), totaling \textbf{336 full agent rollouts}.
+
+\section{Quantitative Results: Resolve Rates, Variance, and Resource Cost}
+Table~\ref{tab:k3_results} and Figure~\ref{fig:k3_rates} present per-seed and pooled resolution rates across all 336 rollouts.
+
+\begin{table}[htbp]
+\centering
+\caption{Per-seed and pooled issue resolution rates across the 336-rollout $2 \times 2$ factorial study ($n = 28$ tasks per seed; $n = 84$ rollouts per arm pooled).}
+\label{tab:k3_results}
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\textbf{Arm} & \textbf{Seed 42} & \textbf{Seed 43} & \textbf{Seed 44} & \makecell{\textbf{Pooled}\\{\textbf{(/84)}}} & \makecell{\textbf{95\%}\\{\textbf{Wilson CI}}} & \textbf{ICC(1)} \\
+\midrule
+A1: Baseline & 13/28 (46.4\%) & 11/28 (39.3\%) & 16/28 (57.1\%) & \textbf{40/84 (47.6\%)} & [37.3\%, 58.2\%] & 0.393 \\
+A2: Context & 14/28 (50.0\%) & 20/28 (71.4\%) & 12/28 (42.9\%) & \textbf{46/84 (54.8\%)} & [44.1\%, 65.0\%] & 0.484 \\
+A3: Guarded Edit & 12/28 (42.9\%) & 12/28 (42.9\%) & 13/28 (46.4\%) & \textbf{37/84 (44.0\%)} & [33.9\%, 54.7\%] & 0.624 \\
+A4: Full System & 17/28 (60.7\%) & 15/28 (53.6\%) & 14/28 (50.0\%) & \textbf{46/84 (54.8\%)} & [44.1\%, 65.0\%] & 0.484 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\textwidth]{diagrams/fig_k3_resolve_rates.pdf}
+\caption{Pooled resolve rates with 95\% Wilson confidence intervals and per-seed markers across the four experimental arms ($k = 3$ seeds, 336 total rollouts).}
+\label{fig:k3_rates}
+\end{figure}
+
+Three headline quantitative findings stand out immediately:
+\begin{enumerate}
+  \item \textbf{No Statistically Significant Arm Separation:} Using majority-of-seeds outcomes ($\ge 2/3$ seeds resolved: A1 13/28, A2 17/28, A3 13/28, A4 15/28), all six pairwise McNemar tests fail to reach statistical significance after Benjamini--Hochberg false discovery rate correction (strongest contrast: A2 vs.\ A3 with 4 vs.\ 0 discordant wins, raw $p = 0.125$, $p_{\text{FDR}} = 0.750$; all other contrasts $p_{\text{FDR}} \ge 0.825$).
+  \item \textbf{Large Cross-Seed Volatility:} Evaluating only a single seed would have led to contradictory conclusions. On Seed 42 alone, A4 led at 60.7\%; on Seed 43, A2 spiked to 71.4\%; on Seed 44, the plain shell baseline A1 led at 57.1\% while A2 fell to 42.9\%---a 28.6 percentage-point swing on the same 28 problems. Intraclass correlation coefficients ranged from 0.393 (A1) to 0.624 (A3), with 8 to 13 tasks per arm flipping outcome across seeds.
+  \item \textbf{Directional Factorial Effects vs.\ Token Cost:} As shown in Figure~\ref{fig:factorial_effects}, pooling across all 336 rollouts yields a positive directional main effect for Graph Context ($+8.9$ percentage points; instance-cluster bootstrap 95\% CI $[+4.2, +14.3]$ pp), a slightly negative main effect for Guarded Editing ($-1.8$ pp; CI $[-10.1, +6.0]$ pp), near-zero interaction ($+1.8$ pp; CI $[-4.8, +8.3]$ pp), and a non-significant joint contrast for Full vs.\ Baseline ($+7.1$ pp; CI $[-3.6, +17.9]$ pp). Meanwhile, Figure~\ref{fig:efficiency} shows that mean total tokens per rollout climbed steadily by \textbf{19.4\%}---from 951k on Baseline to 1,011k on Context ($+6.3\%$), 1,075k on Guarded Edit ($+13.0\%$), and 1,136k on Full---aligning closely with recent 2026 harness-effect findings \cite{vats2026scaffold,fan2026harness}.
+\end{enumerate}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.98\textwidth]{diagrams/fig_factorial_effects.pdf}
+\caption{Pooled $2 \times 2$ factorial main, interaction, and joint effects with 95\% instance-cluster bootstrap confidence intervals (10,000 resamples).}
+\label{fig:factorial_effects}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.90\textwidth]{diagrams/fig_token_step_efficiency.pdf}
+\caption{Mean token consumption versus pooled resolve rate across the four arms, illustrating the +19.4\% token cost gradient from Baseline to Full System.}
+\label{fig:efficiency}
+\end{figure}
+
+\section{Trajectory Forensics: Why Tools Underperformed Under Neutral Prompting}
+Aggregate pass rates alone cannot distinguish a flawed concept from a flawed interface. We audited all 336 raw execution trajectories and discovered three concrete mechanisms that explain the quantitative picture completely (Figure~\ref{fig:forensics}).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{diagrams/fig_trajectory_forensics.pdf}
+\caption{Trajectory forensics across 336 rollouts: (left) termination and resolution breakdown highlighting the 41.4\% step-cap ceiling; (right) guarded editor call outcomes showing selector-not-found and multi-line snippet mismatches alongside near-zero graph traversal.}
+\label{fig:forensics}
+\end{figure}
+
+\textbf{Finding 1: The 50-Step Cap Dominates Outcomes.} Across all arms, \textbf{139 of 336 rollouts (41.4\%)} exhausted the 50-turn budget before submitting a solution (34 on Baseline, 32 on Context, 40 on Guarded Edit, and 33 on Full; mean turns 38.3 to 41.0). Crucially, \textbf{55 of the 169 resolved runs (32.5\% of all passes)} succeeded despite terminating due to budget exhaustion rather than explicit agent submission. This reveals an important evaluation flaw common across coding benchmarks: conflating intentional submissions with accidental step-cap passes inflates noise and hides whether an agent actually verified its fix.
+
+\textbf{Finding 2: Multi-Hop Graph Traversal Went Virtually Unused.} Under our neutral four-line prompt, the agent invoked entity search in roughly half of context-only runs (averaging 0.5--0.6 calls per run, compared to 33.9--41.1 shell calls per run). By contrast, multi-hop graph traversal was invoked \textbf{exactly once across all 252 context-enabled runs} (zero calls on Seeds 42 and 44). Without explicit guidance or unified search-and-expand ergonomics, a shell-proficient model defaults strongly to its pre-trained command-line habits \cite{fan2026harness}.
+
+\textbf{Finding 3: Selector-Schema Mismatch Drove Guarded Editing Below Baseline.} Across 385 structural edit calls in Arms A3 and A4, \textbf{124 calls (32.2\%)} returned a selector-not-found error. Inspecting the raw tool arguments revealed the exact root cause: in \textbf{60 of those calls (15.6\% of all edit calls)}, the model pasted multi-line code blocks---totaling 487 newline characters---into the single-symbol selector parameter, and \textbf{zero of those 60 calls succeeded}. Why did a strong reasoning model make this mistake repeatedly? Because the tool schema described the selector in just four words (\textit{``Target symbol to match.''}) with no grammar rule, no concrete example, and error responses that did not explain the expected symbol format. Consequently, the model's pre-training prior from text search-and-replace editors leaked directly into the structural selector, burning scarce turns and pushing Guarded Editing to the highest step-cap exhaustion rate (47.6\%) and lowest resolve rate (44.0\%).
+
+\section{Representative Case Studies}
+Four verified trajectories from the k=3 corpus concretely illustrate these dynamics:
+\begin{itemize}
+  \item \textbf{Selector Prior Leakage (\textit{hermes-webui-2056}, Seed 43, Guarded Edit):} The agent attempted to pass a multi-line import snippet as a symbol selector, received a selector-not-found error, abandoned structural editing to fall back on raw shell editing, exhausted all 50 turns, and failed all three target tests (0/3 Fail-to-Pass).
+  \item \textbf{Clean Unassisted Shell Win (\textit{anyio-1134}, Seed 43, Context Arm):} Even with graph tools available, the agent solved the bug cleanly using lightweight shell inspection and verification, passing 4/4 target tests without touching the graph index.
+  \item \textbf{Step-Cap Shell Victory (\textit{pennylane-9298}, Seed 44, Baseline vs.\ Tool Arms):} All four arms hit the 50-turn ceiling; the baseline's compact shell edit already resided in the workspace and passed 1/1 Fail-to-Pass and 31/31 Pass-to-Pass tests, whereas the Context and Guarded Edit arms ran out of turns with empty patches.
+  \item \textbf{Successful Structural Editing Coupled with Step-Cap Luck (\textit{smolvm-172}, Seed 43, Full System):} When the agent did supply valid single-symbol selectors, four consecutive guarded edits applied cleanly without syntax or scope errors and passed 8/8 target tests---yet the run still ended on the 50-turn cap before submitting, underscoring why FYP-2 must track submitted versus capped wins separately.
+\end{itemize}
+
+\section{Threats to Validity}
+\textbf{Internal Validity.} Byte-identical neutral prompts, Latin-square arm rotation, and identical container grading eliminate prompt and ordering confounds. One threat surfaced by our forensics is the 50-step truncation ceiling affecting 41.4\% of runs, which compresses observable differences between fast and slow arms.
+
+\textbf{Statistical Conclusion Validity.} With $n = 28$ distinct tasks ($k = 3$ seeds), 95\% confidence intervals remain $\pm 10$ to $\pm 11$ percentage points wide. Our sample is well powered to detect large effects ($\ge 20$ pp) and to expose qualitative failure modes, but underpowered for modest 5--10 pp tool lifts---directly informing the sample-size target for FYP-2.
+
+\textbf{External Validity.} Results reflect one open-weights 27B reasoning model on Python repositories from the March 2026 \textit{SWE-rebench} split. Generalization to larger frontier models, non-Python languages, or guided tool prompts will be tested systematically in FYP-2.

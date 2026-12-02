@@ -1,122 +1,75 @@
-\chapter{System Design}
-\label{ch:design}
+\chapter{System Architecture and Software Design}
 
-\section{System Architecture}
-The software architecture of Patchwork enforces strict modularity, high-throughput parsing, mathematical rank fusion, and guarded syntax transformation. Across Iterations~1 and~2 (FYP-1 Final), the system delivers static graph extraction (M1), multi-channel retrieval and tokenizer-exact context assembly (M2), and structure-backed guarded editing with Dockerized verification (M3). Figure~\ref{fig:architecture} illustrates the M1--M2 localization pipeline architecture, while Figure~\ref{fig:m3-guard-pipeline} in Chapter~\ref{ch:iteration2} details the M3 invisible validation pipeline.
-\begin{figure}[H]\centering
-\includegraphics[width=\linewidth,height=.38\textheight,keepaspectratio]{diagrams/architecture.pdf}
-\caption{Modular architecture of the M1--M2 static analysis and structural retrieval pipeline.}\label{fig:architecture}
+\section{High-Level Modular Architecture}
+Patchwork is organized into five loosely coupled modules connected by clean data contracts, ensuring that every capability can be used standalone by a developer or composed inside an autonomous agent loop. Figure~\ref{fig:architecture} depicts the layered system architecture, clearly distinguishing the three modules delivered and verified in FYP-1 from the two modules planned for FYP-2.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{diagrams/fig_system_architecture.pdf}
+\caption{Patchwork layered system architecture showing FYP-1 delivered core modules (M1--M3) and FYP-2 planned extensions (M4--M5).}
+\label{fig:architecture}
 \end{figure}
 
-\section{Architectural Components}
-The active implementation is partitioned into cohesive subsystems with strictly enforced interface boundaries:
-\begin{longtable}{@{}p{.28\linewidth}p{.66\linewidth}@{}}
-\caption{Final-1 subsystem architecture decomposition.}\label{tab:subsystems}\\
-\toprule Component & Core Architectural Responsibility\\\midrule\endfirsthead
-\toprule Component & Core Architectural Responsibility\\\midrule\endhead
-Graph Builder \& Ingest (M1) & Traverses repository trees safely (skipping decoding/syntax/stat/read \texttt{OSError}s), parses via Tree-sitter, resolves C3 inheritance (\texttt{\_c3\_mro}), and records ternary call statuses.\\
-Graph Model (M1) & Encapsulates typed CPG entities, enforces span/endpoint invariants, serializes JSON, computes SHA-256 hashes, and serves line queries (\texttt{node\_at}).\\
-Seed Mapper (M2) & Cleans boilerplate code fences and URLs from issue reports, computes BM25F field-weighted lexical relevance, and extracts explicit identifier mentions.\\
-Ranking Engine (M2) & Computes lexical, Personalized PageRank ($\alpha=0.85$), file, and mention channels and fuses them via scale-free RRF ($k=60$).\\
-Context Packer (M2) & Formats ranked source blocks within bounded token ceilings via offline regex estimation or injected \texttt{vLLM /tokenize} exact callbacks.\\
-Structure-Backed Editor \& Transforms (M3) & Executes parity \texttt{str\_replace\_editor} (\textit{literal} vs.\ \textit{structured} with indent rescue), CPython \texttt{compile\_gate}, LibCST \texttt{SiblingScopeGuard}, 6 F6 node transforms (\texttt{mutate}), and atomic BOM/CRLF I/O.\\
-Docker Sandbox (M3) & Runs candidate patches inside \texttt{patchwork-sandbox:final1} with read-only \path{/src_ro}, \texttt{--network none}, bounded CPU/RAM, and structured \texttt{SandboxOutcome} reporting.\\
-Factorial Harness \& Demo & Executes sequential matched-budget 2$\times$2 rollouts (\texttt{dual-tool-v2} / \texttt{dual-tool-v3}) via host RPC \path{/pw} workers, runs parametric/non-parametric statistical inference (\path{stats.py}), and provides an offline panel demo (\path{benchmarks/final1_demo.py}).\\
-Visualizer & Exports self-contained interactive vis-network HTML explorers (\texttt{patchwork visualize}).\\\bottomrule
-\end{longtable}
+At the data-model level, every Python repository is distilled into typed code elements anchored to exact source locations, allowing localization rankings, interactive queries, structural edits, and future runtime tracebacks to reference the exact same canonical entities. Figures~\ref{fig:domain} and~\ref{fig:dataflow} illustrate the core domain model and the deterministic localization data flow.
 
-\section{Interfaces and Dependencies}
-Subsystems communicate through strongly typed Python interfaces and data classes. The canonical retrieval and context generation workflow is formalized in Algorithm~\ref{alg:pipeline}:
-\begin{reportalgorithm}{Build, retrieve, and assemble context}
-\label{alg:pipeline}
-\REQUIRE Readable Python source root path; natural language issue text.
-\ENSURE Ranked entity list and budget-constrained prompt context bundle.
-\STATE \texttt{graph = build\_graph(root)}
-\STATE \texttt{eligible = prepare\_retrieval\_graph(graph)}
-\STATE \texttt{seeds = map\_seeds(eligible, issue\_text)}
-\STATE \texttt{ranked = rank(eligible, seeds, top\_k=15)}
-\STATE \texttt{context = assemble\_context(graph, ranked,}\\
-\hspace*{1em}\texttt{max\_tokens=3500, max\_nodes=15)}
-\RETURN The ranking and context bundle.
-\end{reportalgorithm}
-Under the CLI subcommand \texttt{patchwork m2 rank}, the pipeline terminates after computing the fused candidate ranking. Programmatic agent clients or visualization exporters invoke \texttt{assemble\_context} to construct formatted prompt bundles. Core runtime dependencies are strictly encapsulated: Tree-sitter and its Python grammar provide syntax parsing, while PyVis powers standalone HTML graph generation.
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\textwidth]{diagrams/domain.pdf}
+\caption{Patchwork core domain model linking repository source locations, code elements, ranked candidates, and retrieval outputs.}
+\label{fig:domain}
+\end{figure}
 
-\section{Architecture Decisions and Rationale}
-Key architectural decisions are mathematically grounded and documented as follows:
-\begin{itemize}[noitemsep,topsep=2pt]
-\item \textbf{Call Uncertainty Modeling:} Static analysis in Python cannot guarantee sound whole-program call resolution due to dynamic dispatch and attribute assignment. Rather than discarding unresolved calls or adopting unsafe heuristic assumptions, Patchwork explicitly classifies every call edge into one of three deterministic states: \textit{resolved} (unambiguous intra-repository target), \textit{ambiguous} (multiple valid method candidates), or \textit{unresolved} (external library or built-in dependency).
-\item \textbf{Retrieval Subgraph Filtering:} To optimize graph diffusion, the retrieval engine isolates eligible source classes and functions, filtering out test-suite files, top-level module wrappers, and synthetic external nodes. The remaining edges form a deduplicated, bidirectional adjacency graph where relational evidence circulates exclusively through internal implementation entities.
-\item \textbf{Personalized PageRank Diffusion ($\alpha=0.85$):} To propagate relevance beyond directly mentioned identifiers to callers, callees, and enclosing classes, Patchwork executes topic-sensitive PageRank \cite{networkx}:
-\[
-x_{t+1} = \alpha P^\mathsf{T} x_t + (1 - \alpha) p.
-\]
-Here, $p$ denotes the normalized probability distribution derived from field-weighted query seed scores, $P$ represents the column-stochastic transition matrix, and dangling node mass is recycled through teleportation vector $p$. The power iteration runs with damping factor $\alpha=0.85$ for at most 100 iterations, terminating when the $L_1$ norm of change falls below $n \cdot 10^{-6}$ for $n$ candidates.
-\item \textbf{Reciprocal Rank Fusion ($k=60$):} Combining fundamentally disparate retrieval channels (lexical TF-IDF scores, PageRank probabilities, file match counts, and mention frequencies) via weighted linear combination introduces fragile, scale-dependent hyperparameters. Following Cormack et al.~\cite{rrf}, Patchwork adopts Reciprocal Rank Fusion:
-\[
-s(d) = \sum_{c:\, d \in R_c} \frac{1}{60 + r_c(d)},
-\]
-where $r_c(d)$ denotes the 1-based rank position of candidate $d$ in channel $c$. RRF provides robust, monotonic rank aggregation invariant to raw score magnitudes.
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\textwidth]{diagrams/data-flow.pdf}
+\caption{Data flow for persisted graph querying, multi-channel ranking, and bounded context retrieval.}
+\label{fig:dataflow}
+\end{figure}
+
+\section{Module 1: Static Code Property Graph Construction}
+Module~1 parses Python source trees using Tree-sitter \cite{treesitter} without executing untrusted repository code. It builds a directed, typed graph over four entity kinds: \textbf{modules}, \textbf{classes}, \textbf{functions/methods}, and \textbf{fields}, each storing exact line and byte spans. Five relationship edge types connect these entities: \textit{contains}, \textit{defines}, \textit{imports}, \textit{inherits}, and \textit{calls} (explicitly distinguishing resolved, ambiguous, and unresolved call targets).
+
+To handle real-world Python codebases accurately, Iteration~2 introduced two critical engineering refinements:
+\begin{itemize}
+  \item \textbf{C3 Superclass Linearization:} Diamond inheritance hierarchies previously caused naive depth-first lookups to resolve overridden methods to the wrong parent class. Module~1 now computes Python's exact C3 Method Resolution Order \cite{barrett1996c3} so cross-module method calls resolve faithfully.
+  \item \textbf{Filesystem Resilience:} Broken symbolic links and operating-system read errors are caught cleanly and skipped with structured diagnostics rather than aborting graph construction.
 \end{itemize}
 
-\begin{longtable}{@{}p{.20\linewidth}p{.74\linewidth}@{}}
-\caption{Retrieval channels and ranking ordering.}\label{tab:channels}\\
-\toprule Channel & Evidence Description and Rank Ordering\\\midrule\endfirsthead
-\toprule Channel & Evidence Description and Rank Ordering\\\midrule\endhead
-Lexical & Field-weighted TF-IDF matching across symbol names, qualified names, docstrings, and source lines; strongest lexical score ranked first.\\
-Graph & Personalized PageRank probability mass; structural neighbors, callers, and callees receive propagated relevance.\\
-File & Aggregated seed weight per source file; all eligible entities within a file inherit their file's aggregate rank, capturing file-level locality.\\
-Mention & Exact identifier and path mentions resolved to candidate symbols under strict token boundary rules; candidates ordered by mention frequency.\\\bottomrule
-\end{longtable}
+\section{Module 2: Dual Deterministic and Interactive Navigation}
+Module~2 exposes two complementary interfaces built on top of Module~1's graph:
+\begin{enumerate}
+  \item \textbf{Offline Deterministic Localization:} Given a plain-text issue description, four retrieval signals---lexical symbol matching via field-weighted BM25F \cite{bm25f}, exact identifier matching, path/module matching, and structural proximity via Topic-Sensitive Personalized PageRank (damping factor $0.85$) \cite{haveliwala2003topicsensitive}---are fused using Reciprocal Rank Fusion ($k = 60$) \cite{rrf}. Because RRF operates purely on ranks rather than uncalibrated scores, it avoids hand-tuned heuristic weights.
+  \item \textbf{Interactive Agent Navigation Tools:} For autonomous coding agents, Module~2 exposes two on-demand tools inspired by LocAgent \cite{locagent} and RepoGraph \cite{repograph}:
+  \begin{itemize}
+    \item \textit{Entity Search:} A four-level hierarchical entity index scored with Okapi BM25 ($k_1 = 1.5, b = 0.75$) returning matching classes, functions, signatures, and locations.
+    \item \textit{Bounded Graph Traversal:} A type-aware breadth-first traversal (capped at two hops) allowing an agent to inspect callers, callees, subclasses, and imports around any located entity without drowning its context window.
+  \end{itemize}
+\end{enumerate}
 
-\section{Design Evolution}
-Across Iterations~1 and~2, the architecture evolved along two major boundaries recorded under Form~12 (\path{docs/final1/form12-change-log.md}): (1) decoupling static graph extraction (M1), four-channel RRF retrieval (M2), and token-bounded packing so graphs build once per snapshot while serving live exact \texttt{/tokenize} callbacks; and (2) encapsulating LibCST transformation, CPython compilation, and sibling-scope guards invisibly behind the standard \texttt{str\_replace\_editor} contract so $E=0$ and $E=1$ experimental arms remain prompt- and schema-identical~\cite{sweagent}.
+\section{Module 3: Syntax- and Scope-Guarded Editing and Sandboxing}
+Module~3 replaces error-prone raw text writes with a structurally verified read-and-edit layer inspired by CodeStruct \cite{codestruct2026}. Every edit request passes through a four-stage safety pipeline before touching the repository:
+\begin{enumerate}
+  \item \textbf{Structural Target Resolution:} The requested symbol selector is matched against parsed AST definitions, with indentation-normalized rescue when whitespace differs cleanly.
+  \item \textbf{Concrete Syntax Tree Preservation:} Edits are applied through LibCST \cite{libcst}, preserving surrounding comments, blank lines, and formatting untouched.
+  \item \textbf{Sibling-Scope-Shift Guard:} After transformation, the guard verifies that unrelated sibling functions or classes were not accidentally merged, split, or shifted out of scope (unit-boundary conservation).
+  \item \textbf{Independent Compiler Gate and Atomic I/O:} Before committing to disk, Python's own compiler validates syntax independently of the CST parser. Validated edits are written atomically while preserving original byte-order marks and line endings; invalid edits are rejected cleanly with zero partial corruption.
+\end{enumerate}
 
-\section{Domain Model}
-The domain model captures the core concepts of software repositories, abstract syntax structures, and automated localization. Figure~\ref{fig:domain} illustrates the conceptual domain entities and their structural relationships.
-\begin{figure}[H]\centering
-\includegraphics[width=\linewidth,height=.34\textheight,keepaspectratio]{diagrams/domain.pdf}
-\caption{Conceptual domain model illustrating repository entities and defect localization artifacts.}\label{fig:domain}
+Candidate patches are verified inside network-disabled Docker containers with strict memory and wall-clock limits. Legacy editing interfaces from earlier experimental iterations are retained strictly as archived reproducibility paths and are not part of the active four-arm architecture.
+
+\section{Controlled Experimental Bridge and Key Architectural Decisions}
+Figure~\ref{fig:sequence} illustrates the end-to-end interaction workflow during controlled evaluation. The autonomous agent communicates over a clean tool bridge with an isolated container environment, and final workspace diffs are evaluated by an automated test grader.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{diagrams/fig_agent_loop_sequence.pdf}
+\caption{Controlled four-arm experimental loop showing identical neutral prompting, modular tool exposure across arms, isolated sandbox execution, and automated grading.}
+\label{fig:sequence}
 \end{figure}
 
-\section{Data Design}
-In-memory representations are optimized for graph traversal and serialized JSON interchange. Figure~\ref{fig:records} defines the schema for stored graph records, while Figure~\ref{fig:dataflow} traces data transformations across persistence boundaries.
-\begin{figure}[H]\centering
-\includegraphics[width=\linewidth,height=.34\textheight,keepaspectratio]{diagrams/records.pdf}
-\caption{Code Property Graph record schema detailing node coordinate spans and edge call statuses.}\label{fig:records}
-\end{figure}
-
-\begin{longtable}{@{}p{.24\linewidth}p{.70\linewidth}@{}}
-\caption{Graph and retrieval data dictionary.}\label{tab:data-records}\\
-\toprule Record Type & Stored Attributes and Integrity Constraints\\\midrule\endfirsthead
-\toprule Record Type & Stored Attributes and Integrity Constraints\\\midrule\endhead
-Node & Unique identifier (\texttt{path\#symbol}), entity kind, coordinate span, optional docstring and source; names derived from identifier.\\
-Span & File path, 0-based byte offsets, 1-based line numbers, 0-based column numbers.\\
-Edge & Source identifier, target identifier, edge kind (CONTAINS, DEFINES, IMPORTS, CALLS), call resolution status, candidate target IDs.\\
-RankedNode & Candidate node identifier, fused RRF score, 1-based rank position.\\
-ContextNode & Selected node identifier, entity kind, file path, span lines, source text, and estimated token count.\\
-AssembledContext & List of selected \texttt{ContextNode} records, rendered markdown prompt text, total estimated tokens, and dropped entity count.\\
-Evaluation Output & Benchmark instance records, retrieved candidate ranks, localization hit flags, MRR/MAP aggregates, and 1,000 bootstrap confidence intervals.\\\bottomrule
-\end{longtable}
-
-Node identifiers enforce deterministic hierarchical naming: \path{pricing.py#calculate_total}. Module nodes use repository-relative file paths. Containment edges (\texttt{CONTAINS}) link modules to top-level classes and functions, while definition edges (\texttt{DEFINES}) connect classes to fields and methods. Structural edges are deduplicated, and repeated definitions deterministically update existing node metadata.
-\begin{figure}[H]\centering
-\includegraphics[width=\linewidth,height=.34\textheight,keepaspectratio]{diagrams/data-flow.pdf}
-\caption{Data flow pipeline from source files into Code Property Graphs, ranked candidates, and prompt bundles.}\label{fig:dataflow}
-\end{figure}
-
-\section{Process / Behavior Design}
-Figure~\ref{fig:workflow} illustrates the end-to-end execution flow of the retrieval and context assembly pipeline.
-\begin{figure}[H]\centering
-\includegraphics[width=\linewidth,height=.56\textheight,keepaspectratio]{diagrams/workflow.pdf}
-\caption{End-to-end execution flow of graph extraction, multi-channel relevance diffusion, and prompt context packaging.}\label{fig:workflow}
-\end{figure}
-
-During graph construction, unreadable or syntax-corrupt files are logged and safely bypassed. During retrieval, empty seed sets trigger descriptive exceptions rather than silent empty rankings. 
-
-Figure~\ref{fig:architecture-planned} presents the complete FYP-2 autonomous program repair architecture, illustrating how the static retrieval foundation connects with downstream model inference, LibCST guarded syntax transformations, execution traceback localization, and containerized Docker execution.
-\begin{figure}[H]\centering
-\includegraphics[width=\linewidth,height=.34\textheight,keepaspectratio]{diagrams/architecture-planned.pdf}
-\caption{Planned FYP-2 autonomous program repair architecture.}\label{fig:architecture-planned}
-\end{figure}
-
-In the planned FYP-2 repair loop, candidate edits generated by the language model are validated in memory via LibCST AST compilation gates. If an edit introduces syntax violations, it is immediately rejected without modifying disk files, and structured compiler error diagnostics are returned to the agent. Valid edits are committed atomically, triggering test suite execution within disposable Docker containers. If tests fail, the traceback parser maps stack traces to Code Property Graph nodes, providing targeted failure feedback across a maximum of three bounded retry attempts.
+Three deliberate architectural decisions govern the FYP-1 evaluation design:
+\begin{itemize}
+  \item \textbf{ADR-1 (Byte-Identical Neutral Prompting):} All four experimental arms receive the exact same concise four-line system prompt, with zero arm-specific coaching or tool-usage nudges. Coaching treatment arms to prefer custom tools would confound tool capability with prompt engineering \cite{vats2026scaffold}. Testing under neutral prompting establishes an honest, confounder-free baseline of how readily a modern model adopts structural tools on its own.
+  \item \textbf{ADR-2 (Honest Literature Alignment):} Rather than claiming a verbatim replica of any single paper, Patchwork explicitly documents where it matches published baselines (LocAgent's entity-level BM25 + bounded BFS; CodeStruct's independent syntax and scope-boundary verification) and where its minimal interface diverged---enabling clean scientific diagnosis of the selector-schema bottleneck uncovered in Chapter~6.
+  \item \textbf{ADR-3 (Local-Only Zero-API Execution):} Hosting an open-weights 27B reasoning model locally eliminates API drift, model deprecation, and cloud expenses, guaranteeing exact long-term reproducibility.
+\end{itemize}

@@ -1,0 +1,44 @@
+\chapter{Panel Action Register (Form 10) and Controlled Change Log (Form 12)}
+
+\section{Proposal Defense Panel Action Register (Form 10)}
+Table~\ref{tab:form10} records every action item raised during the proposal defense and its verified closure status at the FYP-1 Final gate.
+
+\begin{table}[htbp]
+\centering
+\caption{Proposal Panel Action Register (Form 10) --- FYP-1 Final Status.}
+\label{tab:form10}
+\begin{tabularx}{\textwidth}{@{}p{0.07\textwidth}p{0.25\textwidth}Xp{0.18\textwidth}@{}}
+\toprule
+\textbf{ID} & \textbf{Panel Action} & \textbf{Verified Engineering Response} & \textbf{Status} \\
+\midrule
+P1 & Eliminate commercial API dependencies and evaluate local feasibility & Eliminated all proprietary cloud LLM APIs; entire pipeline runs locally on one 24\,GB GPU serving an open-weights 27B model with zero API cost. & Closed at Final-1 \\
+P2 & Strengthen accuracy metrics and statistical methodology & Enforced automated E1 thresholds (File@1 $= 0.70$, MRR $= 0.525$), 79-issue held-out localization (File@10 $= 0.785$), and the 336-rollout multi-seed factorial with Wilson CIs, McNemar, BH-FDR, and ICC. & Closed at Final-1 (scaled $n$ in FYP-2) \\
+P3 & Provide explicit comparative evaluation against literature baselines & Delivered confounder-free 4-arm comparison with byte-identical neutral prompts and Latin-square rotation grounded in LocAgent, RepoGraph, and CodeStruct; diagnosed exact M2/M3 friction modes. & Closed at Final-1 (fixes in FYP-2) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Controlled Design Evolution Summary (Form 12)}
+In compliance with institutional change-control rules, the Mid-1 baseline remains frozen while all ten engineering refinements introduced between Mid-1 and Final-1 are recorded in Table~\ref{tab:form12}.
+
+\begin{table}[htbp]
+\centering
+\caption{Summary of Controlled Design Changes from Mid-1 to Final-1 (Form 12).}
+\label{tab:form12}
+\begin{tabularx}{\textwidth}{@{}p{0.11\textwidth}p{0.26\textwidth}X@{}}
+\toprule
+\textbf{Change} & \textbf{Scope Area} & \textbf{Rationale and Verified Impact} \\
+\midrule
+CHG-01 & M1 Inheritance Resolution & Replaced naive depth-first traversal with Python's C3 superclass linearization to resolve diamond hierarchies accurately. \\
+CHG-02 & M1 Filesystem Resilience & Added tolerant handling for broken symlinks and OS read errors so graph builds never crash on messy workspaces. \\
+CHG-03 & M2 Query \& Token Hygiene & Added boilerplate stripping and exact model-tokenizer counting for strict context budgeting. \\
+CHG-04 & M3 Safety Architecture & Consolidated structural safety (independent compiler check, scope-shift guard, indentation rescue) behind clean editing contracts. \\
+CHG-05 & Sequential Eval Harness & Replaced concurrent execution with deterministic sequential scheduling, fixed budgets, and live server telemetry. \\
+CHG-06 & Archival Doc Versioning & Froze the historical Week-8 Mid-1 specification baseline and established versioned Final-1 deliverables. \\
+CHG-07 & M3 Structural Reading & Added adaptive structural file views and whole-unit boundary conservation grounded in CodeStruct. \\
+CHG-08 & Decontaminated Benchmark & Adopted the fresh March 2026 \textit{SWE-rebench} split with gold-patch verification and locked sampling parameters. \\
+CHG-09 & Interim Visible-Edit Pilot & Evaluated an interim six-arm visible-unit editing regime (180 rollouts); archived as superseded after literature alignment. \\
+CHG-10 & Literature-Aligned 4-Arm Study & Standardized on interactive graph navigation + guarded structural editing under byte-identical neutral prompts, executed the 336-rollout k=3 study, removed dead static-injection code, and verified 740 tests. \\
+\bottomrule
+\end{tabularx}
+\end{table}

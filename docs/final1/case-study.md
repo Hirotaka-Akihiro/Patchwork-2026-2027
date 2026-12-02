@@ -1,47 +1,59 @@
-# Empirical Case Studies: `dual-tool-v2` (SWE-bench Pro) & `dual-tool-v3` (SWE-rebench)
+# FYP-2 Handover Case Study: Verified `lit-4arm-v1` Trajectory Forensics
 
-This document synthesizes mechanistic trace evidence across both Final-1 $2\times 2$ sweeps (`qwen3.8-27b`, local RTX 3090). Every behavioral claim traces directly to serialized JSON trajectories in `benchmarks/results/`.
+- **Document ID**: `PW-CS-FINAL1`
+- **Version**: `2.3` (`2026-12-02`)
+- **Status**: Final-1 → FYP-2 handover reference. Every figure below is re-derivable from the canonical 336-rollout artifacts: `benchmarks/results/final1_lit4arm_n28{,_seed43,_seed44}_results.json` and `benchmarks/results/trajs_lit4arm_n28*/`.
 
----
+Purpose: give the FYP-2 team four **verified, discordant trajectory case studies** from the canonical `lit-4arm-v1` 2×2 factorial (28 `nebius/SWE-rebench` `2026_03` instances × 4 arms × 3 seeds; pooled resolution `A1 40/84`, `A2 46/84`, `A3 37/84`, `A4 46/84`) that directly motivate the FYP-2 work items: the M3 selector-grammar fix, the `Submitted` vs `LimitsExceeded` evaluation split, and the M2 graph-tool adoption problem.
 
-## 1. `dual-tool-v2` Parity Sweep (SWE-bench Pro V2, `N=12`, `48` Rollouts)
+## 1. `nesquena__hermes-webui-2056` — multi-line selector mismatch kills `editCode` (seed 43, `A3_edit`)
 
-Across the 12 cached SWE-bench Pro V2 instances (`qutebrowser`, `openlibrary`), all four arms (`A1_react`, `A5_context`, `A3_edit`, `A7_patchwork`) resolved **`11/12` (`91.67%`)** issues identically, confirming strict ACI/prompt parity (`V=0`) while hitting a clean ceiling on `qutebrowser-35168ade`.
+**Outcome**: `LimitsExceeded` at the 50-step cap; 10 379-byte patch; **0/3 F2P, 54/54 P2P** — a high-effort failure.
 
-| Case ID | Outcome Pattern | `A1_react` | `A5_context` | `A3_edit` | `A7_patchwork` | Key Behavioral Observation |
-|---|---|---|---|---|---|---|
-| `qutebrowser-6b320dc` | `1 / 1 / 1 / 1` | `27` turns, `279.3k` tok | `28` turns, `488.0k` tok | `45` turns, `776.0k` tok | `23` turns, `277.3k` tok | `R=1` ranked `configtypes.py` directly at Rank 1; `A7` resolved in the fewest turns (`23`) and tokens (`277.3k`). |
-| `openlibrary-111347e` | `1 / 1 / 1 / 1` | `45` turns, `2.27M` tok | `45` turns, `2.26M` tok | `45` turns, `2.26M` tok | `45` turns, `2.70M` tok | `R=1` surfaced all 5 core MARC parser files (`fast_parse.py`, `marc_base.py`, `parse.py`, `marc_binary.py`, `marc_xml.py`) before Turn 1. |
-| `qutebrowser-35168ad` | `0 / 0 / 0 / 0` | `35` turns, `593.7k` tok | `45` turns, `1.14M` tok | `37` turns, `624.9k` tok | `45` turns, `1.14M` tok | Remaining cross-arm failure despite accurate `R=1` context (`config.py`, `jinja.py`, `configtypes.py`), motivating execution-guided traceback repair (`M4`, FYP-2). |
+**Trajectory forensics** (`trajs_lit4arm_n28_seed43/.../A3_edit.traj.json`, 100+ messages):
+- The model correctly localized the defect in `api/config.py` (`_custom_slug_rest_looks_like_host_port`, `_custom_provider_slug_from_name`) and issued ~10 `editCode` calls with `operation=replace` and **structural symbol selectors** plus multi-line `def`-body payloads — these were accepted, but the resulting patch still failed the F2P tests (the fix logic itself was incomplete).
+- The decisive failure: the model then tried `editCode` with selector = `provider_hint = 'custom:' + entry_name.lower().replace(' ', '-')` — i.e. it **treated the selector field as a literal multi-line code snippet** instead of a structural symbol. The tool returned `Selector not found: "provider_hint = ..." Available: HOME, REPO_ROOT, HOST, PORT, ...` (module-level symbol list). The rejection hint enumerated module fields but did **not** state the selector grammar, so the model could not self-correct.
+- Recovery: the agent explicitly noted `"The editCode tool matches symbols; I'll use sed for these inline statements"` and switched to `bash` `sed -i` line edits for the remaining changes — a fallback that consumed the remaining step budget without ever fixing the F2P logic.
 
----
+**Causal read**: this is the concrete instance behind the pooled **124 `Selector not found` / 0% multi-line-snippet application** statistics in the k=3 report. The failure is a **tool-schema defect** (single-symbol grammar, no snippet path, non-actionable rejection hints) surfaced by neutral prompting, not an agent competence defect. **FYP-2 action**: FR-6.1 selector-grammar / error-hint fix (documented grammar in the schema, multi-line snippet operation, hints that name the accepted selector kinds).
 
-## 2. `dual-tool-v3` Discordant Trajectory Case Studies (`SWE-rebench 2026_03`, `seed=42`)
+## 2. `agronholm__anyio-1134` — clean context win with a minimal `bash` patch (seed 43, `A2_context`)
 
-To overcome the `dual-tool-v2` ceiling (`11/12`), Patchwork was evaluated on `10` decontamination-clean `SWE-rebench 2026_03` Python issues under `T=1.0`, `step_limit=45`, `max_tokens=16384`, and strict `/tokenize` budget clamping. Resolve counts diverged strongly (`A1=3`, `A5=6`, `A3=4`, `A7=4`), and granular trace inspection isolates why:
+**Outcome**: `Submitted` at 31 steps; 2 032-byte patch; **4/4 F2P, 36/36 P2P — resolved**. Discordant: the same instance/arm failed on seed 42 (0/4, 31 steps, 1 509-byte patch) and `A4_full` failed on seed 43 (0/4, 25 steps) — a classic context/diagnosis-sensitive win, not an editing-format win.
 
-### Case A — `python-wheel-build__fromager-1124` (`A1=6/7`, `A5=7/7` Resolved, `A3=6/7`, `A7=1/7`)
-- **Divergence Point**: System and user prompts for `A5_context` and `A7_patchwork` are **byte-identical**. Both diverged at **Assistant Turn 1** (`0` prior `str_replace_editor` calls): `A5` searched `/workspace` for `resolve_package_cooldown`, whereas `A7` searched `/root` (`grep -rn ... /root`).
-- **`E=1` Exposure Check**: `A7_patchwork` executed **`0` `str_replace_editor view` calls** across 44 turns, instead relying on `bash` file reads and issuing 3 `str_replace` edits that satisfied only `1/7` F2P tests (`28/28` P2P passed). By contrast, `A5_context` inspected `candidate.py`, `resolver.py`, `sources.py`, `wheels.py`, and tests systematically (`15` `view` calls) and resolved `7/7`.
-- **Causal Attribution**: Pure `T=1.0` sampling divergence at Turn 1—not CodeStruct `view` interference.
+**Trajectory forensics** (`trajs_lit4arm_n28_seed43/.../A2_context.traj.json`, 66 messages, **33 `bash` calls, 0 `search_entity`/`traverse_graph` calls**):
+- The defect: when a package is run from a pip-generated entry-point script (no `.py`/`.pyc` extension), `spec_from_file_location()` returns `None` in the worker, so `__main__` was never recreated (`ModuleNotFoundError: No module named '__main__'` for libraries doing `import __main__`).
+- The model wrote a `/tmp/repro/mytool` entry-point harness to reproduce the failure, then produced a **single-file, 2 032-byte patch** to `src/anyio/to_process.py` `process_worker()` `"init"` handler: replaced `spec_from_file_location` + `exec_module` with `runpy.run_path(main_module_path, run_name="__mp_main__")` (mirroring what `multiprocessing` does — the file-content sniffing picks the right loader for extension-less scripts), and verified with the repro plus `pytest tests/test_to_process.py` and a full-suite diff against a `git stash` baseline.
 
-### Case B — `tobymao__sqlglot-7457` (`A1=0/1`, `A5=1/1` Resolved, `A3=1/1` Resolved, `A7=0/1` Empty)
-- **Divergence Point**: Identical `A5`/`A7` prompts diverged at **Assistant Turn 1** (`0` prior editor calls): `A5` immediately located the repository root, while `A7` switched to `/tmp` (`cd /tmp && python -c ...`) and ran diagnostic parses across 45 turns without writing any patch (`patch_bytes=0`, `patch_empty=True`, `LimitsExceeded`).
-- **`E=1` Exposure Check**: Both `A3_edit` (resolved `1/1`) and `A7_patchwork` recorded **`0` `str_replace_editor view` calls** (`errors=0`, `indent_rescues=0`). Because `A7` emitted an empty patch, the grader short-circuited `P2P` (`0/57`), driving `A7`'s aggregate micro `P2P` drop from `278/287` to `230/287`.
+**Causal read**: the `A2` arm won with `bash` only — no structured editing tools were needed. The win came from **diagnostic scaffolding and a surgical, well-validated one-file fix** on a clean seed draw. This is why the FYP-2 scaled evaluation must keep seed variance (ICC) in the model: a 2×2 main effect can mask arm × instance × seed interactions of exactly this kind.
 
-### Case C — `pallets-eco__wtforms-892_interface` (`A1=4/10`, `A5=9/10`, `A3=9/10`, `A7=6/10`)
-- **Partial Credit Mechanics**: All 4 arms emitted non-empty, regression-free patches within 29–33 turns, but none satisfied all 10 F2P interface assertions. `A5` and `A3` missed only a single edge-case assertion (`9/10` F2P), whereas `A1` (`4/10`) and `A7` (`6/10`) diverged at Turn 1 under `T=1.0` exploration paths before seeing any `E=1` viewer difference.
+## 3. `pennylaneai__pennylane-9298` — valid fix stranded at the 50-step cap (seed 44, `A1_react`)
 
-### Case D — `spack__spack-52244` (`A1=0/2`, `A5=0/2`, `A3=0/2`, `A7=1/2`)
-- **Tool-Step Saturation (`LimitsExceeded`)**: All four arms hit the `45`-turn limit (`186.1 s`–`245.8 s`). `A1`, `A5`, and `A3` exhausted turns on exploratory directory/`view` calls with `0` edits (`patch_bytes=0`, `patch_empty=True`), whereas `A7_patchwork` reached edit submission (`3,943` patch bytes, `1/2` F2P, `9/9` P2P pass)—demonstrating that longer-horizon repository navigation, rather than `R`/`E` incompatibility, limits resolution at `step_limit=45`.
+**Outcome**: `LimitsExceeded` at 50 steps, 4 913-byte patch — but **1/1 F2P, 31/31 P2P, graded RESOLVED**. Discordant: the other three arms failed (e.g. `A4_full` also hit the cap but 0/1).
 
-### Case E — `graphistry__pygraphistry-1107_interface` (`A1=6/7`, `A5=7/7` Resolved, `A3=6/7`, `A7=7/7` Resolved)
-- **Clean `R=1` Context Lift**: Whenever the baseline exploration reached the same code region, injecting M1/M2 `<repository_context>` (`A5`, `A7`) resolved `7/7` F2P assertions, whereas both `R=0` arms (`A1`, `A3`) missed `1/7` edge assertions (`6/7`).
+**Trajectory forensics** (`trajs_lit4arm_n28_seed44/.../A1_react.traj.json`, 103 messages, 50 `bash` calls):
+- The defect was in `pennylane/decomposition/decomposition_graph.py`: a renamed rustworkx API (`predecessors` → `predecessor_indices`). The `A1` arm (bare `bash`, no retrieval tools) found the call sites by direct `grep` and applied the fix through a verified `python - <<EOF` rewrite with an `assert src.count(anchor) == 1` uniqueness guard, then re-ran a `@qp.decompose` reproduction to confirm.
+- The run hit the step cap *after* the fix was in place and verified — the agent kept running confirmation checks and never cleanly terminated, so the run is graded `LimitsExceeded` even though the patch resolves the instance.
 
----
+**Causal read**: this is the canonical example for the FYP-2 `M5` **`Submitted`-resolved vs `LimitsExceeded`-resolved split** (FR-6.2): 41.4% of the 336-rollout runs hit the cap, and capped runs can hold valid patches (as here) — collapsing the two exit states into one "resolved" flag overstates arm differences. It also shows bare `ReAct` `bash` remaining competitive on tightly localizable single-file defects.
 
-## 3. Synthesized Architectural & Methodology Takeaways for FYP-2
+## 4. `celestoai__smolvm-172` — `LimitsExceeded` win: large multi-file refactor resolved at the cap (seed 43, `A4_full`)
 
-1. **Tool-Use Contract Asymmetric Bypass**: `86.4%` of file inspections (`1,043` `bash` reads vs `164` `str_replace_editor view`) circumvented `str_replace_editor`. Enforcing a symmetric prompt guideline preferring `str_replace_editor view` over raw `bash` `sed`/`cat` across all arms ensures `E=1` structural instrumentation is actually exercised cleanly.
-2. **`k >= 3` Seed Control & Visible CodeStruct (`E=2`) Extension (`180` Rollouts)**: Under Qwen-recommended `T=1.0` sampling, single-seed ($n=1$) runs suffer Turn 1–2 trajectory splits across identically prompted arms. Across the classic `120`-rollout (`10 instances × 4 arms × 3 seeds [42, 43, 44]`) dataset (`benchmarks/results/final1_rebench_3seed_factorial.json`), the single-seed `-0.30` interaction vanishes to exact additive independence (`did_RE = +0.0000`, `delta_R = +0.1000`, `delta_E = -0.0667`): `A5_context` resolves `17/30` (`56.7%`, micro F2P `109/147`), `A7_patchwork` `15/30` (`50.0%`), `A1_react` `14/30` (`46.7%`), and `A3_edit` `12/30` (`40.0%`), with `89.9%` (`3,427` vs. `383`) overall `bash` read bypass. Evaluating CodeStruct-style visible `read_unit`/`edit_unit` tools (`60` additional rollouts, [`final1_rebench_6arm_3seed_comparison.json`](../../benchmarks/results/final1_rebench_6arm_3seed_comparison.json)) under a fair zero-hint contract cuts shell-read bypass to `72.1%` (`A3v`: `310` vs `802`, `156` `edit_unit`) and `72.9%` (`A7v`: `264` vs `710`, `191` `edit_unit`), catches `14` syntax errors pre-write, and gives `A7v_visible_patchwork` `0` empty patches, `861/861` P2P, and `110/147` (`74.8%`) micro F2P—versus `5` timeout empty patches (`edit_unit_calls = 0`) on `A3v`—yet leaves binary resolve flat (`A3v=13/30`, `A7v=14/30`, `0` P2P regressions across all `180` rollouts).
-3. **Necessity of `M4` (`V=1`)**: Near-miss failures (`6/7` on `fromager`/`pygraphistry`, `9/10` on `wtforms`, `5/8`–`6/8` on `smolvm`) persist even under visible AST tools (`E=2`) and pass all P2P tests cleanly; closing these requires structured traceback-to-CPG (`Graph.node_at`) repair retries (`M4`) rather than static read/edit schemas alone.
+**Outcome**: `LimitsExceeded` at 50 steps, **18 381-byte patch**, **8/8 F2P, 94/94 P2P — resolved**. Discordant: seed 42 `A4_full` reached 7/8 F2P on the cap; the other arms at 5/7/6/8.
+
+**Trajectory forensics** (`trajs_lit4arm_n28_seed43/.../A4_full.traj.json`, 112 messages: 42 `bash`, 13 `readCode`, 4 `editCode`):
+- The defect: after a subpackage refactor, `packaged_asset_root()` pointed at `host/_setup_assets` with a wrong `parents[2]` fallback, breaking asset resolution under both the old and new layouts.
+- The `A4` agent used `readCode` (whole-file reads across `setup.py`, `cli/main.py`, `version_check.py`, `tests/`, and the shell setup scripts) to map the refactor, then **4 accepted `editCode` calls with structural selectors** — `replace` on the `SetupOptions` dataclass and `build_setup_command`, `replace` on `packaged_asset_root`, and an `insert` under `def _add_ui_args` (adding a `--for-bake` Linux-only argument). All edits applied (0 selector rejections); the 18 381-byte patch passed all 8 F2P and 94 P2P tests, but the loop kept refining at the 50-step cap, so the exit state is `LimitsExceeded`.
+
+**Causal read**: the one case in the study where the structured-edit arm delivered its best value — **multi-symbol, multi-file edits with zero selector failures** — and it still required the `LimitsExceeded`-separated grading to count as a resolution at all. Supports keeping `readCode`/`editCode` in the FYP-2 product after the selector-grammar fix, and keeping the two exit states separated in reporting.
+
+## 5. FYP-2 Handover Summary (what these four cases mandate)
+
+| Case | Mandate | FYP-2 Work Item (SRS) |
+|---|---|---|
+| `hermes-webui-2056` | Selector grammar is a schema defect; hints must be actionable | FR-6.1: documented selector grammar, multi-line snippet operation, structured rejection hints; dose-gated editing arm |
+| `anyio-1134` | Clean minimal `bash` fixes win under good diagnosis; seed draws matter | FR-6.2: scaled evaluation with power analysis and arm×instance×seed (GLMM) modelling |
+| `pennylane-9298` | Valid patches can be stranded at the step cap | FR-6.2: separate `Submitted`-resolved vs `LimitsExceeded`-resolved reporting (41.4% of k=3 runs capped) |
+| `smolvm-172` | Structured editing works when selectors are structural | FR-6.3: keep `search_entity`/`traverse_graph`/`readCode`/`editCode` in the installable CLI + MCP server; M4 (`V=1`) trace-guided retries (`V`-ready harness) to recover capped runs |
+
+**Archival note**: this document supersedes the interim 6-arm `dual-tool-v2`/`dual-tool-v3` case studies (180-rollout `final1_rebench_6arm_3seed_comparison.json` era). Those archives remain reproducible via the retained `str_replace_editor` / `read_unit`/`edit_unit` interfaces, but the canonical handover evidence base is now the `lit-4arm-v1` 336-rollout study documented above.

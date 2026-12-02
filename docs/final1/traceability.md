@@ -1,21 +1,31 @@
-# Requirements Traceability Matrix (PW-RTM v2.2)
+# Requirements Traceability Matrix (PW-RTM v2.3)
 
 - **Document ID**: `PW-RTM-FINAL1`
-- **Version**: `2.2` (`30 November 2026`)
-- **Automated Suite Baseline**: `505` passed (`tests/m1`: 36, `tests/m2`: 98, `tests/m3`: 94, `tests/evalcorpus`: 113, `tests/reporting`: 22, root modules: 142)
+- **Version**: `2.3` (`2026-12-02`)
+- **Automated Suite Baseline**: **740 passed** (`tests/m1`: 41, `tests/m2`: 150, `tests/m3`: 133, `tests/evalcorpus`: 113, `tests/reporting`: 22, root-level integration/eval/stats/bridge/CLI/visualizer modules: 281)
 
 | Req ID | Module / Implementation Coordinates | Verification Suite / Evidence Artifact | Final-1 Status |
 |---|---|---|---|
-| **FR-1.1** | `src/patchwork/m1_graph/ingest.py`, `builder.py` | `tests/m1/` (`test_graph.py`, `test_symlink.py`): malformed syntax, bad UTF-8, `OSError`, symlink skips | Delivered & Verified |
-| **FR-1.2** | `src/patchwork/m1_graph/builder.py`, `c3.py`, `graph.py` | `tests/m1/` (36 tests): C3 MRO diamond lookup, F6 byte/line spans, containment/import edges | Delivered & Verified |
-| **FR-1.3** | `src/patchwork/m1_graph/builder.py`, `schema.py` | `tests/m1/`: `CallResolution` (`resolved`, `ambiguous`, `unresolved`) across Requests & Qutebrowser | Delivered & Verified |
-| **FR-1.4** | `src/patchwork/m1_graph/graph.py` (`Graph.node_at`) | `tests/m1/`: enclosing symbol spatial resolution ordered by span size | Delivered & Verified |
-| **FR-1.5** | `src/patchwork/m1_graph/graph.py` (`sha256`, JSON round-trip) | `tests/m1/test_golden.py`, `benchmarks/results/m1-acceptance.json` | Delivered & Verified |
-| **FR-2.1–2.4** | `src/patchwork/m2_retrieval/` (`seeds.py`, `rank.py`, `prune.py`) | `tests/m2/` (98 tests): boilerplate stripping, RRF (`k=60`), PPR (`alpha=0.85`), NetworkX parity | Delivered & Verified |
-| **FR-2.5 / NFR-5** | `src/patchwork/m2_retrieval/eval.py`, `metrics.py` | `tests/m2/test_e1_acceptance.py`, `benchmarks/results/m2-e1.json` (`0.70` / `0.525`), 79-inst SWE-bench Pro (`0.785` File@10) | Delivered & Verified |
-| **FR-3.1–3.3** | `src/patchwork/m2_retrieval/context.py`, `benchmarks/eval/vllm.py` | `tests/m2/`, `tests/test_rebench_eval.py`: strict `/tokenize` budget clamping, BOM/CRLF/Unicode spans | Delivered & Verified |
-| **FR-4.1–4.3** | `src/patchwork/m3_editing/{editor,visible}.py`, `src/patchwork/sandbox/`, `benchmarks/mswea_bridge.py` | `tests/m3/` (`94` tests incl. `test_visible.py`), `tests/test_m3_bridge.py` (`10` tests): CodeStruct Alg 1+2, visible `read_unit`/`edit_unit`, compile/scope gates, 14/14 mutants, Docker sandbox | Delivered & Verified |
-| **FR-5.1–5.3** | `Graph.node_at` live; `m4_repair/` planned | Design contract specified in `sds.md`; traceback parser & `<=3` retries scheduled FYP-2 (Mid-2) | Hook Live / M4 Scheduled |
-| **FR-6.1–6.3** | `benchmarks/final1_eval.py`, `benchmarks/eval/` (`runner.py`, `rebench.py`, `stats.py`), `benchmarks/final1_demo.py` | `tests/evalcorpus/` (113), `tests/test_rebench_eval.py` (66), `tests/test_eval_stats.py` (25), `final1_dual_tool_factorial.json` (`48` rollouts), `final1_rebench_6arm_3seed_comparison.json` (`180` rollouts) | Baseline Complete; $N=40$ $2^3$ FYP-2 |
-| **FR-7 / FR-8** | `src/patchwork/cli.py`, `src/patchwork/visualize.py`, `pyproject.toml`, `uv.lock` | `tests/reporting/` (22), `tests/test_cli_errors.py` (21), `tests/test_visualize.py` (7), `tests/test_final1_demo.py` (2), `tests/test_smoke.py` (2) | Delivered & Verified |
-| **NFR-1–6** | Cross-cutting runtime & container harness | `m1-acceptance.json` (`0.081s`/`0.907s`), `--network none` sandbox, Ruff + Pyright `0` diagnostics | Verified |
+| **FR-1.1** | `src/patchwork/m1_graph/ingest.py`, `builder.py` | `tests/m1/` (`test_graph.py`, `test_inherits.py`, `test_merge_collision.py`): malformed syntax, bad UTF-8, `OSError`/LXSS-symlink skips, diamond/cross-module C3 lookup | Delivered & Verified |
+| **FR-1.2** | `src/patchwork/m1_graph/builder.py`, `language.py`, `graph.py` | `tests/m1/` (`test_builder.py`, `test_golden.py`): C3 MRO, F6 byte/line spans, `contains`/`defines`/`imports`/`calls` edges, SHA-256 golden hashes | Delivered & Verified |
+| **FR-1.3** | `src/patchwork/m1_graph/builder.py`, `schema` records | `tests/m1/`: `resolved`/`ambiguous`/`unresolved` call-edge classification across Requests & Qutebrowser corpora | Delivered & Verified |
+| **FR-1.4** | `src/patchwork/m1_graph/graph.py` (`Graph.node_at`) | `tests/m1/`: enclosing-symbol spatial resolution ordered by span size | Delivered & Verified |
+| **FR-1.5** | `src/patchwork/m1_graph/graph.py` (JSON + `sha256`) | `tests/m1/test_golden.py`, `benchmarks/results/m1-acceptance.json` | Delivered & Verified |
+| **FR-2.1–2.5** (deterministic E1 baseline) | `src/patchwork/m2_retrieval/` (`seeds.py`, `rank.py`, `eval.py`, `context.py`, `metrics.py`) | `tests/m2/` (`test_seeds.py`, `test_rank.py`, `test_networkx_parity.py`, `test_prepare_graph.py`, `test_eval_errors.py`, `test_e1_acceptance.py`): boilerplate/URL stripping, RRF `k=60`, TSPR `α=0.85` + NetworkX parity, E1 gates (`File@1 = 0.70`, `Func MRR = 0.525`), 79-instance held-out SWE-bench Pro (`File@10 = 0.785`), exact `/tokenize` packing | Delivered & Verified |
+| **FR-2.6–2.7** (interactive `search_entity`/`traverse_graph`) | `src/patchwork/m2_retrieval/graph_tools.py` | `tests/m2/test_graph_tools.py`: 4-level SHEI cascade, unweighted BM25 tiers, bounded type-aware traversal, `GraphToolResult` contracts; k=3 adoption telemetry (`search_entity` ≈0.5/run, `traverse_graph` 1/336) | Delivered & Verified |
+| **FR-3.1–3.3** (budget-clamped packing & coordinate parity) | `src/patchwork/m2_retrieval/context.py`, `benchmarks/eval/vllm.py` | `tests/m2/test_context.py`, `tests/test_rebench_eval.py`: strict `/tokenize` budget clamping (0 heuristic fallbacks in live runs), BOM/CRLF/Unicode span parity | Delivered & Verified |
+| **FR-4.1–4.3** (active `readCode`/`editCode` + sandbox; archived `str_replace_editor`/`read_unit`/`edit_unit`) | `src/patchwork/m3_editing/{codestruct,editor,visible,transform,compile_gate,_io}.py`, `src/patchwork/m3_editing/sandbox/`, `benchmarks/bridge/worker.py` | `tests/m3/` (133 tests: `test_codestruct.py`, `test_compile_gate.py`, `test_editor.py`, `test_visible.py`, `test_transform.py`, `test_sandbox.py`, mutation-adequacy suites): selector edit guards, CPython `compile` gate, `SiblingScopeGuard`, unit-boundary conservation, BOM/CRLF atomic I/O, Docker sandbox, 14/14 mutant kills | Delivered & Verified |
+| **FR-5.1–5.3** (`M4`, FYP-2) | `Graph.node_at` live in Final-1; `m4_repair/` module planned | Design contract specified in `sds.md` §5; traceback frame parsing, graph-coordinate mapping, and $\le 3$ bounded repair retries scheduled FYP-2 (`V=1`) | Hook Live / M4 Scheduled |
+| **FR-6.1–6.3** (`M5`, FYP-2) | `benchmarks/eval/{factorial,runner,stats,grader,vllm,rebench}.py`, `benchmarks/mswea_bridge.py`, `scripts/analyze_k3.py`, `src/patchwork/cli.py` | `tests/test_rebench_eval.py`, `tests/test_eval_stats.py`, `tests/test_final1_eval.py`, `tests/test_m3_bridge.py`: 4-arm factorial config/cache validation, Latin-square ordering, neutral-prompt byte identity, F2P/P2P grading with `Submitted`/`LimitsExceeded` separation, statistics (McNemar, Cochran's Q, ANOVA, BH-FDR, Wilson CIs, Cliff's delta); selector-grammar fix, 2³ scaled evaluation, and CLI+MCP product scheduled FYP-2 | Baseline Complete; Scaled `M5` FYP-2 |
+| **FR-7.1–7.3** (canonical Final-1 evaluation) | `benchmarks/eval/runner.py`, `benchmarks/eval/factorial.py` (`lit-4arm-v1` contract, `FACTORIAL_ARMS`), `scripts/analyze_k3.py` | **336-rollout k=3 evaluation** (`benchmarks/results/final1_lit4arm_n28{,_seed43,_seed44}_results.json`, `final1_lit4arm_k3_stats.json` re-derived byte-identically by `scripts/analyze_k3.py`; 672 trajectory files in `benchmarks/results/trajs_lit4arm_n28*/`): pooled resolve `A1 40/84`, `A2 46/84`, `A3 37/84`, `A4 46/84`, no FDR-significant contrast | Executed & Verified |
+| **FR-7 / FR-8** (CLI containment & visualization) | `src/patchwork/cli.py`, `src/patchwork/visualize.py`, `pyproject.toml`, `uv.lock` | `tests/reporting/` (22), root-level `test_cli_errors.py`, `test_visualize.py`, `test_final1_demo.py`, `test_smoke.py`: exit-code-2 single-line errors, HTML vis-network export, offline demo | Delivered & Verified |
+| **NFR-1–6** | Cross-cutting runtime & container harness | `m1-acceptance.json` (`0.081 s` / `0.907 s`), golden-hash reproducibility, `--network none` sandbox isolation, exact `/tokenize` enforcement, E1 quality gates, `ruff`/`pyright` `0` diagnostics across the 740-test suite | Verified |
+
+## Cross-Cutting Evaluation Evidence Index
+
+| Artifact | Role |
+|---|---|
+| `benchmarks/results/final1_lit4arm_n28_results.json` (+ `_seed43`, `_seed44`) | Raw per-run outcomes of the canonical 336-rollout `lit-4arm-v1` k=3 study |
+| `benchmarks/results/final1_lit4arm_k3_stats.json` + `final1_lit4arm_k3_runs.csv` | Deterministically re-derived pooled/seed-level statistics (`scripts/analyze_k3.py`) |
+| `benchmarks/results/trajs_lit4arm_n28*/` (672 files) | Full auditable agent trajectories + per-run grade payloads |
+| `benchmarks/results/final1_dual_tool_factorial.json`, `final1_rebench_factorial.json`, `final1_rebench_3seed_factorial.json`, `final1_rebench_6arm_3seed_comparison.json` | **Archived** pre-`CHG-10` interim sweeps (48 / 40 / 120 / 180 rollouts) retained for reproducibility of archived claims |

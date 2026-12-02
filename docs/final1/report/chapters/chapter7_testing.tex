@@ -1,0 +1,42 @@
+\chapter{Verification, Testing, and Deployment Readiness}
+
+\section{Testing Philosophy and Quality Gates}
+Following disciplined software testing principles, Patchwork's verification suite is designed to actively invalidate faulty behavior rather than merely pass happy-path smoke checks. Tests apply boundary-value analysis across empty files, malformed syntax, diamond inheritance cycles, broken symlinks, and container timeout/memory faults, anchored to ground-truth specifications rather than current implementation outputs.
+
+Every change to the main branch must satisfy four automated quality gates before acceptance:
+\begin{enumerate}
+  \item \textbf{Full Automated Test Suite:} 100\% pass rate across all unit, integration, and contract tests.
+  \item \textbf{Static Type Checking:} Zero type errors and zero warnings across the entire library and test suite.
+  \item \textbf{Static Linting:} Zero style, complexity, or unused-import violations.
+  \item \textbf{Consistent Code Formatting:} Deterministic formatting verified automatically across all source files.
+\end{enumerate}
+
+\section{Verified Test Coverage Breakdown}
+At the FYP-1 Final gate, all four quality gates pass cleanly with \textbf{740 passing automated tests}, zero failures, zero static type errors, and zero linter warnings. Table~\ref{tab:test_suite} summarizes coverage across every subsystem.
+
+\begin{table}[htbp]
+\centering
+\caption{Automated verification coverage at the FYP-1 Final gate (740 total tests, 100\% passing).}
+\label{tab:test_suite}
+\begin{tabularx}{\textwidth}{@{}p{0.26\textwidth}rX@{}}
+\toprule
+\textbf{Subsystem} & \textbf{Tests} & \textbf{Key Verified Invariants and Edge Cases} \\
+\midrule
+M1: Code Property Graph & 41 & Entity extraction, byte/line span fidelity, C3 diamond MRO resolution, cross-module calls, broken symlink resilience, deterministic JSON persistence. \\
+M2: Retrieval \& Navigation & 150 & Field-weighted BM25F scoring, RRF rank fusion, Topic-Sensitive PageRank convergence, hierarchical entity search, two-hop bounded traversal, boundary queries. \\
+M3: Guarded Editing \& Sandbox & 133 & Pre-write independent compiler gate, LibCST sibling-scope-shift rejection, indentation-normalized rescue, atomic UTF-8/BOM/CRLF preservation, Docker OOM/timeout handling. \\
+Evaluation Corpus \& Metrics & 113 & Gold-label matching, File@k, Function MRR, bootstrap confidence intervals, diagnostic pipeline determinism. \\
+Citation \& Report Validation & 22 & Automated DOI and arXiv identifier format and resolution checks supporting our anti-hallucination protocol. \\
+Harness, Bridge \& Integration & 281 & Four-arm factorial contracts, Latin-square rotation, host-container RPC bridge, path normalization, SWE-rebench grading, multi-seed statistical pooling. \\
+\midrule
+\textbf{Total Verified Suite} & \textbf{740} & \textbf{100\% pass rate; 0 static type errors; 0 lint errors.} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Deployment, Rollback, and Defect-Severity Governance}
+\textbf{Deployment Architecture.} Patchwork runs natively on both Windows and Linux development machines using locked Python virtual environments and standard Docker Engine (or WSL2 Docker Desktop) for sandbox isolation. Local model inference runs through a containerized OpenAI-compatible serving engine on a single 24\,GB GPU, with zero outbound network access required during evaluation.
+
+\textbf{Defect-Severity and Release Criteria.} Defects are classified into four levels: \textit{S1 Blocker} (container escape, silent file corruption, or evaluation data leakage---zero tolerance), \textit{S2 Critical} (failed quality gate, statistical mismatch, or broken CLI workflow---must be fixed before any milestone merge), \textit{S3 Major} (recoverable tool friction such as the M3 selector schema mismatch---documented and scheduled for the next iteration), and \textit{S4 Minor} (cosmetic formatting or documentation polish).
+
+\textbf{Rollback Plan.} Because every experimental configuration, container image tag, and locked dependency graph is version-controlled and archived alongside immutable Mid-1 baselines, any faulty release or experimental refactor can be reverted deterministically in under two minutes without losing historical benchmark data. All Exit Gate~3 criteria for core-build acceptance are satisfied.

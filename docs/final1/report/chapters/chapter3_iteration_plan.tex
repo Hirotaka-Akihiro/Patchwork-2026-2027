@@ -1,48 +1,28 @@
-\chapter{Proposal Feedback and Iteration Plan}
-\label{ch:iteration-plan}
+\chapter{Iterative Development and Design Evolution}
 
-\section{Proposal Feedback Summary}
-The proposal for Patchwork was defended on 26 September 2026 before the academic evaluation committee of the FAST School of Computing, NUCES Islamabad. The faculty evaluation panel commended the core architectural direction while establishing three critical methodological requirements:
-\begin{enumerate}[noitemsep,topsep=2pt]
-\item \textbf{Evaluation of Paid Benchmark Tools and Cost Management (P1):} The committee directed the team to discuss the evaluation of commercial or paid benchmark tools with the project supervisor, mandating a disciplined management strategy that avoids unbudgeted subscription dependencies.
-\item \textbf{Rigorous Accuracy Metrics and Model Evaluation (P2):} Evaluators highlighted that as an academic research project, accuracy metrics needed substantial improvement beyond heuristic checks, requiring explicit protocols for evaluating model retrieval and repair effectiveness.
-\item \textbf{Comparative Evaluation Against Existing Applications and Models (P3):} The panel mandated a structured comparative framework contrasting Patchwork against existing coding-agent applications and baseline models.
-\end{enumerate}
-These recommendations were formalized into the Action Register (Form 10) and incorporated into our roadmap (Appendix~\ref{app:action-register}).
-
-\section{Proposal Action Register}
-The team resolved each evaluator directive through concrete technical choices:
-\begin{itemize}[noitemsep,topsep=2pt]
-\item \textbf{Action P1 (Tooling and Cost Management):} In direct alignment with supervisor guidance, Patchwork completely eliminates dependencies on commercial benchmark APIs, closed cloud models, or proprietary indexing services. All static analysis (Tree-sitter), graph algorithms (NetworkX), and retrieval pipelines run locally. For downstream model evaluation in FYP-2, inference executes strictly on a dedicated local workstation (NVIDIA RTX 3090, 24 GB VRAM) serving open-weights models (specifically Qwen3.8-27B via vLLM with DFlash2 speculative decoding and KVarN quantized KV cache), ensuring reproducible, zero-cost execution.
-\item \textbf{Action P2 (Accuracy Metrics and Model Evaluation):} To advance beyond heuristic hit checks, we established standard Information Retrieval metrics (File@1, File@10, Function MRR, MAP) paired with 1,000-resample non-parametric bootstrap confidence intervals. Crucially, the evaluation protocol decouples structural code localization (M1/M2) from generative model repair (M3/M4), measuring out-of-sample localization across 79 held-out SWE-bench Pro instances directly from pre-fix commits with zero data leakage.
-\item \textbf{Action P3 (Comparative Benchmarking Against Existing Systems):} To establish a controlled comparative evaluation, we formulated a $2^3$ full-factorial experimental design following empirical software engineering guidelines \cite{kitchenham2002guidelines}. This comparative protocol isolates an unaugmented agent baseline (SWE-agent ACI \cite{sweagent}) against structural retrieval (M2), syntax-guarded editing (M3), and traceback repair (M4) across 40 benchmark defects (320 containerized rollouts) under strictly matched model, token, and turn budgets.
+\section{Iterative Roadmap}
+Patchwork follows a four-iteration incremental delivery model spanning FYP-1 (Iterations 1 and 2) and FYP-2 (Iterations 3 and 4). Each iteration concludes with a quantitative verification gate before new complexity is added:
+\begin{itemize}
+  \item \textbf{Iteration 1 (Weeks 1--8, Mid-1 Frozen Baseline):} Delivered Module~1 (static Python Code Property Graph builder) and the deterministic offline core of Module~2 (four-channel RRF and Topic-Sensitive PageRank localization), verified on the Requests diagnostic benchmark and a 79-instance held-out localization suite.
+  \item \textbf{Iteration 2 (Weeks 9--15, FYP-1 Final Core Build):} Hardened M1 with C3 inheritance linearization and symlink resilience; added interactive entity-navigation tools to M2; implemented Module~3 (syntax- and scope-guarded editing with isolated Docker verification); refactored the experimental harness to align cleanly with literature under neutral prompting; and executed the 336-rollout multi-seed factorial study.
+  \item \textbf{Iteration 3 (FYP-2 Mid):} Resolve the editor selector-schema friction diagnosed in FYP-1, conduct a controlled Prompting $\times$ Tool-Schema follow-up, and implement Module~4 (graph-linked execution-trace diagnosis).
+  \item \textbf{Iteration 4 (FYP-2 Final):} Deliver Module~5---executing a higher-powered multi-factor evaluation separating submitted from step-capped resolutions, and packaging Patchwork as a standalone command-line tool and MCP server.
 \end{itemize}
 
-\section{Iteration Strategy}
-Patchwork employs a staged, contract-driven development methodology:
-\begin{enumerate}[noitemsep,topsep=2pt]
-\item \textbf{Iteration 1 (Mid-1 --- Complete):} Deliver deterministic CPG extraction (M1), multi-channel RRF retrieval, and budget-constrained context packing (M2), verified through automated regression suites and empirical localization benchmarks.
-\item \textbf{Iteration 2 (Final-1 --- Complete):} Deliver invisible structure-backed \texttt{str\_\allowbreak replace\_\allowbreak editor}, LibCST node transformations (M3), pre-write CPython compilation and sibling-scope-shift gates, Docker verification sandbox, and the sequential 2$\times$2 $(R,E)$ SWE-bench Pro V2 parity baseline.
-\item \textbf{Iteration 3 (Mid-2 --- FYP-2):} Integrate test traceback parsing, CPG frame resolution, and bounded ($\leq 3$) retry loops (M4) inside containerized environments.
-\item \textbf{Iteration 4 (Final-2 --- FYP-2):} Execute the full $N=40$, 8-arm $2^3$ factorial study (320 containerized rollouts, M5), persisting telemetry to SQLite for Binomial GLMM and factorial ANOVA analysis.
+\section{Controlled Design Evolution from Mid-1 to Final-1}
+A central strength of a research-derived project is allowing empirical evidence---rather than wishful assumptions---to steer engineering decisions. In accordance with institutional change-governance rules (Form~12), the Mid-1 baseline remains frozen as our historical reference, while every subsequent architectural refinement has been logged with its rationale and impact (summarized in Appendix~A).
+
+Three major design evolutions occurred between Mid-1 and Final-1:
+\begin{enumerate}
+  \item \textbf{From Static Context Injection to Interactive Graph Navigation (M1+M2):} At Mid-1, Module~2 was planned to pack retrieved code snippets into a fixed upfront prompt block injected before the agent began working. During Iteration~2, aligning with interactive graph-agent literature \cite{repograph,locagent} showed that static upfront injection alters the initial prompt across experimental arms, creating a confound and risking context clutter when initial localization misses. We therefore retained the deterministic offline ranker as a standalone localization tool, while refactoring the experimental agent arm to expose interactive entity-lookup and bounded graph-traversal tools on demand under an identical starting prompt.
+  \item \textbf{From Visible Prototype Tools to Literature-Aligned Guarded Editing (M3):} Early in Iteration~2, we evaluated both an invisible structure-backed replacement layer and an interim six-arm visible-unit editing pilot (180 rollouts on 10 issues). While that interim pilot lowered shell file-read bypass from roughly 90\% to 72\%, it diverged from published structural-editing baselines and bundled multiple overlapping tool regimes. We therefore consolidated onto a clean, minimal four-arm $2 \times 2$ factorial design anchored directly in CodeStruct's structural safety invariants \cite{codestruct2026}.
+  \item \textbf{Strict Confound Control via Neutral Prompts and Multi-Seed Replication:} Early single-seed runs suggested that combining all tools might dominate the baseline. Recognizing that prompt nudging and single-seed variance can manufacture illusory gains, we locked a byte-identical four-line neutral system prompt across all four arms, added Latin-square arm rotation to cancel ordering bias, expanded to 28 gold-verified post-cutoff tasks, and replicated the entire matrix across three independent seeds (336 rollouts). As Chapter~6 shows, multi-seed replication overturned the early single-seed impression and uncovered the exact interface bottlenecks we must fix next.
 \end{enumerate}
 
-\section{Iteration 1 Plan}
-Iteration 1 delivered the complete static analysis and structural retrieval pipeline: (1) high-throughput AST parsing and symbol extraction using Tree-sitter; (2) typed graph modeling capturing containment, definitions, imports, and call sites with explicit uncertainty classification; (3) hybrid retrieval combining BM25F lexical matching, Personalized PageRank graph diffusion, file co-location, and explicit identifier mentions via Reciprocal Rank Fusion ($k=60$); (4) context assembly enforcing a 3,500 estimated-token budget; (5) command-line interface and standalone HTML graph exploration tooling; and (6) empirical validation across 79 held-out SWE-bench Pro instances alongside Requests E1 sanity testing.
-
-\section{Iteration 2 Plan}
-Iteration 2 connects static retrieval with guarded program modification, isolated verification, and controlled parity experimentation: (1) implementing exact-coordinate LibCST node transformations (\path{transform.py}, F6 contract) alongside the invisible structure-backed \texttt{str\_replace\_editor} (\path{editor.py}); (2) enforcing pre-write CPython \texttt{ast.parse}+\texttt{compile} gates and LibCST sibling-scope-shift checks with atomic BOM/CRLF writes; (3) building the \texttt{--network none} Docker verification sandbox (\texttt{patchwork-sandbox:final1}); (4) hardening M1 with C3 inheritance ordering and unreadable-symlink \texttt{OSError} containment while wiring exact vLLM \path{/tokenize} budgeting into M2; and (5) measuring the 12-instance $\times$ 4-arm (48-rollout) SWE-bench Pro V2 baseline.
-
-\section{Work Breakdown and Responsibilities}
-Project engineering ownership is allocated among the three team members according to architectural subsystem boundaries:
-\begin{itemize}[noitemsep,topsep=2pt]
-\item \textbf{M.~Abdullah Ali (23i-2523) --- System Architecture and Retrieval Lead:} Core infrastructure, M1 Code Property Graph construction, C3 MRO, Tree-sitter ingestion, M2 multi-channel retrieval engine, CLI, and visualization subsystems.
-\item \textbf{M.~Abdullah Aamir (23i-2538) --- Methodology and Program Synthesis Lead:} Mathematical formulations, M3 structure-backed \texttt{str\_replace\_editor}, LibCST transformations, F6 coordinate span contracts, compiler/scope gates, and Docker sandbox isolation.
-\item \textbf{M.~Ibrahim Kiani (23i-2536) --- Empirical Evaluation and Testing Lead:} Mutation and regression suites, sequential \texttt{dual-tool-v2} and \texttt{dual-tool-v3} factorial harnesses, vLLM \path{/tokenize} and \path{/metrics} telemetry, statistical suite (\path{stats.py}), trace forensics, and FYP-2 M4/M5 modeling.
+\section{Team Responsibility Allocation}
+Development responsibilities are cleanly partitioned across the three team members while maintaining shared ownership of system integration and academic writing:
+\begin{itemize}
+  \item \textbf{M. Abdullah Ali (23i-2523):} Local model serving infrastructure, zero-API compliance (Panel Action P1), Module~1 graph architecture, container sandbox orchestration, and system deployment.
+  \item \textbf{M. Abdullah Aamir (23i-2538):} Module~3 syntax- and scope-guarded editing engine, structural safety invariants, tool-bridge integration, and competitive baseline alignment (Panel Action P3).
+  \item \textbf{M. Ibrahim Kiani (23i-2536):} Module~2 ranking and interactive navigation engine, factorial evaluation design, statistical analysis pipeline, and trajectory forensics (Panel Action P2).
 \end{itemize}
-
-\section{Progress Against Plan}
-Both FYP-1 iterations are complete and verified: (1) 505 tests passing (100\%), Ruff clean, Pyright zero errors; (2) Iteration~1 localization gates met (0.70 File@1, 0.525 MRR on E1; 0.785 File@10 on $n=79$ held-out Qutebrowser); (3) Iteration~2 M3 guards, CodeStruct Alg~1--2, and visible \texttt{read\_unit}/\texttt{edit\_unit} tools verified (14/14 mutation adequacy, live Docker sandbox probe passed); and (4) sequential benchmarks completed on SWE-bench Pro V2 (\texttt{dual-tool-v2}, 48 rollouts, 11/12 per arm) and \texttt{SWE-rebench 2026\_03} (\texttt{dual-tool-v3}, 180 rollouts across 6 arms $\times$ 3 seeds).
-
-\section{Controlled Design Evolution (Mid-1 to Final-1)}
-In compliance with FAST Handbook Form~12 (\S C.5.3, \texttt{CHG-01}--\texttt{CHG-09}), controlled evidence-backed refinements evolved the design between Week~8 and Final-1: (1) M1 adopted C3 MRO~\cite{barrett1996c3} and \texttt{OSError} symlink containment (\texttt{openlibrary-111347e}); (2) M2 integrated fenced boilerplate stripping and strict vLLM \path{/tokenize} callbacks; (3) M3 compared invisible \texttt{str\_replace\_editor} (\textit{literal} vs.\ \textit{structured} with CodeStruct Alg~1--2)~\cite{sweagent} against visible CodeStruct replacement primitives (\texttt{read\_unit}/\texttt{edit\_unit}, \texttt{CHG-09}); and (4) evaluation expanded across decontamination-clean \texttt{SWE-rebench 2026\_03} under \texttt{dual-tool-v3} with exact Cochran's $Q$, McNemar, Wilcoxon, RM-ANOVA, and BH-FDR inference.

@@ -140,6 +140,8 @@ def _extract_failure_summary(
     *,
     timeout_s: float = 0.0,
 ) -> str:
+    stdout = stdout or ""
+    stderr = stderr or ""
     if status == "passed":
         return ""
     if status == "timeout":
@@ -182,6 +184,8 @@ def classify_outcome(
     timeout_s: float = 0.0,
 ) -> SandboxOutcome:
     """Classify container exit status and pytest output into a :class:`SandboxOutcome`."""
+    stdout = stdout or ""
+    stderr = stderr or ""
     combined = f"{stdout}\n{stderr}"
     pass_count, fail_count = parse_pytest_counts(combined)
 

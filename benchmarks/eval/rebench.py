@@ -834,6 +834,8 @@ def extract_workspace_from_image(
             ["tar", "-xf", str(staging_path), "-C", str(workspace_dir)],
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=timeout_s,
             check=False,
             env=ext_env,
@@ -882,6 +884,8 @@ def _probe_container_repo_root(docker_bin: str, image: str, *, timeout_s: float 
             ],
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=timeout_s,
             check=False,
         )
@@ -1167,6 +1171,8 @@ def _run_docker_grade(
             input=None,
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=timeout_s,
             check=False,
         )
@@ -1199,6 +1205,8 @@ def _force_remove(docker_bin: str, cname: str) -> None:
             [docker_bin, "rm", "-f", cname],
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=15.0,
             check=False,
         )

@@ -321,6 +321,8 @@ def grade_patch_v2(
                 input=patch_input,
                 capture_output=True,
                 text=True,
+                encoding="utf-8",
+                errors="replace",
                 timeout=timeout_s,
                 check=False,
             )
@@ -341,6 +343,8 @@ def grade_patch_v2(
                     [docker_bin, "rm", "-f", cname],
                     capture_output=True,
                     text=True,
+                    encoding="utf-8",
+                    errors="replace",
                     timeout=15.0,
                     check=False,
                 )

@@ -120,6 +120,18 @@ def test_parse_pytest_counts_and_classify_outcome() -> None:
     assert "2s" in timeout.failure_summary
 
 
+def test_classify_outcome_tolerates_missing_streams() -> None:
+    """A dead subprocess reader yields ``None`` streams; classification must not raise."""
+    outcome = classify_outcome(1, None, None)  # type: ignore[arg-type]
+    assert outcome.status == "failed"
+    assert outcome.pass_count == 0
+    assert outcome.failure_summary
+
+    timeout = classify_outcome(None, None, None, timed_out=True, timeout_s=5.0)  # type: ignore[arg-type]
+    assert timeout.status == "timeout"
+    assert "5s" in timeout.failure_summary
+
+
 def test_run_sandbox_timeout_cleanup_failure_still_returns_outcome(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

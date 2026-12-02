@@ -314,7 +314,8 @@ def test_editor_client_handles_graph_tools_without_path() -> None:
 def test_write_container_client_roundtrip(tmp_path: Path) -> None:
     out = write_container_client(tmp_path / "client.py")
     assert out.is_file()
-    assert out.stat().st_mode & 0o755 == 0o755
+    if sys.platform != "win32":  # NTFS does not report POSIX executable bits
+        assert out.stat().st_mode & 0o755 == 0o755
     # LF line endings only.
     raw = out.read_bytes()
     assert b"\r\n" not in raw
@@ -405,9 +406,10 @@ def _run_container_client(
     import types as _types
 
     module_src = SCRIPT_SRC
+    client_path = tmp_path / "editor_client_under_test.py"
     client_mod = _types.ModuleType("pw_editor_client_under_test")
-    client_mod.__dict__["__file__"] = str(tmp_path / "editor_client_under_test.py")
-    exec(compile(module_src, client_mod.__file__, "exec"), client_mod.__dict__)
+    client_mod.__dict__["__file__"] = str(client_path)
+    exec(compile(module_src, str(client_path), "exec"), client_mod.__dict__)
 
     sent: list[dict[str, Any]] = []
     orig_stdout = _sys.stdout
@@ -434,8 +436,8 @@ def _run_container_client(
             "modified_b64": None,
         }
 
-    client_mod._rpc_call = _capture_rpc
-    client_mod._atomic_write_bytes = lambda _path, _data: None
+    client_mod.__dict__["_rpc_call"] = _capture_rpc
+    client_mod.__dict__["_atomic_write_bytes"] = lambda _path, _data: None
 
     bridge_dir = tmp_path / "bridge"
     (bridge_dir / "requests").mkdir(parents=True, exist_ok=True)

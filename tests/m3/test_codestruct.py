@@ -165,7 +165,7 @@ def test_read_large_python_file_structural_summary(tmp_path: Path) -> None:
     line = "v = 123\n"  # fixed 8 chars
     # Just under the 10,000-char threshold -> full content.
     small = line * 1_249  # 9_992 chars
-    (root / "small.py").write_text(small, encoding="utf-8")
+    (root / "small.py").write_text(small, encoding="utf-8", newline="\n")
     assert len(small) == CODESTRUCT_THRESHOLD_CHARS - 8
     r_small = read_code(root, "small.py")
     assert "lines 1-1249 of 1249" in r_small.output

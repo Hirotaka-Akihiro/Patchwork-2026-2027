@@ -165,7 +165,7 @@ class TestBuildAgentCmd:
     def test_context_mode_with_repo_root(self) -> None:
         cmd = self._cmd(tool_mode="context", repo_root=Path("/repo"))
         assert cmd[cmd.index("--mode") + 1] == "context"
-        assert cmd[cmd.index("--repo-root") + 1] == "/repo"
+        assert cmd[cmd.index("--repo-root") + 1].replace("\\", "/") == "/repo"
 
     def test_codestruct_mode(self) -> None:
         cmd = self._cmd(tool_mode="codestruct")
@@ -175,7 +175,7 @@ class TestBuildAgentCmd:
     def test_full_mode_with_repo_root(self) -> None:
         cmd = self._cmd(tool_mode="full", repo_root=Path("/repo"))
         assert cmd[cmd.index("--mode") + 1] == "full"
-        assert cmd[cmd.index("--repo-root") + 1] == "/repo"
+        assert cmd[cmd.index("--repo-root") + 1].replace("\\", "/") == "/repo"
 
     def test_sampling_forwarding(self) -> None:
         cmd = self._cmd(temperature=0.5, top_p=0.8, top_k=10, seed=99)

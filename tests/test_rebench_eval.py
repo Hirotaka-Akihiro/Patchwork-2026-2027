@@ -1224,7 +1224,7 @@ class TestBuildAgentCmd:
         assert cmd.index("--mode") + 1 < len(cmd)
         assert cmd[cmd.index("--mode") + 1] == "context"
         assert "--repo-root" in cmd
-        assert cmd[cmd.index("--repo-root") + 1] == "/repo/some-project"
+        assert cmd[cmd.index("--repo-root") + 1].replace("\\", "/") == "/repo/some-project"
 
     def test_sampling_flags_custom_values(self) -> None:
         cmd = build_agent_cmd(

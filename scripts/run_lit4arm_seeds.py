@@ -92,7 +92,11 @@ def preflight(vllm_base_url: str) -> list[str]:
         env={**os.environ, "PYTHONPATH": str(ROOT / "src") + os.pathsep + str(ROOT)},
     )
     if probe.returncode != 0:
-        tail = (probe.stderr or probe.stdout).strip().splitlines()[-1] if probe.stderr or probe.stdout else ""
+        tail = (
+            (probe.stderr or probe.stdout).strip().splitlines()[-1]
+            if probe.stderr or probe.stdout
+            else ""
+        )
         problems.append(f"runner environment not importable with {sys.executable} ({tail})")
 
     return problems
@@ -119,7 +123,11 @@ def main(argv: list[str] | None = None) -> int:
         default=os.environ.get("VLLM_BASE_URL", "http://127.0.0.1:18020/v1"),
     )
     parser.add_argument("--check-only", action="store_true", help="Run preflight checks and exit")
-    parser.add_argument("--force", action="store_true", help="Re-run seeds that already look complete")
+    parser.add_argument(
+        "--force",
+        action="store_true",
+        help="Re-run seeds that already look complete",
+    )
     args = parser.parse_args(argv)
 
     seeds = [int(s) for s in args.seeds.split(",") if s.strip()]

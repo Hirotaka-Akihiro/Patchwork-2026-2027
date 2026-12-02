@@ -10,9 +10,9 @@ Serves container RPC requests for the clean, literature-faithful arms:
   the existing bridge flow: host edits a staged file, returns ``modified_b64``,
   the container writes it back).
 
-Legacy ``str_replace_editor`` / ``read_unit`` / ``edit_unit`` handlers are kept for
-backward compatibility with the frozen ``dual-tool`` harness, but are no longer
-advertised by the 4-arm contract.
+Legacy ``str_replace_editor`` / ``read_unit`` / ``edit_unit`` handlers are
+**reproducibility interfaces** retained for the historical ``dual-tool-v3`` /
+6-arm studies; they are no longer advertised by the 4-arm contract.
 """
 
 from __future__ import annotations

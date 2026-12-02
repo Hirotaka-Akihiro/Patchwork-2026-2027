@@ -51,6 +51,8 @@ pythonpath = ["."]
 [tool.pyright]
 include = ["src", "tests"]
 exclude = ["**/__pycache__", "benchmarks", "scratch", ".scratch", "defense", "docs"]
+venvPath = "."
+venv = ".venv"
 
 [dependency-groups]
 dev = [

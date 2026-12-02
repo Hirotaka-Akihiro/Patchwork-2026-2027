@@ -4,6 +4,11 @@ Implements the two standalone structured action primitives from CodeStruct
 (Kim et al., ACL 2026) over Python CST/AST entities backed by Patchwork M3's
 safety gates (LibCST lossless indentation handling, pre-write CPython
 ``compile_gate``, and sibling-scope-shift verification).
+
+``read_unit`` / ``edit_unit`` are **legacy reproducibility interfaces**,
+retained for the historical ``dual-tool-v3`` / 6-arm studies; the active
+``lit-4arm-v1`` interfaces are ``codestruct.py`` (``read_code`` / ``edit_code``)
+and ``graph_tools.py`` (``search_entity`` / ``traverse_graph``).
 """
 
 from __future__ import annotations

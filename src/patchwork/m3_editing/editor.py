@@ -17,6 +17,11 @@ Supports both ``literal`` control mode (plain exact string operations) and
    whole syntactic units (Alg 1, R3), and unit-boundary conservation (Alg 2)
    rejects edits that silently re-nest an edited ``def``/``class`` or swallow
    an untouched sibling into another block. ``literal`` mode is unaffected.
+
+``str_replace_editor`` is a **legacy reproducibility interface**, retained for
+the historical ``dual-tool-v3`` / 6-arm studies; the active ``lit-4arm-v1``
+interfaces are ``codestruct.py`` (``read_code`` / ``edit_code``) and
+``graph_tools.py`` (``search_entity`` / ``traverse_graph``).
 """
 
 from __future__ import annotations

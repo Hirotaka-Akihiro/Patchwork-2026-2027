@@ -266,17 +266,6 @@ def call_vllm_chat(
     )
 
 
-def compose_instruction_for_arm(
-    base_instruction_md: str,
-    *,
-    r1_context_block: str | None,
-) -> str:
-    """Append the ``R=1`` repository context block verbatim when provided."""
-    if not r1_context_block:
-        return base_instruction_md
-    return f"{base_instruction_md}\n\n{r1_context_block}\n"
-
-
 def build_agent_cmd(
     *,
     python_exe: Path,

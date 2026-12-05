@@ -30,6 +30,7 @@ separators) and a sha256 content hash over it.
 
 from __future__ import annotations
 
+import functools
 import hashlib
 import json
 from dataclasses import dataclass
@@ -91,8 +92,18 @@ def _line_byte_offsets(text: str) -> list[int]:
     return offsets
 
 
+@functools.lru_cache(maxsize=16)
+def _text_layout(text: str) -> tuple[bytes, tuple[str, ...], tuple[int, ...]]:
+    """Encoded bytes, lines and line start offsets of ``text``, computed once per text.
+
+    The graph builder converts the position of every node in a file, so without this
+    cache each conversion re-encoded and re-split the whole file.
+    """
+    return text.encode("utf-8"), tuple(text.splitlines()), tuple(_line_byte_offsets(text))
+
+
 def _validate_position(line: int, col: int, text: str, path: str) -> None:
-    lines = text.splitlines()
+    lines = _text_layout(text)[1]
     if not 1 <= line <= len(lines):
         raise ValueError(f"line {line} out of range for {path}")
     if not 0 <= col <= len(lines[line - 1]):
@@ -107,8 +118,8 @@ def col_to_byte(text: str, line: int, col: int, path: str = "<memory>") -> int:
     position is out of range.
     """
     _validate_position(line, col, text, path)
-    lines = text.splitlines()
-    line_start = _line_byte_offsets(text)[line - 1]
+    _, lines, offsets = _text_layout(text)
+    line_start = offsets[line - 1]
     return line_start + len(lines[line - 1][:col].encode("utf-8"))
 
 
@@ -121,13 +132,11 @@ def byte_to_col(text: str, line: int, byte: int, path: str = "<memory>") -> int:
     ``line`` is out of range, or when ``byte`` falls before ``line``'s start
     or beyond its end (i.e. it belongs to a different line).
     """
-    encoded = text.encode("utf-8")
+    encoded, lines, offsets = _text_layout(text)
     if not 0 <= byte <= len(encoded):
         raise ValueError(f"byte offset {byte} out of range for {path}")
-    lines = text.splitlines()
     if not 1 <= line <= len(lines):
         raise ValueError(f"line {line} out of range for {path}")
-    offsets = _line_byte_offsets(text)
     line_start = offsets[line - 1]
     line_end = line_start + len(lines[line - 1].encode("utf-8"))
     if byte < line_start:

@@ -9,7 +9,7 @@ Tests are written to fail when the code is wrong, not only to pass when it is ri
 \section{Test Levels and Techniques}
 \label{sec:test-levels}
 \begin{table}[H]\centering
-\caption{Automated tests by area (750 tests in total).}\label{tab:test-suites}
+\caption{Automated tests by area (759 tests in total).}\label{tab:test-suites}
 \begin{tabularx}{\linewidth}{@{}p{.30\linewidth}rX@{}}
 \toprule Area (folder) & Tests & What is checked\\\midrule
 M1 code graph (\path{tests/m1}) & 41 & Node and link extraction, call resolution, C3 inheritance order, skipped files, identical output on repeated builds.\\
@@ -18,7 +18,7 @@ M3 editing and sandbox (\path{tests/m3}) & 133 & Compile check, scope check, sel
 Localization corpus (\path{tests/evalcorpus}) & 113 & Labels, gold functions and metrics for the localization benchmark.\\
 Reference checks (\path{tests/reporting}) & 22 & Format and resolution of DOI and arXiv identifiers.\\
 Harness, bridge, CLI and statistics (other \path{tests/test_*.py}) & 281 & Configuration tool sets, absence of injected context, run order, tool bridge, grading, statistics, command-line errors.\\
-Web front end (\path{tests/test_web_server.py}) & 10 & Graph build, ranking, rejected and applied edits, restoring files, path escape, Docker unavailable, recorded-run lookup.\\\bottomrule
+Web front end (\path{tests/test_web_server.py}) & 19 & Graph build, ranking, rejected and applied edits, restoring files, path escape, Docker unavailable, recorded-run lookup.\\\bottomrule
 \end{tabularx}
 \end{table}
 
@@ -53,7 +53,7 @@ TC-19 & Build the agent command for every configuration & No retrieved code in a
 
 \section{Test Results}
 \label{sec:test-results}
-\textbf{Continuous integration.} Every push to GitHub runs four checks (\path{.github/workflows/ci.yml}): Ruff lint, Ruff format check, Pyright type check, and the test suite. On the latest commit, which includes the web front end, the pipeline reported 0 lint errors, 0 formatting differences, 0 type errors, and \textbf{749 tests passed and 1 skipped} out of 750. Over the project's history, 221 of 227 recorded pipeline runs succeeded. The four failures whose logs are still available were caused by lint errors (lines too long) and type errors, each fixed in a later commit.
+\textbf{Continuous integration.} Every push to GitHub runs four checks (\path{.github/workflows/ci.yml}): Ruff lint, Ruff format check, Pyright type check, and the test suite. On the latest commit, which includes the web front end, the pipeline reported 0 lint errors, 0 formatting differences, 0 type errors, and \textbf{758 tests passed and 1 skipped} out of 759. Over the project's history, 222 of 228 recorded pipeline runs succeeded. The four failures whose logs are still available were caused by lint errors (lines too long) and type errors, each fixed in a later commit.
 
 \textbf{Graph build.} Table~\ref{tab:m1-build} gives M1's output and build time on the current code (\path{benchmarks/results/final1-m1-*.json}), measured on a laptop with an Intel Core i5-1235U processor and 16\,GB memory.
 

@@ -9,7 +9,7 @@
 \item The command-line interface and the HTML graph viewer.
 \item The tool bridge, the experiment harness, and the statistics script.
 \item The two-factor experiment: 336 agent runs with all conversations and grades saved in the repository.
-\item 750 automated tests, run with lint, formatting and type checks on every push.
+\item 759 automated tests, run with lint, formatting and type checks on every push.
 \item A web-based front end that runs M1, M2, M3 and the test sandbox live (Section~\ref{sec:web-frontend}).
 \end{itemize}
 
@@ -66,16 +66,16 @@ M.~Ibrahim Kiani (23i-2536) & M2 (\path{src/patchwork/m2_retrieval/}, \path{test
 Table~\ref{tab:commits} gives the number of commits recorded under each GitHub account in the repository history. Commits are counted under the account that made them; the work each member owns is listed in Table~\ref{tab:member-evidence}.
 
 \begin{table}[H]\centering
-\caption{Commits by GitHub account (180 commits up to 5 December 2026).}\label{tab:commits}
+\caption{Commits by GitHub account (182 commits up to 5 December 2026).}\label{tab:commits}
 \begin{tabularx}{\linewidth}{@{}Xrp{.40\linewidth}@{}}
 \toprule GitHub account & Commits & Member\\\midrule
 ApatheticMioz & 155 & M.~Abdullah Ali (23i-2523)\\
-Muhammad Abdullah Aamir & 25 & M.~Abdullah Aamir (23i-2538)\\\bottomrule
+Muhammad Abdullah Aamir & 27 & M.~Abdullah Aamir (23i-2538)\\\bottomrule
 \end{tabularx}
 \end{table}
 
 \section{Repository and Version Control Evidence}
-All code, tests, data and documents are kept in one GitHub repository (\url{https://github.com/Hirotaka-Akihiro/Patchwork-2026-2027}). Work is done on topic branches named by purpose (\texttt{feat/}, \texttt{fix/}, \texttt{refactor/}, \texttt{docs/}) and merged through pull requests; smaller changes were committed directly to the main branch. At the time of writing (5 December 2026) the repository has 180 commits since the first commit on 23 August 2026, 27 merged pull requests, and 227 recorded runs of the continuous integration pipeline, of which 221 passed. Tasks are tracked in GitHub Issues: a roadmap issue for the whole project (\#3) and one issue per module (\#1 M1, \#2 M2, \#21 M3, \#22 M4, \#23 M5). The Mid-1 documents are kept unchanged in \path{docs/mid1/}; Final-1 documents are in \path{docs/final1/}. Appendix~\ref{app:repository} lists the repository layout and the files that hold each result, and Appendix~\ref{app:meetings} lists the progress recorded after Mid-1.
+All code, tests, data and documents are kept in one GitHub repository (\url{https://github.com/Hirotaka-Akihiro/Patchwork-2026-2027}). Work is done on topic branches named by purpose (\texttt{feat/}, \texttt{fix/}, \texttt{refactor/}, \texttt{docs/}) and merged through pull requests; smaller changes were committed directly to the main branch. At the time of writing (5 December 2026) the repository has 182 commits since the first commit on 23 August 2026, 27 merged pull requests, and 228 recorded runs of the continuous integration pipeline, of which 222 passed. Tasks are tracked in GitHub Issues: a roadmap issue for the whole project (\#3) and one issue per module (\#1 M1, \#2 M2, \#21 M3, \#22 M4, \#23 M5). The Mid-1 documents are kept unchanged in \path{docs/mid1/}; Final-1 documents are in \path{docs/final1/}. Appendix~\ref{app:repository} lists the repository layout and the files that hold each result, and Appendix~\ref{app:meetings} lists the progress recorded after Mid-1.
 
 \section{Coding Conventions}
 \label{sec:conventions}

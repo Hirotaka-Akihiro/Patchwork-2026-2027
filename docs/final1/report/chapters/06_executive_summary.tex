@@ -9,7 +9,7 @@
 \item \textbf{M1 -- Code graph:} reads a repository and records its modules, classes, functions and fields and the links between them. On qutebrowser (419 files) it builds a graph of 11,958 nodes and 41,697 links.
 \item \textbf{M2 -- Ranking and graph tools:} ranks code for an issue, and gives an agent two tools, one to look up code entities and one to follow their links. On ten labelled Requests issues it ranks the correct file first for 7 issues and reaches a function-level Mean Reciprocal Rank of 0.512, meeting both Mid-1 thresholds.
 \item \textbf{M3 -- Guarded editing and sandbox:} tools to read and edit whole functions and classes; an edit is written only if the whole file still compiles, otherwise the file is left unchanged. Tests run in Docker containers with networking disabled.
-\item \textbf{Harness and tests:} an experiment harness, and 750 automated tests that run with lint, formatting and type checks on every change.
+\item \textbf{Harness and tests:} an experiment harness, and 759 automated tests that run with lint, formatting and type checks on every change.
 \item \textbf{Deployment:} a web-based front end, running in a Docker container on a local laptop, that shows the system being run: it runs M1, M2, M3 and the test sandbox live on a repository and an issue chosen at the demonstration, and replays recorded runs of the experiment.
 \end{itemize}
 

@@ -17,7 +17,7 @@ UC-3 (search the graph), UC-4 (follow graph links), UC-5 (apply a guarded edit) 
 \section{Design}
 \textbf{Graph tools.} When a task starts, the tool worker builds an entity index from the task's repository using M1. \texttt{search\_entity} and \texttt{traverse\_graph} answer the agent's queries from this index.
 
-\textbf{Structured code tools.} \texttt{readCode} returns a whole function or class by name, a directory listing, or a line range. \texttt{editCode} changes a function or class named by a \textit{selector}. Every edit passes through the checks shown in Figure~\ref{fig:edit-flow} before the file is written.
+\textbf{Structured code tools.} \texttt{readCode} returns a whole function or class by name, a directory listing, or a line range. \texttt{editCode} changes a function or class named by a \textit{selector}. Every edit passes through the checks shown in Figure~\ref{fig:edit-flow} (Section~\ref{sec:it2-alg}) before the file is written.
 
 \textbf{Experiment design.} The experiment has two factors, each switched on or off: \textit{Graph Tools} (\texttt{search\_entity} and \texttt{traverse\_graph}) and \textit{Guarded Editing} (\texttt{readCode} and \texttt{editCode}). This gives four configurations (Figure~\ref{fig:arms}). All four always have the \texttt{bash} shell tool, and all four receive exactly the same prompt. The only difference between them is the list of tools the model is told about.
 
@@ -80,27 +80,7 @@ uv run python scripts/final1_report_numbers.py
 \textbf{Model.} Qwen3.8-27B~\cite{qwen38} in 4-bit form, served by vLLM~\cite{kwon2023vllm} on one RTX 3090, with temperature 1.0, top-p 0.95, top-k 20, at most 16,384 output tokens per turn, a limit of 50 steps and 30 minutes per run. Each repetition uses a different random seed (42, 43 and 44).
 
 \section{Algorithms and Technical Decisions}
-\begin{reportalgorithm}{Guarded edit (\texttt{editCode})}
-\label{alg:guarded-edit}
-\REQUIRE Repository root; file path $p$; operation $o \in \{$insert, replace, removal$\}$; selector $s$; new code $c$.
-\ENSURE The file is changed only if every check passes.
-\IF{$p$ is outside the repository or is not an existing file}
-  \STATE Reject: invalid path.
-\ENDIF
-\STATE Parse the file (reject if it does not parse) and find the unit named $s$.
-\IF{no unit matches}
-  \STATE Reject: ``Selector not found'', and list the available names.
-\ELSIF{more than one unit matches}
-  \STATE Reject: ``Ambiguous selector'', and list the matches.
-\ENDIF
-\STATE Re-indent $c$ to the unit's indentation and apply $o$ in memory.
-\IF{the new file does not compile}
-  \STATE Reject: invalid syntax; the file is unchanged.
-\ENDIF
-\STATE Restore the original byte-order mark and line endings; write the file atomically.
-\RETURN ``Applied'' with the changed line range.
-\end{reportalgorithm}
-
+\label{sec:it2-alg}
 \begin{figure}[H]\centering
 \input{tikz/edit-flow}
 \caption{Checks inside one \texttt{editCode} call. Every rejection leaves the file unchanged.}\label{fig:edit-flow}

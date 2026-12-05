@@ -5,18 +5,13 @@
 FYP-2 completes the third technique (traceback repair, M4), runs the full three-factor experiment that the proposal committed to, and packages the tools so that others can install and use them.
 
 \section{Remaining Modules and Features}
-\textbf{M4: Trace diagnosis.} When a test fails, its error trace is long and mostly consists of test-framework lines. M4 will turn it into a short diagnosis in four steps (Figure~\ref{fig:m4-plan}):
+\textbf{M4: Trace diagnosis.} When a test fails, its error trace is long and mostly consists of test-framework lines. M4 will turn it into a short diagnosis in four steps:
 \begin{enumerate}
 \item Keep only the exception, the assertion's expected and actual values, and the trace lines that belong to the repository.
 \item Map each remaining line to the function or class that contains it, using M1's \texttt{node\_at(path, line)} (FR-1.4), and add that unit's callers and callees from the graph.
 \item Re-run only the failing test with a light hook that records the types and shortened values of local variables at the failing line.
 \item Return a short diagnosis to the agent: the exception, the assertion difference, the chain of functions involved, and the recorded values.
 \end{enumerate}
-
-\begin{figure}[H]\centering
-\input{tikz/m4-plan}
-\caption{Planned M4 trace diagnosis (FYP-2).}\label{fig:m4-plan}
-\end{figure}
 The design follows recent work on trace-guided repair~\cite{tracecoder2026,wu2026tracerepair,huang2025dynafix,cheng2026pracrepair,sherloc2026}. The agent will be allowed at most three repair attempts per task (FR-5.3).
 
 \textbf{\texttt{editCode} usability.} The selector parameter will get a clear description with examples (for instance \texttt{Outer.method}), and the error message for an unknown selector will suggest the closest names. M3's existing scope check, which rejects edits that move other code into or out of a block, will also be applied to \texttt{editCode}. A third of \texttt{editCode} calls failed on the selector in FYP-1, although this did not explain the editing result (Section~\ref{sec:acceptance}).

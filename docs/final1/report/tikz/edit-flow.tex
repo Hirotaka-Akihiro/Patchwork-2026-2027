@@ -8,8 +8,8 @@
 \node[q] (d3) at (0,-4.7) {How many units match\\the selector?};
 \node[box] (apply) at (0,-6.5) {Apply the change in memory\\(re-indented to the unit)};
 \node[q] (d4) at (0,-8.1) {Whole file\\compiles?};
-\node[box] (write) at (0,-9.8) {Keep byte-order mark and line endings;\\write the file in one step};
-\node[circle,draw,inner sep=2pt] (end) at (0,-11.0) {\tikz\fill (0,0) circle (2.5pt);};
+\node[box] (write) at (0,-9.8) {Keep byte-order mark and line endings;\\write the file in one step;\\report the changed lines};
+\node[circle,draw,inner sep=2pt] (end) at (0,-11.4) {\tikz\fill (0,0) circle (2.5pt);};
 \node[rej] (r1) at (6.0,-1.3) {Reject: invalid path};
 \node[rej] (r2) at (6.0,-3.0) {Reject: file does not parse};
 \node[rej] (r3) at (6.0,-4.2) {Reject: selector not found;\\list the names in the file};

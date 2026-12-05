@@ -39,12 +39,6 @@ The project is built in four iterations (Figure~\ref{fig:iterations}). Each iter
 \input{tikz/iterations}
 \caption{The four iterations and the evaluation milestones.}\label{fig:iterations}
 \end{figure}
-\begin{enumerate}
-\item \textbf{Iteration 1 (FYP-1, up to Mid-1):} M1 code graph and M2 ranking.
-\item \textbf{Iteration 2 (FYP-1, Mid-1 to Final-1):} M2 agent tools, M3 guarded editing and test sandbox, the evaluation harness, and the two-factor experiment.
-\item \textbf{Iteration 3 (FYP-2, up to Mid-2):} M4 traceback repair and a larger pilot experiment.
-\item \textbf{Iteration 4 (FYP-2, Mid-2 to Final-2):} the full three-factor experiment, statistical analysis, and packaging of the tools.
-\end{enumerate}
 
 \section{Iteration 1 Plan}
 Iteration 1 covered the static part of the system: parsing Python files with Tree-sitter, building the code graph with its links, ranking code against an issue with four signals combined by Reciprocal Rank Fusion, packing the top-ranked code into a limited-size context, a command-line interface, an interactive graph viewer, and an evaluation on ten labelled issues of the Requests library. Chapter~\ref{ch:iteration1} describes the result.
@@ -74,7 +68,7 @@ Table~\ref{tab:progress} compares the Final-1 plan stated in the Mid-1 report wi
 
 \begin{table}[H]\centering
 \caption{Planned and actual progress at the Final-1 stage.}\label{tab:progress}
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.30\linewidth}>{\raggedright\arraybackslash}X p{.15\linewidth}@{}}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.30\linewidth}>{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{.15\linewidth}@{}}
 \toprule Planned for Final-1 (Mid-1 report) & Delivered & Status\\\midrule
 M3 guarded syntax editing & \texttt{readCode}/\texttt{editCode} tools with a compile check and atomic writes; a scope check in M3's earlier edit command & Done\\
 Containerized test execution & Docker sandbox with networking disabled, used for every agent run and for grading & Done\\
@@ -85,17 +79,17 @@ Rejection of all malformed edits & Every edit that fails the syntax check is rej
 \end{table}
 
 \section{Delays, Deviations and Recovery Plan}
-There is no delay against the Mid-1 plan. Table~\ref{tab:changes} lists the design changes made after Mid-1. Each change is recorded in the project change log (\path{docs/final1/form12-change-log.md}) with its evidence and test results.
+There is no delay against the Mid-1 plan. Table~\ref{tab:changes} lists the design changes since Mid-1; each is recorded with its evidence in \path{docs/final1/form12-change-log.md}.
 
-\begin{longtable}{@{}p{.21\linewidth}p{.27\linewidth}p{.30\linewidth}p{.12\linewidth}@{}}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{.24\linewidth}>{\raggedright\arraybackslash}p{.31\linewidth}>{\raggedright\arraybackslash}p{.29\linewidth}>{\raggedright\arraybackslash}p{.10\linewidth}@{}}
 \caption{Design changes after Mid-1 (change control record).}\label{tab:changes}\\
 \toprule Change & Reason & Effect & Approved by\\\midrule\endfirsthead
 \toprule Change & Reason & Effect & Approved by\\\midrule\endhead
-\textbf{Benchmark:} SWE-bench Pro replaced by the March 2026 release of SWE-rebench (CHG-08) & On the SWE-bench Pro subset in use, every configuration solved 11 of 12 tasks, leaving no room to measure differences; older tasks may also appear in the model's training data. & Tasks are newer than the model's training data and hard enough to separate configurations. & Supervisor (Ms.~Saira Qamar), 5~Dec 2026\\
-\textbf{Retrieval delivered as agent tools} instead of a block of ranked code inserted into the first prompt (CHG-10) & Inserting retrieved code changes the prompt between configurations, so a difference in results could come from the prompt rather than the tool. Current graph-based agents offer the graph as tools. & All configurations now receive the same prompt; the graph is reached through \texttt{search\_entity} and \texttt{traverse\_graph}. The ranker remains available as a standalone command. & Supervisor (Ms.~Saira Qamar), 5~Dec 2026\\
-\textbf{Editing interface:} hidden checks behind the standard edit command, then CodeStruct-style \texttt{readCode}/\texttt{editCode} tools (CHG-04, CHG-07, CHG-09, CHG-10) & With the checks hidden, the agent edited files through shell commands about 90\% of the time, so the checks were rarely used. & The agent receives named tools for structured reading and editing, matching the published CodeStruct design. & Supervisor (Ms.~Saira Qamar), 5~Dec 2026\\
+\textbf{Benchmark:} SWE-bench Pro replaced by the March 2026 release of SWE-rebench (CHG-08) & On the SWE-bench Pro subset in use, every configuration solved 11 of 12 tasks, leaving no room to measure differences; older tasks may also appear in the model's training data. & Tasks are newer than the model's training data and hard enough to separate configurations. & Supervisor, 5~Dec 2026\\
+\textbf{Retrieval delivered as agent tools} instead of a block of ranked code inserted into the first prompt (CHG-10) & Inserting retrieved code changes the prompt between configurations, so a difference in results could come from the prompt rather than the tool. Current graph-based agents offer the graph as tools. & All configurations now receive the same prompt; the graph is reached through \texttt{search\_entity} and \texttt{traverse\_graph}. The ranker remains available as a standalone command. & Supervisor, 5~Dec 2026\\
+\textbf{Editing interface:} hidden checks behind the standard edit command, then CodeStruct-style \texttt{readCode}/\texttt{editCode} tools (CHG-04, CHG-07, CHG-09, CHG-10) & With the checks hidden, the agent edited files through shell commands about 90\% of the time, so the checks were rarely used. & The agent receives named tools for structured reading and editing, matching the published CodeStruct design. & Supervisor, 5~Dec 2026\\
 \textbf{Run execution:} runs executed one at a time, step limit raised to 50 (CHG-05) & Running several agents in parallel on one graphics card distorted timing and caused memory contention; a 30-step limit cut off multi-file tasks. & Timing and token counts are measured cleanly for each run. & Not required\\
 \textbf{Documents:} Mid-1 documents frozen; Final-1 documents kept separately (CHG-06) & The handbook does not permit overwriting Mid-1 deliverables. & The Mid-1 baseline remains available for comparison. & Not required\\\bottomrule
 \end{longtable}
 
-The two-factor experiment of FYP-1 is not a change of scope: the Mid-1 plan scheduled the three-factor experiment, which needs M4, for FYP-2, and that schedule is unchanged. The three design changes keep the purpose of each tool and change only how the tools are offered to the agent; the supervisor approved them in writing on 5 December 2026. Changes to the run procedure and to document versioning do not affect scope, architecture or acceptance criteria and are recorded without approval. The bug fixes recorded in the same log (CHG-01 to CHG-03) do not change the design and are listed with the other defects in Section~\ref{sec:defects}.
+Scope is unchanged: the three-factor experiment needs M4 and stays in FYP-2, as in the Mid-1 plan. The three design changes keep each tool's purpose and change only how the tools are offered to the agent. Run-procedure and document changes do not affect scope or design, and the bug fixes in the same log (CHG-01 to CHG-03) are listed in Section~\ref{sec:defects}.

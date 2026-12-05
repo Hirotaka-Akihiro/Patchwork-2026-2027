@@ -53,12 +53,7 @@ TC-19 & Build the agent command for every configuration & No retrieved code in a
 
 \section{Test Results}
 \label{sec:test-results}
-\textbf{Continuous integration.} Every push to GitHub runs four checks in order (\path{.github/workflows/ci.yml}; Figure~\ref{fig:ci}): Ruff lint, Ruff format check, Pyright type check, and the test suite.
-
-\begin{figure}[H]\centering
-\input{tikz/ci-pipeline}
-\caption{Checks run by the continuous integration pipeline on every push.}\label{fig:ci}
-\end{figure}
+\textbf{Continuous integration.} Every push to GitHub runs four checks in order (\path{.github/workflows/ci.yml}): Ruff lint, Ruff format check, Pyright type check, and the test suite; the run fails at the first check that reports an error.
 
  On commit \texttt{e9ccac4}, the last commit that changed code or tests, the pipeline reported 0 lint errors, 0 formatting differences, 0 type errors, and \textbf{758 tests passed and 1 skipped} out of 759. Up to that commit, 224 of 230 recorded pipeline runs succeeded. The four failures whose logs are still available were caused by lint errors (lines too long) and type errors, each fixed in a later commit.
 
@@ -177,12 +172,7 @@ Of the 336 runs, 185 ended with the agent submitting, 139 (41.4\%) were stopped 
 
 The graph-tool gain does not come from runs that used the tools. Compared with the same task and seed without graph tools, runs that called \texttt{search\_entity} resolved 2.4 points more tasks (84 runs), while runs that never called it resolved 15.5 points more (84 runs). The experiment cannot tell whether the remaining difference is caused by the tool list in the prompt changing the agent's behaviour, or by chance.
 
-\textbf{Guarded editor.} \texttt{editCode} was used in 73 of 84 Guarded Editing runs and 71 of 84 Full System runs. Of its 385 calls, 227 (59.0\%) were applied, 127 (33.0\%) were rejected because the selector did not name a function or class, and 31 (8.1\%) failed for other reasons: 19 were rejected by the compile check before writing, 3 had an ambiguous selector, and 9 were other tool errors. In 60 calls the agent passed several lines of code as the selector instead of a name; all 60 failed. The tool's description of the selector parameter is the four words ``Target symbol to match.'' Figure~\ref{fig:edit-outcomes} shows the outcome of every call.
-
-\begin{figure}[H]\centering
-\input{tikz/edit-outcomes}
-\caption{Outcome of the 385 \texttt{editCode} calls.}\label{fig:edit-outcomes}
-\end{figure}
+\textbf{Guarded editor.} \texttt{editCode} was used in 73 of 84 Guarded Editing runs and 71 of 84 Full System runs. Of its 385 calls, 227 (59.0\%) were applied, 127 (33.0\%) were rejected because the selector did not name a function or class, and 31 (8.1\%) failed for other reasons: 19 were rejected by the compile check before writing, 3 had an ambiguous selector, and 9 were other tool errors. In 60 calls the agent passed several lines of code as the selector instead of a name; all 60 failed. The tool's description of the selector parameter is the four words ``Target symbol to match.''
 
 These failures had little effect on the results (Table~\ref{tab:editor-effect}). Failed edit calls used 2.3\% of all steps in the editing configurations. Runs with at least one selector failure resolved slightly more tasks than the same task and seed without the editor. The editor's selector design is a usability problem but does not explain the guarded-editing result.
 
@@ -220,25 +210,25 @@ In this experiment, finding the code to change was not what limited the agent; w
 \subsection{Limits of the Validation}
 \begin{itemize}
 \item \textbf{One model, one language.} Results apply to Qwen3.8-27B on Python repositories. Models with different shell skills may use the tools differently~\cite{fan2026harness}.
-\item \textbf{Sample size.} With 28 tasks and three seeds, the study can detect an effect of about 7 points for Graph Tools and 12 points for Guarded Editing (task variation only), and the seed-to-seed variation shows that more seeds are needed.
+\item \textbf{Sample size.} The study can detect effects of about 7 points (Graph Tools) and 12 points (Guarded Editing); the seed-to-seed variation shows that more seeds are needed.
 \item \textbf{Step limit.} 41\% of runs reached the 50-step limit, which may hide differences between configurations that need more steps.
 \item \textbf{Tests as the judge.} A patch is judged only by the task's tests.
 \end{itemize}
 
 \section{Edge and Failure Cases}
 \begin{itemize}
-\item \textbf{Bad input files:} invalid syntax, invalid UTF-8, unreadable files and broken symbolic links are skipped and reported; the build continues (TC-02, TC-03).
+\item \textbf{Bad input files:} files with invalid syntax or UTF-8, unreadable files and broken links are skipped and reported (TC-02, TC-03).
 \item \textbf{Invalid commands:} missing files, malformed graph files and invalid limits end with exit code 2 and a one-line message (21 command-line tests).
-\item \textbf{Unsafe edits:} \texttt{editCode} rejects syntax errors, ambiguous or unknown selectors and paths outside the repository and leaves the file byte-identical (TC-11 to TC-14); M3's earlier edit command also rejects scope changes (TC-15).
-\item \textbf{Missing services:} if Docker is not running, the sandbox reports ``unavailable''; if the model server is not reachable, the experiment runner refuses to start.
-\item \textbf{Interrupted experiments:} completed runs are cached by configuration and seed, so an interrupted experiment resumes without repeating them.
+\item \textbf{Unsafe edits:} rejected with the file left byte-identical (TC-11 to TC-15).
+\item \textbf{Missing services:} without Docker the sandbox reports ``unavailable''; without the model server the experiment does not start.
+\item \textbf{Interrupted experiments:} completed runs are cached, so the experiment resumes without repeating them.
 \end{itemize}
 
 \section{Defects and Corrective Actions}
 \label{sec:defects}
 Defects are classified as S1 (blocker: container escape, file corruption or data leakage), S2 (critical: failed quality gate or broken command), S3 (major: recoverable tool or result problem) or S4 (minor: cosmetic). Table~\ref{tab:defects} lists the defects found in Iteration 2 and how each was fixed.
 
-\begin{longtable}{@{}p{.30\linewidth}p{.06\linewidth}p{.40\linewidth}p{.14\linewidth}@{}}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{.42\linewidth}p{.05\linewidth}>{\raggedright\arraybackslash}p{.37\linewidth}p{.09\linewidth}@{}}
 \caption{Defects found and fixed in Iteration 2.}\label{tab:defects}\\
 \toprule Defect & Sev. & Fix & Commit\\\midrule\endfirsthead
 \toprule Defect & Sev. & Fix & Commit\\\midrule\endhead
@@ -253,13 +243,12 @@ Entity index re-read each file for every signature (slow) & S4 & Read each file 
 Graph build re-encoded the whole file for every node position (slow) & S3 & Compute each file's line positions once & \texttt{6647a9d}\\\bottomrule
 \end{longtable}
 
-Open items at Final-1:
+Open items at Final-1 (no S1 or S2 defect is open):
 \begin{itemize}
-\item \textbf{NFR-1 build time (S3):} met for Requests; the qutebrowser build takes 2.9--3.5\,s against a target of 1.5\,s (Table~\ref{tab:m1-build}). The remaining time will be profiled in FYP-2.
-\item \textbf{\texttt{editCode} selector usability (S3):} 33\% of calls failed on the selector; the tool description and error message will be improved in FYP-2.
+\item \textbf{NFR-1 build time (S3):} met for Requests; qutebrowser takes 2.9--3.5\,s against 1.5\,s (Table~\ref{tab:m1-build}); to be profiled in FYP-2.
+\item \textbf{\texttt{editCode} selector usability (S3):} 33\% of calls failed on the selector; to be improved in FYP-2.
 \item \textbf{Localization misses (S4):} the fixed function is not in the top ten for Requests issues 3659 and 6586.
 \end{itemize}
-No S1 or S2 defect is open.
 
 \section{Current Validation Status}
-All modules delivered in FYP-1 pass their automated tests in continuous integration, and M2 meets its localization thresholds. The experiment shows that, with this model and 28 tasks, neither tool set produced a reliable change in the share of issues resolved: the graph tools showed a positive average that did not hold across seeds, and guarded editing showed no detectable effect. The tools raised token use by up to 19.4\%. These results set the sample size and design of the FYP-2 evaluation (Chapter~\ref{ch:fyp2-plan}).
+All FYP-1 modules pass their automated tests in continuous integration, and M2 meets its localization thresholds. With this model and 28 tasks, neither tool set reliably changed the share of issues resolved, and the tools raised token use by up to 19.4\%. These results set the size and design of the FYP-2 evaluation (Chapter~\ref{ch:fyp2-plan}).

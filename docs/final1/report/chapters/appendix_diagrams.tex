@@ -7,17 +7,17 @@ Figure~\ref{fig:rank-sequence} shows the internal steps of ranking code for an i
 \resizebox{\linewidth}{!}{%
 \begin{tikzpicture}[font=\footnotesize]
 \foreach \x/\n/\l in {0/cli/:CLI,3.6/seeds/:Seed extraction,7.2/rank/:Ranker,10.8/graph/:Graph}{
-  \node[box,align=center] (\n) at (\x,0) {\l};
+  \node[box,align=center,minimum height=0.7cm,anchor=north] (\n) at (\x,0.35) {\l};
   \draw[dashed] (\n.south) -- ++(0,-6.4);
 }
 \draw[arr] (0,-0.9) -- node[above]{load(graph.json)} (10.8,-0.9);
 \draw[darr] (10.8,-1.5) -- node[above]{graph without tests} (0,-1.5);
 \draw[arr] (0,-2.2) -- node[above]{seeds(issue text)} (3.6,-2.2);
 \draw[darr] (3.6,-2.8) -- node[above]{scored start nodes} (0,-2.8);
-\draw[arr] (0,-3.5) -- node[above]{rank(seeds, k)} (7.2,-3.5);
+\draw[arr] (0,-3.5) -- node[above,pos=0.25]{rank(seeds, k)} (7.2,-3.5);
 \draw[arr] (7.2,-4.0) -- node[above]{links} (10.8,-4.0);
 \draw[arr] (7.2,-4.5) -- ++(0.6,0) |- node[right,pos=0.25,align=left]{PageRank, file and\\mention ranks, fusion} (7.2,-5.3);
-\draw[darr] (7.2,-5.9) -- node[above]{top-$k$ nodes with scores} (0,-5.9);
+\draw[darr] (7.2,-5.9) -- node[above,pos=0.25]{top-$k$ nodes with scores} (0,-5.9);
 \end{tikzpicture}}
 \caption{Sequence diagram of ranking code for an issue.}\label{fig:rank-sequence}
 \end{figure}

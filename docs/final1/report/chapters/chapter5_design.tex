@@ -87,7 +87,7 @@ Harness and grader\newline{\footnotesize \path{benchmarks/eval/}} & Selects task
 \end{enumerate}
 
 \section{Design Evolution}
-Section~\ref{ch:iteration-plan} (Table~\ref{tab:changes}) lists the design changes made after Mid-1. The two that change the architecture are: retrieved code is no longer inserted into the prompt but reached through the \texttt{search\_entity} and \texttt{traverse\_graph} tools; and guarded editing is offered as the named tools \texttt{readCode} and \texttt{editCode} instead of being hidden behind the standard edit command. The ranker and context packer from Iteration~1 remain available as command-line tools.
+Table~\ref{tab:changes} lists the design changes made after Mid-1. The two that change the architecture are: retrieved code is no longer inserted into the prompt but reached through the \texttt{search\_entity} and \texttt{traverse\_graph} tools; and guarded editing is offered as the named tools \texttt{readCode} and \texttt{editCode} instead of being hidden behind the standard edit command. The ranker and context packer from Iteration~1 remain available as command-line tools.
 
 \section{Domain Model}
 Figure~\ref{fig:domain} shows the main data types and their relationships.
@@ -98,7 +98,12 @@ Figure~\ref{fig:domain} shows the main data types and their relationships.
 \end{figure}
 
 \section{Data Design}
-The graph is stored as one JSON file. Tables~\ref{tab:dd-graph} and~\ref{tab:dd-run} describe the stored records.
+Figure~\ref{fig:data-flow} shows the files that Patchwork reads and writes. The graph is stored as one JSON file, and each agent run produces one run record and one conversation file. Tables~\ref{tab:dd-graph} and~\ref{tab:dd-run} describe the stored records.
+
+\begin{figure}[H]\centering
+\input{tikz/data-flow}
+\caption{Data flow: stored files (grey) and the steps that produce and read them (white).}\label{fig:data-flow}
+\end{figure}
 
 \begin{longtable}{@{}p{.22\linewidth}p{.22\linewidth}p{.50\linewidth}@{}}
 \caption{Data dictionary: code graph.}\label{tab:dd-graph}\\
@@ -133,7 +138,7 @@ The graph is stored as one JSON file. Tables~\ref{tab:dd-graph} and~\ref{tab:dd-
 The full conversation of each run, including every tool call and tool response, is stored next to the run record as a \texttt{.traj.json} file.
 
 \section{Process / Behavior Design}
-Figure~\ref{fig:ssd} is the system sequence diagram for the main developer scenario: build a graph and rank code for an issue. Figure~\ref{fig:run-activity} shows the steps of one agent run in the experiment, and Figure~\ref{fig:tool-sequence} shows how a single \texttt{editCode} call is processed. Appendix~\ref{app:diagrams} gives the internal sequence of ranking code for an issue.
+Figure~\ref{fig:ssd} is the system sequence diagram for the main developer scenario: build a graph and rank code for an issue. Figure~\ref{fig:run-activity} shows the steps of one agent run in the experiment, Figure~\ref{fig:run-states} shows the states a run passes through, and Figure~\ref{fig:tool-sequence} shows how a single \texttt{editCode} call is processed. Appendix~\ref{app:diagrams} gives the internal sequence of ranking code for an issue.
 
 \begin{figure}[H]\centering
 \input{tikz/ssd}
@@ -143,6 +148,11 @@ Figure~\ref{fig:ssd} is the system sequence diagram for the main developer scena
 \begin{figure}[H]\centering
 \input{tikz/run-activity}
 \caption{Activity diagram of one agent run in the experiment.}\label{fig:run-activity}
+\end{figure}
+
+\begin{figure}[H]\centering
+\input{tikz/run-states}
+\caption{State diagram of one agent run. Submitted, LimitsExceeded and RepeatedFormatError are the values of \texttt{exit\_status} in the run record.}\label{fig:run-states}
 \end{figure}
 
 \begin{figure}[H]\centering

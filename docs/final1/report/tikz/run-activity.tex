@@ -1,7 +1,7 @@
 % Activity diagram of one agent run.
 \begin{tikzpicture}[font=\small,node distance=5mm]
 \node[circle,fill=black,inner sep=3pt] (start) {};
-\node[box,below=of start] (a1) {Start task container (no network);\\build graph index for the tool worker};
+\node[box,below=of start] (a1) {Start task container (no network);\\with graph tools: build the entity index};
 \node[box,below=of a1] (a2) {Send identical prompt + issue\\and the configuration's tool list};
 \node[box,below=of a2] (a3) {Model chooses one tool call};
 \node[box,below=of a3] (a4) {Execute call (shell in container,\\or M2/M3 through the bridge)};

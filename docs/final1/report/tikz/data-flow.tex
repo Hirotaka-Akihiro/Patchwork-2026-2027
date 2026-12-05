@@ -1,0 +1,31 @@
+% How stored data moves through Patchwork.
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[font=\small,
+  file/.style={store,minimum width=3.0cm,text width=2.9cm,font=\footnotesize},
+  proc/.style={box,minimum width=2.6cm,text width=2.5cm,font=\footnotesize}]
+% tool data
+\node[file] (repo)  at (0,0)    {Python repository\\(\texttt{.py} files)};
+\node[proc] (m1)    at (3.6,0)  {M1 build};
+\node[file] (gj)    at (7.2,0)  {\texttt{graph.json}};
+\node[proc] (m2)    at (10.8,0) {M2 rank};
+\node[file] (out)   at (14.4,0) {Ranked list\\(printed)};
+\node[file] (iss)   at (10.8,1.5) {Issue text\\(\texttt{.txt})};
+% experiment data
+\node[file] (pq)    at (0,-2.2) {SWE-rebench tasks\\(\texttt{.parquet})};
+\node[proc] (h)     at (3.6,-2.2) {Harness: run\\and grade};
+\node[file] (ev)    at (7.2,-1.6) {Run record\\(\texttt{.eval.json})};
+\node[file] (tr)    at (7.2,-2.8) {Conversation\\(\texttt{.traj.json})};
+\node[proc] (st)    at (10.8,-2.2) {Statistics script};
+\node[file] (nums)  at (14.4,-2.2) {\texttt{final1\_report\_}\\\texttt{numbers.json}};
+\draw[arr] (repo) -- (m1);
+\draw[arr] (m1) -- (gj);
+\draw[arr] (gj) -- (m2);
+\draw[arr] (iss) -- (m2);
+\draw[arr] (m2) -- (out);
+\draw[arr] (pq) -- (h);
+\draw[arr] (h.east) -- ++(0.35,0) |- (ev.west);
+\draw[arr] (h.east) -- ++(0.35,0) |- (tr.west);
+\draw[arr] (ev.east) -- ++(0.35,0) |- (st.west);
+\draw[arr] (tr.east) -- ++(0.35,0) |- (st.west);
+\draw[arr] (st) -- (nums);
+\end{tikzpicture}}

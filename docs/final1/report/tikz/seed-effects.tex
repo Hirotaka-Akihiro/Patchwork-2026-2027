@@ -1,0 +1,23 @@
+% Effect of each tool set in each seed and on average.
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.9\linewidth, height=5.2cm,
+  xmin=-10, xmax=25,
+  ymin=0.4, ymax=2.6,
+  ytick={1,2}, yticklabels={Guarded Editing,Graph Tools},
+  xlabel={Effect on share of tasks resolved (percentage points)},
+  xmajorgrids, grid style={gray!25},
+  legend style={at={(0.5,1.03)},anchor=south,legend columns=4,font=\footnotesize,/tikz/every even column/.append style={column sep=6pt}},
+  tick label style={font=\footnotesize}, label style={font=\small},
+  extra x ticks={0}, extra x tick style={grid=major,grid style={black,thick}},
+]
+\addplot[only marks,mark=o,mark size=2.6pt] coordinates {(10.7,2) (3.6,1)};
+\addlegendentry{Seed 42}
+\addplot[only marks,mark=square,mark size=2.4pt] coordinates {(21.4,2) (-7.1,1)};
+\addlegendentry{Seed 43}
+\addplot[only marks,mark=triangle,mark size=3pt] coordinates {(-5.4,2) (-1.8,1)};
+\addlegendentry{Seed 44}
+\addplot[only marks,mark=*,mark size=3pt] coordinates {(8.9,2) (-1.8,1)};
+\addlegendentry{All seeds}
+\end{axis}
+\end{tikzpicture}

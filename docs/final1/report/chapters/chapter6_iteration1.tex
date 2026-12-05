@@ -14,7 +14,12 @@ Iteration 1 built the static part of Patchwork: the tools that read a repository
 UC-1 (build a code graph) and UC-2 (rank code for an issue) from Chapter~\ref{ch:requirements}, together with the graph viewer and the localization evaluation.
 
 \section{Design}
-M1 and M2 form a pipeline (Figure~\ref{fig:architecture}). M1 parses each file once and saves the graph to a JSON file. M2 loads the saved graph and answers any number of issues without parsing the repository again. M2 first removes test files and external placeholders from the graph, then scores code against the issue in four independent ways and combines the four rankings.
+M1 and M2 form a pipeline (Figure~\ref{fig:architecture}). M1 parses each file once and saves the graph to a JSON file. M2 loads the saved graph and answers any number of issues without parsing the repository again. M2 first removes test files and external placeholders from the graph, then scores code against the issue in four ways and combines the four rankings (Figure~\ref{fig:ranking-pipeline}).
+
+\begin{figure}[H]\centering
+\input{tikz/ranking-pipeline}
+\caption{How M2 ranks code for an issue. All four signals are computed on the code graph with test files removed.}\label{fig:ranking-pipeline}
+\end{figure}
 
 \section{Implementation}
 The commands below build a graph for the Requests library, rank code for one of its issues, evaluate ranking on the ten labelled issues, and create an interactive view of the graph.
@@ -38,14 +43,19 @@ uv run patchwork visualize graph.json `
 \item \textbf{M2:} issue cleaning, four ranking signals, Reciprocal Rank Fusion, context packing within a token budget, and the localization evaluation with bootstrap confidence intervals.
 \item \textbf{Tools:} the \texttt{patchwork} command-line interface and the HTML graph viewer.
 \end{itemize}
-On the Requests library (37 files) the current version of M1 builds a graph of 1,273 nodes (126 modules, 90 classes, 976 functions, 81 fields) and 3,962 links (\path{benchmarks/results/final1-m1-requests.json}).
+On the Requests library (37 files) M1 builds a graph of 1,273 nodes (126 modules, 90 classes, 976 functions, 81 fields) and 3,962 links (\path{benchmarks/results/final1-m1-requests.json}).
 
 \section{Technical Implementation Details}
 \textbf{Identifiers.} Every node has an identifier made of its file path and its qualified name, for example \texttt{requests/models.py\#Response.json}. Its position is stored both as line and column and as byte offsets, so that M1 (which works in bytes) and M3 (which works in characters) refer to exactly the same code.
 
 \textbf{Integrity.} The graph refuses a link whose end node does not exist and stores each link once. Output is written in a fixed order, so the SHA-256 hash of the file is the same on every build.
 
-\textbf{Call resolution.} For each call, M1 searches for the target from the innermost scope outwards: the enclosing function, the enclosing class and its parent classes (in Python's C3 order~\cite{barrett1996c3}), the module, the module's imports, and finally all definitions in the repository. One match gives a resolved link, several matches give an ambiguous link with all candidates, and no match gives an unresolved link.
+\textbf{Call resolution.} For each call, M1 searches for the target from the innermost scope outwards: the enclosing function, the enclosing class and its parent classes (in Python's C3 order~\cite{barrett1996c3}), the module, the module's imports, and finally all definitions in the repository. The first level with a match decides the target (Figure~\ref{fig:call-resolution}). Only the last level can find several matches; the link is then marked ambiguous and keeps all candidates. A call on \texttt{self} or \texttt{cls} is looked up only in the class and its parents.
+
+\begin{figure}[H]\centering
+\input{tikz/call-resolution}
+\caption{Order in which M1 looks for the target of a call.}\label{fig:call-resolution}
+\end{figure}
 
 \section{Algorithms and Technical Decisions}
 \begin{reportalgorithm}{Rank code for an issue}
@@ -119,7 +129,7 @@ M1 produces three nodes and three links (Figure~\ref{fig:worked-graph}): the mod
 \caption{Graph built by M1 for the example repository.}\label{fig:worked-graph}
 \end{figure}
 
-For the issue \textit{``checkout returns the wrong amount. Inspect \texttt{calculate\_total} in pricing.py.''}, M2 ranks \texttt{calculate\_total} first: it is first in all four signals, so its score is $4/61 = 0.065574$. \texttt{checkout} is second with $2/62 + 1/61 = 0.048652$ (Table~\ref{tab:worked-channels}). Both values were produced by \texttt{patchwork m2 rank} on the current code.
+For the issue \textit{``checkout returns the wrong amount. Inspect \texttt{calculate\_total} in pricing.py.''}, M2 ranks \texttt{calculate\_total} first: it is first in all four signals, so its score is $4/61 = 0.065574$. \texttt{checkout} is second with $2/62 + 1/61 = 0.048652$ (Table~\ref{tab:worked-channels}). Both values are the output of \texttt{patchwork m2 rank}.
 
 \begin{table}[H]\centering
 \caption{Worked example: rank of each function in each signal, and the fused score.}\label{tab:worked-channels}
@@ -132,10 +142,10 @@ For the issue \textit{``checkout returns the wrong amount. Inspect \texttt{calcu
 
 \textbf{Real issue.} Requests issue 6628 reports that \texttt{JSONDecodeError} cannot be pickled. The fix is in \texttt{JSONDecodeError.\_\_reduce\_\_}, a method the report does not name. M2 ranks the correct file first and the fix method fifth.
 
-\textbf{Localization results.} Table~\ref{tab:e1-issues} gives the result for each of the ten labelled Requests issues, produced by \texttt{patchwork m2 eval} on the current code (\path{benchmarks/results/final1-m2-e1.json}). The correct file is ranked first for 7 of 10 issues (File@1 = 0.70, 95\% bootstrap confidence interval 0.40--0.90) and is in the top ten for 9 of 10 (File@10 = 0.90). The function-level Mean Reciprocal Rank is 0.512 (interval 0.240--0.773). Both meet the thresholds set at Mid-1 (0.667 and 0.50).
+\textbf{Localization results.} Table~\ref{tab:e1-issues} gives the result for each of the ten labelled Requests issues, produced by \texttt{patchwork m2 eval} (\path{benchmarks/results/final1-m2-e1.json}). The correct file is ranked first for 7 of 10 issues (File@1 = 0.70, 95\% bootstrap confidence interval 0.40--0.90) and is in the top ten for 9 of 10 (File@10 = 0.90). The function-level Mean Reciprocal Rank is 0.512 (interval 0.240--0.773). Both meet the thresholds set at Mid-1 (0.667 and 0.50).
 
 \begin{table}[H]\centering
-\caption{Localization results on the ten Requests issues (current code).}\label{tab:e1-issues}
+\caption{Localization results on the ten Requests issues.}\label{tab:e1-issues}
 \begin{tabularx}{\linewidth}{@{}p{.10\linewidth}Xp{.12\linewidth}p{.14\linewidth}@{}}
 \toprule Issue & Title (shortened) & File ranked first & Rank of fixed function\\\midrule
 6628 & JSONDecodeError cannot be deserialized & Yes & 5\\
@@ -152,4 +162,4 @@ For the issue \textit{``checkout returns the wrong amount. Inspect \texttt{calcu
 \end{table}
 
 \section{Iteration Outcome}
-Iteration 1 delivered M1, the M2 ranker, context packing, the command-line interface and the graph viewer. On the current code, M2 meets both localization thresholds on the diagnostic issues. For issues 3659 and 6586 the fixed function is not in the top ten; these two issues are listed as known limitations in Section~\ref{sec:defects}.
+Iteration 1 delivered M1, the M2 ranker, context packing, the command-line interface and the graph viewer. M2 meets both localization thresholds on the diagnostic issues. For issues 3659 and 6586 the fixed function is not in the top ten; these two issues are listed as known limitations in Section~\ref{sec:defects}.

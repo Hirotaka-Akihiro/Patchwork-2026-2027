@@ -87,7 +87,7 @@ Every command prints a one-line \texttt{error:} message and exits with code 2 on
 \subsection{Performance}
 \textbf{NFR-1 (Graph build time).} Target in the Software Requirements Specification: under 0.2\,s for Requests (37 files) and under 1.5\,s for qutebrowser (419 files). \textit{Status: met for Requests, not met for qutebrowser.} A full build (reading, parsing and constructing the graph) takes 0.18--0.19\,s for Requests and 2.9--3.5\,s for qutebrowser on a laptop with an Intel Core i5-1235U processor and 16\,GB memory (Section~\ref{sec:test-results}). Before a defect fix in Final-1 (Section~\ref{sec:defects}) the same builds took 1.1--1.6\,s and 9.0--9.3\,s. The earlier figures of 0.081\,s and 0.907\,s were measured on an earlier version of M1 and counted only the graph construction step. The qutebrowser build remains an open item (Section~\ref{sec:defects}).
 
-\textbf{NFR-5 (Localization quality).} File@1 $\geq 2/3$ and function Mean Reciprocal Rank $\geq 0.50$ on the ten Requests diagnostic issues. \textit{Status: met} (File@1 = 0.70, MRR = 0.512 on the current code).
+\textbf{NFR-5 (Localization quality).} File@1 $\geq 2/3$ and function Mean Reciprocal Rank $\geq 0.50$ on the ten Requests diagnostic issues. \textit{Status: met} (File@1 = 0.70, MRR = 0.512).
 
 \textbf{NFR-4 (Token accounting).} Context size is counted with the serving model's own tokenizer when it is available. \textit{Status: met.}
 

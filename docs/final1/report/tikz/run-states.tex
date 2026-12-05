@@ -1,0 +1,21 @@
+% State diagram of one agent run.
+\begin{tikzpicture}[font=\small,
+  state/.style={draw,rounded corners=6pt,minimum width=3.0cm,minimum height=0.85cm,align=center,fill=white}]
+\node[circle,fill=black,inner sep=3pt] (start) at (0,1.5) {};
+\node[state] (run) at (0,0) {Running\\(one tool call per step)};
+\node[state] (sub) at (-4.4,-2.2) {Submitted};
+\node[state] (lim) at (0,-2.2) {LimitsExceeded};
+\node[state] (fmt) at (4.4,-2.2) {RepeatedFormatError};
+\node[state] (grd) at (0,-4.4) {Graded};
+\node[state] (yes) at (-2.6,-6.3) {Resolved};
+\node[state] (no) at (2.6,-6.3) {Not resolved};
+\draw[arr] (start) -- (run);
+\draw[arr] (run.west) -| node[above,pos=0.3,font=\footnotesize]{agent submits} (sub.north);
+\draw[arr] (run) -- node[right,font=\footnotesize,align=left]{50 steps or 30 minutes} (lim);
+\draw[arr] (run.east) -| node[above,pos=0.3,font=\footnotesize]{repeated bad tool calls} (fmt.north);
+\draw[arr] (sub.south) |- (grd.west);
+\draw[arr] (lim) -- node[right,font=\footnotesize]{final patch} (grd);
+\draw[arr] (fmt.south) |- (grd.east);
+\draw[arr] (grd) -- node[above,sloped,font=\footnotesize]{all tests pass} (yes);
+\draw[arr] (grd) -- node[above,sloped,font=\footnotesize]{otherwise} (no);
+\end{tikzpicture}

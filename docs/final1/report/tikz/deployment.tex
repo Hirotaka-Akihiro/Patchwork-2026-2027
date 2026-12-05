@@ -1,6 +1,6 @@
 % Deployment (UML-style nodes) during an experiment.
 \begin{tikzpicture}[font=\small,node distance=5mm]
-\node[box,text width=3.3cm] (vllm) {\textbf{vLLM server}\\Qwen3.8-27B (4-bit)\\OpenAI-compatible HTTP};
+\node[box,text width=3.3cm] (vllm) {\textbf{vLLM server}\\Qwen3.8-27B (4-bit)\\HTTP interface};
 \node[box,text width=3.3cm,right=8mm of vllm] (agentp) {\textbf{Agent runner}\\mini-swe-agent loop\\+ harness};
 \node[box,text width=3.3cm,below=of agentp] (worker) {\textbf{Tool worker}\\M2 graph tools\\M3 \texttt{readCode}/\texttt{editCode}};
 \node[box,text width=3.3cm,below=of vllm] (gpu) {RTX 3090 GPU\\24\,GB memory};

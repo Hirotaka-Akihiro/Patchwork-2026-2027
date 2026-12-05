@@ -53,12 +53,19 @@ TC-19 & Build the agent command for every configuration & No retrieved code in a
 
 \section{Test Results}
 \label{sec:test-results}
-\textbf{Continuous integration.} Every push to GitHub runs four checks (\path{.github/workflows/ci.yml}): Ruff lint, Ruff format check, Pyright type check, and the test suite. On commit \texttt{e9ccac4}, the last commit that changed code or tests, the pipeline reported 0 lint errors, 0 formatting differences, 0 type errors, and \textbf{758 tests passed and 1 skipped} out of 759. Up to that commit, 224 of 230 recorded pipeline runs succeeded. The four failures whose logs are still available were caused by lint errors (lines too long) and type errors, each fixed in a later commit.
+\textbf{Continuous integration.} Every push to GitHub runs four checks in order (\path{.github/workflows/ci.yml}; Figure~\ref{fig:ci}): Ruff lint, Ruff format check, Pyright type check, and the test suite.
 
-\textbf{Graph build.} Table~\ref{tab:m1-build} gives M1's output and build time on the current code (\path{benchmarks/results/final1-m1-*.json}), measured three times each on a laptop with an Intel Core i5-1235U processor and 16\,GB memory.
+\begin{figure}[H]\centering
+\input{tikz/ci-pipeline}
+\caption{Checks run by the continuous integration pipeline on every push.}\label{fig:ci}
+\end{figure}
+
+ On commit \texttt{e9ccac4}, the last commit that changed code or tests, the pipeline reported 0 lint errors, 0 formatting differences, 0 type errors, and \textbf{758 tests passed and 1 skipped} out of 759. Up to that commit, 224 of 230 recorded pipeline runs succeeded. The four failures whose logs are still available were caused by lint errors (lines too long) and type errors, each fixed in a later commit.
+
+\textbf{Graph build.} Table~\ref{tab:m1-build} gives M1's output and build time (\path{benchmarks/results/final1-m1-*.json}), measured three times each on a laptop with an Intel Core i5-1235U processor and 16\,GB memory.
 
 \begin{table}[H]\centering
-\caption{M1 graph size and build time on the current code.}\label{tab:m1-build}
+\caption{M1 graph size and build time.}\label{tab:m1-build}
 \begin{tabularx}{\linewidth}{@{}Xrrrr@{}}
 \toprule Repository & Files & Nodes & Links & Build time\\\midrule
 Requests & 37 & 1,273 & 3,962 & 0.18--0.19\,s\\
@@ -72,7 +79,7 @@ Both builds read every file without skipping any. The Requests build meets the N
 \section{Acceptance Testing / Validation}
 \label{sec:acceptance}
 \subsection{Purpose and Protocol}
-The experiment answers one question: \textit{does giving a coding agent Patchwork's graph tools or guarded editing tools change how many real issues it resolves?} It compares the four configurations of Table~\ref{tab:arms} on 28 tasks from the March 2026 release of SWE-rebench. Each configuration was run on every task with three random seeds (42, 43 and 44), giving $28 \times 4 \times 3 = 336$ runs. A run counts as \textit{resolved} when all of the task's target tests pass and all previously passing tests still pass. The runs took 34.7 hours in total (6.2 minutes on average).
+The experiment answers one question: \textit{does giving a coding agent Patchwork's graph tools or guarded editing tools change how many real issues it resolves?} It compares the four configurations of Figure~\ref{fig:arms} on 28 tasks from the March 2026 release of SWE-rebench. Each configuration was run on every task with three random seeds (42, 43 and 44), giving $28 \times 4 \times 3 = 336$ runs. A run counts as \textit{resolved} when all of the task's target tests pass and all previously passing tests still pass. The runs took 34.7 hours in total (6.2 minutes on average).
 
 The raw trajectories confirm the controls: all 336 runs received the same system prompt, the task prompt was identical across the four configurations for every task and seed, and no run contained retrieved code in its prompt. Every statistic below is produced by \path{scripts/final1_report_numbers.py} from the saved run logs and stored in \path{benchmarks/results/final1_report_numbers.json}.
 
@@ -93,27 +100,27 @@ Full System & 17 & 15 & 14 & 46 (54.8\%) & 39.3--69.0\%\\\bottomrule
 \begin{figure}[H]\centering
 \begin{tikzpicture}
 \begin{axis}[
-  width=0.92\linewidth, height=6.2cm,
-  ybar, bar width=16pt, ymin=0, ymax=80,
+  width=0.92\linewidth, height=6.4cm,
+  ymin=0, ymax=80,
   ylabel={Tasks resolved (\%)},
   symbolic x coords={Baseline,Graph Tools,Guarded Editing,Full System},
-  xtick=data, enlarge x limits=0.18,
+  xtick=data, enlarge x limits=0.15,
   ymajorgrids, grid style={gray!25},
-  legend style={at={(0.5,1.03)},anchor=south,legend columns=4,font=\footnotesize},
+  legend style={at={(0.5,1.03)},anchor=south,legend columns=4,font=\footnotesize,/tikz/every even column/.append style={column sep=6pt}},
   tick label style={font=\footnotesize}, label style={font=\small},
 ]
-\addplot[fill=gray!35,draw=black,error bars/.cd,y dir=both,y explicit]
+\addplot[ybar,bar width=16pt,bar shift=0pt,fill=gray!35,draw=black,area legend,error bars/.cd,y dir=both,y explicit]
   coordinates {(Baseline,47.6) += (0,14.3) -= (0,14.3) (Graph Tools,54.8) += (0,14.2) -= (0,15.5) (Guarded Editing,44.0) += (0,16.7) -= (0,15.4) (Full System,54.8) += (0,14.2) -= (0,15.5)};
 \addlegendentry{All seeds (95\% interval)}
-\addplot[only marks,mark=o,mark size=2.6pt,xshift=-5pt] coordinates {(Baseline,46.4) (Graph Tools,50.0) (Guarded Editing,42.9) (Full System,60.7)};
+\addplot[only marks,mark=o,mark size=2.4pt,xshift=17pt] coordinates {(Baseline,46.4) (Graph Tools,50.0) (Guarded Editing,42.9) (Full System,60.7)};
 \addlegendentry{Seed 42}
-\addplot[only marks,mark=square,mark size=2.4pt] coordinates {(Baseline,39.3) (Graph Tools,71.4) (Guarded Editing,42.9) (Full System,53.6)};
+\addplot[only marks,mark=square,mark size=2.2pt,xshift=25pt] coordinates {(Baseline,39.3) (Graph Tools,71.4) (Guarded Editing,42.9) (Full System,53.6)};
 \addlegendentry{Seed 43}
-\addplot[only marks,mark=triangle,mark size=3pt,xshift=5pt] coordinates {(Baseline,57.1) (Graph Tools,42.9) (Guarded Editing,46.4) (Full System,50.0)};
+\addplot[only marks,mark=triangle,mark size=2.8pt,xshift=33pt] coordinates {(Baseline,57.1) (Graph Tools,42.9) (Guarded Editing,46.4) (Full System,50.0)};
 \addlegendentry{Seed 44}
 \end{axis}
 \end{tikzpicture}
-\caption{Share of tasks resolved by each configuration, over all seeds (bars) and for each seed (markers). Error bars show the 95\% interval from Table~\ref{tab:results}.}\label{fig:results}
+\caption{Share of tasks resolved by each configuration, over all seeds (bars) and for each seed (markers to the right of each bar). Error bars show the 95\% interval from Table~\ref{tab:results}.}\label{fig:results}
 \end{figure}
 
 \subsection{Effect of Each Tool Set}
@@ -135,6 +142,11 @@ Test with each seed as one repetition, $p$ & 0.37 & 0.62\\
 Smallest effect detectable with 80\% power (tasks only) & 7.4 & 11.6\\\bottomrule
 \end{tabularx}
 \end{table}
+\begin{figure}[H]\centering
+\input{tikz/seed-effects}
+\caption{Effect of each tool set in each seed (open markers) and over all seeds (filled marker). The Graph Tools effect changes sign between seeds.}\label{fig:seed-effects}
+\end{figure}
+
 The interaction between the two tool sets is $+1.8$ points (95\% interval $-5.4$ to $+8.9$), and the Full System differs from the Baseline by $+7.1$ points ($-3.6$ to $+17.9$).
 
 \textbf{What the numbers show.}
@@ -165,7 +177,12 @@ Of the 336 runs, 185 ended with the agent submitting, 139 (41.4\%) were stopped 
 
 The graph-tool gain does not come from runs that used the tools. Compared with the same task and seed without graph tools, runs that called \texttt{search\_entity} resolved 2.4 points more tasks (84 runs), while runs that never called it resolved 15.5 points more (84 runs). The experiment cannot tell whether the remaining difference is caused by the tool list in the prompt changing the agent's behaviour, or by chance.
 
-\textbf{Guarded editor.} \texttt{editCode} was used in 73 of 84 Guarded Editing runs and 71 of 84 Full System runs. Of its 385 calls, 227 (59.0\%) were applied, 127 (33.0\%) were rejected because the selector did not name a function or class, and 31 (8.1\%) failed for other reasons: 19 were rejected by the compile check before writing, 3 had an ambiguous selector, and 9 were other tool errors. In 60 calls the agent passed several lines of code as the selector instead of a name; all 60 failed. The tool's description of the selector parameter is the four words ``Target symbol to match.''
+\textbf{Guarded editor.} \texttt{editCode} was used in 73 of 84 Guarded Editing runs and 71 of 84 Full System runs. Of its 385 calls, 227 (59.0\%) were applied, 127 (33.0\%) were rejected because the selector did not name a function or class, and 31 (8.1\%) failed for other reasons: 19 were rejected by the compile check before writing, 3 had an ambiguous selector, and 9 were other tool errors. In 60 calls the agent passed several lines of code as the selector instead of a name; all 60 failed. The tool's description of the selector parameter is the four words ``Target symbol to match.'' Figure~\ref{fig:edit-outcomes} shows the outcome of every call.
+
+\begin{figure}[H]\centering
+\input{tikz/edit-outcomes}
+\caption{Outcome of the 385 \texttt{editCode} calls.}\label{fig:edit-outcomes}
+\end{figure}
 
 These failures had little effect on the results (Table~\ref{tab:editor-effect}). Failed edit calls used 2.3\% of all steps in the editing configurations. Runs with at least one selector failure resolved slightly more tasks than the same task and seed without the editor. The editor's selector design is a usability problem but does not explain the guarded-editing result.
 
@@ -181,18 +198,12 @@ Used it, at least one selector failure & 103 & 48.5\% & 45.6\%\\\bottomrule
 
 \subsection{Why Runs Failed}
 \label{sec:failure-analysis}
-Of the 336 runs, 167 did not resolve their task. The benchmark's reference fixes are not stored with the runs, so this analysis takes the files a fix needs from the runs that did resolve the task: a file other than a test counts as \emph{needed} if every resolved run of that task changed it. This is possible for the 24 tasks that at least one run resolved; failed runs on the other four tasks are counted separately. Table~\ref{tab:failures} sorts the failed runs.
+Of the 336 runs, 167 did not resolve their task. The benchmark's reference fixes are not stored with the runs, so this analysis takes the files a fix needs from the runs that did resolve the task: a file other than a test counts as \emph{needed} if every resolved run of that task changed it. This is possible for the 24 tasks that at least one run resolved; failed runs on the other four tasks are counted separately. Figure~\ref{fig:failures} sorts all 336 runs.
 
-\begin{table}[H]\centering
-\caption{Why the 167 failed runs failed.}\label{tab:failures}
-\begin{tabularx}{\linewidth}{@{}Xr@{}}
-\toprule What the failed run did & Runs\\\midrule
-Changed every needed file, but the tests still failed & 87\\
-Missed at least one needed file & 17\\
-Made no change, or changed only test files & 15\\
-Task not resolved by any run, so the needed files are unknown & 48\\\bottomrule
-\end{tabularx}
-\end{table}
+\begin{figure}[H]\centering
+\input{tikz/failure-tree}
+\caption{Why runs failed. The largest group of failed runs (shaded) changed the right files but made the wrong change.}\label{fig:failures}
+\end{figure}
 
 Of the 104 failed runs that changed code on a task that some run resolved, 87 changed every needed file: the agent worked in the right place, but its change was wrong. Missing a needed file was rare, and it was not rarer with the graph tools: Baseline 4 of 27 such runs, Graph Tools 5 of 24, Guarded Editing 5 of 29, Full System 3 of 24. The agent also found the code early. In the 288 runs on these 24 tasks, the median first step at which the agent named a needed file was step 2 with the graph tools and step 3 without them, out of about 40 steps per run, and every run named one at some point.
 

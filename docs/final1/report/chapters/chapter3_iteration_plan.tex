@@ -21,19 +21,24 @@ Table~\ref{tab:actions} summarizes how each action was addressed. Appendix~\ref{
 
 \begin{table}[H]\centering
 \caption{Summary of actions and responses.}\label{tab:actions}
-\begin{tabularx}{\linewidth}{@{}p{.07\linewidth}>{\raggedright\arraybackslash}Xp{.17\linewidth}@{}}
+\begin{tabularx}{\linewidth}{@{}p{.08\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{.17\linewidth}@{}}
 \toprule ID & Response & Status\\\midrule
 P1 & No paid service is used. The language model runs on a local graphics card, and all other tools are open source. & Closed\\
 P2 & Localization is measured with File@k and Mean Reciprocal Rank with bootstrap confidence intervals; end-to-end repair is measured as the share of tasks resolved by the project's own tests, with repeated runs and statistical tests (Chapter~\ref{ch:testing}). & Closed\\
 P3 & A controlled experiment compares a plain shell-only agent (the baseline) with agents that also have Patchwork's tools, on the same tasks and model (Section~\ref{sec:acceptance}). & Closed for FYP-1; extended in FYP-2\\
 M1-A & The report is rewritten in plain language; each module starts with a short description of what it does; technical terms are defined on first use. & Closed\\
-M1-B & Design diagrams are redrawn in simpler form and new diagrams are added (Chapter~\ref{ch:design}). & Closed\\
+M1-B & Design diagrams are redrawn in simpler form, and diagrams are added to explain each module, the experiment and the results (Chapters~\ref{ch:introduction}--\ref{ch:fyp2-plan}). & Closed\\
 M1-C & Worked examples are added for M1, M2 and M3 (Sections~\ref{sec:it1-demo} and~\ref{sec:it2-demo}). & Closed\\\bottomrule
 \end{tabularx}
 \end{table}
 
 \section{Iteration Strategy}
-The project is built in four iterations. Each iteration ends with working, tested software before the next one starts.
+The project is built in four iterations (Figure~\ref{fig:iterations}). Each iteration ends with working, tested software before the next one starts.
+
+\begin{figure}[H]\centering
+\input{tikz/iterations}
+\caption{The four iterations and the evaluation milestones.}\label{fig:iterations}
+\end{figure}
 \begin{enumerate}
 \item \textbf{Iteration 1 (FYP-1, up to Mid-1):} M1 code graph and M2 ranking.
 \item \textbf{Iteration 2 (FYP-1, Mid-1 to Final-1):} M2 agent tools, M3 guarded editing and test sandbox, the evaluation harness, and the two-factor experiment.
@@ -93,4 +98,4 @@ There is no delay against the Mid-1 plan. Table~\ref{tab:changes} lists the desi
 \textbf{Documents:} Mid-1 documents frozen; Final-1 documents kept separately (CHG-06) & The handbook does not permit overwriting Mid-1 deliverables. & The Mid-1 baseline remains available for comparison. & Not required\\\bottomrule
 \end{longtable}
 
-The two-factor experiment of FYP-1 is not a change of scope: the Mid-1 plan scheduled the three-factor experiment, which needs M4, for FYP-2 (a pilot at Mid-2 and the full study at Final-2), and that schedule is unchanged. The three design changes were explained to the supervisor in writing, including that the tools' function and purpose were unchanged and only the way they are offered to the agent changed, and the supervisor approved them on 5 December 2026. Changes to the run procedure and to document versioning do not affect scope, architecture or acceptance criteria and are recorded without approval. The bug fixes recorded in the same log (CHG-01 to CHG-03) do not change the design and are listed with the other defects in Section~\ref{sec:defects}.
+The two-factor experiment of FYP-1 is not a change of scope: the Mid-1 plan scheduled the three-factor experiment, which needs M4, for FYP-2, and that schedule is unchanged. The three design changes keep the purpose of each tool and change only how the tools are offered to the agent; the supervisor approved them in writing on 5 December 2026. Changes to the run procedure and to document versioning do not affect scope, architecture or acceptance criteria and are recorded without approval. The bug fixes recorded in the same log (CHG-01 to CHG-03) do not change the design and are listed with the other defects in Section~\ref{sec:defects}.

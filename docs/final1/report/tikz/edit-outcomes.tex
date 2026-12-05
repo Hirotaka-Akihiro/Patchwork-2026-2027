@@ -1,0 +1,16 @@
+% Outcome of the 385 editCode calls.
+\begin{tikzpicture}
+\begin{axis}[
+  xbar, width=0.85\linewidth, height=5.4cm,
+  xmin=0, xmax=270, bar width=11pt,
+  symbolic y coords={Other tool error,Ambiguous selector,Rejected by compile check,Selector not found,Applied},
+  ytick=data,
+  xlabel={Number of \texttt{editCode} calls (385 in total)},
+  nodes near coords, nodes near coords style={font=\footnotesize},
+  xmajorgrids, grid style={gray!25},
+  tick label style={font=\footnotesize}, label style={font=\small},
+  enlarge y limits=0.15,
+]
+\addplot[fill=gray!35,draw=black] coordinates {(227,Applied) (127,Selector not found) (19,Rejected by compile check) (3,Ambiguous selector) (9,Other tool error)};
+\end{axis}
+\end{tikzpicture}

@@ -1,0 +1,15 @@
+% How the 28 tasks were selected.
+\begin{tikzpicture}[font=\small,node distance=7mm,
+  st/.style={box,text width=7.0cm}]
+\node[store,text width=7.0cm,align=center] (all) {SWE-rebench, March 2026 release: 110 tasks};
+\node[st,below=of all] (filt) {Keep tasks whose reference fix changes at least 2 files and that have at least 1 target test and at most 400 existing tests; one task per repository; newest first};
+\node[st,below=of filt] (walk) {Take the candidates in order: 34 checked};
+\node[st,below=of walk] (gold) {Run the reference fix in the local environment: do its tests pass?};
+\node[store,text width=3.0cm,align=center,fill=gray!12,below=of gold] (ok) {\textbf{28 admitted}};
+\node[box,text width=2.4cm,right=12mm of gold] (bad) {6 excluded};
+\draw[arr] (all) -- (filt);
+\draw[arr] (filt) -- (walk);
+\draw[arr] (walk) -- (gold);
+\draw[arr] (gold) -- node[right,font=\footnotesize]{yes} (ok);
+\draw[arr] (gold) -- node[above,font=\footnotesize]{no} (bad);
+\end{tikzpicture}

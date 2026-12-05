@@ -1,0 +1,15 @@
+% The 2x2 experiment design.
+\begin{tikzpicture}[font=\small,
+  cell/.style={draw,minimum width=4.6cm,minimum height=1.9cm,text width=4.3cm,align=center}]
+\node[cell] (b)  at (0,0)      {\textbf{Baseline}\\\texttt{bash}};
+\node[cell] (ge) at (4.6,0)    {\textbf{Guarded Editing}\\\texttt{bash}, \texttt{readCode},\\\texttt{editCode}};
+\node[cell] (gt) at (0,-1.9)   {\textbf{Graph Tools}\\\texttt{bash}, \texttt{search\_entity},\\\texttt{traverse\_graph}};
+\node[cell,fill=gray!12] (fs) at (4.6,-1.9) {\textbf{Full System}\\all five tools};
+\node[font=\small\bfseries] at (2.3,1.65) {Guarded Editing};
+\node[font=\footnotesize] at (0,1.15) {off};
+\node[font=\footnotesize] at (4.6,1.15) {on};
+\node[font=\small\bfseries,rotate=90] at (-3.25,-0.95) {Graph Tools};
+\node[font=\footnotesize] at (-2.65,0) {off};
+\node[font=\footnotesize] at (-2.65,-1.9) {on};
+\node[font=\footnotesize,align=center,text width=9.2cm] at (2.3,-3.45) {Same in all four: model, system prompt, task prompt,\\step limit (50), time limit (30 min), tasks and seeds.};
+\end{tikzpicture}

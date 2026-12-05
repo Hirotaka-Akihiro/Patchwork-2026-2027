@@ -1,0 +1,19 @@
+% Checks run on every push.
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[font=\small,
+  c/.style={box,minimum width=2.3cm,minimum height=1.0cm,text width=2.2cm}]
+\node[store,minimum width=2.0cm,minimum height=1.0cm] (push) at (0,0) {Push to\\GitHub};
+\node[c] (lint) at (2.9,0)  {Ruff lint\\(\texttt{ruff check})};
+\node[c] (fmt)  at (5.8,0)  {Ruff format\\check};
+\node[c] (typ)  at (8.7,0)  {Pyright\\type check};
+\node[c] (tst)  at (11.6,0) {Test suite\\(\texttt{pytest})};
+\node[box,minimum width=2.0cm,minimum height=1.0cm,fill=gray!12] (pass) at (14.9,0) {Pass};
+\node[box,minimum width=9.8cm,fill=gray!12] (fail) at (7.25,-1.9) {Fail: the change is fixed in a new commit};
+\draw[arr] (push) -- (lint);
+\draw[arr] (lint) -- (fmt);
+\draw[arr] (fmt) -- (typ);
+\draw[arr] (typ) -- (tst);
+\draw[arr] (tst) -- node[above,font=\footnotesize]{all OK} (pass);
+\foreach \x in {lint,fmt,typ,tst} \draw[darr] (\x.south) -- (\x.south |- fail.north);
+\node[font=\footnotesize,anchor=west] at (11.75,-1.0) {any error};
+\end{tikzpicture}}

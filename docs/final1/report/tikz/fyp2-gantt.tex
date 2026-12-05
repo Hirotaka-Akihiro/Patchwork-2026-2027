@@ -1,0 +1,27 @@
+% FYP-2 timeline by week.
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[font=\footnotesize,x=0.62cm,y=0.75cm]
+% week grid
+\foreach \w in {1,...,15} {
+  \node at (\w-0.5,0.6) {\w};
+  \draw[gray!30] (\w,0.2) -- (\w,-8.2);
+}
+\draw[gray!30] (0,0.2) -- (0,-8.2);
+\node[anchor=east,font=\footnotesize\bfseries] at (-0.2,0.6) {Week};
+\foreach \y/\s/\e/\l in {
+  1/0/3/{\texttt{editCode} and graph-tool improvements},
+  2/0/3/{M4 trace parsing and mapping to the graph},
+  3/3/6/{M4 diagnosis, repair attempts and tests},
+  4/3/6/{Pre-registration of the experiment},
+  5/6/8/{Pilot experiment},
+  6/8/12/{Full experiment},
+  7/12/14/{Statistical analysis; packaging and deployment},
+  8/14/15/{Final report, poster}} {
+  \node[anchor=east,text width=6.2cm,align=right] at (-0.2,-\y+0.5) {\l};
+  \fill[gray!45] (\s,-\y+0.2) rectangle (\e,-\y+0.8);
+}
+\foreach \x/\l in {8/Mid-2,15/Final-2} {
+  \draw[thick] (\x,0.2) -- (\x,-8.2);
+  \node[below,font=\footnotesize\bfseries] at (\x,-8.2) {\l};
+}
+\end{tikzpicture}}

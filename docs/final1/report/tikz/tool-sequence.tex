@@ -1,16 +1,17 @@
 % Sequence diagram of one editCode call.
 \resizebox{\linewidth}{!}{%
 \begin{tikzpicture}[font=\footnotesize]
-\foreach \x/\n/\l in {0/ag/:Agent,4.2/cl/:Tool client\\(container),8.4/wk/:Tool worker\\(host),12.0/ed/:M3 editor}{
-  \node[box,align=center] (\n) at (\x,0) {\l};
-  \draw[dashed] (\n.south) -- ++(0,-7.0);
+\foreach \x/\n/\l in {0/ag/:Agent,4.6/cl/:Tool client\\(container),9.2/wk/:Tool worker\\(host),13.4/ed/:M3 editor}{
+  \node[box,align=center,minimum height=0.9cm] (\n) at (\x,0) {\l};
+  \draw[dashed,gray] (\n.south) -- ++(0,-7.6);
 }
-\draw[arr] (0,-1.0) -- node[above]{editCode(path, op, selector, code)} (4.2,-1.0);
-\draw[arr] (4.2,-1.8) -- node[above]{request + file copy} (8.4,-1.8);
-\draw[arr] (8.4,-2.6) -- node[above]{edit\_code(staged file)} (12.0,-2.6);
-\draw[arr] (12.0,-3.1) -- ++(0.6,0) |- node[right,pos=0.25,align=left]{find unit,\\apply edit} (12.0,-3.9);
-\draw[arr] (12.0,-4.3) -- ++(0.6,0) |- node[right,pos=0.25,align=left]{compile and\\scope checks} (12.0,-5.1);
-\draw[darr] (12.0,-5.6) -- node[above]{result (+ new file if applied)} (8.4,-5.6);
-\draw[darr] (8.4,-6.2) -- node[above]{result} (4.2,-6.2);
-\draw[darr] (4.2,-6.8) -- node[above]{message; file written back if applied} (0,-6.8);
+\draw[arr] (0,-1.4) -- node[above]{editCode(path, operation,} node[below]{selector, code)} (4.6,-1.4);
+\draw[arr] (4.6,-2.4) -- node[above]{request + copy of the file} (9.2,-2.4);
+\draw[arr] (9.2,-3.2) -- node[above]{edit\_code(copy)} (13.4,-3.2);
+\draw[arr] (13.4,-3.7) -- ++(0.6,0) |- node[right,pos=0.25,align=left]{find unit,\\apply edit} (13.4,-4.5);
+\draw[arr] (13.4,-4.9) -- ++(0.6,0) |- node[right,pos=0.25,align=left]{compile\\check} (13.4,-5.7);
+\draw[darr] (13.4,-6.2) -- node[above]{result + new file if applied} (9.2,-6.2);
+\draw[darr] (9.2,-6.8) -- node[above]{result} (4.6,-6.8);
+\draw[darr] (4.6,-7.4) -- node[above]{message to the agent} (0,-7.4);
+\node[font=\scriptsize,align=left,anchor=west] at (4.75,-7.85) {file written back into the\\container only if applied};
 \end{tikzpicture}}

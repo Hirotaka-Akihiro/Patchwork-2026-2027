@@ -1,0 +1,23 @@
+% Breakdown of the 336 runs and the 167 failed runs.
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[font=\small,
+  n/.style={box,text width=3.0cm,minimum height=1.05cm,font=\footnotesize},
+  key/.style={box,text width=3.0cm,minimum height=1.05cm,font=\footnotesize,fill=gray!18,line width=0.9pt}]
+\node[n] (all)  at (0,0)       {\textbf{336 runs}};
+\node[n] (ok)   at (-3.6,-1.7) {\textbf{169 resolved}};
+\node[n] (bad)  at (3.6,-1.7)  {\textbf{167 failed}};
+\node[n] (unk)  at (1.2,-3.5)  {\textbf{48} on tasks no run resolved\\(needed files unknown)};
+\node[n] (kn)   at (6.0,-3.5)  {\textbf{119} on tasks some run resolved};
+\node[n] (none) at (3.6,-5.4)  {\textbf{15} made no change, or changed only tests};
+\node[n] (chg)  at (8.4,-5.4)  {\textbf{104} changed code};
+\node[n] (miss) at (6.0,-7.3)  {\textbf{17} missed a needed file};
+\node[key] (wrong) at (10.8,-7.3) {\textbf{87} changed every needed file, but the change was wrong};
+\draw[arr] (all) -- (ok);
+\draw[arr] (all) -- (bad);
+\draw[arr] (bad) -- (unk);
+\draw[arr] (bad) -- (kn);
+\draw[arr] (kn) -- (none);
+\draw[arr] (kn) -- (chg);
+\draw[arr] (chg) -- (miss);
+\draw[arr] (chg) -- (wrong);
+\end{tikzpicture}}

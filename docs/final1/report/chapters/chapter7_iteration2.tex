@@ -17,20 +17,14 @@ UC-3 (search the graph), UC-4 (follow graph links), UC-5 (apply a guarded edit) 
 \section{Design}
 \textbf{Graph tools.} When a task starts, the tool worker builds an entity index from the task's repository using M1. \texttt{search\_entity} and \texttt{traverse\_graph} answer the agent's queries from this index.
 
-\textbf{Structured code tools.} \texttt{readCode} returns a whole function or class by name, a directory listing, or a line range. \texttt{editCode} changes a function or class named by a \textit{selector}. Every edit passes through the checks shown in Algorithm~\ref{alg:guarded-edit} before the file is written.
+\textbf{Structured code tools.} \texttt{readCode} returns a whole function or class by name, a directory listing, or a line range. \texttt{editCode} changes a function or class named by a \textit{selector}. Every edit passes through the checks shown in Figure~\ref{fig:edit-flow} before the file is written.
 
-\textbf{Experiment design.} The experiment has two factors, each switched on or off: \textit{Graph Tools} (\texttt{search\_entity} and \texttt{traverse\_graph}) and \textit{Guarded Editing} (\texttt{readCode} and \texttt{editCode}). This gives four configurations (Table~\ref{tab:arms}). All four always have the \texttt{bash} shell tool, and all four receive exactly the same prompt. The only difference between them is the list of tools the model is told about.
+\textbf{Experiment design.} The experiment has two factors, each switched on or off: \textit{Graph Tools} (\texttt{search\_entity} and \texttt{traverse\_graph}) and \textit{Guarded Editing} (\texttt{readCode} and \texttt{editCode}). This gives four configurations (Figure~\ref{fig:arms}). All four always have the \texttt{bash} shell tool, and all four receive exactly the same prompt. The only difference between them is the list of tools the model is told about.
 
-\begin{table}[H]\centering
-\caption{The four experimental configurations.}\label{tab:arms}
-\begin{tabularx}{\linewidth}{@{}p{.22\linewidth}p{.13\linewidth}p{.15\linewidth}X@{}}
-\toprule Configuration & Graph Tools & Guarded Editing & Tools available\\\midrule
-Baseline & off & off & \texttt{bash}\\
-Graph Tools & on & off & \texttt{bash}, \texttt{search\_entity}, \texttt{traverse\_graph}\\
-Guarded Editing & off & on & \texttt{bash}, \texttt{readCode}, \texttt{editCode}\\
-Full System & on & on & all five tools\\\bottomrule
-\end{tabularx}
-\end{table}
+\begin{figure}[H]\centering
+\input{tikz/factorial}
+\caption{The four experimental configurations and the tools each one receives.}\label{fig:arms}
+\end{figure}
 
 The system prompt given to every run is reproduced below. It does not mention any of Patchwork's tools.
 
@@ -74,7 +68,12 @@ uv run python scripts/final1_report_numbers.py
 
 \textbf{Sandbox.} Each agent run uses a container started from the task's official SWE-rebench image, with \texttt{--network none}, 4\,GB of memory and 2 CPUs. Grading runs the task's target tests and existing tests in a separate container.
 
-\textbf{Task selection.} Tasks come from the March 2026 release of SWE-rebench (110 tasks)~\cite{swerebench2025}. Candidates were filtered without looking at any agent result: at least two files changed by the reference fix, at least one target test, at most 400 existing tests, and one task per repository, ordered newest first. Each candidate was admitted only if the reference fix passes its tests in the local environment. Of the first 34 candidates, 6 failed this check and 28 were admitted.
+\textbf{Task selection.} Tasks come from the March 2026 release of SWE-rebench (110 tasks)~\cite{swerebench2025}. Candidates were filtered without looking at any agent result: at least two files changed by the reference fix, at least one target test, at most 400 existing tests, and one task per repository, ordered newest first. Each candidate was admitted only if the reference fix passes its tests in the local environment. Of the first 34 candidates, 6 failed this check and 28 were admitted (Figure~\ref{fig:task-selection}).
+
+\begin{figure}[H]\centering
+\input{tikz/task-selection}
+\caption{How the 28 tasks were selected. No agent result was used.}\label{fig:task-selection}
+\end{figure}
 
 \textbf{Run order.} Within each task the four configurations run one after another, in an order that rotates across tasks (a Latin square), so that each configuration runs first, second, third and fourth equally often.
 
@@ -85,10 +84,10 @@ uv run python scripts/final1_report_numbers.py
 \label{alg:guarded-edit}
 \REQUIRE Repository root; file path $p$; operation $o \in \{$insert, replace, removal$\}$; selector $s$; new code $c$.
 \ENSURE The file is changed only if every check passes.
-\IF{$p$ is outside the repository or is not a Python file}
+\IF{$p$ is outside the repository or is not an existing file}
   \STATE Reject: invalid path.
 \ENDIF
-\STATE Parse the file and find the unit named $s$.
+\STATE Parse the file (reject if it does not parse) and find the unit named $s$.
 \IF{no unit matches}
   \STATE Reject: ``Selector not found'', and list the available names.
 \ELSIF{more than one unit matches}
@@ -102,6 +101,11 @@ uv run python scripts/final1_report_numbers.py
 \RETURN ``Applied'' with the changed line range.
 \end{reportalgorithm}
 
+\begin{figure}[H]\centering
+\input{tikz/edit-flow}
+\caption{Checks inside one \texttt{editCode} call. Every rejection leaves the file unchanged.}\label{fig:edit-flow}
+\end{figure}
+
 \textbf{What the compile check does not catch.} \texttt{editCode} follows CodeStruct's editing algorithm, which checks syntax only. A change can be valid Python and still damage the file: replacing a class header with an \texttt{if} statement, for example, compiles but moves the class's other methods into the \texttt{if} block. M3 already contains a scope check for this case, used by its earlier edit command (TC-15), but \texttt{editCode} does not apply it. Applying it to \texttt{editCode} is planned for FYP-2.
 
 \textbf{Why rotate the run order.} The model server's state changes during a long experiment. Rotating the order spreads any such drift evenly over the four configurations.
@@ -111,23 +115,22 @@ LibCST~\cite{libcst} for syntax-preserving edits; Python's built-in compiler for
 
 \section{Demonstration Evidence}
 \label{sec:it2-demo}
-The following outputs were produced by the current code on the example repository of Section~\ref{sec:it1-demo}.
+The outputs below are for the example repository of Section~\ref{sec:it1-demo}.
 
 \textbf{Searching and following links.} A search for the word ``total'' returns three entities: the module, whose first line contains the word, and both functions, \texttt{calculate\_total} before \texttt{checkout}. Following the links of \texttt{checkout} shows its call to \texttt{calculate\_total}.
 
 \begin{reportcode}{Graph tool output}
 \begin{lstlisting}[numbers=none]
 > search_entity(query="total")
-pricing.py [module, L1-L1] -- def calculate_total(price, quantity):
-pricing.py:calculate_total [function, L1-L2] -- def calculate_total(price, quantity):
-pricing.py:checkout [function, L5-L6] -- def checkout(price):
+pricing.py [module, L1-L1] — def calculate_total(price, quantity):
+pricing.py:calculate_total [function, L1-L2] — def calculate_total(price, quantity):
+pricing.py:checkout [function, L5-L6] — def checkout(price):
 
 > traverse_graph(entity="pricing.py#checkout", direction="forward", hops=1)
-pricing.py:checkout [function, L5-L6] -- def checkout(price):
-    --calls--> pricing.py:calculate_total [function, L1-L2] -- def calculate_total(price, quantity):
+pricing.py:checkout [function, L5-L6] — def checkout(price):
+    --calls--> pricing.py:calculate_total [function, L1-L2] — def calculate_total(price, quantity):
 \end{lstlisting}
 \end{reportcode}
-The tools print a long dash where the listing shows \texttt{--}.
 
 \textbf{Rejected and accepted edits.} The first edit leaves a dangling \texttt{+} and is rejected by the compile check; the file is left unchanged. The second passes a multi-line code block as the selector instead of a name; the tool rejects it and lists the valid names. The third is valid and is applied.
 

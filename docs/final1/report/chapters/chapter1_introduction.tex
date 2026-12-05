@@ -10,6 +10,12 @@ Research has proposed three kinds of support that make such agents more effectiv
 \item \textbf{Guarded editing:} an editing tool that works on whole functions and classes and refuses any change that would break the syntax of the file.
 \item \textbf{Traceback repair:} a component that reads the error message of a failing test and points the agent to the code responsible for it.
 \end{enumerate}
+Figure~\ref{fig:agent-loop} shows the step of the agent's work that each technique supports.
+
+\begin{figure}[H]\centering
+\input{tikz/agent-loop}
+\caption{The three steps of fixing an issue and the technique that supports each step.}\label{fig:agent-loop}
+\end{figure}
 
 Each technique has been evaluated on its own, with the other two absent. Patchwork builds all three as separate modules that can be switched on and off, and measures their individual and combined effect on the same tasks, with the same model and the same limits. The project therefore has two parts: a set of working tools (a code-graph builder, a code search engine, a guarded editor, and a test sandbox), and a controlled experiment that measures what those tools change.
 

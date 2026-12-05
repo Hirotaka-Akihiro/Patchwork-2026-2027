@@ -9,37 +9,37 @@
     \draw (0,0.0) -- (-0.2,-0.3);
     \draw (0,0.0) -- (0.2,-0.3);
     \node[below,align=center] at (0,-0.32) {#3};
-    \coordinate (#1) at (0,0.2);
+    \coordinate (#1) at (0,0.28);
   \end{scope}}
-\draw[rounded corners=3pt] (-4.0,-5.0) rectangle (4.0,4.3);
-\node[font=\small\bfseries] at (0,3.95) {Patchwork};
+\draw[rounded corners=3pt] (-4.6,-5.0) rectangle (4.6,4.4);
+\node[font=\small\bfseries] at (0,4.05) {Patchwork};
 % left column: developer and researcher goals
-\node[usecase] (build) at (-1.95,3.0)  {Build code graph\\(UC-1)};
-\node[usecase] (rank)  at (-1.95,1.6)  {Rank code for issue\\(UC-2)};
-\node[usecase] (view)  at (-1.95,0.3)  {View graph in browser};
-\node[usecase] (exp)   at (-1.95,-2.3) {Run controlled\\experiment (UC-6)};
-\node[usecase] (stats) at (-1.95,-3.8) {Compute statistics};
+\node[usecase] (build) at (-2.45,3.1)  {Build code graph\\(UC-1)};
+\node[usecase] (rank)  at (-2.45,1.4)  {Rank code for issue\\(UC-2)};
+\node[usecase] (view)  at (-2.45,0.1)  {View graph in browser};
+\node[usecase] (exp)   at (-2.45,-2.0) {Run controlled\\experiment (UC-6)};
+\node[usecase] (stats) at (-2.45,-3.9) {Compute statistics};
 % right column: agent goals
-\node[usecase] (search) at (1.95,3.0)  {Search graph\\(UC-3)};
-\node[usecase] (trav)   at (1.95,1.8)  {Follow graph links\\(UC-4)};
-\node[usecase] (read)   at (1.95,0.6)  {Read code unit};
-\node[usecase] (edit)   at (1.95,-0.6) {Apply guarded edit\\(UC-5)};
-\node[usecase] (tests)  at (1.95,-1.8) {Run tests in sandbox};
-\node[usecase,dashed] (diag) at (1.95,-3.0) {Diagnose test failure\\(FYP-2)};
-\node[usecase,dashed] (mcp)  at (1.95,-4.2) {Use tools through\\MCP server (FYP-2)};
+\node[usecase] (search) at (2.45,3.1)  {Search graph\\(UC-3)};
+\node[usecase] (trav)   at (2.45,1.9)  {Follow graph links\\(UC-4)};
+\node[usecase] (read)   at (2.45,0.7)  {Read code unit};
+\node[usecase] (edit)   at (2.45,-0.5) {Apply guarded edit\\(UC-5)};
+\node[usecase,dashed] (diag) at (2.45,-1.7) {Diagnose test failure\\(FYP-2)};
+\node[usecase,dashed] (mcp)  at (2.45,-2.9) {Use tools through\\MCP server (FYP-2)};
+\node[usecase] (tests)  at (2.45,-4.2) {Run tests in sandbox};
 % actors
-\actor{dev}{-5.6,1.4}{Developer}
-\actor{res}{-5.6,-3.2}{Researcher}
-\actor{agent}{5.6,0.6}{Coding\\agent}
+\actor{dev}{-6.3,1.4}{Developer}
+\actor{res}{-6.3,-3.0}{Researcher}
+\actor{agent}{6.3,0.2}{Coding\\agent}
 % associations
-\draw (dev) -- (build.west);
-\draw (dev) -- (rank.west);
-\draw (dev) -- (view.west);
-\draw (res) -- (exp.west);
-\draw (res) -- (stats.west);
-\foreach \u in {search,trav,read,edit,diag,mcp} \draw (agent) -- (\u.east);
+\draw ($(dev)+(0.25,0)$) -- (build.west);
+\draw ($(dev)+(0.25,0)$) -- (rank.west);
+\draw ($(dev)+(0.25,0)$) -- (view.west);
+\draw ($(res)+(0.25,0)$) -- (exp.west);
+\draw ($(res)+(0.25,0)$) -- (stats.west);
+\foreach \u in {search,trav,read,edit,diag,mcp} \draw ($(agent)+(-0.25,0)$) -- (\u.east);
 % include relations
 \draw[darr] (rank.north) -- node[right,font=\scriptsize]{\guillemotleft include\guillemotright} (build.south);
-\draw[darr] (exp.north east) -- node[above,sloped,font=\scriptsize]{\guillemotleft include\guillemotright} (tests.west);
 \draw[darr] (exp.south) -- node[right,font=\scriptsize]{\guillemotleft include\guillemotright} (stats.north);
+\draw[darr] (exp.east) -- node[above,sloped,font=\scriptsize,pos=0.5]{\guillemotleft include\guillemotright} (tests.west);
 \end{tikzpicture}}

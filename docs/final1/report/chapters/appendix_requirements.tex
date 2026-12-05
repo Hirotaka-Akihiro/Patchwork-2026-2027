@@ -18,7 +18,6 @@ FR-2.5 & UC-2; Ranker & \path{m2_retrieval/eval.py}, \path{metrics.py} & \path{t
 FR-2.6 & UC-3; Graph tools & \path{m2_retrieval/graph_tools.py} & \path{tests/m2/test_graph_tools.py} & Four search levels, empty query rejected (TC-09). Met.\\
 FR-2.7 & UC-4; Graph tools & \path{m2_retrieval/graph_tools.py} & \path{tests/m2/test_graph_tools.py} & Depth limited to 1--2 (TC-17). Met.\\
 FR-3 & --- & --- & --- & Retired by CHG-10 (Table~\ref{tab:changes}).\\
-ef{sec:changes-fr}).\
 FR-4.1 & UC-5; Structured editor, Compile gate, Scope guard & \path{m3_editing/codestruct.py}, \path{compile_gate.py}, \path{editor.py} & \path{tests/m3/test_codestruct.py}, \path{test_editor.py}, \path{test_compile_gate.py} & Unsafe edits rejected, file unchanged (TC-11 to TC-15). Met.\\
 FR-4.2 & UC-6; Sandbox & \path{m3_editing/sandbox/} & \path{tests/m3/test_sandbox.py} & Network disabled; ``unavailable'' without Docker (TC-16). Met.\\
 FR-7.1 & UC-6; Agent runner, Tool bridge & \path{benchmarks/mswea_bridge.py}, \path{benchmarks/eval/factorial.py} & \path{tests/test_final1_eval.py}, \path{test_m3_bridge.py} & Tool sets per configuration; no injected context (TC-19). Met.\\

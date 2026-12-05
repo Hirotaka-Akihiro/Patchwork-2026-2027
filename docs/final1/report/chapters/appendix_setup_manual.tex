@@ -44,7 +44,7 @@ docker build -t patchwork-sandbox:final1 -f src/patchwork/m3_editing/sandbox/Doc
 docker compose -f web/docker-compose.yml up --build
 \end{lstlisting}
 \end{reportcode}
-Open \texttt{http://localhost:8765}. The first command builds the image in which the sandbox runs tests; the second builds and starts the front end. Without Docker, \texttt{uv run python -m web.server} starts the same front end at \texttt{http://127.0.0.1:8765}; steps 1--3 work, and step 4 reports that Docker is not running. Opening the address with \texttt{?show=find} (or \texttt{build}, \texttt{edit}, \texttt{test}, \texttt{runs}, \texttt{results}) runs that step straight away.
+Open \texttt{http://localhost:8765}. The first command builds the image in which the sandbox runs tests; the second builds and starts the front end, which is reachable from the same laptop only. The language model is not needed. \texttt{docker compose -f web/docker-compose.yml down} stops it. Without Docker, \texttt{uv run python -m web.server} starts the same front end at \texttt{http://127.0.0.1:8765}; steps 1--3 work, and step 4 reports that Docker is not running. Opening the address with \texttt{?show=find} (or \texttt{build}, \texttt{edit}, \texttt{test}, \texttt{runs}, \texttt{results}) runs that step straight away.
 
 \section*{Running the Experiment}
 \begin{enumerate}

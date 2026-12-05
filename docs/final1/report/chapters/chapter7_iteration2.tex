@@ -153,7 +153,7 @@ The FYP-1 system is deployed as a web-based front end that shows the system bein
 \begin{enumerate}
 \item \textbf{Build the code graph:} runs M1 and shows the counts of nodes and links and the graph itself.
 \item \textbf{Find the code for an issue:} runs the M2 ranker on an issue typed on the page, highlights the ranked code in the graph, and runs \texttt{search\_entity} and \texttt{traverse\_graph}.
-\item \textbf{Edit with safety checks:} runs \texttt{readCode} and \texttt{editCode}; a broken edit and a wrong selector are rejected with the file unchanged, and the correct fix is applied.
+\item \textbf{Edit with safety checks:} the user chooses a file and a function from lists, and then one of three things an agent might send to \texttt{editCode}: the function with one closing bracket missing, a line of code where the function's name should be (the most common agent mistake in the experiment), or the correct fix. The first two are rejected with the file unchanged; the fix is applied and shown as a diff. The page also shows exactly what was sent.
 \item \textbf{Run the tests in isolation:} runs the sample repository's tests in the Docker sandbox, before and after the fix.
 \end{enumerate}
 Two further pages, marked ``Recorded'', replay agent runs from the experiment's saved logs and show the experiment results. The sample repository, a small shop package, contains a real bug: its discount function multiplies by the discount rate instead of subtracting it, so three of its four tests fail until the fix is applied. Figures~\ref{fig:ui-find}--\ref{fig:ui-edit-fix} show the front end; further screens are in Appendix~\ref{app:diagrams}.

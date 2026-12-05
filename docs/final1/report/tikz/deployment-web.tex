@@ -1,0 +1,16 @@
+% FYP-1 deployment: the web front end in Docker on a local laptop.
+\begin{tikzpicture}[font=\small,node distance=6mm]
+\node[box,text width=2.7cm] (browser) {\textbf{Web browser}\\\texttt{localhost:8765}};
+\node[box,text width=4.1cm,right=12mm of browser] (web) {\textbf{Web container}\\\texttt{web/server.py} + page\\M1 graph builder\\M2 ranker and graph tools\\M3 \texttt{readCode}/\texttt{editCode}\\saved run logs (recorded pages)};
+\node[box,text width=4.1cm,below=14mm of web] (work) {\textbf{Working copy}\\\texttt{/tmp/patchwork-work}\\demo repository files};
+\node[box,text width=4.4cm,right=14mm of work] (sand) {\textbf{Sandbox container}\\\texttt{patchwork-sandbox:final1}\\runs the repository's tests\\no network, 4\,GB memory, 2 CPUs};
+\node[box,text width=3.0cm] (engine) at (sand |- web) {\textbf{Docker Engine}\\(Docker Desktop)};
+\begin{scope}[on background layer]
+\node[node3d,fit=(browser)(web)(work)(sand)(engine),inner sep=12pt,label={[font=\small\bfseries]above:Local laptop (Docker host, no language model needed)}] {};
+\end{scope}
+\draw[arr,<->] (browser) -- node[above,font=\scriptsize]{HTTP} (web);
+\draw[arr] (web) -- node[left,font=\scriptsize,align=right]{reads and\\edits files} (work);
+\draw[arr] (web) -- node[above,font=\scriptsize]{Docker socket} (engine);
+\draw[arr] (engine) -- node[right,font=\scriptsize]{starts} (sand);
+\draw[arr,<->] (work) -- node[above,font=\scriptsize]{mounted} (sand);
+\end{tikzpicture}

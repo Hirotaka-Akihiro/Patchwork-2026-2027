@@ -1,32 +1,34 @@
 \chapter{Detailed Requirements}
 \label{app:requirements}
 
-Table~\ref{tab:traceability} traces each requirement to the code that implements it, the tests that check it, and the evidence of its status. Paths under \path{src/} are relative to \path{src/patchwork/}.
+Table~\ref{tab:traceability} traces each requirement to its use case and design component (Table~\ref{tab:components}), the code that implements it, the tests that check it, and the evidence of its status. Paths under \path{src/} are relative to \path{src/patchwork/}.
 
-\begin{longtable}{@{}p{.10\linewidth}p{.24\linewidth}p{.26\linewidth}p{.32\linewidth}@{}}
+\begin{footnotesize}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{.08\linewidth}>{\raggedright\arraybackslash}p{.17\linewidth}>{\raggedright\arraybackslash}p{.21\linewidth}>{\raggedright\arraybackslash}p{.23\linewidth}>{\raggedright\arraybackslash}p{.23\linewidth}@{}}
 \caption{Requirements traceability matrix.}\label{tab:traceability}\\
-\toprule Req. & Code & Tests & Evidence and status\\\midrule\endfirsthead
-\toprule Req. & Code & Tests & Evidence and status\\\midrule\endhead
-FR-1.1 & \path{m1_graph/ingest.py} & \path{tests/m1/test_graph.py}, \path{test_builder.py} & Bad files skipped and reported (TC-02, TC-03). Met.\\
-FR-1.2 & \path{m1_graph/builder.py} & \path{tests/m1/test_builder.py}, \path{test_inherits.py} & C3 order (TC-04). Met.\\
-FR-1.3 & \path{m1_graph/builder.py} & \path{tests/m1/test_builder.py} & Ambiguous calls keep all candidates (TC-05). Met.\\
-FR-1.4 & \path{m1_graph/graph.py} & \path{tests/m1/test_graph.py} & Line-to-unit lookup. Met; used by M4 in FYP-2.\\
-FR-1.5 & \path{m1_graph/graph.py} & \path{tests/m1/test_graph.py}, \path{test_golden.py} & Identical hash on repeated builds (TC-01). Met.\\
-FR-2.1--2.4 & \path{m2_retrieval/seeds.py}, \path{rank.py} & \path{tests/m2/test_rank.py}, \path{test_networkx_parity.py}, \path{test_prepare_graph.py} & PageRank agrees with NetworkX (TC-06); errors on empty input (TC-07). Met.\\
-FR-2.5 & \path{m2_retrieval/eval.py}, \path{metrics.py} & \path{tests/m2/test_e1_acceptance.py} & File@1 0.70, MRR 0.512 (TC-08). Met.\\
-FR-2.6 & \path{m2_retrieval/graph_tools.py} & \path{tests/m2/test_graph_tools.py} & Four search levels, empty query rejected (TC-09). Met.\\
-FR-2.7 & \path{m2_retrieval/graph_tools.py} & \path{tests/m2/test_graph_tools.py} & Depth limited to 1--2 (TC-17). Met.\\
-FR-4.1 & \path{m3_editing/codestruct.py}, \path{compile_gate.py}, \path{editor.py} & \path{tests/m3/test_codestruct.py}, \path{test_editor.py}, \path{test_compile_gate.py} & Unsafe edits rejected, file unchanged (TC-11 to TC-15). Met.\\
-FR-4.2 & \path{m3_editing/sandbox/} & \path{tests/m3/test_sandbox.py} & Network disabled; ``unavailable'' without Docker (TC-16). Met.\\
-FR-7.1 & \path{benchmarks/mswea_bridge.py}, \path{benchmarks/eval/factorial.py} & \path{tests/test_final1_eval.py}, \path{test_m3_bridge.py} & Tool sets per configuration; no injected context (TC-19). Met.\\
-FR-7.2 & \path{scripts/run_lit4arm_seeds.py}, \path{benchmarks/eval/runner.py} & \path{tests/test_rebench_eval.py} & 336 runs with three seeds saved (Section~\ref{sec:acceptance}). Met.\\
-FR-7.3 & \path{.github/workflows/ci.yml} & --- & 739 passed, 1 skipped, 0 lint and type errors before the front end; 10 front-end tests pass locally. Met.\\
-FR-5.1--5.3 & planned \path{m4_repair/} & planned & FYP-2.\\
-FR-6.1--6.3 & planned & planned & FYP-2.\\
-NFR-1 & \path{m1_graph/} & --- & Not met on measurement laptop (Table~\ref{tab:m1-build}). Open.\\
-NFR-2 & \path{uv.lock}, \path{scripts/final1_report_numbers.py} & \path{tests/m1/test_golden.py} & Identical graphs; statistics recomputed from logs. Met.\\
-NFR-3 & \path{m3_editing/sandbox/}, \path{benchmarks/mswea_bridge.py} & \path{tests/m3/test_sandbox.py} & \texttt{--network none} for every run. Met.\\
-NFR-4 & \path{m2_retrieval/context.py} & \path{tests/m2/test_context.py} & Token budget enforced by the context tests. Met.\\
-NFR-5 & \path{m2_retrieval/} & \path{tests/m2/test_e1_acceptance.py} & Thresholds met (Table~\ref{tab:e1-issues}). Met.\\
-NFR-6 & \path{.github/workflows/ci.yml} & all & Met.\\\bottomrule
+\toprule Req. & Use case and design & Code & Tests & Evidence and status\\\midrule\endfirsthead
+\toprule Req. & Use case and design & Code & Tests & Evidence and status\\\midrule\endhead
+FR-1.1 & UC-1; Ingestion & \path{m1_graph/ingest.py} & \path{tests/m1/test_graph.py}, \path{test_builder.py} & Bad files skipped and reported (TC-02, TC-03). Met.\\
+FR-1.2 & UC-1; Graph builder & \path{m1_graph/builder.py} & \path{tests/m1/test_builder.py}, \path{test_inherits.py} & C3 order (TC-04). Met.\\
+FR-1.3 & UC-1; Graph builder & \path{m1_graph/builder.py} & \path{tests/m1/test_builder.py} & Ambiguous calls keep all candidates (TC-05). Met.\\
+FR-1.4 & UC-1; Graph model & \path{m1_graph/graph.py} & \path{tests/m1/test_graph.py} & Line-to-unit lookup. Met; used by M4 in FYP-2.\\
+FR-1.5 & UC-1; Graph model & \path{m1_graph/graph.py} & \path{tests/m1/test_graph.py}, \path{test_golden.py} & Identical hash on repeated builds (TC-01). Met.\\
+FR-2.1--2.4 & UC-2; Seed extraction, Ranker & \path{m2_retrieval/seeds.py}, \path{rank.py} & \path{tests/m2/test_rank.py}, \path{test_networkx_parity.py}, \path{test_prepare_graph.py} & PageRank agrees with NetworkX (TC-06); errors on empty input (TC-07). Met.\\
+FR-2.5 & UC-2; Ranker & \path{m2_retrieval/eval.py}, \path{metrics.py} & \path{tests/m2/test_e1_acceptance.py} & File@1 0.70, MRR 0.512 (TC-08). Met.\\
+FR-2.6 & UC-3; Graph tools & \path{m2_retrieval/graph_tools.py} & \path{tests/m2/test_graph_tools.py} & Four search levels, empty query rejected (TC-09). Met.\\
+FR-2.7 & UC-4; Graph tools & \path{m2_retrieval/graph_tools.py} & \path{tests/m2/test_graph_tools.py} & Depth limited to 1--2 (TC-17). Met.\\
+FR-4.1 & UC-5; Structured editor, Compile gate, Scope guard & \path{m3_editing/codestruct.py}, \path{compile_gate.py}, \path{editor.py} & \path{tests/m3/test_codestruct.py}, \path{test_editor.py}, \path{test_compile_gate.py} & Unsafe edits rejected, file unchanged (TC-11 to TC-15). Met.\\
+FR-4.2 & UC-6; Sandbox & \path{m3_editing/sandbox/} & \path{tests/m3/test_sandbox.py} & Network disabled; ``unavailable'' without Docker (TC-16). Met.\\
+FR-7.1 & UC-6; Agent runner, Tool bridge & \path{benchmarks/mswea_bridge.py}, \path{benchmarks/eval/factorial.py} & \path{tests/test_final1_eval.py}, \path{test_m3_bridge.py} & Tool sets per configuration; no injected context (TC-19). Met.\\
+FR-7.2 & UC-6; Harness and grader & \path{scripts/run_lit4arm_seeds.py}, \path{benchmarks/eval/runner.py} & \path{tests/test_rebench_eval.py} & 336 runs with three seeds saved (Section~\ref{sec:acceptance}). Met.\\
+FR-7.3 & --- ; continuous integration & \path{.github/workflows/ci.yml} & --- & 749 passed, 1 skipped, 0 lint and type errors. Met.\\
+FR-5.1--5.3 & M4 (Figure~\ref{fig:architecture}, dashed) & planned \path{m4_repair/} & planned & FYP-2.\\
+FR-6.1--6.3 & M5 (planned) & planned & planned & FYP-2.\\
+NFR-1 & UC-1; Graph builder & \path{m1_graph/} & --- & Not met on measurement laptop (Table~\ref{tab:m1-build}). Open.\\
+NFR-2 & UC-1, UC-6; Graph model, Harness & \path{uv.lock}, \path{scripts/final1_report_numbers.py} & \path{tests/m1/test_golden.py} & Identical graphs; statistics recomputed from logs. Met.\\
+NFR-3 & UC-6; Sandbox, Agent runner & \path{m3_editing/sandbox/}, \path{benchmarks/mswea_bridge.py} & \path{tests/m3/test_sandbox.py} & \texttt{--network none} for every run. Met.\\
+NFR-4 & UC-2; Context packer & \path{m2_retrieval/context.py} & \path{tests/m2/test_context.py} & Token budget enforced by the context tests. Met.\\
+NFR-5 & UC-2; Seed extraction, Ranker & \path{m2_retrieval/} & \path{tests/m2/test_e1_acceptance.py} & Thresholds met (Table~\ref{tab:e1-issues}). Met.\\
+NFR-6 & --- ; continuous integration & \path{.github/workflows/ci.yml} & all & Met.\\\bottomrule
 \end{longtable}
+\end{footnotesize}

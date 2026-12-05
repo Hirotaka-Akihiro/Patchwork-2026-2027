@@ -53,7 +53,7 @@ TC-19 & Build the agent command for every configuration & No retrieved code in a
 
 \section{Test Results}
 \label{sec:test-results}
-\textbf{Continuous integration.} Every push to GitHub runs four checks (\path{.github/workflows/ci.yml}): Ruff lint, Ruff format check, Pyright type check, and the test suite. On the last commit before the web front end was added, the pipeline reported 0 lint errors, 0 formatting differences, 0 type errors, and \textbf{739 tests passed and 1 skipped} out of 740. The 10 tests added with the web front end pass locally, and lint and formatting checks pass on the whole repository. Over the project's history, 220 of 226 recorded pipeline runs succeeded. The four failures whose logs are still available were caused by lint errors (lines too long) and type errors, each fixed in a later commit.
+\textbf{Continuous integration.} Every push to GitHub runs four checks (\path{.github/workflows/ci.yml}): Ruff lint, Ruff format check, Pyright type check, and the test suite. On the latest commit, which includes the web front end, the pipeline reported 0 lint errors, 0 formatting differences, 0 type errors, and \textbf{749 tests passed and 1 skipped} out of 750. Over the project's history, 221 of 227 recorded pipeline runs succeeded. The four failures whose logs are still available were caused by lint errors (lines too long) and type errors, each fixed in a later commit.
 
 \textbf{Graph build.} Table~\ref{tab:m1-build} gives M1's output and build time on the current code (\path{benchmarks/results/final1-m1-*.json}), measured on a laptop with an Intel Core i5-1235U processor and 16\,GB memory.
 

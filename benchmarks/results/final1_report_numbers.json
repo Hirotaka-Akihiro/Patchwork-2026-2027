@@ -330,5 +330,56 @@
       "runs": 84,
       "gain_vs_paired_run_pp": 15.5
     }
+  },
+  "failure_analysis": {
+    "definition": "needed files = non-test files changed by every resolved run of the task; tasks with no resolved run are counted separately",
+    "tasks_with_needed_files": 24,
+    "failed_runs": 167,
+    "failed_by_category": {
+      "changed_all_needed_files": 87,
+      "missed_a_needed_file": 17,
+      "no_code_change": 15,
+      "task_never_resolved": 48
+    },
+    "missed_a_needed_file_by_arm": {
+      "A1_react": {
+        "missed": 4,
+        "failed_runs_with_a_code_change": 27
+      },
+      "A2_context": {
+        "missed": 5,
+        "failed_runs_with_a_code_change": 24
+      },
+      "A3_edit": {
+        "missed": 5,
+        "failed_runs_with_a_code_change": 29
+      },
+      "A4_full": {
+        "missed": 3,
+        "failed_runs_with_a_code_change": 24
+      }
+    },
+    "first_step_naming_a_needed_file": {
+      "A1_react": {
+        "median": 3.0,
+        "runs": 72,
+        "never": 0
+      },
+      "A2_context": {
+        "median": 2.0,
+        "runs": 72,
+        "never": 0
+      },
+      "A3_edit": {
+        "median": 3.0,
+        "runs": 72,
+        "never": 0
+      },
+      "A4_full": {
+        "median": 2.0,
+        "runs": 72,
+        "never": 0
+      }
+    }
   }
 }

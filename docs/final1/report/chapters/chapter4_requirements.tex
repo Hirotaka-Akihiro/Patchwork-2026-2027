@@ -37,7 +37,7 @@ Actor & #3\\ Precondition & #4\\ Main flow & #5\\ Alternative flow & #6\\ Result
 \usecasetable{UC-6: Run the controlled experiment.}{tab:uc6}{Researcher}{Benchmark tasks downloaded; the language model served locally; Docker running.}{(1) The researcher starts the harness with a list of tasks, configurations and a seed. (2) For each task, the harness runs each configuration in a rotating order inside the task's container. (3) The harness grades each final patch with the task's tests. (4) The harness saves the full conversation and the grade of each run.}{A run that exceeds 50 steps or 30 minutes is stopped and graded on the code it has produced so far. Completed runs are cached so an interrupted experiment can resume.}{One record and one conversation log per run, followed by the statistical analysis.}
 
 \section{Functional Requirements}
-Requirement identifiers match the Software Requirements Specification (\path{docs/final1/srs.md}).
+Requirement identifiers match the Software Requirements Specification (\path{docs/final1/srs.md}). FR-3 (context assembly in the Mid-1 report) was retired by change CHG-10, when retrieved code stopped being inserted into the agent's prompt; its context packer remains a command-line tool (NFR-4), and its position check is test case TC-10.
 
 \subsection{Module 1: Code Graph}
 \begin{itemize}
@@ -85,7 +85,7 @@ Requirement identifiers match the Software Requirements Specification (\path{doc
 Every command prints a one-line \texttt{error:} message and exits with code 2 on invalid input, instead of a Python traceback. Graphs can be viewed in a self-contained HTML page. \textit{Status: met (21 command-line error tests).}
 
 \subsection{Performance}
-\textbf{NFR-1 (Graph build time).} Target in the Software Requirements Specification: under 0.2\,s for Requests (37 files) and under 1.5\,s for qutebrowser (419 files). \textit{Status: not met on the current code on the measurement laptop.} A full build (reading, parsing and constructing the graph) takes 1.1--1.6\,s for Requests and 9.0--9.3\,s for qutebrowser on a laptop with an Intel Core i5-1235U processor and 16\,GB memory (Section~\ref{sec:test-results}). The earlier figures of 0.081\,s and 0.907\,s were measured on an earlier version of M1 and counted only the graph construction step. Re-measurement on the project workstation and a decision on the target are recorded as an open item (Section~\ref{sec:defects}).
+\textbf{NFR-1 (Graph build time).} Target in the Software Requirements Specification: under 0.2\,s for Requests (37 files) and under 1.5\,s for qutebrowser (419 files). \textit{Status: met for Requests, not met for qutebrowser.} A full build (reading, parsing and constructing the graph) takes 0.18--0.19\,s for Requests and 2.9--3.5\,s for qutebrowser on a laptop with an Intel Core i5-1235U processor and 16\,GB memory (Section~\ref{sec:test-results}). Before a defect fix in Final-1 (Section~\ref{sec:defects}) the same builds took 1.1--1.6\,s and 9.0--9.3\,s. The earlier figures of 0.081\,s and 0.907\,s were measured on an earlier version of M1 and counted only the graph construction step. The qutebrowser build remains an open item (Section~\ref{sec:defects}).
 
 \textbf{NFR-5 (Localization quality).} File@1 $\geq 2/3$ and function Mean Reciprocal Rank $\geq 0.50$ on the ten Requests diagnostic issues. \textit{Status: met} (File@1 = 0.70, MRR = 0.512 on the current code).
 

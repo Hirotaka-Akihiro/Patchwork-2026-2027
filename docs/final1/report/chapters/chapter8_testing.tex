@@ -55,17 +55,17 @@ TC-19 & Build the agent command for every configuration & No retrieved code in a
 \label{sec:test-results}
 \textbf{Continuous integration.} Every push to GitHub runs four checks (\path{.github/workflows/ci.yml}): Ruff lint, Ruff format check, Pyright type check, and the test suite. On the latest commit, which includes the web front end, the pipeline reported 0 lint errors, 0 formatting differences, 0 type errors, and \textbf{758 tests passed and 1 skipped} out of 759. Over the project's history, 222 of 228 recorded pipeline runs succeeded. The four failures whose logs are still available were caused by lint errors (lines too long) and type errors, each fixed in a later commit.
 
-\textbf{Graph build.} Table~\ref{tab:m1-build} gives M1's output and build time on the current code (\path{benchmarks/results/final1-m1-*.json}), measured on a laptop with an Intel Core i5-1235U processor and 16\,GB memory.
+\textbf{Graph build.} Table~\ref{tab:m1-build} gives M1's output and build time on the current code (\path{benchmarks/results/final1-m1-*.json}), measured three times each on a laptop with an Intel Core i5-1235U processor and 16\,GB memory.
 
 \begin{table}[H]\centering
 \caption{M1 graph size and build time on the current code.}\label{tab:m1-build}
 \begin{tabularx}{\linewidth}{@{}Xrrrr@{}}
 \toprule Repository & Files & Nodes & Links & Build time\\\midrule
-Requests & 37 & 1,273 & 3,962 & 1.1--1.6\,s\\
-qutebrowser (commit \texttt{03fa938}) & 419 & 11,958 & 41,697 & 9.0--9.3\,s\\\bottomrule
+Requests & 37 & 1,273 & 3,962 & 0.18--0.19\,s\\
+qutebrowser (commit \texttt{03fa938}) & 419 & 11,958 & 41,697 & 2.9--3.5\,s\\\bottomrule
 \end{tabularx}
 \end{table}
-Both builds read every file without skipping any. Build times do not meet the NFR-1 target (Section~\ref{sec:defects}).
+Both builds read every file without skipping any. The Requests build meets the NFR-1 target of 0.2\,s; the qutebrowser build does not meet its target of 1.5\,s. Fixing a defect that recomputed every file's line positions for each node (Table~\ref{tab:defects}) cut the build times from 1.1--1.6\,s and 9.0--9.3\,s; the graphs produced before and after the fix are byte-identical.
 
 \textbf{Localization.} On the ten Requests issues: File@1 = 0.70, File@10 = 0.90, function Mean Reciprocal Rank = 0.512 (Section~\ref{sec:it1-demo}). Both NFR-5 thresholds are met.
 
@@ -179,6 +179,25 @@ Used it, at least one selector failure & 103 & 48.5\% & 45.6\%\\\bottomrule
 \end{tabularx}
 \end{table}
 
+\subsection{Why Runs Failed}
+\label{sec:failure-analysis}
+Of the 336 runs, 167 did not resolve their task. The benchmark's reference fixes are not stored with the runs, so this analysis takes the files a fix needs from the runs that did resolve the task: a file other than a test counts as \emph{needed} if every resolved run of that task changed it. This is possible for the 24 tasks that at least one run resolved; failed runs on the other four tasks are counted separately. Table~\ref{tab:failures} sorts the failed runs.
+
+\begin{table}[H]\centering
+\caption{Why the 167 failed runs failed.}\label{tab:failures}
+\begin{tabularx}{\linewidth}{@{}Xr@{}}
+\toprule What the failed run did & Runs\\\midrule
+Changed every needed file, but the tests still failed & 87\\
+Missed at least one needed file & 17\\
+Made no change to the code & 15\\
+Task not resolved by any run, so the needed files are unknown & 48\\\bottomrule
+\end{tabularx}
+\end{table}
+
+Of the 104 failed runs that changed code on a task that some run resolved, 87 changed every needed file: the agent worked in the right place, but its change was wrong. Missing a needed file was rare, and it was not rarer with the graph tools: Baseline 4 of 27 such runs, Graph Tools 5 of 24, Guarded Editing 5 of 29, Full System 3 of 24. The agent also found the code early. In the 288 runs on these 24 tasks, the median first step at which the agent named a needed file was step 2 with the graph tools and step 3 without them, out of about 40 steps per run, and every run named one at some point.
+
+In this experiment, finding the code to change was not what limited the agent; writing a correct change was. The graph tools help with the first problem, and the guarded editor prevents invalid syntax, which was rare (19 of 385 edit calls). This is consistent with neither tool set producing a reliable gain. It also supports M4 as the next module, because M4 gives the agent information about why its change fails the tests.
+
 \subsection{Example Runs}
 \begin{itemize}
 \item \textbf{Guarded edits applied, task resolved} (\texttt{celestoai\_\_smolvm-172}, seed 43, Full System). Three of four \texttt{editCode} calls were applied; one was rejected because the selector contained a line of code. All 8 target tests and all 94 existing tests passed. The run reached the step limit before the agent submitted.
@@ -206,7 +225,7 @@ Used it, at least one selector failure & 103 & 48.5\% & 45.6\%\\\bottomrule
 
 \section{Defects and Corrective Actions}
 \label{sec:defects}
-Defects are classified as S1 (blocker: container escape, file corruption or data leakage), S2 (critical: failed quality gate or broken command), S3 (major: recoverable tool or result problem) or S4 (minor: cosmetic). Table~\ref{tab:defects} lists the defects found in Iteration 2 and how each was fixed; each fix added a test that fails on the old code.
+Defects are classified as S1 (blocker: container escape, file corruption or data leakage), S2 (critical: failed quality gate or broken command), S3 (major: recoverable tool or result problem) or S4 (minor: cosmetic). Table~\ref{tab:defects} lists the defects found in Iteration 2 and how each was fixed.
 
 \begin{longtable}{@{}p{.30\linewidth}p{.06\linewidth}p{.40\linewidth}p{.14\linewidth}@{}}
 \caption{Defects found and fixed in Iteration 2.}\label{tab:defects}\\
@@ -219,12 +238,13 @@ Relative imports resolved against the wrong package & S3 & Correct the base of r
 Context packing could exceed the token budget for the first node & S3 & Enforce the budget in the truncation branch & \texttt{c7cf117}\\
 Grader crashed on non-UTF-8 test output & S2 & Decode container output as UTF-8 with replacement & \texttt{bb36263}\\
 Trajectory paths too long for Windows & S3 & Shorten stored paths & \texttt{eba2544}\\
-Entity index re-read each file for every signature (slow) & S4 & Read each file once & \texttt{5c7457e}\\\bottomrule
+Entity index re-read each file for every signature (slow) & S4 & Read each file once & \texttt{5c7457e}\\
+Graph build re-encoded the whole file for every node position (slow) & S3 & Compute each file's line positions once & \texttt{6647a9d}\\\bottomrule
 \end{longtable}
 
 Open items at Final-1:
 \begin{itemize}
-\item \textbf{NFR-1 build time (S3):} not met on the measurement laptop (Table~\ref{tab:m1-build}); to be re-measured on the project workstation and the target reviewed.
+\item \textbf{NFR-1 build time (S3):} met for Requests; the qutebrowser build takes 2.9--3.5\,s against a target of 1.5\,s (Table~\ref{tab:m1-build}). The remaining time will be profiled in FYP-2.
 \item \textbf{\texttt{editCode} selector usability (S3):} 33\% of calls failed on the selector; the tool description and error message will be improved in FYP-2.
 \item \textbf{Localization misses (S4):} the fixed function is not in the top ten for Requests issues 3659 and 6586.
 \end{itemize}

@@ -59,13 +59,13 @@ Open \texttt{http://localhost:8765}. The first command builds the image in which
 \section*{Configuration}
 \begin{table}[H]\centering
 \caption{Main experiment settings and where they are defined.}\label{tab:config}
-\begin{tabularx}{\linewidth}{@{}p{.30\linewidth}p{.22\linewidth}X@{}}
+\begin{tabularx}{\linewidth}{@{}p{.26\linewidth}>{\raggedright\arraybackslash}p{.22\linewidth}>{\raggedright\arraybackslash}X@{}}
 \toprule Setting & Value & Defined in\\\midrule
 Step limit & 50 & \path{scripts/run_lit4arm_seeds.py} (\texttt{--step-limit})\\
 Time limit per run & 1,800\,s & \path{benchmarks/final1_eval.py}\\
 Temperature, top-p, top-k & 1.0, 0.95, 20 & \path{benchmarks/final1_eval.py}\\
 Container limits & no network, 4\,GB, 2 CPUs & \path{benchmarks/mswea_bridge.py}\\
 Seeds & 42, 43, 44 & \texttt{--seeds}\\
-Model endpoint & \texttt{http://127.0.0.1:18020/v1} & \path{benchmarks/eval/vllm.py} (environment variable \texttt{VLLM\_BASE\_URL})\\\bottomrule
+Model endpoint & \path{http://127.0.0.1:18020/v1} & \path{benchmarks/eval/vllm.py} (environment variable \texttt{VLLM\_BASE\_URL})\\\bottomrule
 \end{tabularx}
 \end{table}

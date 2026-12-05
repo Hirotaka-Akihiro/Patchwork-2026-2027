@@ -84,7 +84,7 @@ All code follows the same conventions, and the first four are checked automatica
 \item \textbf{Style and formatting:} Ruff formats all code with lines of at most 100 characters (\texttt{ruff format}).
 \item \textbf{Lint rules:} Ruff checks for errors (rule set E), undefined or unused names (F), import order (I), outdated syntax for Python 3.12 (UP) and common bug patterns (B). Where a check is switched off for a single line, the comment names the exact rule; there are 24 such lines, almost all in tests.
 \item \textbf{Types:} functions carry type annotations for their arguments and return values (all 436 functions in \path{src/} have a return annotation), and Pyright checks the source and the tests with zero errors and zero warnings.
-\item \textbf{Tests:} each module has its own test folder (\path{tests/m1/}, \path{tests/m2/}, \path{tests/m3/}); test files and functions start with \texttt{test\_} and are named after the behaviour they check; every bug fix adds a test that fails on the old code.
+\item \textbf{Tests:} each module has its own test folder (\path{tests/m1/}, \path{tests/m2/}, \path{tests/m3/}); test files and functions start with \texttt{test\_} and are named after the behaviour they check.
 \item \textbf{Naming:} modules and functions use \texttt{snake\_case}, classes use \texttt{CamelCase}, constants use \texttt{UPPER\_CASE}; each module package is named after its module (\texttt{m1\_graph}, \texttt{m2\_retrieval}, \texttt{m3\_editing}).
 \item \textbf{Errors:} the command-line tools never show a raw Python error to the user: invalid input ends with exit code 2 and a one-line message.
 \item \textbf{Branches and commits:} larger changes are made on branches named \texttt{feat/}, \texttt{fix/}, \texttt{refactor/}, \texttt{test/} or \texttt{docs/} and merged through pull requests; commit messages start with the kind of change and the part of the system changed, for example \texttt{fix(m1): \ldots}.
@@ -111,7 +111,7 @@ All code follows the same conventions, and the first four are checked automatica
 \label{sec:tools-disclosure}
 \textbf{Language model under test.} Qwen3.8-27B is the model inside the coding agent in the experiment.
 
-\textbf{AI coding assistants.} The team used Google Gemini models (Gemini Flash and the Neon and Hydrogen models) and Qwen as coding assistants. They were used only for development work in the repository. Claude (Anthropic) assisted with drafting and revising this report and with the web front end. The role of all these tools was supporting, not core. Every change they proposed was reviewed by a team member, had to pass the full test suite and the lint and type checks before merging, and is owned by the member responsible for the module. All research questions, design decisions, experimental controls and interpretations of results were made by the team. Usage is logged in \path{docs/final1/ai-usage-log.md}.
+\textbf{AI coding assistants.} The team used Google Gemini models (Gemini Flash and the Neon and Hydrogen models) and Qwen as coding assistants. They were used only for development work in the repository. Claude (Anthropic) assisted with drafting and revising this report and with the web front end. The role of all these tools was supporting, not core. Every change they proposed was reviewed by a team member, had to pass the full test suite and the lint and type checks before merging, and is owned by the member responsible for the module. All research questions, design decisions, experimental controls and interpretations of results were made by the team. The tools are declared in the Form 13 disclosure (\path{docs/final1/form13-disclosure.md}).
 
 \textbf{References.} Every reference was checked against its publisher or arXiv record, and quoted numbers were checked against the source.
 
@@ -158,6 +158,6 @@ Agent patches are untrusted code and run only in containers with networking disa
 \item The experiment used one model and 28 tasks; its results may not hold for other models or larger task sets.
 \item The graph tools were rarely used by the agent, so their effect on the results is not yet understood.
 \item One third of \texttt{editCode} calls failed because of the selector format.
-\item Graph build time does not meet the NFR-1 target on the measurement laptop.
+\item The qutebrowser graph build (2.9--3.5\,s) does not meet its NFR-1 target of 1.5\,s; the Requests build does.
 \item The tools are not yet packaged for installation by other users.
 \end{itemize}

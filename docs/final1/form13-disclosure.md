@@ -1,7 +1,7 @@
 # Form 13: External Tool, API, Dataset, and GenAI Disclosure
 
 - **Project**: `F26-008` — Patchwork (`BS Data Science`, FAST NUCES Islamabad)
-- **Stage**: FYP-1 Final Baseline, Version 2.3 (`2 December 2026`)
+- **Stage**: FYP-1 Final Baseline, Version 2.4 (`5 December 2026`)
 
 ## 1. Open-Source Libraries & Verification Tooling
 
@@ -22,7 +22,10 @@ All production runtime components rely exclusively on permissive OSI-approved OS
 | Usage Category | Tool / Model | Scope & Human Verification |
 |---|---|---|
 | **Subject Under Test (SUT)** | Open-weights `Qwen/Qwen3.8-27B` (W4A16) served locally via `vLLM` on a single RTX 3090 (150 K context window; 50-step / 1800 s rollout cap; `temperature=1.0`) | Evaluated as the coding-agent backbone across all four `lit-4arm-v1` arms with byte-identical neutral prompts; zero weights modified, zero external inference APIs. |
-| **Engineering & Refactoring Assistance** | Cloud-based Lead Architect coding agent + local Castor peer-engineer runtime | Assisted with architectural refactoring (`lit-4arm-v1` 4-arm redesign, `graph_tools` / `codestruct` implementation), test authoring, statistical harness utilities, and specification cleanup. Every change passed manual peer review plus `ruff`, `pyright`, and the full `740`-test `pytest` suite, with primary trace audits against serialized trajectories. |
-| **Literature & Academic Writing Hygiene** | AI drafting/verification helpers | No citations accepted unverified; every bibliographic claim verified against primary PDFs/DOIs (LocAgent ACL 2025, RepoGraph ICLR 2025, CodeStruct ACL 2026, SWE-rebench arXiv:2505.20411) under the Four-Stage Protocol in `AGENTS.md §4` (details in [`ai-usage-log.md`](ai-usage-log.md)). |
+| **Coding assistance (Support)** | Google Gemini (Gemini Flash, Neon and Hydrogen models); Qwen | Used only for development work in the repository: implementation, refactoring, test writing and specification cleanup. Every change was reviewed by a team member and had to pass `ruff`, `pyright` and the full `pytest` suite before merging. |
+| **Report and front-end assistance (Support)** | Claude (Anthropic) | Assisted with drafting and revising the FYP-1 Final report and with the web front end (`web/`). The team member responsible reviewed every change; report numbers were re-derived from the raw run logs (`scripts/final1_report_numbers.py`), and the front end is covered by `tests/test_web_server.py`. |
+| **Literature checking (Support)** | AI drafting and verification helpers | No citation was accepted unverified; every reference was checked against its publisher or arXiv record under the Four-Stage Protocol in `AGENTS.md §4`. |
 
-**Human ownership statement**: All design decisions, architectural direction, statistical interpretation, and Final-1 deliverables are the responsibility of the three-student team (`M. Abdullah Ali`, `M. Abdullah Aamir`, `M. Ibrahim Kiani`) under the supervision of Ms. Saira Qamar. AI systems (cloud Lead Architect agent and the local Castor peer engineer) acted as implementation accelerants only: every AI-produced change was reviewed, corrected, and approved by the team before commit, and all claims in this disclosure, the change log, and the technical report were verified by the team against the primary artifacts (tests, trajectories, statistics JSON).
+**Role of AI tools**: Support only. No AI tool replaced core work of the project: the research questions, design decisions, experimental controls and interpretation of results were made by the team.
+
+**Human ownership statement**: All design decisions, architectural direction, statistical interpretation, and Final-1 deliverables are the responsibility of the three-student team (`M. Abdullah Ali`, `M. Abdullah Aamir`, `M. Ibrahim Kiani`) under the supervision of Ms. Saira Qamar. Every AI-produced change was reviewed, corrected and approved by the team member who owns that part of the project, and all claims in this disclosure, the change log and the report were checked against the primary artifacts (tests, run logs, statistics).

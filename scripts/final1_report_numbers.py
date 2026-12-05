@@ -20,6 +20,7 @@ from __future__ import annotations
 import json
 import math
 import random
+import re
 import statistics
 from collections import Counter
 from pathlib import Path
@@ -53,6 +54,17 @@ def _edit_outcome(content: str) -> str:
     return "other_error"
 
 
+def _is_test(path: str) -> bool:
+    parts = path.split("/")
+    name = parts[-1]
+    return (
+        any(p in ("tests", "test", "testing") for p in parts[:-1])
+        or name.startswith("test_")
+        or name.endswith("_test.py")
+        or name == "conftest.py"
+    )
+
+
 def load_runs() -> dict[Key, dict[str, Any]]:
     runs: dict[Key, dict[str, Any]] = {}
     for seed, dirname in SEED_DIRS.items():
@@ -82,7 +94,20 @@ def load_runs() -> dict[Key, dict[str, Any]]:
                 if "\n" in selector:
                     multiline.append((outcome, selector.count("\n")))
             grade = ev.get("grade") or {}
+            patch = str(ev.get("patch_diff") or "")
+            # One text per agent step (its tool calls and message), for "when did the agent
+            # first name a file" in the failure analysis.
+            step_texts = [
+                json.dumps(m.get("tool_calls") or []) + str(m.get("content") or "")
+                for m in msgs
+                if m.get("role") == "assistant"
+            ]
             runs[(ev["instance_id"], seed, ev["arm"])] = {
+                "patch_empty": bool(grade.get("patch_empty")) or not patch.strip(),
+                "patch_files": {
+                    f for f in re.findall(r"^diff --git a/(\S+)", patch, re.M) if not _is_test(f)
+                },
+                "step_texts": step_texts,
                 "resolved": int(bool(grade.get("resolved"))),
                 "exit": ev["exit_status"],
                 "steps": int(ev["steps"]),
@@ -388,6 +413,70 @@ def main() -> None:
             split[key].append(r["resolved"] - runs[(i, s, ctx_partner[a])]["resolved"])
     out["graph_tools_by_use"] = {
         k: {"runs": len(v), "gain_vs_paired_run_pp": pct(sum(v) / len(v))} for k, v in split.items()
+    }
+
+    # --- why runs failed --------------------------------------------------------
+    # The benchmark's reference fixes are not stored with the runs, so the files a fix
+    # needs are taken from the runs that resolved the task: a non-test file is "needed"
+    # if every resolved run of that task changed it. Tasks no run resolved are reported
+    # separately. A run "reaches" a needed file at the first step whose tool call or
+    # message names one of them (full path, or the path without its first directory).
+    needed: dict[str, set[str]] = {}
+    for i in instances:
+        sets = [
+            r["patch_files"]
+            for (ii, _s, _a), r in runs.items()
+            if ii == i and r["resolved"] and r["patch_files"]
+        ]
+        if sets:
+            needed[i] = set.intersection(*sets)
+
+    def first_reach(r: dict[str, Any], files: set[str]) -> int | None:
+        names = {f for f in files} | {f.split("/", 1)[1] for f in files if "/" in f}
+        for step, text in enumerate(r["step_texts"], start=1):
+            if any(n in text for n in names):
+                return step
+        return None
+
+    categories: Counter[str] = Counter()
+    missing_by_arm: dict[str, list[int]] = {a: [0, 0] for a in ARMS}
+    reach_by_arm: dict[str, list[int | None]] = {a: [] for a in ARMS}
+    for (i, _s, a), r in runs.items():
+        if needed.get(i):
+            reach_by_arm[a].append(first_reach(r, needed[i]))
+        if r["resolved"]:
+            continue
+        if i not in needed or not needed[i]:
+            categories["task_never_resolved"] += 1
+        elif r["patch_empty"] or not r["patch_files"]:
+            categories["no_code_change"] += 1
+        elif needed[i] <= r["patch_files"]:
+            categories["changed_all_needed_files"] += 1
+            missing_by_arm[a][1] += 1
+        else:
+            categories["missed_a_needed_file"] += 1
+            missing_by_arm[a][0] += 1
+            missing_by_arm[a][1] += 1
+    out["failure_analysis"] = {
+        "definition": (
+            "needed files = non-test files changed by every resolved run of the task; "
+            "tasks with no resolved run are counted separately"
+        ),
+        "tasks_with_needed_files": sum(1 for v in needed.values() if v),
+        "failed_runs": sum(1 for r in runs.values() if not r["resolved"]),
+        "failed_by_category": dict(categories),
+        "missed_a_needed_file_by_arm": {
+            a: {"missed": m, "failed_runs_with_a_code_change": n}
+            for a, (m, n) in missing_by_arm.items()
+        },
+        "first_step_naming_a_needed_file": {
+            a: {
+                "median": statistics.median([x for x in v if x is not None]),
+                "runs": len(v),
+                "never": sum(1 for x in v if x is None),
+            }
+            for a, v in reach_by_arm.items()
+        },
     }
 
     path = RESULTS / "final1_report_numbers.json"

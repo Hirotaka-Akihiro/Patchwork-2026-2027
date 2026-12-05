@@ -25,7 +25,7 @@ Web front end (\path{tests/test_web_server.py}) & 19 & Graph build, ranking, rej
 Techniques used:
 \begin{itemize}
 \item \textbf{Unit and contract tests} for each function's input and output.
-\item \textbf{Boundary values:} empty queries, empty files, a depth of 0 or 3 for \texttt{traverse\_graph}, limits of 0 and 21 for \texttt{search\_entity}, line ranges outside the file.
+\item \textbf{Boundary values:} empty queries, empty files, a depth of 3 for \texttt{traverse\_graph} (allowed: 1--2), limits of 0 and 100 for \texttt{search\_entity} (allowed: 1--20), line ranges outside the file.
 \item \textbf{Fault injection:} unreadable files, files with invalid UTF-8 or invalid syntax, Docker not running.
 \item \textbf{Differential tests:} PageRank compared with NetworkX; positions compared with LibCST.
 \item \textbf{Mutation testing:} for each of M1, M2 and M3, a test inserts at least 12 deliberate faults into the code, one at a time, and passes only if the test suite detects at least 90\% of them. All three pass.
@@ -53,7 +53,7 @@ TC-19 & Build the agent command for every configuration & No retrieved code in a
 
 \section{Test Results}
 \label{sec:test-results}
-\textbf{Continuous integration.} Every push to GitHub runs four checks (\path{.github/workflows/ci.yml}): Ruff lint, Ruff format check, Pyright type check, and the test suite. On the latest commit, which includes the web front end, the pipeline reported 0 lint errors, 0 formatting differences, 0 type errors, and \textbf{758 tests passed and 1 skipped} out of 759. Over the project's history, 224 of 230 recorded pipeline runs succeeded. The four failures whose logs are still available were caused by lint errors (lines too long) and type errors, each fixed in a later commit.
+\textbf{Continuous integration.} Every push to GitHub runs four checks (\path{.github/workflows/ci.yml}): Ruff lint, Ruff format check, Pyright type check, and the test suite. On commit \texttt{e9ccac4}, the last commit that changed code or tests, the pipeline reported 0 lint errors, 0 formatting differences, 0 type errors, and \textbf{758 tests passed and 1 skipped} out of 759. Up to that commit, 224 of 230 recorded pipeline runs succeeded. The four failures whose logs are still available were caused by lint errors (lines too long) and type errors, each fixed in a later commit.
 
 \textbf{Graph build.} Table~\ref{tab:m1-build} gives M1's output and build time on the current code (\path{benchmarks/results/final1-m1-*.json}), measured three times each on a laptop with an Intel Core i5-1235U processor and 16\,GB memory.
 
@@ -189,7 +189,7 @@ Of the 336 runs, 167 did not resolve their task. The benchmark's reference fixes
 \toprule What the failed run did & Runs\\\midrule
 Changed every needed file, but the tests still failed & 87\\
 Missed at least one needed file & 17\\
-Made no change to the code & 15\\
+Made no change, or changed only test files & 15\\
 Task not resolved by any run, so the needed files are unknown & 48\\\bottomrule
 \end{tabularx}
 \end{table}

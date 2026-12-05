@@ -27,7 +27,7 @@ The design follows recent work on trace-guided repair~\cite{tracecoder2026,wu202
 \end{itemize}
 
 \section{Implementation Plan}
-M4 will be built as a new package \path{src/patchwork/m4_repair/} with its own tests, using M1's existing line-to-unit lookup. The harness already records a third factor and keeps it switched off in FYP-1, so M4 can be added as a new tool set without changing the other configurations. Each change follows the existing process: a topic branch, a pull request, and the continuous integration checks.
+M4 will be built as a new package \path{src/patchwork/m4_repair/} with its own tests, using M1's existing line-to-unit lookup. In the harness, each configuration is defined by which tool sets it has, and each run record already contains an \texttt{m4\_telemetry} field that is empty in FYP-1. M4 will be added as a third tool set alongside the existing two, without changing the existing configurations. Each change follows the existing process: a topic branch, a pull request, and the continuous integration checks.
 
 \section{Testing and Validation Plan}
 \label{sec:fyp2-eval}

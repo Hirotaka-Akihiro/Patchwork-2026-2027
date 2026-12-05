@@ -113,27 +113,29 @@ LibCST~\cite{libcst} for syntax-preserving edits; Python's built-in compiler for
 \label{sec:it2-demo}
 The following outputs were produced by the current code on the example repository of Section~\ref{sec:it1-demo}.
 
-\textbf{Searching and following links.} A search for the word ``total'' returns both functions, \texttt{calculate\_total} first. Following the links of \texttt{checkout} shows its call to \texttt{calculate\_total}.
+\textbf{Searching and following links.} A search for the word ``total'' returns three entities: the module, whose first line contains the word, and both functions, \texttt{calculate\_total} before \texttt{checkout}. Following the links of \texttt{checkout} shows its call to \texttt{calculate\_total}.
 
 \begin{reportcode}{Graph tool output}
 \begin{lstlisting}[numbers=none]
 > search_entity(query="total")
-pricing.py:calculate_total [function, L1-L2] - def calculate_total(price, quantity):
-pricing.py:checkout [function, L5-L6] - def checkout(price):
+pricing.py [module, L1-L1] -- def calculate_total(price, quantity):
+pricing.py:calculate_total [function, L1-L2] -- def calculate_total(price, quantity):
+pricing.py:checkout [function, L5-L6] -- def checkout(price):
 
 > traverse_graph(entity="pricing.py#checkout", direction="forward", hops=1)
-pricing.py:checkout [function, L5-L6] - def checkout(price):
-    --calls--> pricing.py:calculate_total [function, L1-L2]
+pricing.py:checkout [function, L5-L6] -- def checkout(price):
+    --calls--> pricing.py:calculate_total [function, L1-L2] -- def calculate_total(price, quantity):
 \end{lstlisting}
 \end{reportcode}
+The tools print a long dash where the listing shows \texttt{--}.
 
-\textbf{Rejected and accepted edits.} The first edit leaves a dangling \texttt{+} and is rejected by the compile check. The second passes a multi-line code block as the selector instead of a name; the tool rejects it and lists the valid names. The third is valid and is applied.
+\textbf{Rejected and accepted edits.} The first edit leaves a dangling \texttt{+} and is rejected by the compile check; the file is left unchanged. The second passes a multi-line code block as the selector instead of a name; the tool rejects it and lists the valid names. The third is valid and is applied.
 
 \begin{reportcode}{Guarded editor output}
 \begin{lstlisting}[numbers=none]
 > editCode(path="pricing.py", operation="replace", selector="calculate_total",
            code="def calculate_total(price, quantity):\n    return price * quantity +")
-Invalid syntax: pricing.py: invalid syntax (pricing.py, line 2)      [file unchanged]
+Invalid syntax: pricing.py: invalid syntax (pricing.py, line 2) (line 2)
 
 > editCode(path="pricing.py", operation="replace",
            selector="def checkout(price):\n    return calculate_total(price, 2)", code="x")

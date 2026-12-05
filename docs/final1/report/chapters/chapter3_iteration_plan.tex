@@ -1,28 +1,95 @@
-\chapter{Iterative Development and Design Evolution}
+\chapter{Proposal Feedback and Iteration Plan}
+\label{ch:iteration-plan}
 
-\section{Iterative Roadmap}
-Patchwork follows a four-iteration incremental delivery model spanning FYP-1 (Iterations 1 and 2) and FYP-2 (Iterations 3 and 4). Each iteration concludes with a quantitative verification gate before new complexity is added:
-\begin{itemize}
-  \item \textbf{Iteration 1 (Weeks 1--8, Mid-1 Frozen Baseline):} Delivered Module~1 (static Python Code Property Graph builder) and the deterministic offline core of Module~2 (four-channel RRF and Topic-Sensitive PageRank localization), verified on the Requests diagnostic benchmark and a 79-instance held-out localization suite.
-  \item \textbf{Iteration 2 (Weeks 9--15, FYP-1 Final Core Build):} Hardened M1 with C3 inheritance linearization and symlink resilience; added interactive entity-navigation tools to M2; implemented Module~3 (syntax- and scope-guarded editing with isolated Docker verification); refactored the experimental harness to align cleanly with literature under neutral prompting; and executed the 336-rollout multi-seed factorial study.
-  \item \textbf{Iteration 3 (FYP-2 Mid):} Resolve the editor selector-schema friction diagnosed in FYP-1, conduct a controlled Prompting $\times$ Tool-Schema follow-up, and implement Module~4 (graph-linked execution-trace diagnosis).
-  \item \textbf{Iteration 4 (FYP-2 Final):} Deliver Module~5---executing a higher-powered multi-factor evaluation separating submitted from step-capped resolutions, and packaging Patchwork as a standalone command-line tool and MCP server.
-\end{itemize}
-
-\section{Controlled Design Evolution from Mid-1 to Final-1}
-A central strength of a research-derived project is allowing empirical evidence---rather than wishful assumptions---to steer engineering decisions. In accordance with institutional change-governance rules (Form~12), the Mid-1 baseline remains frozen as our historical reference, while every subsequent architectural refinement has been logged with its rationale and impact (summarized in Appendix~A).
-
-Three major design evolutions occurred between Mid-1 and Final-1:
+\section{Proposal Feedback Summary}
+\textbf{Proposal defense (26 September 2026).} The evaluation panel approved the project direction and set three requirements:
 \begin{enumerate}
-  \item \textbf{From Static Context Injection to Interactive Graph Navigation (M1+M2):} At Mid-1, Module~2 was planned to pack retrieved code snippets into a fixed upfront prompt block injected before the agent began working. During Iteration~2, aligning with interactive graph-agent literature \cite{repograph,locagent} showed that static upfront injection alters the initial prompt across experimental arms, creating a confound and risking context clutter when initial localization misses. We therefore retained the deterministic offline ranker as a standalone localization tool, while refactoring the experimental agent arm to expose interactive entity-lookup and bounded graph-traversal tools on demand under an identical starting prompt.
-  \item \textbf{From Visible Prototype Tools to Literature-Aligned Guarded Editing (M3):} Early in Iteration~2, we evaluated both an invisible structure-backed replacement layer and an interim six-arm visible-unit editing pilot (180 rollouts on 10 issues). While that interim pilot lowered shell file-read bypass from roughly 90\% to 72\%, it diverged from published structural-editing baselines and bundled multiple overlapping tool regimes. We therefore consolidated onto a clean, minimal four-arm $2 \times 2$ factorial design anchored directly in CodeStruct's structural safety invariants \cite{codestruct2026}.
-  \item \textbf{Strict Confound Control via Neutral Prompts and Multi-Seed Replication:} Early single-seed runs suggested that combining all tools might dominate the baseline. Recognizing that prompt nudging and single-seed variance can manufacture illusory gains, we locked a byte-identical four-line neutral system prompt across all four arms, added Latin-square arm rotation to cancel ordering bias, expanded to 28 gold-verified post-cutoff tasks, and replicated the entire matrix across three independent seeds (336 rollouts). As Chapter~6 shows, multi-seed replication overturned the early single-seed impression and uncovered the exact interface bottlenecks we must fix next.
+\item \textbf{P1 --- Paid tools and cost:} discuss any paid benchmark tools or model services with the supervisor, and avoid costs that are not budgeted.
+\item \textbf{P2 --- Accuracy metrics:} measure accuracy with defined metrics and an explicit evaluation protocol, not informal checks.
+\item \textbf{P3 --- Comparison:} compare Patchwork against existing agents and baselines in a structured way.
 \end{enumerate}
 
-\section{Team Responsibility Allocation}
-Development responsibilities are cleanly partitioned across the three team members while maintaining shared ownership of system integration and academic writing:
+\textbf{Mid-1 review (19 October 2026).} The supervisor raised no concerns about the technical work. The requested changes concerned the report:
+\begin{enumerate}
+\item \textbf{M1-A --- Simpler language:} explain the project in plain terms so that a reader outside the project can follow it, and avoid unnecessary complexity.
+\item \textbf{M1-B --- Diagrams:} revise the design diagrams so that they are easier to read.
+\item \textbf{M1-C --- Examples:} add worked examples that show what each module does on concrete input.
+\end{enumerate}
+
+\section{Proposal Action Register}
+Table~\ref{tab:actions} summarizes how each action was addressed. Appendix~\ref{app:action-register} gives the full register with evidence.
+
+\begin{table}[H]\centering
+\caption{Summary of actions and responses.}\label{tab:actions}
+\begin{tabularx}{\linewidth}{@{}p{.07\linewidth}>{\raggedright\arraybackslash}Xp{.17\linewidth}@{}}
+\toprule ID & Response & Status\\\midrule
+P1 & No paid service is used. The language model runs on a local graphics card, and all other tools are open source. & Closed\\
+P2 & Localization is measured with File@k and Mean Reciprocal Rank with bootstrap confidence intervals; end-to-end repair is measured as the share of tasks resolved by the project's own tests, with repeated runs and statistical tests (Chapter~\ref{ch:testing}). & Closed\\
+P3 & A controlled experiment compares a plain shell-only agent (the baseline) with agents that also have Patchwork's tools, on the same tasks and model (Section~\ref{sec:acceptance}). & Closed for FYP-1; extended in FYP-2\\
+M1-A & The report is rewritten in plain language; each module starts with a short description of what it does; technical terms are defined on first use. & Closed\\
+M1-B & Design diagrams are redrawn in simpler form and new diagrams are added (Chapter~\ref{ch:design}). & Closed\\
+M1-C & Worked examples are added for M1, M2 and M3 (Sections~\ref{sec:it1-demo} and~\ref{sec:it2-demo}). & Closed\\\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Iteration Strategy}
+The project is built in four iterations. Each iteration ends with working, tested software before the next one starts.
+\begin{enumerate}
+\item \textbf{Iteration 1 (FYP-1, up to Mid-1):} M1 code graph and M2 ranking.
+\item \textbf{Iteration 2 (FYP-1, Mid-1 to Final-1):} M2 agent tools, M3 guarded editing and test sandbox, the evaluation harness, and the two-factor experiment.
+\item \textbf{Iteration 3 (FYP-2, up to Mid-2):} M4 traceback repair and a larger pilot experiment.
+\item \textbf{Iteration 4 (FYP-2, Mid-2 to Final-2):} the full three-factor experiment, statistical analysis, and packaging of the tools.
+\end{enumerate}
+
+\section{Iteration 1 Plan}
+Iteration 1 covered the static part of the system: parsing Python files with Tree-sitter, building the code graph with its links, ranking code against an issue with four signals combined by Reciprocal Rank Fusion, packing the top-ranked code into a limited-size context, a command-line interface, an interactive graph viewer, and an evaluation on ten labelled issues of the Requests library. Chapter~\ref{ch:iteration1} describes the result.
+
+\section{Iteration 2 Plan}
+Iteration 2 connects the static tools to an agent that changes code:
+\begin{enumerate}
+\item M3 guarded editing: read and edit whole functions and classes, and check that the file compiles before every write.
+\item An isolated Docker sandbox that runs a repository's tests with networking disabled.
+\item M2 agent tools: look up a code entity by name and follow its graph links.
+\item An evaluation harness that runs an agent with any combination of tools under identical conditions.
+\item A two-factor experiment on recent benchmark tasks with repeated runs.
+\end{enumerate}
+Chapter~\ref{ch:iteration2} describes the result.
+
+\section{Work Breakdown and Responsibilities}
 \begin{itemize}
-  \item \textbf{M. Abdullah Ali (23i-2523):} Local model serving infrastructure, zero-API compliance (Panel Action P1), Module~1 graph architecture, container sandbox orchestration, and system deployment.
-  \item \textbf{M. Abdullah Aamir (23i-2538):} Module~3 syntax- and scope-guarded editing engine, structural safety invariants, tool-bridge integration, and competitive baseline alignment (Panel Action P3).
-  \item \textbf{M. Ibrahim Kiani (23i-2536):} Module~2 ranking and interactive navigation engine, factorial evaluation design, statistical analysis pipeline, and trajectory forensics (Panel Action P2).
+\item \textbf{M.~Abdullah Ali (23i-2523):} M1 code graph, including inheritance resolution; command-line error handling; local model serving and the no-paid-service requirement (P1); change log, dependency register and disclosure forms; report integration.
+\item \textbf{M.~Abdullah Aamir (23i-2538):} M3 guarded editing (\texttt{readCode}/\texttt{editCode}, syntax and scope checks, test sandbox); the agent-to-tool bridge; harness tests; the web front end and the FYP-1 deployment; the comparison requirement (P3); test, deployment and handover plan.
+\item \textbf{M.~Ibrahim Kiani (23i-2536):} M2 ranking and agent graph tools; the evaluation harness and statistical analysis; the interactive graph viewer; the metrics requirement (P2); trajectory analysis.
 \end{itemize}
+Section~\ref{sec:contribution} lists each member's deliverables in more detail.
+
+\section{Progress Against Plan}
+Table~\ref{tab:progress} compares the Final-1 plan stated in the Mid-1 report with what was delivered.
+
+\begin{table}[H]\centering
+\caption{Planned and actual progress at the Final-1 stage.}\label{tab:progress}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.30\linewidth}>{\raggedright\arraybackslash}X p{.15\linewidth}@{}}
+\toprule Planned for Final-1 (Mid-1 report) & Delivered & Status\\\midrule
+M3 guarded syntax editing & \texttt{readCode}/\texttt{editCode} tools with a compile check and atomic writes; a scope check in M3's earlier edit command & Done\\
+Containerized test execution & Docker sandbox with networking disabled, used for every agent run and for grading & Done\\
+Rejection of all malformed edits & Every edit that fails the syntax check is rejected and the file left unchanged (Section~\ref{sec:test-results}) & Done\\
+--- (planned for Mid-2) & Agent graph tools and a two-factor experiment of 336 runs & Ahead of plan\\
+--- (planned for Mid-2) & M4 traceback repair & On schedule for Mid-2\\\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Delays, Deviations and Recovery Plan}
+There is no delay against the Mid-1 plan. Table~\ref{tab:changes} lists the design changes made after Mid-1. Each change is recorded in the project change log (\path{docs/final1/form12-change-log.md}) with its evidence and test results.
+
+\begin{longtable}{@{}p{.21\linewidth}p{.27\linewidth}p{.30\linewidth}p{.12\linewidth}@{}}
+\caption{Design changes after Mid-1 (change control record).}\label{tab:changes}\\
+\toprule Change & Reason & Effect & Approved by\\\midrule\endfirsthead
+\toprule Change & Reason & Effect & Approved by\\\midrule\endhead
+\textbf{Benchmark:} SWE-bench Pro replaced by the March 2026 release of SWE-rebench (CHG-08) & On the SWE-bench Pro subset in use, every configuration solved 11 of 12 tasks, leaving no room to measure differences; older tasks may also appear in the model's training data. & Tasks are newer than the model's training data and hard enough to separate configurations. & Supervisor (Ms.~Saira Qamar)\\
+\textbf{Retrieval delivered as agent tools} instead of a block of ranked code inserted into the first prompt (CHG-10) & Inserting retrieved code changes the prompt between configurations, so a difference in results could come from the prompt rather than the tool. Current graph-based agents offer the graph as tools. & All configurations now receive the same prompt; the graph is reached through \texttt{search\_entity} and \texttt{traverse\_graph}. The ranker remains available as a standalone command. & Supervisor (Ms.~Saira Qamar)\\
+\textbf{Editing interface:} hidden checks behind the standard edit command, then CodeStruct-style \texttt{readCode}/\texttt{editCode} tools (CHG-04, CHG-07, CHG-09, CHG-10) & With the checks hidden, the agent edited files through shell commands about 90\% of the time, so the checks were rarely used. & The agent receives named tools for structured reading and editing, matching the published CodeStruct design. & Supervisor (Ms.~Saira Qamar)\\
+\textbf{Run execution:} runs executed one at a time, step limit raised to 50 (CHG-05) & Running several agents in parallel on one graphics card distorted timing and caused memory contention; a 30-step limit cut off multi-file tasks. & Timing and token counts are measured cleanly for each run. & Not required\\
+\textbf{Documents:} Mid-1 documents frozen; Final-1 documents kept separately (CHG-06) & The handbook does not permit overwriting Mid-1 deliverables. & The Mid-1 baseline remains available for comparison. & Not required\\\bottomrule
+\end{longtable}
+
+The two-factor experiment of FYP-1 is not a change of scope: the Mid-1 plan scheduled the three-factor experiment, which needs M4, for FYP-2 (a pilot at Mid-2 and the full study at Final-2), and that schedule is unchanged. Changes to the run procedure and to document versioning do not affect scope, architecture or acceptance criteria and are recorded without approval. The bug fixes recorded in the same log (CHG-01 to CHG-03) do not change the design and are listed with the other defects in Section~\ref{sec:defects}.

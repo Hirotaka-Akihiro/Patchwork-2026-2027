@@ -1,0 +1,177 @@
+\chapter{Iteration 2: Design and Implementation}
+\label{ch:iteration2}
+
+\section{Iteration Objectives}
+Iteration 2 connected the static tools of Iteration~1 to a working coding agent. Its objectives were:
+\begin{enumerate}
+\item Give an agent two graph tools: look up a code entity, and follow its links (M2).
+\item Give an agent two structured code tools: read a whole function or class, and edit it with safety checks (M3).
+\item Run tests in an isolated container (M3).
+\item Build a harness that runs the same agent with different tool sets under identical conditions, and run a two-factor experiment with repetitions.
+\item Correct defects found in M1 while running it on larger repositories.
+\end{enumerate}
+
+\section{Selected Use Cases / Features}
+UC-3 (search the graph), UC-4 (follow graph links), UC-5 (apply a guarded edit) and UC-6 (run the controlled experiment) from Chapter~\ref{ch:requirements}, together with running tests in the sandbox.
+
+\section{Design}
+\textbf{Graph tools.} When a task starts, the tool worker builds an entity index from the task's repository using M1. \texttt{search\_entity} and \texttt{traverse\_graph} answer the agent's queries from this index.
+
+\textbf{Structured code tools.} \texttt{readCode} returns a whole function or class by name, a directory listing, or a line range. \texttt{editCode} changes a function or class named by a \textit{selector}. Every edit passes through the checks shown in Algorithm~\ref{alg:guarded-edit} before the file is written.
+
+\textbf{Experiment design.} The experiment has two factors, each switched on or off: \textit{Graph Tools} (\texttt{search\_entity} and \texttt{traverse\_graph}) and \textit{Guarded Editing} (\texttt{readCode} and \texttt{editCode}). This gives four configurations (Table~\ref{tab:arms}). All four always have the \texttt{bash} shell tool, and all four receive exactly the same prompt. The only difference between them is the list of tools the model is told about.
+
+\begin{table}[H]\centering
+\caption{The four experimental configurations.}\label{tab:arms}
+\begin{tabularx}{\linewidth}{@{}p{.22\linewidth}p{.13\linewidth}p{.15\linewidth}X@{}}
+\toprule Configuration & Graph Tools & Guarded Editing & Tools available\\\midrule
+Baseline & off & off & \texttt{bash}\\
+Graph Tools & on & off & \texttt{bash}, \texttt{search\_entity}, \texttt{traverse\_graph}\\
+Guarded Editing & off & on & \texttt{bash}, \texttt{readCode}, \texttt{editCode}\\
+Full System & on & on & all five tools\\\bottomrule
+\end{tabularx}
+\end{table}
+
+The system prompt given to every run is reproduced below. It does not mention any of Patchwork's tools.
+
+\begin{reportcode}{System prompt used in every run}
+\begin{lstlisting}[numbers=none]
+You are an autonomous software engineer solving a GitHub issue in a repository.
+Use the available tools to inspect the codebase, implement a fix, and verify it with tests.
+When your fix is complete and verified, run `echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT` via bash.
+\end{lstlisting}
+\end{reportcode}
+
+\section{Implementation}
+The experiment is started with one command. A preflight check confirms that the model server, Docker and the Python environment work before any run starts.
+
+\begin{reportcode}{Running the experiment (from the repository root)}
+\begin{lstlisting}
+# check model server, Docker and environment only
+uv run python scripts/run_lit4arm_seeds.py --check-only
+# run all four configurations on 28 tasks for seeds 43 and 44
+uv run python scripts/run_lit4arm_seeds.py --seeds 43,44
+# recompute every statistic in Chapter 8 from the saved run logs
+uv run python scripts/final1_report_numbers.py
+\end{lstlisting}
+\end{reportcode}
+
+\section{Completed Features / Module}
+\begin{itemize}
+\item \textbf{M2 graph tools:} \texttt{search\_entity} with a four-level search, and \texttt{traverse\_graph} with direction, depth (1 or 2) and link-type filters.
+\item \textbf{M3 structured tools:} \texttt{readCode} and \texttt{editCode} with insert, replace and remove operations, a compile check, preservation of byte-order marks and Windows line endings, and atomic writes.
+\item \textbf{M3 sandbox:} Docker test runner with networking disabled and memory and time limits.
+\item \textbf{Tool bridge:} forwarding of tool calls between the task container and the host.
+\item \textbf{Harness:} task selection, rotating run order, run caching and resumption, grading, and statistics.
+\item \textbf{Web-based front end:} runs M1, M2, M3 and the sandbox live in a browser (Section~\ref{sec:web-frontend}).
+\item \textbf{M1 corrections:} inheritance resolution in C3 order, tolerance of unreadable files and broken links, and exact positions for non-English text (Section~\ref{sec:defects}).
+\end{itemize}
+
+\section{Technical Implementation Details}
+\textbf{Entity search.} \texttt{search\_entity} searches four levels in order and lists their results in that order, without duplicates, up to the limit (10 by default, at most 20): (1) an exact entity identifier; (2) an exact function or class name, ignoring case; (3) BM25 text search over identifiers and one-line signatures; (4) BM25 text search over documentation and source code. Each result shows the file, the kind, the line range and the signature.
+
+\textbf{Selectors.} A selector names a unit by its qualified name (\texttt{Outer.method}) or its own name (\texttt{method}). If a name matches more than one unit, the tool lists all matches and asks for a qualified name. If it matches none, the tool lists the names available in the file.
+
+\textbf{Sandbox.} Each agent run uses a container started from the task's official SWE-rebench image, with \texttt{--network none}, 4\,GB of memory and 2 CPUs. Grading runs the task's target tests and existing tests in a separate container.
+
+\textbf{Task selection.} Tasks come from the March 2026 release of SWE-rebench (110 tasks)~\cite{swerebench2025}. Candidates were filtered without looking at any agent result: at least two files changed by the reference fix, at least one target test, at most 400 existing tests, and one task per repository, ordered newest first. Each candidate was admitted only if the reference fix passes its tests in the local environment. Of the first 34 candidates, 6 failed this check and 28 were admitted.
+
+\textbf{Run order.} Within each task the four configurations run one after another, in an order that rotates across tasks (a Latin square), so that each configuration runs first, second, third and fourth equally often.
+
+\textbf{Model.} Qwen3.8-27B~\cite{qwen38} in 4-bit form, served by vLLM~\cite{kwon2023vllm} on one RTX 3090, with temperature 1.0, top-p 0.95, top-k 20, at most 16,384 output tokens per turn, a limit of 50 steps and 30 minutes per run. Each repetition uses a different random seed (42, 43 and 44).
+
+\section{Algorithms and Technical Decisions}
+\begin{reportalgorithm}{Guarded edit (\texttt{editCode})}
+\label{alg:guarded-edit}
+\REQUIRE Repository root; file path $p$; operation $o \in \{$insert, replace, removal$\}$; selector $s$; new code $c$.
+\ENSURE The file is changed only if every check passes.
+\IF{$p$ is outside the repository or is not a Python file}
+  \STATE Reject: invalid path.
+\ENDIF
+\STATE Parse the file and find the unit named $s$.
+\IF{no unit matches}
+  \STATE Reject: ``Selector not found'', and list the available names.
+\ELSIF{more than one unit matches}
+  \STATE Reject: ``Ambiguous selector'', and list the matches.
+\ENDIF
+\STATE Re-indent $c$ to the unit's indentation and apply $o$ in memory.
+\IF{the new file does not compile}
+  \STATE Reject: invalid syntax; the file is unchanged.
+\ENDIF
+\STATE Restore the original byte-order mark and line endings; write the file atomically.
+\RETURN ``Applied'' with the changed line range.
+\end{reportalgorithm}
+
+\textbf{What the compile check does not catch.} \texttt{editCode} follows CodeStruct's editing algorithm, which checks syntax only. A change can be valid Python and still damage the file: replacing a class header with an \texttt{if} statement, for example, compiles but moves the class's other methods into the \texttt{if} block. M3 already contains a scope check for this case, used by its earlier edit command (TC-15), but \texttt{editCode} does not apply it. Applying it to \texttt{editCode} is planned for FYP-2.
+
+\textbf{Why rotate the run order.} The model server's state changes during a long experiment. Rotating the order spreads any such drift evenly over the four configurations.
+
+\section{Tools, Frameworks and Technologies}
+LibCST~\cite{libcst} for syntax-preserving edits; Python's built-in compiler for the syntax check; Docker for isolation; mini-swe-agent~\cite{miniswe2025} for the agent loop; vLLM~\cite{kwon2023vllm} for model serving; SciPy for the statistical tests.
+
+\section{Demonstration Evidence}
+\label{sec:it2-demo}
+The following outputs were produced by the current code on the example repository of Section~\ref{sec:it1-demo}.
+
+\textbf{Searching and following links.} A search for the word ``total'' returns both functions, \texttt{calculate\_total} first. Following the links of \texttt{checkout} shows its call to \texttt{calculate\_total}.
+
+\begin{reportcode}{Graph tool output}
+\begin{lstlisting}[numbers=none]
+> search_entity(query="total")
+pricing.py:calculate_total [function, L1-L2] - def calculate_total(price, quantity):
+pricing.py:checkout [function, L5-L6] - def checkout(price):
+
+> traverse_graph(entity="pricing.py#checkout", direction="forward", hops=1)
+pricing.py:checkout [function, L5-L6] - def checkout(price):
+    --calls--> pricing.py:calculate_total [function, L1-L2]
+\end{lstlisting}
+\end{reportcode}
+
+\textbf{Rejected and accepted edits.} The first edit leaves a dangling \texttt{+} and is rejected by the compile check. The second passes a multi-line code block as the selector instead of a name; the tool rejects it and lists the valid names. The third is valid and is applied.
+
+\begin{reportcode}{Guarded editor output}
+\begin{lstlisting}[numbers=none]
+> editCode(path="pricing.py", operation="replace", selector="calculate_total",
+           code="def calculate_total(price, quantity):\n    return price * quantity +")
+Invalid syntax: pricing.py: invalid syntax (pricing.py, line 2)      [file unchanged]
+
+> editCode(path="pricing.py", operation="replace",
+           selector="def checkout(price):\n    return calculate_total(price, 2)", code="x")
+Selector not found: 'def checkout(price):\n    return calculate_total(price, 2)'. Available:
+  calculate_total
+  checkout
+
+> editCode(path="pricing.py", operation="replace", selector="calculate_total",
+           code="def calculate_total(price, quantity):\n    return round(price * quantity, 2)")
+Applied replace to calculate_total in pricing.py (lines 1-2)
+\end{lstlisting}
+\end{reportcode}
+
+\subsection{Web-Based Front End}
+\label{sec:web-frontend}
+The FYP-1 system is deployed as a web-based front end that shows the system being run. It runs in a Docker container on a local laptop (\path{web/}; setup in Appendix~\ref{app:setup}). Its four live steps call the same functions as the command-line tools and the agent tools, on a working copy of a sample repository, and each result shows how long it took on the machine:
+\begin{enumerate}
+\item \textbf{Build the code graph:} runs M1 and shows the counts of nodes and links and the graph itself.
+\item \textbf{Find the code for an issue:} runs the M2 ranker on an issue typed on the page, highlights the ranked code in the graph, and runs \texttt{search\_entity} and \texttt{traverse\_graph}.
+\item \textbf{Edit with safety checks:} runs \texttt{readCode} and \texttt{editCode}; a broken edit and a wrong selector are rejected with the file unchanged, and the correct fix is applied.
+\item \textbf{Run the tests in isolation:} runs the sample repository's tests in the Docker sandbox, before and after the fix.
+\end{enumerate}
+Two further pages, marked ``Recorded'', replay agent runs from the experiment's saved logs and show the experiment results. The sample repository, a small shop package, contains a real bug: its discount function multiplies by the discount rate instead of subtracting it, so three of its four tests fail until the fix is applied. Figures~\ref{fig:ui-find}--\ref{fig:ui-edit-fix} show the front end; further screens are in Appendix~\ref{app:diagrams}.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{figures/ui-find.png}
+\caption{Front end, step 2: the ranker run on the sample issue, with the ranked code highlighted in the graph.}\label{fig:ui-find}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{figures/ui-edit-broken.png}
+\caption{Front end, step 3: an edit with a missing bracket is rejected and the file is left unchanged.}\label{fig:ui-edit-broken}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{figures/ui-edit-fix.png}
+\caption{Front end, step 3: the correct fix is applied and the change is shown as a diff.}\label{fig:ui-edit-fix}
+\end{figure}
+
+\section{Iteration Outcome}
+Iteration 2 delivered the M2 graph tools, the M3 structured editor and sandbox, the tool bridge and the experiment harness, and used them to run 336 agent runs (28 tasks, four configurations, three seeds). Every component is covered by automated tests (Chapter~\ref{ch:testing}). The results of the experiment are reported in Section~\ref{sec:acceptance}.

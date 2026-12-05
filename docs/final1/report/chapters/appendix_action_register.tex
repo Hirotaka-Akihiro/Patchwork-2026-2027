@@ -1,0 +1,14 @@
+\chapter{Action Register}
+\label{app:action-register}
+
+\begin{longtable}{@{}p{.07\linewidth}p{.22\linewidth}p{.45\linewidth}p{.18\linewidth}@{}}
+\caption{Action register (proposal defense and Mid-1 review).}\label{tab:action-register}\\
+\toprule ID & Action & Response and evidence & Status (owner)\\\midrule\endfirsthead
+\toprule ID & Action & Response and evidence & Status (owner)\\\midrule\endhead
+P1 & Discuss paid benchmark tools and model services with the supervisor; avoid unbudgeted costs & No paid service is used. The model (Qwen3.8-27B) runs on a local RTX 3090 through vLLM; all libraries are open source (Table~\ref{tab:dependencies}). & Closed (M.~Abdullah Ali)\\
+P2 & Use defined accuracy metrics and an explicit evaluation protocol & Localization: File@1, File@10 and Mean Reciprocal Rank with bootstrap intervals (Table~\ref{tab:e1-issues}). Repair: share of tasks resolved by the tasks' own tests, three seeds, planned statistical analysis fixed before the runs (Section~\ref{sec:acceptance}). & Closed (M.~Ibrahim Kiani)\\
+P3 & Compare against existing agents and baselines in a structured way & Controlled comparison of a shell-only agent with three tool configurations on the same tasks, model and prompt; tool designs follow LocAgent and CodeStruct (Section~\ref{sec:acceptance}). The three-factor comparison follows in FYP-2. & Closed for FYP-1 (M.~Abdullah Aamir)\\
+M1-A & Use simpler language that an outside reader can follow & Report rewritten in plain language; each module introduced by what it does; terms defined on first use and in the List of Abbreviations. & Closed (all)\\
+M1-B & Revise the diagrams & Diagrams redrawn: use cases (Figure~\ref{fig:use-cases}), architecture (Figure~\ref{fig:architecture}), deployment (Figure~\ref{fig:deployment}), domain model (Figure~\ref{fig:domain}), system sequence, activity and sequence diagrams (Figures~\ref{fig:ssd}--\ref{fig:tool-sequence}). & Closed (all)\\
+M1-C & Add examples & Worked examples for M1 and M2 (Section~\ref{sec:it1-demo}) and for the M2 graph tools and M3 editor (Section~\ref{sec:it2-demo}); example agent runs (Section~\ref{sec:acceptance}). & Closed (all)\\\bottomrule
+\end{longtable}

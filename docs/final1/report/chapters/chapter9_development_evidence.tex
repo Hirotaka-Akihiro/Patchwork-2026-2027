@@ -1,0 +1,123 @@
+\chapter{Project Management and Development Evidence}
+\label{ch:development}
+
+\section{Work Completed}
+\begin{itemize}
+\item \textbf{M1} code graph builder, including inheritance resolution in C3 order and tolerance of unreadable files.
+\item \textbf{M2} ranker, context packer, localization evaluation, and the \texttt{search\_entity} and \texttt{traverse\_graph} agent tools.
+\item \textbf{M3} \texttt{readCode} and \texttt{editCode} with a compile check, a scope check in the earlier edit command, and the Docker test sandbox.
+\item The command-line interface and the HTML graph viewer.
+\item The tool bridge, the experiment harness, and the statistics script.
+\item The two-factor experiment: 336 agent runs with all conversations and grades saved in the repository.
+\item 750 automated tests, run with lint, formatting and type checks on every push.
+\item A web-based front end that runs M1, M2, M3 and the test sandbox live (Section~\ref{sec:web-frontend}).
+\end{itemize}
+
+\textbf{FYP-1 deployment.}\label{sec:fyp1-deployment} The deployment target for FYP-1 is a Docker container on a local laptop. The FYP-1 system is deployed as a web-based front end that shows the system being run, and this is how the system is demonstrated at the FYP-1 Final evaluation (Section~\ref{sec:web-frontend}). The container is built and started with Docker Compose (\path{web/docker-compose.yml}); the test sandbox starts its own container through the laptop's Docker. Deployment of the complete tool package is part of FYP-2 (Section~\ref{sec:deployment-plan}).
+
+\section{Work Remaining}
+\begin{itemize}
+\item M4: traceback diagnosis linked to the code graph.
+\item The three-factor experiment on a larger set of tasks, with more seeds.
+\item Improvement of the \texttt{editCode} tool description and error messages.
+\item Packaging as an installable command-line tool and MCP server, and deployment.
+\end{itemize}
+Chapter~\ref{ch:fyp2-plan} gives the plan.
+
+\section{Individual Responsibilities}
+Responsibilities are listed in Section~3.6. Each member owns the modules, tests and documents shown in Table~\ref{tab:member-evidence}.
+
+\section{Contribution of Each Team Member}
+\label{sec:contribution}
+\begin{longtable}{@{}p{.20\linewidth}p{.40\linewidth}p{.34\linewidth}@{}}
+\caption{Deliverables owned by each team member.}\label{tab:member-evidence}\\
+\toprule Member & Code and tests & Documents\\\midrule\endfirsthead
+\toprule Member & Code and tests & Documents\\\midrule\endhead
+M.~Abdullah Ali (23i-2523) & M1 (\path{src/patchwork/m1_graph/}, \path{tests/m1/}); command-line error handling (\path{tests/test_cli_errors.py}); local model serving & Change log (Form 12), dependency register, disclosure (Form 13), report integration\\
+M.~Abdullah Aamir (23i-2538) & M3 (\path{src/patchwork/m3_editing/}, \path{tests/m3/}); tool bridge (\path{benchmarks/bridge/}, \path{tests/test_m3_bridge.py}); harness tests (\path{tests/test_final1_eval.py}); web front end (\path{web/}, \path{tests/test_web_server.py}) & Software design specification; test, deployment and handover plan\\
+M.~Ibrahim Kiani (23i-2536) & M2 (\path{src/patchwork/m2_retrieval/}, \path{tests/m2/}); experiment harness and statistics (\path{benchmarks/eval/}, \path{tests/test_rebench_eval.py}, \path{tests/test_eval_stats.py}); graph viewer & Requirements traceability; experiment reports\\\bottomrule
+\end{longtable}
+
+Table~\ref{tab:commits} gives the number of commits recorded under each GitHub account in the repository history. Commits are counted under the account that made them; the work each member owns is listed in Table~\ref{tab:member-evidence}.
+
+\begin{table}[H]\centering
+\caption{Commits by GitHub account (177 commits up to 2 December 2026).}\label{tab:commits}
+\begin{tabularx}{\linewidth}{@{}Xrp{.40\linewidth}@{}}
+\toprule GitHub account & Commits & Member\\\midrule
+ApatheticMioz & 155 & M.~Abdullah Ali (23i-2523)\\
+Muhammad Abdullah Aamir & 22 & M.~Abdullah Aamir (23i-2538)\\\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Repository and Version Control Evidence}
+All code, tests, data and documents are kept in one GitHub repository (\url{https://github.com/Hirotaka-Akihiro/Patchwork-2026-2027}). Work is done on topic branches named by purpose (\texttt{feat/}, \texttt{fix/}, \texttt{refactor/}, \texttt{docs/}) and merged through pull requests. At the time of writing the repository has 177 commits since the first commit on 23 August 2026, 27 merged pull requests, and 226 recorded runs of the continuous integration pipeline, of which 220 passed. Tasks are tracked in GitHub Issues: a roadmap issue for the whole project (\#3) and one issue per module (\#1 M1, \#2 M2, \#21 M3, \#22 M4, \#23 M5). The Mid-1 documents are kept unchanged in \path{docs/mid1/}; Final-1 documents are in \path{docs/final1/}. Appendix~\ref{app:repository} lists the repository layout and the files that hold each result, and Appendix~\ref{app:meetings} lists the progress recorded after Mid-1.
+
+\section{Milestones and Commit Evidence}
+\begin{longtable}{@{}p{.15\linewidth}p{.12\linewidth}p{.66\linewidth}@{}}
+\caption{Milestones and the commits that record them.}\label{tab:milestones}\\
+\toprule Date & Commit & Milestone\\\midrule\endfirsthead
+\toprule Date & Commit & Milestone\\\midrule\endhead
+26 Sep 2026 & \texttt{58774d0} & M1 acceptance measurements and labelled localization issues added\\
+29 Sep 2026 & \texttt{ae98f1f} & M2 meets the localization thresholds\\
+19 Oct 2026 & --- & Mid-1 evaluation with the supervisor\\
+21 Oct 2026 & --- & Mid-1 report submitted (Version 1.0)\\
+16 Nov 2026 & \texttt{015aa2c} & M3 editor with compile check and Docker sandbox\\
+23 Nov 2026 & \texttt{2c37a9b} & SWE-rebench task selection and analysis plan fixed before any run\\
+30 Nov 2026 & \texttt{985ebb9} & Four-configuration design with identical prompts\\
+1 Dec 2026 & \texttt{d0eb1da} & Seed 42 results (112 runs)\\
+2 Dec 2026 & \texttt{f967813} & Seeds 43 and 44 results (224 runs) and combined statistics\\\bottomrule
+\end{longtable}
+
+\section{Tools and Tool-Assisted Development}
+\label{sec:tools-disclosure}
+\textbf{Language model under test.} Qwen3.8-27B is the model inside the coding agent in the experiment.
+
+\textbf{AI coding assistants.} The team used Google Gemini models (Gemini Flash and the Neon and Hydrogen models) and Qwen as coding assistants. They were used only for development work in the repository. Claude (Anthropic) assisted with drafting and revising this report and with the web front end. The role of all these tools was supporting, not core. Every change they proposed was reviewed by a team member, had to pass the full test suite and the lint and type checks before merging, and is owned by the member responsible for the module. All research questions, design decisions, experimental controls and interpretations of results were made by the team. Usage is logged in \path{docs/final1/ai-usage-log.md}.
+
+\textbf{References.} Every reference was checked against its publisher or arXiv record, and quoted numbers were checked against the source.
+
+\section{External Components and Dependencies}
+\label{sec:external-components}
+\begin{longtable}{@{}p{.26\linewidth}p{.12\linewidth}p{.16\linewidth}p{.38\linewidth}@{}}
+\caption{External components (versions from \texttt{uv.lock}).}\label{tab:dependencies}\\
+\toprule Component & Version & Licence & Use\\\midrule\endfirsthead
+\toprule Component & Version & Licence & Use\\\midrule\endhead
+tree-sitter, tree-sitter-python & 0.26.0, 0.25.0 & MIT & Parsing Python (M1)\\
+LibCST & 1.9.0 & MIT & Syntax-preserving edits and positions (M3)\\
+PyVis & 0.3.2 & BSD & Graph viewer\\
+NetworkX & 3.7 & BSD & Reference PageRank in tests\\
+SciPy, NumPy & 1.18.1, 2.5.3 & BSD & Statistical tests\\
+PyArrow & 26.0.0 & Apache-2.0 & Reading benchmark data files\\
+mini-swe-agent & 2.4.6 & MIT & Agent loop\\
+vLLM & --- & Apache-2.0 & Serving the language model\\
+Docker & --- & Apache-2.0 & Isolated test execution\\
+pytest, Ruff, Pyright & 9.1.1, 0.16.9, 1.1.414 & MIT & Tests, lint and formatting, type checks\\
+Qwen3.8-27B & 4-bit & Apache-2.0 & Language model under test\\
+SWE-rebench (2026\_03) & --- & see dataset card & Benchmark tasks\\
+Requests; qutebrowser & --- & Apache-2.0; GPL-3.0 & Diagnostic issues; build-time measurement (not redistributed)\\\bottomrule
+\end{longtable}
+
+\section{Risks and Mitigation}
+\begin{longtable}{@{}p{.32\linewidth}p{.62\linewidth}@{}}
+\caption{Project risks.}\label{tab:risks}\\
+\toprule Risk & Mitigation\\\midrule\endfirsthead
+\toprule Risk & Mitigation\\\midrule\endhead
+One graphics card limits the size of the FYP-2 experiment & Run caching and resumption; sample size set by a power calculation; runs scheduled from the start of FYP-2\\
+Run-to-run variation hides real effects & More tasks and seeds in FYP-2, set by a power calculation; analysis that treats seeds as repetitions\\
+Benchmark tasks become known to newer models & Use the newest SWE-rebench release available at the time of the FYP-2 experiment\\
+The agent does not use the tools & Measure tool use in every run; test improved tool descriptions as a separate factor\\
+Changes in dependencies alter results & Versions locked in \path{uv.lock}; model and settings recorded in every run record\\\bottomrule
+\end{longtable}
+
+\section{Security and Privacy Considerations}
+Agent patches are untrusted code and run only in containers with networking disabled, 4\,GB memory and 2 CPUs. The editor refuses paths outside the repository. No source code or data is sent to an external service; the language model runs locally. No personal data is collected.
+
+\section{Current Limitations}
+\begin{itemize}
+\item M1 analyses Python only, and calls that are decided only at run time stay unresolved.
+\item The experiment used one model and 28 tasks; its results may not hold for other models or larger task sets.
+\item The graph tools were rarely used by the agent, so their effect on the results is not yet understood.
+\item One third of \texttt{editCode} calls failed because of the selector format.
+\item Graph build time does not meet the NFR-1 target on the measurement laptop.
+\item The tools are not yet packaged for installation by other users.
+\end{itemize}

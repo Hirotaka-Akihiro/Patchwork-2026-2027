@@ -1,0 +1,23 @@
+% Activity diagram of one agent run.
+\begin{tikzpicture}[font=\small,node distance=5mm]
+\node[circle,fill=black,inner sep=3pt] (start) {};
+\node[box,below=of start] (a1) {Start task container (no network);\\build graph index for the tool worker};
+\node[box,below=of a1] (a2) {Send identical prompt + issue\\and the configuration's tool list};
+\node[box,below=of a2] (a3) {Model chooses one tool call};
+\node[box,below=of a3] (a4) {Execute call (shell in container,\\or M2/M3 through the bridge)};
+\node[diamond,draw,aspect=2.4,inner sep=1pt,below=of a4,align=center,font=\footnotesize] (d1) {Submitted, or\\limit reached?};
+\node[box,below=of d1] (a5) {Collect final patch};
+\node[box,below=of a5] (a6) {Grade in a fresh container:\\target tests + existing tests};
+\node[box,below=of a6] (a7) {Save run record and conversation};
+\node[circle,draw,inner sep=2pt,below=of a7] (end) {\tikz\fill (0,0) circle (2.5pt);};
+\draw[arr] (start) -- (a1);
+\draw[arr] (a1) -- (a2);
+\draw[arr] (a2) -- (a3);
+\draw[arr] (a3) -- (a4);
+\draw[arr] (a4) -- (d1);
+\draw[arr] (d1) -- node[right]{yes} (a5);
+\draw[arr] (d1.east) -- node[above]{no} ++(1.6,0) |- (a3.east);
+\draw[arr] (a5) -- (a6);
+\draw[arr] (a6) -- (a7);
+\draw[arr] (a7) -- (end);
+\end{tikzpicture}

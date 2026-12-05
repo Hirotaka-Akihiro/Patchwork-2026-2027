@@ -1,0 +1,28 @@
+% Architecture: tool path (top row) and experiment path (bottom rows).
+\begin{tikzpicture}[font=\small]
+\node[store,minimum width=2.2cm] (repo)   at (0,0)     {Python\\repository};
+\node[store,minimum width=2.2cm] (issue)  at (0,-1.5)  {Issue text};
+\node[box,minimum width=2.2cm]   (m1)     at (2.9,0)   {\textbf{M1}\\Code graph builder};
+\node[store,minimum width=2.0cm] (graph)  at (5.7,0)   {Code graph\\(JSON)};
+\node[box,minimum width=2.6cm]   (rank)   at (9.0,0.6) {\textbf{M2} Ranker};
+\node[box,minimum width=2.6cm]   (gtools) at (9.0,-0.6){\textbf{M2} Graph tools};
+\node[box,minimum width=2.6cm]   (m3)     at (9.0,-2.3){\textbf{M3} Guarded editor};
+\node[box,minimum width=2.6cm]   (sbx)    at (9.0,-3.6){\textbf{M3} Test sandbox};
+\node[box,dashed,minimum width=2.6cm] (m4) at (9.0,-4.9){\textbf{M4} Trace diagnosis};
+\node[box,minimum width=2.2cm]   (harness)at (0,-3.6)  {\textbf{M5} Harness\\tasks, tool sets,\\grading};
+\node[box,minimum width=2.2cm]   (agent)  at (4.3,-3.6){Coding agent\\(model + loop)};
+\node[store,minimum width=2.2cm] (logs)   at (0,-5.6)  {Run logs};
+\node[box,minimum width=2.2cm]   (stats)  at (4.3,-5.6){Statistics};
+\draw[arr] (repo) -- (m1);
+\draw[arr] (m1) -- (graph);
+\draw[arr] (graph.east) -- (rank.west);
+\draw[arr] (graph.east) -- (gtools.west);
+\draw[arr] (issue.east) -| (7.45,0.3) |- (rank.west);
+\draw[arr] (harness) -- node[above,font=\scriptsize]{task, prompt,} node[below,font=\scriptsize]{tool set} (agent);
+\draw[arr] (agent.east) -- node[below,font=\scriptsize,pos=0.6]{tool calls} (7.05,-3.6) |- (gtools.west);
+\draw[arr] (7.05,-3.6) |- (m3.west);
+\draw[arr] (m3) -- (sbx);
+\draw[darr] (sbx) -- node[right,font=\scriptsize]{test failures} (m4);
+\draw[arr] (harness) -- (logs);
+\draw[arr] (logs) -- (stats);
+\end{tikzpicture}

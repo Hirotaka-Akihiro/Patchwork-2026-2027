@@ -1,30 +1,28 @@
 \chapter*{List of Abbreviations}
 \addcontentsline{toc}{chapter}{List of Abbreviations}
-\begin{tabular}{@{}p{0.24\textwidth}p{0.70\textwidth}@{}}
+\begin{longtable}{@{}p{0.20\textwidth}p{0.74\textwidth}@{}}
 \toprule
-\textbf{Abbreviation} & \textbf{Expansion} \\
-\midrule
-ACI & Agent-Computer Interface \\
-APR & Automated Program Repair \\
-AST & Abstract Syntax Tree \\
-BH-FDR & Benjamini--Hochberg False Discovery Rate \\
-BM25 / BM25F & Best Matching 25 / Field-Weighted BM25 \\
-CI & Confidence Interval \\
+\textbf{Term} & \textbf{Meaning} \\
+\midrule\endhead
+AST & Abstract Syntax Tree: the structure of a program as parsed by a compiler \\
+BM25 / BM25F & Text-ranking formulas that score documents by matching words / with weighted fields \\
+C3 & The order in which Python searches parent classes for a method \\
+CI & Continuous Integration: automatic checks run on every change pushed to the repository \\
 CLI & Command-Line Interface \\
-CPG & Code Property Graph \\
-CST & Concrete Syntax Tree \\
-F2P / P2P & Fail-to-Pass / Pass-to-Pass Test Outcomes \\
-FYP & Final Year Project \\
-ICC & Intraclass Correlation Coefficient \\
+Coding agent & A language model that fixes issues by calling tools in a loop \\
+CPG & Code Property Graph: a graph of code elements and their relationships \\
+CST & Concrete Syntax Tree: a syntax tree that keeps formatting and comments \\
+File@k & Share of issues for which the changed file is in the top $k$ results \\
 LLM & Large Language Model \\
-MCP & Model Context Protocol \\
-MRO & Method Resolution Order (C3 Linearization) \\
-MRR & Mean Reciprocal Rank \\
-PPR & Personalized PageRank (Topic-Sensitive) \\
-RRF & Reciprocal Rank Fusion \\
-RTM & Requirements Traceability Matrix \\
-SDS & Software Design Specification \\
-SLR & Systematic Literature Review \\
-SRS & Software Requirements Specification \\
+MCP & Model Context Protocol: a standard way for assistants to call external tools \\
+MRR & Mean Reciprocal Rank: average of $1/\text{rank}$ of the first correct result \\
+Patch & The final change made to a repository \\
+PPR & Personalized PageRank: graph ranking that starts from chosen nodes \\
+Resolved & All target tests pass and all previously passing tests still pass \\
+RRF & Reciprocal Rank Fusion: combining rankings by their positions \\
+Seed & Number that fixes the random choices of the model in one run \\
+Selector & The name of the function or class that \texttt{editCode} should change \\
+SRS / SDS & Software Requirements / Design Specification \\
+Step & One model turn: the model's reply, its tool calls and their results \\
 \bottomrule
-\end{tabular}
+\end{longtable}

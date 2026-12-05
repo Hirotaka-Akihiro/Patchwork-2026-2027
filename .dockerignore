@@ -2,5 +2,13 @@
 !pyproject.toml
 !README.md
 !src/
+# Web front end image (web/Dockerfile)
+!web/
+!benchmarks/corpora/requests/
+!benchmarks/e1/
+!benchmarks/results/final1_report_numbers.json
+!benchmarks/results/trajs_lit4arm_n28/
+!benchmarks/results/trajs_lit4arm_n28_seed43/
+!benchmarks/results/trajs_lit4arm_n28_seed44/
 **/__pycache__/
 **/*.pyc

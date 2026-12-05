@@ -7,7 +7,8 @@ services:
       context: ..
       dockerfile: web/Dockerfile
     ports:
-      - "8765:8765"
+      # Bound to the laptop only; the page can edit files, so it is not exposed to the network.
+      - "127.0.0.1:8765:8765"
     environment:
       PATCHWORK_WORK_DIR: /tmp/patchwork-work
     volumes:

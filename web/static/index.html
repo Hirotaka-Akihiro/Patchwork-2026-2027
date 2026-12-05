@@ -112,48 +112,26 @@
     <!-- 3. Edit -->
     <section class="view" id="view-edit" hidden aria-labelledby="h-edit">
       <h1 id="h-edit">Edit with safety checks</h1>
-      <p class="lede">The agent names a function or class (the selector) and gives new code. M3 finds that unit, applies the change in memory, and writes the file only if the whole file still compiles. A rejected edit leaves the file exactly as it was.</p>
-      <div class="split">
-        <div>
-          <h2>Read code</h2>
-          <div class="tool-row">
-            <label for="file">File</label>
-            <select id="file"></select>
-          </div>
-          <div class="tool-row">
-            <label for="read-sel">Selector</label>
-            <input id="read-sel" type="text" placeholder="optional, for example apply_discount" autocomplete="off">
-            <button id="btn-read">Read</button>
-          </div>
-          <pre class="tool-output" id="read-out" hidden></pre>
-        </div>
-        <div>
-          <h2>Edit code</h2>
-          <p class="note">Choose an example to fill in the form, or type your own; then select Apply edit.</p>
-          <div class="presets" id="presets" hidden>
-            <span>Examples</span>
-            <button data-preset="broken">A broken edit</button>
-            <button data-preset="selector">A wrong selector</button>
-            <button data-preset="fix">The correct fix</button>
-          </div>
-          <div class="tool-row">
-            <label for="op">Operation</label>
-            <select id="op"><option value="replace">replace</option><option value="insert">insert</option><option value="removal">remove</option></select>
-            <label for="edit-sel">Selector</label>
-            <input id="edit-sel" type="text" autocomplete="off">
-          </div>
-          <label class="field-label" for="code">New code</label>
-          <textarea id="code" rows="7" spellcheck="false" class="mono"></textarea>
-          <div class="actions">
-            <button class="primary" id="btn-edit">Apply edit</button>
-            <button id="btn-reset">Restore original files</button>
-          </div>
-        </div>
+      <p class="lede">To change code, the agent names a function and sends its new version. M3 finds that function, makes the change in memory, and writes the file only if the whole file still compiles. A rejected change leaves the file exactly as it was. Pick a function, then pick what the agent sends.</p>
+      <div class="tool-row">
+        <label for="file">File</label>
+        <select id="file"></select>
+        <label for="unit">Function</label>
+        <select id="unit"></select>
+      </div>
+      <pre class="tool-output code-view" id="unit-code" aria-label="Current code of the chosen function"></pre>
+      <h2>What does the agent send?</h2>
+      <div class="tries">
+        <button data-kind="broken"><strong>A broken edit</strong><span>The same function with one closing bracket missing.</span></button>
+        <button data-kind="wrong_name"><strong>A wrong name</strong><span>A line of code where the function name should be: the most common mistake in the experiment.</span></button>
+        <button data-kind="fix" id="try-fix"><strong>The correct fix</strong><span id="fix-note">Subtract the discount instead of multiplying by it.</span></button>
       </div>
       <div id="edit-out" class="out" hidden>
         <div class="verdict" id="verdict" role="status"></div>
+        <details id="sent-box"><summary>What the agent sent</summary><pre class="tool-output" id="sent"></pre></details>
         <pre class="diff" id="edit-diff" hidden></pre>
       </div>
+      <div class="actions"><button id="btn-reset">Restore original files</button></div>
     </section>
 
     <!-- 4. Test -->

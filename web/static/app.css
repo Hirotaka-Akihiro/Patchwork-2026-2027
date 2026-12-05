@@ -223,9 +223,15 @@ pre.diff .add { color: #8fe0b1; }
 pre.diff .del { color: #ffaaa3; }
 pre.diff .hunk { color: #9fb7e8; }
 
-.presets { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin: 0.2rem 0 0.4rem; }
-.presets span { color: var(--ink-soft); }
-.presets button { font-weight: 500; padding: 0.3rem 0.7rem; }
+pre.code-view { max-width: 60rem; white-space: pre; overflow-wrap: normal; }
+.code-view .ln { color: #7d8ea3; user-select: none; }
+.tries { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 0.7rem; max-width: 60rem; }
+.tries button { text-align: left; padding: 0.75rem 0.9rem; font-weight: 500; }
+.tries button strong { display: block; font-size: 1rem; margin-bottom: 0.15rem; }
+.tries button span { color: var(--ink-soft); font-size: 0.86rem; }
+.tries button[data-kind="fix"]:not([disabled]) { border-color: var(--accept); }
+.tries button[disabled] { cursor: not-allowed; }
+.tries button[aria-busy="true"] { cursor: progress; border-color: var(--cobalt); background: var(--cobalt-tint); }
 
 .verdict {
   border-left: 5px solid var(--rule);

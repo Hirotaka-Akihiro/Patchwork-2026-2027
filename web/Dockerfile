@@ -5,7 +5,7 @@ FROM python:3.12-slim
 # Docker command-line client: the test sandbox starts its own container through the
 # host's Docker daemon (the socket is mounted by docker-compose.yml).
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends docker.io \
+    && apt-get install -y --no-install-recommends docker-cli \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app

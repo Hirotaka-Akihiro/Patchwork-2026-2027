@@ -3,25 +3,14 @@
 const $ = (id) => document.getElementById(id);
 const state = { samples: [], repo: "shop", built: false, files: [], networks: {} };
 
-const PRESETS = {
-  broken: {
-    file: "shop/pricing.py", op: "replace", selector: "apply_discount",
-    code: 'def apply_discount(amount, code):\n    """Return the amount to pay after applying a discount code."""\n    rate = discount_rate(code\n    return amount * (1 - rate)',
-  },
-  selector: {
-    file: "shop/pricing.py", op: "replace", selector: "return amount * rate",
-    code: "    return amount * (1 - rate)",
-  },
-  fix: {
-    file: "shop/pricing.py", op: "replace", selector: "apply_discount",
-    code: 'def apply_discount(amount, code):\n    """Return the amount to pay after applying a discount code."""\n    rate = discount_rate(code)\n    return amount * (1 - rate)',
-  },
-};
+/* Address parameter ?preset= (kept for old links) -> example kind in step 3. */
+const PRESET_KIND = { broken: "broken", selector: "wrong_name", fix: "fix" };
+const FIX_TARGET = { repo: "shop", file: "shop/pricing.py", unit: "apply_discount" };
 
 const ERROR_TEXT = {
   invalid_syntax: "The new code does not compile, so the edit was not written.",
-  selector_not_found: "The selector does not name a function or class in this file.",
-  ambiguous_selector: "The selector matches more than one function or class.",
+  selector_not_found: "The name sent is not the name of a function or class in this file.",
+  ambiguous_selector: "The name sent matches more than one function or class.",
   invalid_path: "The path is outside the repository.",
   invalid_args: "The operation or its arguments are not valid.",
   not_found: "The file does not exist.",
@@ -59,12 +48,20 @@ function ranLine(target, s, what) {
 }
 
 async function withBusy(button, fn) {
+  // Buttons with a title and a description keep their content; plain buttons say "Running".
+  const plain = button.children.length === 0;
   const label = button.textContent;
   button.disabled = true;
-  button.textContent = "Running";
+  button.setAttribute("aria-busy", "true");
+  if (plain) button.textContent = "Running";
   try { await fn(); }
   catch (err) { showError(button, err.message); }
-  finally { button.disabled = false; button.textContent = label; }
+  finally {
+    button.disabled = false;
+    button.removeAttribute("aria-busy");
+    if (plain) button.textContent = label;
+    if (button.dataset.kind) showUnit(); // step 3: re-check which examples apply
+  }
 }
 
 function showError(near, message) {
@@ -180,7 +177,7 @@ async function build() {
     ? `Skipped ${data.files_skipped.length} file(s): ${data.files_skipped.map((s) => `${s.path} (${s.reason})`).join("; ")}`
     : "No file had to be skipped.";
   if (data.graph) drawGraph("build-graph", data.graph);
-  fillFiles();
+  await fillFiles();
   markDone("build");
   refreshStatus();
 }
@@ -228,15 +225,37 @@ function fillFiles() {
   const select = $("file");
   select.textContent = "";
   for (const f of state.files) select.append(el("option", { value: f, text: f }));
-  if (state.files.includes("shop/pricing.py")) select.value = "shop/pricing.py";
-  $("presets").hidden = state.repo !== "shop";
+  if (state.files.includes(FIX_TARGET.file)) select.value = FIX_TARGET.file;
+  return loadUnits();
 }
 
-async function readCode() {
-  const data = await api("/api/read", { path: $("file").value, selector: $("read-sel").value });
-  const out = $("read-out");
-  out.hidden = false;
-  out.textContent = data.output;
+async function loadUnits(keep) {
+  const data = await api("/api/units", { path: $("file").value });
+  state.units = data.units;
+  const select = $("unit");
+  select.textContent = "";
+  for (const u of data.units) select.append(el("option", { value: u.name, text: `${u.name} (${u.kind}, lines ${u.start}-${u.end})` }));
+  const wanted = keep || (data.units.some((u) => u.name === FIX_TARGET.unit) ? FIX_TARGET.unit : "");
+  if (wanted && data.units.some((u) => u.name === wanted)) select.value = wanted;
+  showUnit();
+}
+
+function showUnit() {
+  const u = (state.units || []).find((x) => x.name === $("unit").value);
+  const view = $("unit-code");
+  view.textContent = "";
+  if (!u) { view.textContent = "This file has no function or class to edit."; }
+  else {
+    u.source.split("\n").forEach((line, i) => {
+      view.append(el("span", { class: "ln", text: `${String(u.start + i).padStart(4)}  ` }), `${line}\n`);
+    });
+  }
+  const fixable = state.repo === FIX_TARGET.repo && $("file").value === FIX_TARGET.file && u && u.name === FIX_TARGET.unit;
+  $("try-fix").disabled = !fixable;
+  $("fix-note").textContent = fixable
+    ? "Subtract the discount instead of multiplying by it."
+    : "Available for apply_discount in the demo shop, where the bug is.";
+  document.querySelectorAll("[data-kind]").forEach((b) => { if (b.dataset.kind !== "fix") b.disabled = !u; });
 }
 
 function renderDiff(target, text) {
@@ -248,10 +267,11 @@ function renderDiff(target, text) {
   }
 }
 
-async function applyEdit() {
-  const data = await api("/api/edit", {
-    path: $("file").value, operation: $("op").value, selector: $("edit-sel").value, code: $("code").value,
-  });
+async function tryEdit(kind) {
+  if (!state.units) await fillFiles();
+  if (kind === "fix") { $("file").value = FIX_TARGET.file; await loadUnits(FIX_TARGET.unit); }
+  const unit = $("unit").value;
+  const data = await api("/api/edit-example", { path: $("file").value, unit, kind });
   $("edit-out").hidden = false;
   const box = $("verdict");
   box.textContent = "";
@@ -261,28 +281,28 @@ async function applyEdit() {
   box.append(el("p", {}, el("code", { text: data.output.split("\n").slice(0, 6).join("\n") })));
   box.append(el("p", {
     text: data.applied
-      ? `The file was rewritten after the compile check passed (${seconds(data.seconds)}).`
+      ? `The file was rewritten after the compile check passed (${seconds(data.seconds)}). Compiling does not prove the fix is right: step 4 runs the tests.`
       : data.file_unchanged ? `The file on disk is byte-for-byte unchanged (${seconds(data.seconds)}).` : "",
   }));
+  if (data.applied && state.repo === "shop") {
+    const go = el("button", { class: "primary", text: "Check it with the tests (step 4)" });
+    go.addEventListener("click", () => { show("test"); withBusy($("btn-test"), runTests); });
+    box.append(el("p", {}, go));
+  }
+  $("sent").textContent = `Function name: ${data.sent.selector}\n\nNew code:\n${data.sent.code}`;
+  $("sent-box").open = !data.applied;
   const diff = $("edit-diff");
   diff.hidden = !data.diff;
   if (data.diff) renderDiff(diff, data.diff);
-  if (data.applied) markDone("edit");
-}
-
-function loadPreset(name) {
-  const p = PRESETS[name];
-  $("file").value = p.file;
-  $("op").value = p.op;
-  $("edit-sel").value = p.selector;
-  $("code").value = p.code;
+  if (data.applied) { markDone("edit"); await loadUnits(unit); }
+  $("edit-out").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 async function resetFiles() {
   await api("/api/reset", {});
   $("edit-out").hidden = true;
-  $("read-out").hidden = true;
   document.querySelector('.step[data-view="edit"]').classList.remove("done");
+  if (state.units) await loadUnits($("unit").value);
 }
 
 /* ---------- 4. test ---------- */
@@ -436,10 +456,11 @@ function selectRepo(key) {
   $("issue").value = sample ? sample.issue : "";
   $("search-q").value = key === "shop" ? "discount" : "JSONDecodeError";
   $("trav-entity").value = "";
-  for (const id of ["build-out", "rank-out", "edit-out", "test-out", "read-out", "tool-out"]) $(id).hidden = true;
+  for (const id of ["build-out", "rank-out", "edit-out", "test-out", "tool-out"]) $(id).hidden = true;
   document.querySelectorAll(".step").forEach((b) => b.classList.remove("done"));
   $("btn-test").disabled = !(sample && sample.has_tests);
   state.built = false;
+  state.units = null;
 }
 
 async function init() {
@@ -457,17 +478,17 @@ async function init() {
     () => runTool("/api/search", { query: $("search-q").value }, "search_entity ran")));
   $("btn-traverse").addEventListener("click", (e) => withBusy(e.currentTarget,
     () => runTool("/api/traverse", { entity: $("trav-entity").value, direction: $("trav-dir").value, hops: Number($("trav-hops").value) }, "traverse_graph ran")));
-  $("btn-read").addEventListener("click", (e) => withBusy(e.currentTarget, readCode));
-  $("btn-edit").addEventListener("click", (e) => withBusy(e.currentTarget, applyEdit));
+  $("file").addEventListener("change", () => loadUnits().catch((err) => showError($("unit-code"), err.message)));
+  $("unit").addEventListener("change", showUnit);
+  document.querySelectorAll("[data-kind]").forEach((b) => b.addEventListener("click", (e) => withBusy(e.currentTarget, () => tryEdit(b.dataset.kind))));
   $("btn-reset").addEventListener("click", (e) => withBusy(e.currentTarget, resetFiles));
   $("btn-test").addEventListener("click", (e) => withBusy(e.currentTarget, runTests));
   $("btn-run").addEventListener("click", (e) => withBusy(e.currentTarget, showRun));
-  document.querySelectorAll("[data-preset]").forEach((b) => b.addEventListener("click", () => loadPreset(b.dataset.preset)));
   await openFromAddress();
 }
 
 /* Opening the page at /?show=find (or build, edit, test, runs, results) runs that step live
-   straight away; &repo=requests and &preset=broken|selector|fix are optional. */
+   straight away; &repo=requests and &preset=broken|selector|fix (step 3) are optional. */
 async function openFromAddress() {
   const params = new URLSearchParams(location.search);
   const view = params.get("show");
@@ -477,7 +498,7 @@ async function openFromAddress() {
   if (["build", "find", "edit", "test"].includes(view)) await build();
   show(view);
   if (view === "find") { await rankCode(); await runTool("/api/search", { query: $("search-q").value }, "search_entity ran"); }
-  if (view === "edit") { loadPreset(params.get("preset") || "fix"); await applyEdit(); }
+  if (view === "edit") { await tryEdit(PRESET_KIND[params.get("preset") || "fix"] || "fix"); window.scrollTo(0, 0); }
   if (view === "test") await runTests();
   if (view === "runs") {
     for (let i = 0; i < 50 && !$("examples").childElementCount; i++) await new Promise((r) => setTimeout(r, 100));

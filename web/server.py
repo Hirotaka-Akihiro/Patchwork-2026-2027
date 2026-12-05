@@ -20,6 +20,7 @@ Run::
 
 from __future__ import annotations
 
+import ast
 import json
 import os
 import shutil
@@ -349,6 +350,110 @@ def api_edit(body: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _units(text: str) -> list[dict[str, Any]]:
+    """Functions, methods and classes of one file, with their current line ranges."""
+    try:
+        tree = ast.parse(text)
+    except SyntaxError:
+        return []
+    found: list[dict[str, Any]] = []
+
+    def walk(body: list[ast.stmt], prefix: str) -> None:
+        for node in body:
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                name = f"{prefix}{node.name}"
+                kind = "class" if isinstance(node, ast.ClassDef) else "function"
+                if prefix and kind == "function":
+                    kind = "method"
+                start = min([node.lineno, *(d.lineno for d in node.decorator_list)])
+                found.append(
+                    {"name": name, "kind": kind, "start": start, "end": node.end_lineno or start}
+                )
+                if isinstance(node, ast.ClassDef):
+                    walk(node.body, f"{name}.")
+
+    walk(tree.body, "")
+    return found
+
+
+def _file_text(ws: Workspace, path: str) -> str:
+    target = (ws.root / path).resolve()
+    if ws.root.resolve() not in target.parents or not target.is_file():
+        raise DemoError(f"No such file in the repository: {path}")
+    return target.read_text(encoding="utf-8")
+
+
+def api_units(body: dict[str, Any]) -> dict[str, Any]:
+    ws = _workspace()
+    path = str(body.get("path") or "")
+    text = _file_text(ws, path)
+    lines = text.splitlines()
+    found = _units(text)
+    counts: dict[str, int] = {}
+    for u in found:
+        counts[u["name"]] = counts.get(u["name"], 0) + 1
+    # Names defined more than once (e.g. typing overloads) are left out: editCode rightly
+    # refuses them as ambiguous, which is not what these examples are meant to show.
+    units = [
+        {**u, "source": "\n".join(lines[u["start"] - 1 : u["end"]])}
+        for u in found
+        if counts[u["name"]] == 1
+    ]
+    return {"path": path, "units": units}
+
+
+# The correct fix for the demo shop's bug (the issue text describes the expected totals).
+SHOP_FIX = {
+    ("shop/pricing.py", "apply_discount"): (
+        "def apply_discount(amount, code):\n"
+        '    """Return the amount to pay after applying a discount code."""\n'
+        "    rate = discount_rate(code)\n"
+        "    return amount * (1 - rate)"
+    ),
+}
+EXAMPLE_KINDS = ("broken", "wrong_name", "fix")
+
+
+def _break_syntax(source: str) -> str:
+    """Remove the last closing bracket, as a typing slip would; fall back to the colon."""
+    cut = source.rfind(")")
+    if cut != -1:
+        return source[:cut] + source[cut + 1 :]
+    first, _, rest = source.partition("\n")
+    return first.rstrip().rstrip(":") + ("\n" + rest if rest else "")
+
+
+def api_edit_example(body: dict[str, Any]) -> dict[str, Any]:
+    """Build one of three example edits for a chosen unit and send it through editCode."""
+    ws = _workspace()
+    path = str(body.get("path") or "")
+    name = str(body.get("unit") or "")
+    kind = str(body.get("kind") or "")
+    if kind not in EXAMPLE_KINDS:
+        raise DemoError(f"Unknown example: {kind}")
+    text = _file_text(ws, path)
+    unit = next((u for u in _units(text) if u["name"] == name), None)
+    if unit is None:
+        raise DemoError(f"No function or class named {name} in {path}.")
+    source = "\n".join(text.splitlines()[unit["start"] - 1 : unit["end"]])
+    if kind == "broken":
+        selector, code = name, _break_syntax(source)
+    elif kind == "wrong_name":
+        # The most common agent mistake in the experiment: a line of code where the name belongs.
+        body_lines = [ln.strip() for ln in source.splitlines()[1:] if ln.strip()]
+        selector, code = (body_lines[-1] if body_lines else source.strip()), source
+    else:
+        fix = SHOP_FIX.get((path, name)) if ws.key == "shop" else None
+        if fix is None:
+            raise DemoError("The correct fix is known only for apply_discount in the demo shop.")
+        selector, code = name, fix
+    out = api_edit({"path": path, "operation": "replace", "selector": selector, "code": code})
+    return {
+        **out,
+        "sent": {"path": path, "operation": "replace", "selector": selector, "code": code},
+    }
+
+
 def api_reset(_: dict[str, Any]) -> dict[str, Any]:
     ws = _workspace()
     key = ws.key
@@ -478,6 +583,8 @@ ROUTES = {
     ("POST", "/api/traverse"): api_traverse,
     ("POST", "/api/read"): api_read,
     ("POST", "/api/edit"): api_edit,
+    ("POST", "/api/units"): api_units,
+    ("POST", "/api/edit-example"): api_edit_example,
     ("POST", "/api/reset"): api_reset,
     ("POST", "/api/test"): api_test,
     ("GET", "/api/runs"): api_runs,

@@ -20,8 +20,9 @@
 \item Tasks resolved: Baseline 40 of 84 runs (47.6\%), Graph Tools 46 (54.8\%), Guarded Editing 37 (44.0\%), Full System 46 (54.8\%).
 \item Graph tools raised the resolve rate by 8.9 percentage points on average, but the effect was negative in one of the three seeds and the seeds disagreed more than chance would explain. With seeds treated as repetitions of the experiment, the effect is not significant ($p = 0.37$). The gain was also larger in runs where the agent never called the graph tools.
 \item Guarded editing showed no detectable effect ($-1.8$ points). One third of edit calls failed because the agent named the code to edit in the wrong format, but these failures did not explain the result.
+\item Why runs failed: of the 104 failed runs that changed code on a task that some run resolved, 87 changed every file the fix needed but made the wrong change. A needed file was missed in only 17, and not less often with the graph tools. In half of the runs the agent named the file to change by its third step. Finding the code was not what limited the agent; writing a correct change was.
 \item The tools raised token use by up to 19.4\%. 41\% of runs reached the 50-step limit.
 \item The best configuration was different in each seed: a single run per task would have led to three different conclusions.
 \end{itemize}
 
-\textbf{Next steps (FYP-2).} Build M4 (trace diagnosis linked to the code graph); run the full three-factor experiment on 80--100 tasks with enough seeds to separate real effects from run-to-run variation; add a control configuration to explain the graph-tool result; improve the editor's selector; and package the tools as an installable program and MCP server.
+\textbf{Next steps (FYP-2).} Build M4 (trace diagnosis linked to the code graph), which addresses this failure by telling the agent why its change fails the tests; run the full three-factor experiment on 80--100 tasks with enough seeds to separate real effects from run-to-run variation; add a control configuration to explain the graph-tool result; improve the editor's selector; and package the tools as an installable program and MCP server.

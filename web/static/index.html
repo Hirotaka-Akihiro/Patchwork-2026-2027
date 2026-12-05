@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Patchwork live demonstration</title>
+<link rel="stylesheet" href="/static/app.css">
+<script src="/static/vis-network.min.js" defer></script>
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+<header class="masthead">
+  <div class="brand">
+    <span class="wordmark">Patchwork</span>
+    <span class="tagline">Code graph, search and guarded editing for coding agents, running live</span>
+  </div>
+  <div class="controls">
+    <label for="repo-select">Repository</label>
+    <select id="repo-select"></select>
+    <span class="pill" id="graph-pill" data-state="off">Graph not built</span>
+    <span class="pill" id="docker-pill" data-state="off">Checking Docker</span>
+  </div>
+</header>
+
+<div class="layout">
+  <nav class="rail" aria-label="Demonstration steps">
+    <p class="rail-heading">Live pipeline</p>
+    <ol class="steps">
+      <li><button class="step" data-view="build" aria-current="page"><span class="num">1</span><span class="step-text"><strong>Build the code graph</strong><small>M1 reads the repository</small></span></button></li>
+      <li><button class="step" data-view="find"><span class="num">2</span><span class="step-text"><strong>Find the code for an issue</strong><small>M2 ranking and graph tools</small></span></button></li>
+      <li><button class="step" data-view="edit"><span class="num">3</span><span class="step-text"><strong>Edit with safety checks</strong><small>M3 guarded editor</small></span></button></li>
+      <li><button class="step" data-view="test"><span class="num">4</span><span class="step-text"><strong>Run the tests in isolation</strong><small>M3 Docker sandbox</small></span></button></li>
+    </ol>
+    <p class="rail-heading recorded-heading">From the experiment</p>
+    <ul class="steps recorded-steps">
+      <li><button class="step recorded" data-view="runs"><span class="step-text"><strong>Agent runs</strong><small>Replayed from saved logs</small></span></button></li>
+      <li><button class="step recorded" data-view="results"><span class="step-text"><strong>Results</strong><small>336 runs, 28 tasks, 3 seeds</small></span></button></li>
+    </ul>
+  </nav>
+
+  <main id="main">
+    <!-- 1. Build -->
+    <section class="view" id="view-build" aria-labelledby="h-build">
+      <h1 id="h-build">Build the code graph</h1>
+      <p class="lede">M1 parses every Python file of the selected repository without running it, and records modules, classes, functions and fields with the links between them: which code contains, imports, calls or inherits from which.</p>
+      <div class="actions"><button class="primary" id="btn-build">Build the code graph</button></div>
+      <div id="build-out" class="out" hidden>
+        <p class="ran" id="build-ran"></p>
+        <dl class="figures" id="build-figures"></dl>
+        <div class="split">
+          <div>
+            <h2>What was found</h2>
+            <table class="plain" id="build-kinds"></table>
+            <p class="note" id="build-hash"></p>
+            <p class="note" id="build-skipped"></p>
+          </div>
+          <div>
+            <h2>Graph</h2>
+            <div class="graph" id="build-graph"><p class="empty">The full graph is drawn for small repositories. For the Requests library, step 2 draws the part of the graph around the ranked code.</p></div>
+            <p class="legend">Boxes are modules, rounded boxes are classes, ellipses are functions; grey dashed nodes are outside the repository. Solid arrows are calls, thin grey lines are containment.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Find -->
+    <section class="view" id="view-find" hidden aria-labelledby="h-find">
+      <h1 id="h-find">Find the code for an issue</h1>
+      <p class="lede">M2 scores the code against the words of the issue, spreads the scores along the graph's links, and combines four rankings. Edit the issue text and rank again to see the result change.</p>
+      <label class="field-label" for="issue">Issue</label>
+      <textarea id="issue" rows="4"></textarea>
+      <div class="actions">
+        <label for="topk">Show</label>
+        <select id="topk"><option>5</option><option selected>10</option><option>15</option></select>
+        <button class="primary" id="btn-rank">Rank code</button>
+      </div>
+      <div id="rank-out" class="out" hidden>
+        <p class="ran" id="rank-ran"></p>
+        <div class="split wide-right">
+          <div>
+            <h2>Ranked functions and classes</h2>
+            <ol class="ranked" id="ranked"></ol>
+            <p class="note" id="rank-words"></p>
+          </div>
+          <div>
+            <h2>Where they sit in the graph</h2>
+            <div class="graph tall" id="rank-graph"></div>
+            <p class="legend">Ranked code is filled blue and numbered. Select a ranked item or a node to follow its links below.</p>
+          </div>
+        </div>
+      </div>
+      <div class="tools">
+        <h2>The agent's graph tools</h2>
+        <p>These are the two tools the coding agent can call during a task. The output below is exactly what the agent receives.</p>
+        <div class="tool-row">
+          <label for="search-q">Search for</label>
+          <input id="search-q" type="text" value="discount" autocomplete="off">
+          <button id="btn-search">Search entities</button>
+        </div>
+        <div class="tool-row">
+          <label for="trav-entity">Follow links of</label>
+          <input id="trav-entity" type="text" placeholder="for example shop/cart.py#Cart.total" autocomplete="off">
+          <select id="trav-dir" aria-label="Direction"><option value="forward">it calls / uses</option><option value="backward">used by</option><option value="both">both directions</option></select>
+          <select id="trav-hops" aria-label="Depth"><option value="1">1 step</option><option value="2" selected>2 steps</option></select>
+          <button id="btn-traverse">Follow links</button>
+        </div>
+        <pre class="tool-output" id="tool-out" hidden></pre>
+        <p class="ran" id="tool-ran"></p>
+      </div>
+    </section>
+
+    <!-- 3. Edit -->
+    <section class="view" id="view-edit" hidden aria-labelledby="h-edit">
+      <h1 id="h-edit">Edit with safety checks</h1>
+      <p class="lede">The agent names a function or class (the selector) and gives new code. M3 finds that unit, applies the change in memory, and writes the file only if the whole file still compiles. A rejected edit leaves the file exactly as it was.</p>
+      <div class="split">
+        <div>
+          <h2>Read code</h2>
+          <div class="tool-row">
+            <label for="file">File</label>
+            <select id="file"></select>
+          </div>
+          <div class="tool-row">
+            <label for="read-sel">Selector</label>
+            <input id="read-sel" type="text" placeholder="optional, for example apply_discount" autocomplete="off">
+            <button id="btn-read">Read</button>
+          </div>
+          <pre class="tool-output" id="read-out" hidden></pre>
+        </div>
+        <div>
+          <h2>Edit code</h2>
+          <p class="note">Choose an example to fill in the form, or type your own; then select Apply edit.</p>
+          <div class="presets" id="presets" hidden>
+            <span>Examples</span>
+            <button data-preset="broken">A broken edit</button>
+            <button data-preset="selector">A wrong selector</button>
+            <button data-preset="fix">The correct fix</button>
+          </div>
+          <div class="tool-row">
+            <label for="op">Operation</label>
+            <select id="op"><option value="replace">replace</option><option value="insert">insert</option><option value="removal">remove</option></select>
+            <label for="edit-sel">Selector</label>
+            <input id="edit-sel" type="text" autocomplete="off">
+          </div>
+          <label class="field-label" for="code">New code</label>
+          <textarea id="code" rows="7" spellcheck="false" class="mono"></textarea>
+          <div class="actions">
+            <button class="primary" id="btn-edit">Apply edit</button>
+            <button id="btn-reset">Restore original files</button>
+          </div>
+        </div>
+      </div>
+      <div id="edit-out" class="out" hidden>
+        <div class="verdict" id="verdict" role="status"></div>
+        <pre class="diff" id="edit-diff" hidden></pre>
+      </div>
+    </section>
+
+    <!-- 4. Test -->
+    <section class="view" id="view-test" hidden aria-labelledby="h-test">
+      <h1 id="h-test">Run the tests in isolation</h1>
+      <p class="lede">The repository's tests run inside a Docker container with networking disabled, 4 GB of memory and 2 CPUs, so code written by an agent cannot reach the internet or change this machine. Run the tests before and after the fix in step 3.</p>
+      <div class="actions"><button class="primary" id="btn-test">Run the tests</button></div>
+      <div id="test-out" class="out" hidden>
+        <p class="ran" id="test-ran"></p>
+        <div class="verdict" id="test-verdict" role="status"></div>
+        <pre class="tool-output" id="test-log" hidden></pre>
+      </div>
+    </section>
+
+    <!-- Recorded runs -->
+    <section class="view" id="view-runs" hidden aria-labelledby="h-runs">
+      <p class="recorded-banner">Recorded. These runs are replayed from the saved logs of the experiment; they are not running now.</p>
+      <h1 id="h-runs">Agent runs from the experiment</h1>
+      <p class="lede">Each run gave the same model a real issue from SWE-rebench, the same prompt and a set of tools. The log shows every tool call the agent made and what it received.</p>
+      <div class="examples" id="examples"></div>
+      <div class="tool-row">
+        <label for="run-task">Task</label><select id="run-task"></select>
+        <label for="run-conf">Configuration</label><select id="run-conf"></select>
+        <label for="run-seed">Seed</label><select id="run-seed"></select>
+        <button id="btn-run">Show run</button>
+      </div>
+      <div id="run-out" class="out" hidden>
+        <dl class="figures" id="run-figures"></dl>
+        <details><summary>Issue given to the agent</summary><pre class="tool-output" id="run-issue"></pre></details>
+        <ol class="timeline" id="run-steps"></ol>
+        <details><summary>Final patch</summary><pre class="diff" id="run-patch"></pre></details>
+      </div>
+    </section>
+
+    <!-- Results -->
+    <section class="view" id="view-results" hidden aria-labelledby="h-results">
+      <p class="recorded-banner">Recorded. Results of the completed experiment, read from the saved run logs.</p>
+      <h1 id="h-results">Experiment results</h1>
+      <p class="lede" id="results-lede"></p>
+      <div class="split">
+        <table class="plain numeric" id="results-table"></table>
+        <div class="chart" id="results-chart" role="img" aria-label="Share of tasks resolved per configuration and seed"></div>
+      </div>
+      <ul class="findings" id="findings"></ul>
+    </section>
+  </main>
+</div>
+</body>
+</html>

@@ -1,0 +1,17 @@
+# Runs the Patchwork live demonstration at http://localhost:8765
+#   docker build -t patchwork-sandbox:final1 -f src/patchwork/m3_editing/sandbox/Dockerfile .
+#   docker compose -f web/docker-compose.yml up --build
+services:
+  demo:
+    build:
+      context: ..
+      dockerfile: web/Dockerfile
+    ports:
+      - "8765:8765"
+    environment:
+      PATCHWORK_WORK_DIR: /tmp/patchwork-work
+    volumes:
+      # The sandbox starts test containers through the host's Docker daemon.
+      - /var/run/docker.sock:/var/run/docker.sock
+      # Same path inside and outside, so the sandbox can mount the working copy.
+      - /tmp/patchwork-work:/tmp/patchwork-work

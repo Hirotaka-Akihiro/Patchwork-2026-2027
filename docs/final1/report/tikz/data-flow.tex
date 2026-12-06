@@ -1,31 +1,51 @@
-% How stored data moves through Patchwork.
+% Balanced Gane-Sarson Data Flow Diagram (Level 0 Context + Level 1 Decomposition).
+% Generous horizontal and vertical margins so every flow label sits in clear whitespace.
 \resizebox{\linewidth}{!}{%
-\begin{tikzpicture}[font=\small,
-  file/.style={store,minimum width=3.0cm,text width=2.9cm,font=\footnotesize},
-  proc/.style={box,minimum width=2.6cm,text width=2.5cm,font=\footnotesize}]
-% tool data
-\node[file] (repo)  at (0,0)    {Python repository\\(\texttt{.py} files)};
-\node[proc] (m1)    at (3.6,0)  {M1 build};
-\node[file] (gj)    at (7.2,0)  {\texttt{graph.json}};
-\node[proc] (m2)    at (10.8,0) {M2 rank};
-\node[file] (out)   at (14.4,0) {Ranked list\\(printed)};
-\node[file] (iss)   at (10.8,1.5) {Issue text\\(\texttt{.txt})};
-% experiment data
-\node[file] (pq)    at (0,-2.2) {SWE-rebench tasks\\(\texttt{.parquet})};
-\node[proc] (h)     at (3.6,-2.2) {Harness: run\\and grade};
-\node[file] (ev)    at (7.2,-1.6) {Run record\\(\texttt{.eval.json})};
-\node[file] (tr)    at (7.2,-2.8) {Conversation\\(\texttt{.traj.json})};
-\node[proc] (st)    at (10.8,-2.2) {Statistics script};
-\node[file] (nums)  at (14.4,-2.2) {\texttt{final1\_report\_}\\\texttt{numbers.json}};
-\draw[arr] (repo) -- (m1);
-\draw[arr] (m1) -- (gj);
-\draw[arr] (gj) -- (m2);
-\draw[arr] (iss) -- (m2);
-\draw[arr] (m2) -- (out);
-\draw[arr] (pq) -- (h);
-\draw[arr] (h.east) -- ++(0.35,0) |- (ev.west);
-\draw[arr] (h.east) -- ++(0.35,0) |- (tr.west);
-\draw[arr] (ev.east) -- ++(0.35,0) |- (st.west);
-\draw[arr] (tr.east) -- ++(0.35,0) |- (st.west);
-\draw[arr] (st) -- (nums);
+\begin{tikzpicture}[font=\scriptsize]
+% --- LEVEL 0: CONTEXT DIAGRAM ---
+\node[font=\footnotesize\bfseries,anchor=west] at (-0.8,2.65) {Level 0: Context Diagram};
+\node[dfdentity,minimum width=2.5cm] (e_dev0) at (0.6,1.45) {Developer /\\Researcher};
+\node[dfdproc,minimum width=3.3cm,minimum height=1.1cm] (p0) at (8.2,1.45) {\textbf{0.0}\\Patchwork System};
+\node[dfdentity,minimum width=2.6cm] (e_llm0) at (15.8,1.45) {Language Model\\Server (vLLM)};
+\draw[arr] ([yshift=5pt]e_dev0.east) -- node[above,align=center]{repository, issue text,\\benchmark tasks} ([yshift=5pt]p0.west);
+\draw[arr] ([yshift=-5pt]p0.west) -- node[below,align=center]{ranked code, diffs,\\statistical summary} ([yshift=-5pt]e_dev0.east);
+\draw[arr] ([yshift=5pt]p0.east) -- node[above,align=center]{prompt, tool schemas,\\tool outputs} ([yshift=5pt]e_llm0.west);
+\draw[arr] ([yshift=-5pt]e_llm0.west) -- node[below,align=center]{tool calls,\\final patch} ([yshift=-5pt]p0.east);
+
+% Divider
+\draw[dashed,gray!70] (-0.8,0.15) -- (17.4,0.15);
+
+% --- LEVEL 1: DECOMPOSITION ---
+\node[font=\footnotesize\bfseries,anchor=west] at (-0.8,-0.25) {Level 1: Process and Data-Store Decomposition};
+% External entities
+\node[dfdentity,minimum width=2.2cm] (e_dev) at (0.5,-2.35) {Developer};
+\node[dfdentity,minimum width=2.2cm] (e_res) at (0.5,-6.00) {Researcher};
+\node[dfdentity,minimum width=2.4cm] (e_llm) at (16.5,-4.35) {LLM Server};
+% Numbered processes
+\node[dfdproc,minimum width=2.4cm] (p1) at (4.5,-1.75) {\textbf{1.0}\\Build Graph};
+\node[dfdproc,minimum width=2.4cm] (p2) at (13.0,-1.75) {\textbf{2.0}\\Rank \& Search};
+\node[dfdproc,minimum width=2.6cm] (p3) at (8.4,-4.35) {\textbf{3.0}\\Guarded Edit\\\& Sandbox};
+\node[dfdproc,minimum width=2.5cm] (p4) at (4.5,-6.35) {\textbf{4.0}\\Run \& Grade\\Experiment};
+\node[dfdproc,minimum width=2.5cm] (p5) at (13.0,-6.35) {\textbf{5.0}\\Compute\\Statistics};
+% Gane-Sarson open-right data stores
+\node[dfdstore,minimum width=2.7cm] (d1) at (8.4,-1.75) {\textbf{D1} \,|\, Code Graph\\(\texttt{graph.json})};
+\node[dfdstore,minimum width=2.8cm] (d2) at (8.4,-6.35) {\textbf{D2} \,|\, Run \& Trace\\Logs (\texttt{.json})};
+% Balanced flows (all labels strictly in open whitespace)
+\draw[arr] (e_dev.north east) -- node[above,sloped,pos=0.48]{repository} (p1.west);
+\draw[arr] (p1.east) -- node[above]{graph} (d1.west);
+\draw[arr] (d1.east) -- node[above]{nodes, edges} (p2.west);
+\draw[arr] (e_dev.east) -- ++(0.95,0) -- ++(0,-0.65) -| node[above,pos=0.22,fill=white,inner sep=1pt]{issue text} (p2.south west);
+\draw[arr] (p2.north) -- ++(0,0.48) -| node[above,pos=0.25]{ranked code} (e_dev.north);
+\draw[arr] ([yshift=-4pt]e_dev.south east) -- node[below,sloped,pos=0.52]{edit / test cmd} ([yshift=-4pt]p3.west);
+\draw[arr] (d1.south) -- node[right,pos=0.72]{unit spans} (p3.north);
+\draw[arr] ([yshift=4pt]p3.west) -- node[above,sloped,pos=0.50]{diff, test result} ([yshift=4pt]e_dev.south east);
+\draw[arr] (e_res.east) -- node[above]{tasks} (p4.west);
+\draw[arr] ([yshift=5pt]p4.north east) -- node[above,sloped,pos=0.48]{tool call} ([yshift=2pt]p3.south west);
+\draw[arr] ([yshift=-6pt]p3.south west) -- node[below,sloped,pos=0.52]{tool result} ([yshift=-5pt]p4.north east);
+\draw[arr] (p4.east) -- node[above]{records} (d2.west);
+\draw[arr] (d2.east) -- node[above]{336 runs} (p5.west);
+\draw[arr] (p5.south) -- ++(0,-0.50) -| node[below,pos=0.25]{tables \& CIs} (e_res.south);
+\draw[arr] ([yshift=5pt]p3.east) -- node[above]{prompt, obs.} ([yshift=5pt]e_llm.west);
+\draw[arr] ([yshift=-5pt]e_llm.west) -- node[below]{tool call, patch} ([yshift=-5pt]p3.east);
+\draw[arr] (p2.south east) -| node[right,pos=0.72]{entity hits} (e_llm.north);
 \end{tikzpicture}}

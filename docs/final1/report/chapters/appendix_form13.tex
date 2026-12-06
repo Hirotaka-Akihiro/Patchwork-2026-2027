@@ -1,0 +1,27 @@
+\chapter{External Tool, API, and GenAI Disclosure (Form 13)}
+\label{app:form13}
+
+Table~\ref{tab:form13} discloses every external library, framework, experimental subject model, and generative AI coding assistant used across the project. All generative AI assistants operated strictly in \textbf{Support} roles (never core replacement): all research questions, factorial design choices, algorithmic formulations, experimental controls, statistical interpretations, and final report edits were authored, verified, and owned by the student team. Every academic reference was independently verified against publisher DOI or arXiv primary records.
+
+{\footnotesize
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{.17\linewidth}>{\raggedright\arraybackslash}p{.16\linewidth}>{\raggedright\arraybackslash}p{.13\linewidth}>{\raggedright\arraybackslash}p{.27\linewidth}>{\raggedright\arraybackslash}p{.21\linewidth}@{}}
+\caption{Form 13 --- External Tool, API, and GenAI Disclosure Sheet.}\label{tab:form13}\\
+\toprule Tool / API / Model & Used in Which Part & Category & Student Contribution Beyond Tool & Validation \& Risk Control\\\midrule\endfirsthead
+\toprule Tool / API / Model & Used in Which Part & Category & Student Contribution Beyond Tool & Validation \& Risk Control\\\midrule\endhead
+Qwen3.8-27B (4-bit, local vLLM) & Experimental subject inside agent harness & Core-assist (subject model) & Designed 2$\times$2 factorial, uniform prompt, Latin-square schedule, and grading protocol; model is the measured subject, not a developer & Deterministic config logging, isolated Docker grading, multi-seed replication (seeds 42--44)\\
+Gemini 4 Neon, Gemini 4 Hydrogen, Gemini 3.8 Flash & Architecture review, test planning, prose/LaTeX editing & Support & Authored all design specs, research hypotheses, experimental controls, and final analytical conclusions & Human line-by-line review; full CI gate (Pyright, Ruff, 759 pytest tests); manual citation checks\\
+Claude Opus 5.5 & Draft report structuring, web front-end scaffolding & Support & Specified demo workflow, audited all code and statistics, corrected claims against raw trajectories & Independent stats recomputation; 19 dedicated web-server tests; Docker deployment verification\\
+Castor (local coworker agent) & Repo search, test execution, arXiv/DOI lookup, log forensics & Support & Decomposed investigation slices, audited every output, and made all engineering/editorial decisions & Read-only isolation for audits; exact SHA-256 and raw-JSON cross-checks; CI verification\\
+Tree-sitter \& LibCST & M1 parser; M3 syntax-preserving transforms & Core-assist & Built C3-MRO call resolver, dual byte/character span contract, and independent compile/scope gates & Differential tests against LibCST positions; mutation testing ($\ge$90\% kill rate); deterministic JSON SHA-256\\
+mini-swe-agent \& Docker & Agent loop and isolated grading containers & Core-assist & Implemented host RPC tool bridge, network-disabled sandbox, and strict gold-patch admission gate & Contract tests verifying zero context injection; \texttt{--network none}, 4\,GB RAM, 2-CPU limits\\
+SciPy, NetworkX, Pytest, Ruff, Pyright & Statistical tests, reference checks, CI quality gates & Support & Selected task-cluster bootstrap, Cochran $Q$, and exact McNemar+BH tests; authored 759 tests & Cross-checked PageRank vs.\ NetworkX ($<10^{-4}$); verified deterministic stats regeneration\\\bottomrule
+\end{longtable}}
+
+\noindent\textbf{Student Declaration (Form 13):} We declare that all external tools, frameworks, APIs, and generative AI systems used in this project are disclosed accurately in Table~\ref{tab:form13}. All core engineering decisions, experimental controls, validations, and interpretations are our own, and every team member can explain and defend their assigned deliverables.
+
+\vspace{8pt}
+\noindent\begin{tabularx}{\linewidth}{@{}XXX@{}}
+\rule{0.85\linewidth}{0.4pt}\newline M.~Abdullah Ali\newline (23i-2523) &
+\rule{0.85\linewidth}{0.4pt}\newline M.~Abdullah Aamir\newline (23i-2538) &
+\rule{0.85\linewidth}{0.4pt}\newline M.~Ibrahim Kiani\newline (23i-2536)
+\end{tabularx}

@@ -1,17 +1,39 @@
-% Sequence diagram of one editCode call.
+% UML 2.5.1 Sequence Diagram of one guarded editCode call:
+% underlined lifeline headers, activation bars, sync/return arrows, alt combined fragment.
 \resizebox{\linewidth}{!}{%
-\begin{tikzpicture}[font=\footnotesize]
-\foreach \x/\n/\l in {0/ag/:Agent,4.6/cl/:Tool client\\(container),9.2/wk/:Tool worker\\(host),13.4/ed/:M3 editor}{
-  \node[box,align=center,minimum height=0.9cm] (\n) at (\x,0) {\l};
-  \draw[dashed,gray] (\n.south) -- ++(0,-7.6);
+\begin{tikzpicture}[font=\scriptsize]
+% Sequence frame (widened right edge so self-call labels sit well inside)
+\draw[thick] (-1.35,0.90) rectangle (16.15,-8.55);
+\draw[thick,fill=gray!8] (-1.35,0.90) -- (2.95,0.90) -- (2.95,0.55) -- (2.70,0.40) -- (-1.35,0.40) -- cycle;
+\node[anchor=west,font=\scriptsize\bfseries] at (-1.25,0.65) {sd \, Guarded editCode Call};
+% Lifelines
+\foreach \x/\n/\l in {0/ag/\underline{:Agent},4.4/cl/\underline{:ToolClient}\\(container),8.8/wk/\underline{:ToolWorker}\\(host),13.0/ed/\underline{:M3Editor}}{
+  \node[umlobj,minimum width=2.2cm] (\n) at (\x,-0.15) {\l};
+  \draw[dashed,gray!80] (\n.south) -- (\x,-8.25);
 }
-\draw[arr] (0,-1.4) -- node[above]{editCode(path, operation,} node[below]{selector, code)} (4.6,-1.4);
-\draw[arr] (4.6,-2.4) -- node[above]{request + copy of the file} (9.2,-2.4);
-\draw[arr] (9.2,-3.2) -- node[above]{edit\_code(copy)} (13.4,-3.2);
-\draw[arr] (13.4,-3.7) -- ++(0.6,0) |- node[right,pos=0.25,align=left]{find unit,\\apply edit} (13.4,-4.5);
-\draw[arr] (13.4,-4.9) -- ++(0.6,0) |- node[right,pos=0.25,align=left]{compile\\check} (13.4,-5.7);
-\draw[darr] (13.4,-6.2) -- node[above]{result + new file if applied} (9.2,-6.2);
-\draw[darr] (9.2,-6.8) -- node[above]{result} (4.6,-6.8);
-\draw[darr] (4.6,-7.4) -- node[above]{message to the agent} (0,-7.4);
-\node[font=\scriptsize,align=left,anchor=west] at (4.75,-7.85) {file written back into the\\container only if applied};
+% Activation bars
+\node[umlact,minimum height=6.85cm] at (0,-4.60) {};
+\node[umlact,minimum height=6.35cm] at (4.4,-4.60) {};
+\node[umlact,minimum height=4.45cm] at (8.8,-4.15) {};
+\node[umlact,minimum height=3.10cm] at (13.0,-4.15) {};
+\node[umlact,minimum height=0.65cm] at (13.13,-3.65) {};
+\node[umlact,minimum height=0.65cm] at (13.13,-4.70) {};
+% Calls
+\draw[umlsync] (0.13,-1.45) -- node[above]{1: editCode(path, op, selector, code)} (4.27,-1.45);
+\draw[umlsync] (4.53,-2.10) -- node[above]{2: request + file copy} (8.67,-2.10);
+\draw[umlsync] (8.93,-2.75) -- node[above]{3: edit\_code(copy)} (12.87,-2.75);
+% Self calls
+\draw[umlsync] (13.13,-3.32) -- ++(0.75,0) |- node[right,pos=0.25,align=left]{find unit,\\apply edit} (13.26,-3.95);
+\draw[umlsync] (13.13,-4.38) -- ++(0.75,0) |- node[right,pos=0.25,align=left]{compile\\check} (13.26,-5.00);
+% Returns
+\draw[umlopen] (12.87,-5.60) -- node[above]{result (+ updated copy)} (8.93,-5.60);
+\draw[umlopen] (8.67,-6.25) -- node[above]{result payload} (4.53,-6.25);
+% UML alt combined fragment for conditional container write
+\draw[thick] (2.95,-6.50) rectangle (6.65,-7.65);
+\draw[thick,fill=gray!8] (2.95,-6.50) -- (3.85,-6.50) -- (3.85,-6.78) -- (3.65,-6.90) -- (2.95,-6.90) -- cycle;
+\node[anchor=west,font=\scriptsize\bfseries] at (3.03,-6.70) {opt};
+\node[anchor=west,font=\scriptsize] at (4.05,-6.72) {[applied == true]};
+\draw[umlsync] (4.53,-7.10) -- ++(0.65,0) |- node[right,pos=0.25]{write file} (4.53,-7.50);
+% Final return to agent
+\draw[umlopen] (4.27,-7.95) -- node[above]{status message + diff} (0.13,-7.95);
 \end{tikzpicture}}

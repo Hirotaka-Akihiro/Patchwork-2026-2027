@@ -8,17 +8,17 @@ Tests are written to fail when the code is wrong, not only to pass when it is ri
 
 \section{Test Levels and Techniques}
 \label{sec:test-levels}
-\begin{table}[H]\centering
+\begin{table}[htbp]\centering
 \caption{Automated tests by area (759 tests in total).}\label{tab:test-suites}
-\begin{tabularx}{\linewidth}{@{}p{.30\linewidth}rX@{}}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.31\linewidth}r>{\raggedright\arraybackslash}X@{}}
 \toprule Area (folder) & Tests & What is checked\\\midrule
-M1 code graph (\path{tests/m1}) & 41 & Node and link extraction, call resolution, C3 inheritance order, skipped files, identical output on repeated builds.\\
-M2 ranking and graph tools (\path{tests/m2}) & 150 & Issue cleaning, ranking, PageRank against NetworkX, context budget, \texttt{search\_entity} levels, \texttt{traverse\_graph} limits, position agreement with LibCST.\\
-M3 editing and sandbox (\path{tests/m3}) & 133 & Compile check, scope check, selectors, edit operations, line endings and byte-order marks, path escape, sandbox outcomes.\\
-Localization corpus (\path{tests/evalcorpus}) & 113 & Labels, gold functions and metrics for the localization benchmark.\\
-Reference checks (\path{tests/reporting}) & 22 & Format and resolution of DOI and arXiv identifiers.\\
-Harness, bridge, CLI and statistics (other \path{tests/test_*.py}) & 281 & Configuration tool sets, absence of injected context, run order, tool bridge, grading, statistics, command-line errors.\\
-Web front end (\path{tests/test_web_server.py}) & 19 & Graph build, ranking, rejected and applied edits, restoring files, path escape, Docker unavailable, recorded-run lookup.\\\bottomrule
+M1 code graph\newline{\footnotesize\texttt{tests/m1}} & 41 & Node and link extraction, call resolution, C3 inheritance order, skipped files, deterministic builds.\\
+M2 ranking and graph tools\newline{\footnotesize\texttt{tests/m2}} & 150 & Issue cleaning, ranking, PageRank vs.\ NetworkX, context budget, \texttt{search\_entity}, \texttt{traverse\_graph}, LibCST spans.\\
+M3 editing and sandbox\newline{\footnotesize\texttt{tests/m3}} & 133 & Compile check, scope check, selectors, edit operations, BOM/line endings, path escape, sandbox outcomes.\\
+Localization corpus\newline{\footnotesize\texttt{tests/evalcorpus}} & 113 & Labels, gold functions, and metrics for the localization benchmark.\\
+Reference checks\newline{\footnotesize\texttt{tests/reporting}} & 22 & Format and resolution of DOI and arXiv identifiers.\\
+Harness, bridge, CLI, stats\newline{\footnotesize\texttt{tests/test\_*.py}} & 281 & Tool sets, zero injected context, Latin-square order, tool bridge, grading, statistics, CLI error handling.\\
+Web front end\newline{\footnotesize\texttt{tests/test\_web\_server.py}} & 19 & Graph build, ranking, rejected and applied edits, file reset, path escape, Docker unavailable, run replay.\\\bottomrule
 \end{tabularx}
 \end{table}
 
@@ -35,10 +35,10 @@ Techniques used:
 \section{Test Cases}
 Table~\ref{tab:test-cases-summary} lists representative test cases with their input, expected result and actual result. Appendix~\ref{app:tests} gives the full set of 20 selected cases with the test that implements each one.
 
-\begin{longtable}{@{}p{.07\linewidth}p{.32\linewidth}p{.38\linewidth}p{.14\linewidth}@{}}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{.095\linewidth}>{\raggedright\arraybackslash}p{.33\linewidth}>{\raggedright\arraybackslash}p{.395\linewidth}>{\raggedright\arraybackslash}p{.10\linewidth}@{}}
 \caption{Representative test cases.}\label{tab:test-cases-summary}\\
 \toprule ID & Input & Expected result & Actual\\\midrule\endfirsthead
-\toprule ID & Input & Expected result & Actual\\\midrule\endhead
+\toprule ID & Input (continued) & Expected result & Actual\\\midrule\endhead
 TC-02 & Repository with one valid file and one file with a syntax error & Invalid file listed as skipped; valid file in the graph & Pass\\
 TC-04 & Diamond inheritance \texttt{D(B, C)}, \texttt{B(A)}, \texttt{C(A)}; \texttt{self.m()} in \texttt{D} & Call resolves to \texttt{C.m} (C3 order), not \texttt{A.m} & Pass\\
 TC-06 & Same graph, PageRank by M2 and by NetworkX & Values agree within $10^{-4}$ & Pass\\
@@ -53,13 +53,13 @@ TC-19 & Build the agent command for every configuration & No retrieved code in a
 
 \section{Test Results}
 \label{sec:test-results}
-\textbf{Continuous integration.} Every push to GitHub runs four checks in order (\path{.github/workflows/ci.yml}): Ruff lint, Ruff format check, Pyright type check, and the test suite; the run fails at the first check that reports an error.
+\textit{Continuous integration.} Every push runs four sequential checks (Figure~\ref{fig:ci-pipeline}): Ruff lint, Ruff format check, Pyright type check, and the automated test suite; execution stops at the first failure.
 
- On commit \texttt{e9ccac4}, the last commit that changed code or tests, the pipeline reported 0 lint errors, 0 formatting differences, 0 type errors, and \textbf{758 tests passed and 1 skipped} out of 759. Up to that commit, 224 of 230 recorded pipeline runs succeeded. The four failures whose logs are still available were caused by lint errors (lines too long) and type errors, each fixed in a later commit.
+On commit \texttt{e9ccac4}, the last commit modifying code or tests, the pipeline reported 0 lint errors, 0 formatting differences, 0 type errors, and 758 tests passed with 1 skipped out of 759 (the single skipped test requires a live model server). Up to that commit, 224 of 230 recorded pipeline runs succeeded; of the six failures, the four whose logs remain archived were lint or type errors resolved in subsequent commits.
 
-\textbf{Graph build.} Table~\ref{tab:m1-build} gives M1's output and build time (\path{benchmarks/results/final1-m1-*.json}), measured three times each on a laptop with an Intel Core i5-1235U processor and 16\,GB memory.
+\textit{Graph build.} Table~\ref{tab:m1-build} reports M1's output and full build time, measured three times per repository on an Intel Core i5-1235U laptop with 16\,GB RAM.
 
-\begin{table}[H]\centering
+\begin{table}[htbp]\centering
 \caption{M1 graph size and build time.}\label{tab:m1-build}
 \begin{tabularx}{\linewidth}{@{}Xrrrr@{}}
 \toprule Repository & Files & Nodes & Links & Build time\\\midrule
@@ -76,13 +76,13 @@ Both builds read every file without skipping any. The Requests build meets the N
 \subsection{Purpose and Protocol}
 The experiment answers one question: \textit{does giving a coding agent Patchwork's graph tools or guarded editing tools change how many real issues it resolves?} It compares the four configurations of Figure~\ref{fig:arms} on 28 tasks from the March 2026 release of SWE-rebench. Each configuration was run on every task with three random seeds (42, 43 and 44), giving $28 \times 4 \times 3 = 336$ runs. A run counts as \textit{resolved} when all of the task's target tests pass and all previously passing tests still pass. The runs took 34.7 hours in total (6.2 minutes on average).
 
-The raw trajectories confirm the controls: all 336 runs received the same system prompt, the task prompt was identical across the four configurations for every task and seed, and no run contained retrieved code in its prompt. Every statistic below is produced by \path{scripts/final1_report_numbers.py} from the saved run logs and stored in \path{benchmarks/results/final1_report_numbers.json}.
+The raw trajectories confirm all experimental controls: all 336 runs received the identical 3-line system prompt, task prompts matched byte-for-byte across configurations for every task and seed, and zero runs contained injected repository context. Every reported statistic is deterministically recomputed directly from the 336 archived run records and conversation logs (reproduction command in Appendix~\ref{app:repository}).
 
-\textbf{Statistical methods.} The primary analysis, fixed before the first SWE-rebench experiment (\path{docs/eval/preregistration-swe-rebench.md}), is the factorial effect of each tool set with a 95\% confidence interval from a bootstrap that resamples whole tasks (10,000 resamples), together with exact McNemar tests~\cite{mcnemar1947} between configurations, corrected for six comparisons with the Benjamini--Hochberg procedure~\cite{benjamini1995fdr}. Because the experiment has three seeds, two further analyses were added to check whether effects are consistent across seeds: a heterogeneity test across the three seeds~\cite{cochran1954}, and a test that treats each seed as one repetition of the whole study.
+\textbf{Statistical methods.} The primary analysis, frozen prior to the first SWE-rebench run, estimates the factorial main effect of each tool set with a 95\% task-cluster bootstrap confidence interval (10,000 resamples of whole tasks) alongside exact McNemar tests~\cite{mcnemar1947} between pairs of configurations adjusted for six comparisons via Benjamini--Hochberg~\cite{benjamini1995fdr}. Because each task is repeated across three random seeds, two seed-level checks are included: Cochran's heterogeneity test across seeds~\cite{cochran1954} and a seed-repetition $t$-test treating each seed as one replication of the study.
 
 \subsection{Resolve Rates}
-\begin{table}[H]\centering
-\caption{Tasks resolved per configuration (28 tasks per seed; 84 runs per configuration in total). The interval resamples whole tasks.}\label{tab:results}
+\begin{table}[htbp]\centering
+\caption{Tasks resolved per configuration (28 tasks per seed; 84 runs per configuration in total). Confidence intervals resample whole tasks.}\label{tab:results}
 \begin{tabular}{@{}lccccc@{}}
 \toprule Configuration & Seed 42 & Seed 43 & Seed 44 & Total (of 84) & 95\% interval\\\midrule
 Baseline & 13 & 11 & 16 & 40 (47.6\%) & 33.3--61.9\%\\
@@ -92,7 +92,7 @@ Full System & 17 & 15 & 14 & 46 (54.8\%) & 39.3--69.0\%\\\bottomrule
 \end{tabular}
 \end{table}
 
-\begin{figure}[H]\centering
+\begin{figure}[htbp]\centering
 \begin{tikzpicture}
 \begin{axis}[
   width=0.92\linewidth, height=6.4cm,
@@ -121,12 +121,12 @@ Full System & 17 & 15 & 14 & 46 (54.8\%) & 39.3--69.0\%\\\bottomrule
 \subsection{Effect of Each Tool Set}
 The effect of a tool set is the average difference in resolve rate between the configurations that have it and those that do not. For Graph Tools this is $\tfrac{1}{2}[(\text{Graph Tools} + \text{Full}) - (\text{Baseline} + \text{Guarded Editing})]$.
 
-\begin{table}[H]\centering
+\begin{table}[htbp]\centering
 \caption{Effect of each tool set on the share of tasks resolved (percentage points).}\label{tab:effects}
 \begin{tabularx}{\linewidth}{@{}Xrr@{}}
 \toprule Measure & Graph Tools & Guarded Editing\\\midrule
 Average effect (all 336 runs) & $+8.9$ & $-1.8$\\
-95\% interval, resampling tasks (planned analysis) & $+4.2$ to $+14.3$ & $-10.1$ to $+6.0$\\
+95\% interval, resampling tasks & $+4.2$ to $+14.3$ & $-10.1$ to $+6.0$\\
 Tasks where the effect is positive / negative / zero & 13 / 2 / 13 & 8 / 10 / 10\\
 Permutation test over tasks, $p$ & 0.005 & 0.77\\
 Effect in seed 42 & $+10.7$ & $+3.6$\\
@@ -137,25 +137,25 @@ Test with each seed as one repetition, $p$ & 0.37 & 0.62\\
 Smallest effect detectable with 80\% power (tasks only) & 7.4 & 11.6\\\bottomrule
 \end{tabularx}
 \end{table}
-\begin{figure}[H]\centering
+\begin{figure}[htbp]\centering
 \input{tikz/seed-effects}
 \caption{Effect of each tool set in each seed (open markers) and over all seeds (filled marker). The Graph Tools effect changes sign between seeds.}\label{fig:seed-effects}
 \end{figure}
 
 The interaction between the two tool sets is $+1.8$ points (95\% interval $-5.4$ to $+8.9$), and the Full System differs from the Baseline by $+7.1$ points ($-3.6$ to $+17.9$).
 
-\textbf{What the numbers show.}
+\textit{Interpretation.} Three findings emerge from Table~\ref{tab:effects} and Figure~\ref{fig:seed-effects}:
 \begin{itemize}
-\item \textbf{Graph Tools.} On average, configurations with the graph tools resolved 8.9 percentage points more tasks. Treating the 28 tasks as the only source of variation, this difference is unlikely to be chance (interval above zero, $p = 0.005$). However, the effect is not consistent across seeds: it is large in seed 43, smaller in seed 42 and negative in seed 44, and the seeds disagree more than chance within a seed would explain ($p = 0.004$). When each seed is treated as one repetition of the whole experiment, three repetitions are not enough to show an effect ($p = 0.37$). The positive average is therefore not a reliable result.
-\item \textbf{Guarded Editing.} No effect was detected. The experiment could detect an effect of about 12 percentage points or more; a smaller effect in either direction cannot be ruled out.
-\item \textbf{Pairwise comparisons.} Comparing configurations two at a time on the tasks each one resolved in at least two of three seeds, no difference is significant after correction for six comparisons (all corrected $p \geq 0.75$).
+\item \textit{Graph Tools.} Configurations with graph tools resolved 8.9 percentage points more tasks on average. Treating the 28 tasks as the sole source of variance yields a positive interval ($p = 0.005$), yet the effect reverses sign across seeds ($+10.7$, $+21.4$, and $-5.4$ points), with significant seed heterogeneity (Cochran $Q = 11.15$, $p = 0.004$). Treating each seed as an independent replication yields $p = 0.37$, so the pooled average is not a statistically reliable gain.
+\item \textit{Guarded Editing.} No effect was detected ($-1.8$ points; interval $-10.1$ to $+6.0$). At 28 tasks, the study had 80\% power only for editing effects of roughly 12 percentage points or larger, leaving smaller effects unresolved.
+\item \textit{Pairwise comparisons.} Across all six configuration pairs evaluated on tasks resolved in at least two of three seeds, no pairwise difference survives Benjamini--Hochberg correction (all corrected $p \geq 0.75$).
 \end{itemize}
 
 \subsection{Variation Between Runs}
-The same configuration on the same task often gives different outcomes on different seeds: between 8 (Guarded Editing) and 13 (Baseline) of the 28 tasks were resolved in some seeds and not in others. The best configuration also changes with the seed: Full System in seed 42, Graph Tools in seed 43 and Baseline in seed 44. A single run per task would have supported three different conclusions.
+Outcomes vary substantially across random seeds on the same task: between 8 (Guarded Editing) and 13 (Baseline) of the 28 tasks succeeded on some seeds and failed on others. Any-of-three-seeds success (Pass@3) demonstrates high latent capability—Baseline and Graph Tools each solve 20 of 28 tasks (71.4\%), Guarded Editing solves 16 (57.1\%), Full System solves 21 (75.0\%), and 24 of 28 tasks (85.7\%) resolve at least once overall. By contrast, only 7 to 10 tasks resolve consistently across all three seeds. Because the top-ranked configuration changes in every seed (Full System in seed 42, Graph Tools in seed 43, Baseline in seed 44), a single-seed study would have supported three contradictory conclusions.
 
 \subsection{Cost and Termination}
-\begin{table}[H]\centering
+\begin{table}[htbp]\centering
 \caption{Cost and termination per configuration (84 runs each).}\label{tab:cost}
 \begin{tabularx}{\linewidth}{@{}Xrrrr@{}}
 \toprule Measure & Baseline & Graph Tools & Guarded Editing & Full System\\\midrule
@@ -168,15 +168,20 @@ Runs stopped at the step limit & 34 & 32 & 40 & 33\\\bottomrule
 Of the 336 runs, 185 ended with the agent submitting, 139 (41.4\%) were stopped at the 50-step limit, and 12 were stopped after repeated badly formatted tool calls. A stopped run is graded on the code it has produced so far. 55 of the 169 resolved runs ended at the step limit, so the agent had not declared them finished.
 
 \subsection{How the Agent Used the Tools}
-\textbf{Graph tools.} \texttt{search\_entity} was used in 41 of 84 Graph Tools runs and 43 of 84 Full System runs, about 0.5--0.6 calls per run. \texttt{traverse\_graph} was called once in the 168 runs that had it. For comparison, the shell was called 35.5--43.3 times per run.
+\textit{Graph tools.} \texttt{search\_entity} was called in 41 of 84 Graph Tools runs and 43 of 84 Full System runs (0.5--0.6 calls per run), while \texttt{traverse\_graph} was called once across all 168 eligible runs. By comparison, the agent invoked \texttt{bash} 35.5--43.3 times per run.
 
-The graph-tool gain does not come from runs that used the tools. Compared with the same task and seed without graph tools, runs that called \texttt{search\_entity} resolved 2.4 points more tasks (84 runs), while runs that never called it resolved 15.5 points more (84 runs). The experiment cannot tell whether the remaining difference is caused by the tool list in the prompt changing the agent's behaviour, or by chance.
+Crucially, the pooled graph-tool lift was not concentrated in runs that used the tools. Compared against the matched task and seed without graph tools, runs invoking \texttt{search\_entity} gained 2.4 percentage points (84 runs), whereas runs that never called it gained 15.5 percentage points (84 runs). Under neutral prompting alone, this study cannot distinguish sampling divergence induced by the tool schema from random chance, motivating a placebo control in FYP-2.
 
-\textbf{Guarded editor.} \texttt{editCode} was used in 73 of 84 Guarded Editing runs and 71 of 84 Full System runs. Of its 385 calls, 227 (59.0\%) were applied, 127 (33.0\%) were rejected because the selector did not name a function or class, and 31 (8.1\%) failed for other reasons: 19 were rejected by the compile check before writing, 3 had an ambiguous selector, and 9 were other tool errors. In 60 calls the agent passed several lines of code as the selector instead of a name; all 60 failed. The tool's description of the selector parameter is the four words ``Target symbol to match.''
+\textit{Guarded editor.} \texttt{editCode} was invoked in 73 of 84 Guarded Editing runs and 71 of 84 Full System runs. Of 385 total calls, 227 (59.0\%) applied cleanly, 127 (33.0\%) failed with \texttt{selector\_not\_found}, and 31 (8.1\%) failed for other reasons: 19 pre-write compile rejections, 3 ambiguous selectors, and 9 other tool errors (Figure~\ref{fig:edit-outcomes}). All 60 calls passing multiline code snippets as the selector failed because the schema describes the parameter only as ``Target symbol to match.'' Across editing arms, roughly 80\% of file reads and writes bypassed the structured tools via \texttt{bash}.
+
+\begin{figure}[htbp]\centering
+\input{tikz/edit-outcomes}
+\caption{Outcome distribution across all 385 \texttt{editCode} calls in the editing configurations.}\label{fig:edit-outcomes}
+\end{figure}
 
 These failures had little effect on the results (Table~\ref{tab:editor-effect}). Failed edit calls used 2.3\% of all steps in the editing configurations. Runs with at least one selector failure resolved slightly more tasks than the same task and seed without the editor. The editor's selector design is a usability problem but does not explain the guarded-editing result.
 
-\begin{table}[H]\centering
+\begin{table}[htbp]\centering
 \caption{Runs with the guarded editor compared with the same task and seed without it.}\label{tab:editor-effect}
 \begin{tabularx}{\linewidth}{@{}Xrrr@{}}
 \toprule Editor runs & Runs & Resolved & Same task and seed, no editor\\\midrule
@@ -190,21 +195,21 @@ Used it, at least one selector failure & 103 & 48.5\% & 45.6\%\\\bottomrule
 \label{sec:failure-analysis}
 Of the 336 runs, 167 did not resolve their task. The benchmark's reference fixes are not stored with the runs, so this analysis takes the files a fix needs from the runs that did resolve the task: a file other than a test counts as \emph{needed} if every resolved run of that task changed it. This is possible for the 24 tasks that at least one run resolved; failed runs on the other four tasks are counted separately. Figure~\ref{fig:failures} sorts all 336 runs.
 
-\begin{figure}[H]\centering
+\begin{figure}[htbp]\centering
 \input{tikz/failure-tree}
 \caption{Why runs failed. The largest group of failed runs (shaded) changed the right files but made the wrong change.}\label{fig:failures}
 \end{figure}
 
-Of the 104 failed runs that changed code on a task that some run resolved, 87 changed every needed file: the agent worked in the right place, but its change was wrong. Missing a needed file was rare, and it was not rarer with the graph tools: Baseline 4 of 27 such runs, Graph Tools 5 of 24, Guarded Editing 5 of 29, Full System 3 of 24. The agent also found the code early. In the 288 runs on these 24 tasks, the median first step at which the agent named a needed file was step 2 with the graph tools and step 3 without them, out of about 40 steps per run, and every run named one at some point.
+Of the 104 failed runs that changed code on a task that some run resolved, 87 changed every needed file: the agent worked in the right place, but its change was wrong. Trajectory inspection separates those 87 semantic failures into two actionable regimes: 49 runs ended with locally failing tests (exhausting steps while debugging real tracebacks), 25 ended with locally passing tests that still failed hidden official tests (incomplete test selection or edge-case blindness), 10 never executed tests, and 3 produced unparseable status. Missing a needed file was rare, and not rarer with graph tools: Baseline 4 of 27, Graph Tools 5 of 24, Guarded Editing 5 of 29, Full System 3 of 24. Moreover, the agent located the target code early: across the 288 runs on these 24 tasks, the median first step naming a needed file was step 2 with graph tools and step 3 without them, largely because benchmark issue statements frequently name the relevant file or symbol.
 
-In this experiment, finding the code to change was not what limited the agent; writing a correct change was. The graph tools help with the first problem, and the guarded editor prevents invalid syntax, which was rare (19 of 385 edit calls). This is consistent with neither tool set producing a reliable gain. It also supports M4 as the next module, because M4 gives the agent information about why its change fails the tests.
+In this experiment, locating the code was not the binding constraint; producing a semantically correct patch and verifying edge cases was. This mirrors concurrent 2026 empirical findings~\cite{sepidband2026seecode,shi2026finding} and directly motivates Module~4 (traceback-to-CPG diagnosis) and stronger verification controls in FYP-2.
 
 \subsection{Example Runs}
 \begin{itemize}
-\item \textbf{Guarded edits applied, task resolved} (\texttt{celestoai\_\_smolvm-172}, seed 43, Full System). Three of four \texttt{editCode} calls were applied; one was rejected because the selector contained a line of code. All 8 target tests and all 94 existing tests passed. The run reached the step limit before the agent submitted.
-\item \textbf{Guarded edits applied, task not resolved} (\texttt{nesquena\_\_hermes-webui-2056}, seed 43, Guarded Editing). Seven of nine edits were applied, one was rejected for invalid syntax with the file left unchanged, and one selector was not found. No target test passed: the tool worked, but the agent's fix was wrong.
-\item \textbf{Graph Tools configuration resolved without the graph tools} (\texttt{agronholm\_\_anyio-1134}, seed 43). The agent used only the shell and submitted after 31 steps; all 4 target tests passed.
-\item \textbf{Only the Baseline resolved} (\texttt{pennylaneai\_\_pennylane-9298}, seed 44). All four configurations reached the step limit. The Baseline's patch passed the target test and all 31 existing tests; the other three configurations did not pass the target test.
+\item \textit{Guarded edits applied, task resolved} (\texttt{celestoai\_\_smolvm-172}, seed 43, Full System): Three of four \texttt{editCode} calls applied and one was rejected for a code-line selector. All 8 target tests and 94 existing tests passed, even though the run reached the 50-step cap before submitting.
+\item \textit{Guarded edits applied, task unresolved} (\texttt{nesquena\_\_hermes-webui-2056}, seed 43, Guarded Editing): Seven of nine edits applied, one failed the compile gate with the file unchanged, and one selector missed. Zero target tests passed: the editor functioned properly, but patch semantics were incorrect.
+\item \textit{Graph Tools resolved via shell only} (\texttt{agronholm\_\_anyio-1134}, seed 43): Without calling \texttt{search\_entity} or \texttt{traverse\_graph}, the agent applied \texttt{runpy.run\_path} via shell and passed all 4 target tests in 31 steps, whereas Baseline on the same seed wrote a custom loader and scored 0/4.
+\item \textit{Baseline-only resolution} (\texttt{pennylaneai\_\_pennylane-9298}, seed 44): All four configurations reached the 50-step limit. Baseline's patch passed the target test and all 31 existing tests, whereas the three tool configurations failed the target test.
 \end{itemize}
 
 \subsection{Limits of the Validation}

@@ -1,4 +1,4 @@
-# Dependency & Infrastructure Register (Final-1 Baseline, Version 2.3 — 2026-12-02)
+# Dependency & Infrastructure Register (Final-1 Baseline, Version 2.4 — 5 December 2026)
 
 - **Environment**: Python `>= 3.12` managed via `uv` (`pyproject.toml` + `uv.lock`, synced in `.venv-linux` under WSL2 Ubuntu).
 
@@ -16,7 +16,7 @@
 | `pyarrow` | `26.0.0` | `>=16.0` (dev) | Apache-2.0 | Reading `SWE-rebench 2026_03` Parquet benchmark splits | Disclosed (Form 13) |
 | `unidiff` | `1.0.1` | `>=1.0` (dev) | MIT | Unified diff parsing & patch manipulation for evaluation grading | Disclosed (Form 13) |
 | `mini-swe-agent` | `2.4.6` | `>=2.4.0` (dev) | MIT | Paired baseline agent loop & Docker environment wrapper (`benchmarks/mswea_bridge.py`) | Disclosed (Form 13) |
-| `pytest` | `9.1.1` | `>=8.0` (dev) | MIT | Automated verification runner (**`740` tests**, all passing at Final-1) | Disclosed (Form 13) |
+| `pytest` | `9.1.1` | `>=8.0` (dev) | MIT | Automated verification runner (**`759` tests collected; `758` passed, `1` skipped at Final-1**) | Disclosed (Form 13) |
 | `ruff` | `0.16.9` | `>=0.5` (dev) | MIT | Lint (`E,F,I,UP,B`) & code formatting gate | Disclosed (Form 13) |
 | `pyright` | `1.1.414` | `>=1.1` (dev) | MIT | Strict static type checker across `src/`, `tests/`, and `benchmarks/` | Disclosed (Form 13) |
 
@@ -32,4 +32,4 @@
 
 > **Isolation Note:** Non-permissive copyleft test corpora (`Qutebrowser` GPLv3, `OpenLibrary` AGPLv3) are benchmark evaluation inputs only and are never linked, bundled, or redistributed in `src/patchwork/`.
 
-> **Final-1 Cleanup Note (2026-12-02, `60dd778`):** Dead module `r1_context.py` (legacy upfront-context injection path, superseded by interactive `search_entity`/`traverse_graph` navigation under `lit-4arm-v1`) was removed; no runtime or test references remain. Verified suite state: **740 pytest passed, 0 pyright errors, 0 ruff errors**.
+> **Final-1 Cleanup Note**: Dead module `r1_context.py` (legacy upfront-context injection path, superseded by interactive `search_entity`/`traverse_graph` navigation under `lit-4arm-v1`) was removed; no runtime or test references remain. Verified suite state: **`759` pytest collected — `758` passed, `1` skipped — `0` pyright errors, `0` ruff errors**.

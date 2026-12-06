@@ -2,12 +2,12 @@
 \label{ch:iteration1}
 
 \section{Iteration Objectives}
-Iteration 1 built the static part of Patchwork: the tools that read a repository without running it. Its objectives were:
+Iteration~1 delivered the static analysis and retrieval foundation (the Mid-1 baseline), designed to operate on Python repositories without executing untrusted code:
 \begin{enumerate}
-\item Turn any Python repository into a code graph (M1).
-\item Given the text of an issue, rank the functions and classes most likely to need a change (M2).
-\item Fit the top-ranked code into a prompt of limited size.
-\item Measure ranking quality on issues with known fixes.
+\item Construct a deterministic code graph from Python source files (M1).
+\item Rank functions and classes relevant to a natural-language issue description using lexical and structural signals (M2).
+\item Pack top-ranked code into a bounded token budget (Mid-1 requirement FR-3; subsequently retained as a standalone CLI utility under NFR-4 once Iteration~2 moved agent retrieval to interactive graph tools).
+\item Validate localization accuracy against upstream-verified diagnostic issues.
 \end{enumerate}
 
 \section{Selected Use Cases / Features}
@@ -16,9 +16,9 @@ UC-1 (build a code graph) and UC-2 (rank code for an issue) from Chapter~\ref{ch
 \section{Design}
 M1 and M2 form a pipeline (Figure~\ref{fig:architecture}). M1 parses each file once and saves the graph to a JSON file. M2 loads the saved graph and answers any number of issues without parsing the repository again. M2 first removes test files and external placeholders from the graph, then scores code against the issue in four ways and combines the four rankings (Figure~\ref{fig:ranking-pipeline}).
 
-\begin{figure}[H]\centering
+\begin{figure}[htbp]\centering
 \input{tikz/ranking-pipeline}
-\caption{How M2 ranks code for an issue. All four signals are computed on the code graph with test files removed.}\label{fig:ranking-pipeline}
+\caption{M2 issue-ranking pipeline: four parallel scoring channels combined via Reciprocal Rank Fusion.}\label{fig:ranking-pipeline}
 \end{figure}
 
 \section{Implementation}
@@ -43,7 +43,7 @@ uv run patchwork visualize graph.json `
 \item \textbf{M2:} issue cleaning, four ranking signals, Reciprocal Rank Fusion, context packing within a token budget, and the localization evaluation with bootstrap confidence intervals.
 \item \textbf{Tools:} the \texttt{patchwork} command-line interface and the HTML graph viewer.
 \end{itemize}
-On the Requests library (37 files) M1 builds a graph of 1,273 nodes (126 modules, 90 classes, 976 functions, 81 fields) and 3,962 links (\path{benchmarks/results/final1-m1-requests.json}).
+On the Requests library (37 files), M1 builds a graph of 1,273 nodes (126 modules, 90 classes, 976 functions, 81 fields) and 3,962 links.
 
 \section{Technical Implementation Details}
 \textbf{Identifiers.} Every node has an identifier made of its file path and its qualified name, for example \texttt{requests/models.py\#Response.json}. Its position is stored both as line and column and as byte offsets, so that M1 (which works in bytes) and M3 (which works in characters) refer to exactly the same code.
@@ -52,7 +52,7 @@ On the Requests library (37 files) M1 builds a graph of 1,273 nodes (126 modules
 
 \textbf{Call resolution.} For each call, M1 searches for the target from the innermost scope outwards: the enclosing function, the enclosing class and its parent classes (in Python's C3 order~\cite{barrett1996c3}), the module, the module's imports, and finally all definitions in the repository. The first level with a match decides the target (Figure~\ref{fig:call-resolution}). Only the last level can find several matches; the link is then marked ambiguous and keeps all candidates. A call on \texttt{self} or \texttt{cls} is looked up only in the class and its parents.
 
-\begin{figure}[H]\centering
+\begin{figure}[htbp]\centering
 \input{tikz/call-resolution}
 \caption{Order in which M1 looks for the target of a call.}\label{fig:call-resolution}
 \end{figure}
@@ -117,7 +117,7 @@ def checkout(price):
 
 M1 produces three nodes and three links (Figure~\ref{fig:worked-graph}): the module contains both functions, and \texttt{checkout} calls \texttt{calculate\_total}. The call is marked resolved because exactly one function of that name exists.
 
-\begin{figure}[H]\centering
+\begin{figure}[htbp]\centering
 \begin{tikzpicture}[font=\small,node distance=8mm and 14mm]
 \node[box] (mod) {\texttt{pricing.py}\\(module)};
 \node[box,below left=of mod] (tot) {\texttt{calculate\_total}\\(function)};
@@ -131,7 +131,7 @@ M1 produces three nodes and three links (Figure~\ref{fig:worked-graph}): the mod
 
 For the issue \textit{``checkout returns the wrong amount. Inspect \texttt{calculate\_total} in pricing.py.''}, M2 ranks \texttt{calculate\_total} first: it is first in all four signals, so its score is $4/61 = 0.065574$. \texttt{checkout} is second with $2/62 + 1/61 = 0.048652$ (Table~\ref{tab:worked-channels}). Both values are the output of \texttt{patchwork m2 rank}.
 
-\begin{table}[H]\centering
+\begin{table}[htbp]\centering
 \caption{Worked example: rank of each function in each signal, and the fused score.}\label{tab:worked-channels}
 \begin{tabularx}{\linewidth}{@{}Xrrrrr@{}}
 \toprule Function & Words & Graph & File & Mentions & Fused score\\\midrule
@@ -142,12 +142,12 @@ For the issue \textit{``checkout returns the wrong amount. Inspect \texttt{calcu
 
 \textbf{Real issue.} Requests issue 6628 reports that \texttt{JSONDecodeError} cannot be pickled. The fix is in \texttt{JSONDecodeError.\_\_reduce\_\_}, a method the report does not name. M2 ranks the correct file first and the fix method fifth.
 
-\textbf{Localization results.} Table~\ref{tab:e1-issues} gives the result for each of the ten labelled Requests issues, produced by \texttt{patchwork m2 eval} (\path{benchmarks/results/final1-m2-e1.json}). The correct file is ranked first for 7 of 10 issues (File@1 = 0.70, 95\% bootstrap confidence interval 0.40--0.90) and is in the top ten for 9 of 10 (File@10 = 0.90). The function-level Mean Reciprocal Rank is 0.512 (interval 0.240--0.773). Both meet the thresholds set at Mid-1 (0.667 and 0.50).
+\textbf{Localization results.} Table~\ref{tab:e1-issues} gives the result for each of the ten labelled Requests issues. The correct file is ranked first for 7 of 10 issues (File@1 = 0.70, 95\% bootstrap confidence interval 0.40--0.90) and is in the top ten for 9 of 10 (File@10 = 0.90). The function-level Mean Reciprocal Rank is 0.512 (interval 0.240--0.773). Both meet the thresholds set at Mid-1 (0.667 and 0.50).
 
-\begin{table}[H]\centering
-\caption{Localization results on the ten Requests issues.}\label{tab:e1-issues}
-\begin{tabularx}{\linewidth}{@{}p{.10\linewidth}Xp{.12\linewidth}p{.14\linewidth}@{}}
-\toprule Issue & Title (shortened) & File ranked first & Rank of fixed function\\\midrule
+\begin{table}[htbp]\centering
+\caption{Localization results on the ten Requests diagnostic issues.}\label{tab:e1-issues}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.09\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{.12\linewidth}>{\raggedright\arraybackslash}p{.18\linewidth}@{}}
+\toprule Issue & Title (shortened) & File@1 & Fixed Function Rank\\\midrule
 6628 & JSONDecodeError cannot be deserialized & Yes & 5\\
 3772 & Digest auth applied regardless of status code & Yes & 3\\
 1084 & POST/PUT on 307 redirect re-posts without body & Yes & 1\\
@@ -162,4 +162,4 @@ For the issue \textit{``checkout returns the wrong amount. Inspect \texttt{calcu
 \end{table}
 
 \section{Iteration Outcome}
-Iteration 1 delivered M1, the M2 ranker, context packing, the command-line interface and the graph viewer. M2 meets both localization thresholds on the diagnostic issues. For issues 3659 and 6586 the fixed function is not in the top ten; these two issues are listed as known limitations in Section~\ref{sec:defects}.
+Iteration~1 delivered M1, the M2 ranker, the bounded context packer, the command-line interface, and the standalone HTML graph viewer, meeting both Mid-1 localization thresholds on the Requests diagnostic suite. The context packer satisfied the original Mid-1 prompt-injection interface (FR-3); under the controlled retrieval-interface revision in Iteration~2 (Table~\ref{tab:changes}), prompt injection was retired in favor of interactive graph tools so all experimental arms share an identical prompt, while the packer remains available as a standalone CLI utility (NFR-4). The two diagnostic misses (issues 3659 and 6586) are tracked as open S4 items in Section~\ref{sec:defects}.

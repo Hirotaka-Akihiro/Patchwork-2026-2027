@@ -1,4 +1,4 @@
-# Team Ownership Matrix (Final-1 Baseline, Version 2.3 — 2026-12-02)
+# Team Ownership Matrix (Final-1 Baseline, Version 2.4 — 5 December 2026)
 
 - **Group ID**: `F26-008` (Session 2023–2027, BS Data Science, FAST NUCES Islamabad)
 - **Supervisor**: Ms. Saira Qamar
@@ -20,14 +20,15 @@
 | `form13-disclosure.md`, `dependency-register.md`, `ai-usage-log.md` | M. Abdullah Ali |
 | `srs.md` / `sds.md` / `traceability.md` / `test-deployment-handover.md` | M. Abdullah Aamir (SDS/handover), M. Abdullah Ali (SRS), M. Ibrahim Kiani (traceability) |
 | Technical report (`report/main.tex`) & offline demo (`demo/`) | All team (chapter-level ownership per report) |
+| Live web front end (`web/`) and Docker deployment | M. Abdullah Aamir (M3 edit + sandbox paths, container-to-host bridge, deployment) | M. Ibrahim Kiani (recorded-run pages), M. Abdullah Ali (deployment record in Form 12) |
 
-Verified baseline at Final-1 closure: **740 pytest passed, 0 pyright errors, 0 ruff errors**.
+Verified baseline at Final-1 closure: **759 pytest collected (`758` passed, `1` skipped), 0 pyright errors, 0 ruff errors**.
 
 ## FYP-2 Ownership Continuity
 
 | Scheduled Deliverable | Primary Lead | Supporting Contributors |
 |---|---|---|
 | **M4 Traceback-Guided Repair (`V=1`)** — graph-linked trace diagnosis on the `lit-4arm-v1` 4-arm base | M. Abdullah Ali (`node_at` graph mapping) & M. Abdullah Aamir (sandbox loop) | M. Ibrahim Kiani (traceback token budget accounting) |
-| **M3 selector-grammar / error-hint fix** (124 `Selector not found` errors, 0% multi-line-snippet application in k=3) + dose-gated editing arm | M. Abdullah Aamir | M. Ibrahim Kiani (adoption telemetry), M. Abdullah Ali (schema review) |
+| **M3 selector-grammar / error-hint fix** (127 `selector_not_found` rejections of 385 `editCode` calls; all 60 multi-line-snippet selectors failed in k=3) + dose-gated editing arm | M. Abdullah Aamir | M. Ibrahim Kiani (adoption telemetry), M. Abdullah Ali (schema review) |
 | **M2 graph-tool adoption** (`traverse_graph` 1/336 under neutral prompting) & scaled evaluation (larger n, power analysis, `N=320` 2³ factorial with GLMM) | M. Ibrahim Kiani | Whole team (paired trace audits & manuscript preparation) |
 | **CLI / MCP packaging** of `search_entity` / `traverse_graph` / `readCode` / `editCode` | M. Abdullah Aamir | M. Abdullah Ali (CLI exit-code contract), M. Ibrahim Kiani (integration tests) |

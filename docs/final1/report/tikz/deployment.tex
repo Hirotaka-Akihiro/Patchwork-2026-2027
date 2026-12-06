@@ -1,17 +1,40 @@
-% Deployment (UML-style nodes) during an experiment.
-\begin{tikzpicture}[font=\small,node distance=5mm]
-\node[box,text width=3.3cm] (vllm) {\textbf{vLLM server}\\Qwen3.8-27B (4-bit)\\HTTP interface};
-\node[box,text width=3.3cm,right=8mm of vllm] (agentp) {\textbf{Agent runner}\\mini-swe-agent loop\\+ harness};
-\node[box,text width=3.3cm,below=of agentp] (worker) {\textbf{Tool worker}\\M2 graph tools\\M3 \texttt{readCode}/\texttt{editCode}};
-\node[box,text width=3.3cm,below=of vllm] (gpu) {RTX 3090 GPU\\24\,GB memory};
-\node[box,text width=3.6cm,below=14mm of worker] (task) {\textbf{Task container}\\SWE-rebench image\\repository + tests\\tool client (\texttt{/pw})};
-\node[font=\scriptsize,align=left,right=2mm of task] {no network\\4\,GB memory\\2 CPUs};
+% UML 2.5.1 Deployment Diagram during an experiment:
+% symmetric 2x2 workstation grid, centered Docker container cube, UML folded-corner note
+% for container limits, and unidirectional <<docker exec>> arrow.
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[font=\scriptsize,
+  dbox/.style={box,minimum width=4.0cm,text width=3.8cm,minimum height=1.25cm}]
+% Symmetric 2x2 inner nodes inside Project Workstation
+\node[dbox] (vllm)   at (0,0)      {\guillemotleft executionEnv.\guillemotright\\\textbf{vLLM Inference Server}\\Qwen3.8-27B (4-bit)};
+\node[dbox] (gpu)    at (0,-2.55)  {\guillemotleft device\guillemotright\\\textbf{RTX 3090 GPU}\\24\,GB VRAM};
+\node[dbox] (agentp) at (6.5,0)    {\guillemotleft artifact\guillemotright\\\textbf{Agent Runner}\\mini-swe-agent + harness};
+\node[dbox] (worker) at (6.5,-2.55){\guillemotleft artifact\guillemotright\\\textbf{Host Tool Worker}\\M2 graph tools, M3 editor};
+% Outer Project Workstation 3D cube
 \begin{scope}[on background layer]
-\node[node3d,fit=(vllm)(agentp)(worker)(gpu),inner sep=9pt,label={[font=\small\bfseries]above:Project workstation (Docker host)}] (ws) {};
-\node[node3d,fit=(task),inner sep=6pt,label={[font=\scriptsize]below:Docker container (one per run)}] {};
+  \draw[thick,fill=gray!5]  (-2.45,-3.45) rectangle (8.95,1.45);
+  \draw[thick,fill=gray!12] (-2.45,1.45) -- (-2.12,1.78) -- (9.28,1.78) -- (8.95,1.45) -- cycle;
+  \draw[thick,fill=gray!18] (8.95,1.45) -- (9.28,1.78) -- (9.28,-3.12) -- (8.95,-3.45) -- cycle;
 \end{scope}
-\draw[arr] (agentp) -- node[above,font=\scriptsize]{HTTP} (vllm);
-\draw[arr] (vllm) -- (gpu);
-\draw[arr] (agentp.south east) to[out=-30,in=30] node[right,font=\scriptsize,align=left]{bash via\\docker exec} (task.north east);
-\draw[arr,<->] (task.north) -- node[left,font=\scriptsize]{shared /pw folder} (worker.south);
-\end{tikzpicture}
+\node[font=\footnotesize\bfseries,anchor=west] at (-2.25,1.10) {\guillemotleft device\guillemotright\ Project Workstation (Docker Host)};
+% Task container 3D cube centered under Host Tool Worker
+\node[box,minimum width=5.9cm,text width=5.7cm,minimum height=1.20cm] (task) at (6.5,-6.25)
+  {\guillemotleft artifact\guillemotright\\\textbf{Task Image (SWE-rebench)}\\repository + test suite + tool client (\texttt{/pw})};
+\begin{scope}[on background layer]
+  \draw[thick,fill=gray!5]  (3.05,-7.15) rectangle (9.95,-4.80);
+  \draw[thick,fill=gray!12] (3.05,-4.80) -- (3.35,-4.50) -- (10.25,-4.50) -- (9.95,-4.80) -- cycle;
+  \draw[thick,fill=gray!18] (9.95,-4.80) -- (10.25,-4.50) -- (10.25,-6.85) -- (9.95,-7.15) -- cycle;
+\end{scope}
+\node[font=\scriptsize\bfseries,anchor=west] at (3.22,-5.12) {\guillemotleft executionEnv.\guillemotright\ Docker Container (1 per run)};
+% Proper UML folded-corner note for isolation constraints
+\begin{scope}
+  \draw[thick,fill=gray!4] (-2.45,-6.85) -- (1.65,-6.85) -- (1.65,-5.50) -- (1.30,-5.15) -- (-2.45,-5.15) -- cycle;
+  \draw[thick] (1.30,-5.15) -- (1.30,-5.50) -- (1.65,-5.50);
+  \node[align=left,font=\scriptsize,anchor=west] at (-2.30,-6.00) {\textbf{Container limits:}\\network disabled\\4\,GB RAM, 2 CPUs};
+\end{scope}
+\draw[dashed,thick] (1.65,-6.00) -- (3.05,-6.00);
+% Communication paths with crisp directional arrows and protocol stereotypes
+\draw[thick,<->] (vllm.east) -- node[above]{\guillemotleft HTTP/JSON\guillemotright} (agentp.west);
+\draw[thick] (vllm.south) -- node[right=2pt]{\guillemotleft CUDA\guillemotright} (gpu.north);
+\draw[thick,<->] (worker.south) -- node[left=2pt,align=right]{\guillemotleft bind mount\guillemotright\\\texttt{/pw} IPC} (6.5,-4.50);
+\draw[arr] (agentp.east) -- ++(2.35,0) |- node[right=2pt,pos=0.25,align=left]{\guillemotleft docker exec\guillemotright\\shell commands} (task.east);
+\end{tikzpicture}}

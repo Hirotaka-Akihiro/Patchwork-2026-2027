@@ -1,26 +1,35 @@
-% M2 ranking pipeline: four signals fused by Reciprocal Rank Fusion.
+% UML Activity-style pipeline for M2 ranking: four parallel scoring channels
+% using explicit UML fork/join bars fused by Reciprocal Rank Fusion (k = 60).
 \resizebox{\linewidth}{!}{%
-\begin{tikzpicture}[font=\small]
-\node[store,minimum width=1.9cm,minimum height=1.0cm] (issue) at (0,0) {Issue\\text};
-\node[box,minimum width=2.4cm,minimum height=1.0cm] (clean) at (3.0,0) {Remove boilerplate,\\split into words};
-\node[box,minimum width=2.5cm,minimum height=1.0cm,text width=2.5cm] (s1) at (6.5,0) {\textbf{1. Word match}\\matching code\\= \textit{seeds}};
-\node[box,minimum width=2.7cm,text width=2.7cm] (s2) at (10.3,1.6) {\textbf{2. PageRank}\\spread from seeds};
-\node[box,minimum width=2.7cm,text width=2.7cm] (s3) at (10.3,0) {\textbf{3. File}\\seed score per file};
-\node[box,minimum width=2.7cm,text width=2.7cm] (s4) at (10.3,-1.6) {\textbf{4. Mentions}\\code names in issue};
-\node[box,minimum height=4.8cm,text width=1.9cm] (rrf) at (14.0,0) {\textbf{Fusion}\\(RRF)\\[2pt]$\sum \frac{1}{60+\text{rank}}$};
-\node[store,minimum width=2.0cm,minimum height=1.0cm] (top) at (14.0,-3.4) {Top 15\\results};
-% flow
+\begin{tikzpicture}[font=\scriptsize]
+\node[store,minimum width=1.65cm,minimum height=0.9cm] (issue) at (0,0) {Issue\\text};
+\node[box,minimum width=2.25cm,minimum height=0.9cm,text width=2.15cm] (clean) at (2.75,0) {Strip boilerplate,\\tokenize};
+% UML Fork bar 1
+\node[umlfork,minimum height=4.4cm] (fork1) at (4.55,0) {};
+% Parallel channels (ample vertical spacing: 1.65 cm center-to-center)
+\node[box,minimum width=3.1cm,text width=3.0cm] (s1) at (6.75,1.45) {\textbf{1. Lexical (BM25F)}\\field-weighted seed scores};
+\node[umlfork,minimum height=3.8cm] (fork2) at (8.90,1.45) {};
+\node[box,minimum width=2.9cm,text width=2.8cm] (s1pass) at (11.00,3.05) {\textbf{Ch.\,1: Word rank}\\seed order};
+\node[box,minimum width=2.9cm,text width=2.8cm] (s2) at (11.00,1.45) {\textbf{Ch.\,2: Seeded PPR}\\spread on graph ($\alpha{=}0.85$)};
+\node[box,minimum width=2.9cm,text width=2.8cm] (s3) at (11.00,-0.15) {\textbf{Ch.\,3: File prior}\\aggregated file score};
+\node[box,minimum width=3.1cm,text width=3.0cm] (s4) at (8.85,-1.95) {\textbf{Ch.\,4: Mentions}\\explicit symbol names};
+% UML Join bar -> RRF Fusion -> Output
+\node[umlfork,minimum height=5.8cm] (join) at (13.15,0.55) {};
+\node[box,minimum height=1.8cm,text width=2.25cm] (rrf) at (14.95,0.55) {\textbf{RRF Fusion}\\[2pt]$\sum_c \frac{1}{60 + \text{rank}_c}$};
+\node[store,minimum width=1.85cm,minimum height=0.9cm] (top) at (14.95,-1.95) {Top-15\\code units};
+% Edges
 \draw[arr] (issue) -- (clean);
-\draw[arr] (clean) -- (s1);
-\draw[arr] (s1) -- (s3);
-\coordinate (fork) at (8.35,0);
-\fill (fork) circle (1.3pt);
-\draw[arr] (fork) |- (s2.west);
-\draw[arr] (clean.south) |- (s4.west);
-\draw[arr] (s2.east) -- (s2.east -| rrf.west);
-\draw[arr] (s3.east) -- (s3.east -| rrf.west);
-\draw[arr] (s4.east) -- (s4.east -| rrf.west);
-\draw[thick] (s1.north) |- node[pos=0.75,font=\scriptsize,above]{word-match ranking} ($(rrf.north)+(0,0.5)$);
-\draw[arr] ($(rrf.north)+(0,0.5)$) -- (rrf.north);
-\draw[arr] (rrf) -- (top);
+\draw[arr] (clean) -- (fork1);
+\draw[arr] (fork1.east |- s1.west) -- (s1.west);
+\draw[arr] (fork1.east |- s4.west) -- (s4.west);
+\draw[arr] (s1.east) -- (fork2.west);
+\draw[arr] (fork2.east |- s1pass.west) -- (s1pass.west);
+\draw[arr] (fork2.east |- s2.west) -- (s2.west);
+\draw[arr] (fork2.east |- s3.west) -- (s3.west);
+\draw[arr] (s1pass.east) -- (join.west |- s1pass.east);
+\draw[arr] (s2.east) -- (join.west |- s2.east);
+\draw[arr] (s3.east) -- (join.west |- s3.east);
+\draw[arr] (s4.east) -- (join.west |- s4.east);
+\draw[arr] (join.east) -- (rrf.west);
+\draw[arr] (rrf.south) -- (top.north);
 \end{tikzpicture}}

@@ -2,158 +2,140 @@
 \label{ch:development}
 
 \section{Work Completed}
-M1, M2 and M3 (Table~\ref{tab:modules}); the command-line interface and graph viewer; the tool bridge, experiment harness and statistics script; the two-factor experiment of 336 runs, with every conversation and grade saved in the repository; 759 automated tests, run with lint, formatting and type checks on every push; and the web-based front end (Section~\ref{sec:web-frontend}).
+FYP-1 delivered Modules M1, M2, and M3 together with the M5 evaluation harness and statistical analysis engine (Table~\ref{tab:modules}). Supporting deliverables include the command-line interface and standalone graph viewer, the container-to-host tool bridge, the 336-run two-factor study with archived trajectories and grades, 759 automated tests enforced in continuous integration, and the containerized web demonstration front end (Section~\ref{sec:web-frontend}).
 
 \section{Test, Deployment, Rollback and Handover Plan}
 \label{sec:fyp1-deployment}
-\textbf{Test plan.} The test levels, test cases and results are given in Chapter~\ref{ch:testing}. Defects are graded S1 (blocker) to S4 (minor) as defined in Section~\ref{sec:defects}.
+\textit{Test plan.} Test levels, representative cases, and empirical results appear in Chapter~\ref{ch:testing}; defect severity levels S1 (blocker) through S4 (minor) are defined in Section~\ref{sec:defects}.
 
-\textbf{Deployment target.} The deployment target for FYP-1 is a Docker container on a local laptop. The FYP-1 system is deployed as a web-based front end that shows the system being run, and this is how the system is demonstrated at the FYP-1 Final evaluation (Section~\ref{sec:web-frontend}). The front end does not use the language model, so it needs no graphics card and no model server: Docker is the only requirement. Docker is needed for two reasons: the front end itself runs in a container, so it starts the same way on any machine; and step 4 of the front end runs the repository's tests in a separate sandbox container with networking disabled, exactly as in the experiment. Figure~\ref{fig:deployment-web} shows the deployment. Deployment of the complete tool package is part of FYP-2 (Section~\ref{sec:deployment-plan}).
+\textit{Deployment target.} The FYP-1 deployment target is a local Docker stack serving the interactive web front end (Section~\ref{sec:web-frontend}) without requiring a GPU or language-model server. Containerization ensures reproducible startup across hosts and isolates repository test execution inside a separate network-disabled sandbox container (Figure~\ref{fig:deployment-web}). End-user CLI and MCP packaging are scheduled for FYP-2 (Section~\ref{sec:deployment-plan}).
 
-\begin{figure}[H]\centering
+\begin{figure}[htbp]\centering
 \input{tikz/deployment-web}
-\caption{FYP-1 deployment: the web front end in Docker on a local laptop.}\label{fig:deployment-web}
+\caption{UML deployment diagram of the FYP-1 web front end and isolated Docker test sandbox.}\label{fig:deployment-web}
 \end{figure}
 
-\textbf{Deployment record.} The front end was deployed on 5 December 2026 on a laptop with an Intel Core i5-1235U processor, 16\,GB memory, Windows 11 and Docker Desktop (Docker Engine 29.2.0). It was installed with the two commands in Appendix~\ref{app:setup}: one builds the sandbox image (\texttt{patchwork-sandbox:final1}, 476\,MB) and one builds and starts the front end (\texttt{web-demo}, 676\,MB). The front end is reached at \texttt{http://localhost:8765} from the same laptop only. Standing it up cost nothing: the project's libraries and the Docker Engine are open source, and Docker Desktop is free for personal and educational use. On the deployed container, the full demonstration ran as intended: the graph of the demo repository was built (32 nodes, 40 links); ranking placed \texttt{Cart.total} first and \texttt{apply\_discount} third for the issue; the sandbox ran the tests with 3 of 4 failing; a broken edit was rejected and the file left unchanged; the correct fix was applied; and the sandbox then reported all 4 tests passing. The first deployment attempt failed on two container defects, both fixed before this record: the Docker ignore file left the run logs out of the image, and the image lacked the Docker command-line client that the sandbox needs.
+\textit{Deployment record.} On 5 December 2026, the stack was built and verified on a Windows~11 laptop (Intel Core i5-1235U, 16\,GB RAM, Docker Engine 29.2.0) using the two commands in Appendix~\ref{app:setup}. Both images built cleanly from open-source components at zero cost: \texttt{patchwork-sandbox:final1} (476\,MB) and \texttt{web-demo} (676\,MB), bound strictly to \texttt{127.0.0.1:8765}. All four live demonstration stages passed end-to-end: M1 built the demo shop graph (32 nodes, 40 links), M2 ranked \texttt{Cart.total} first and \texttt{apply\_discount} third, the sandbox confirmed 3 of 4 tests failing prior to repair, a malformed edit was rejected with the file unchanged, and the valid fix produced 4 of 4 passing tests. Two packaging defects encountered during initial build testing (run logs excluded by \texttt{.dockerignore} and a missing Docker CLI binary inside the web image) were resolved prior to verification.
 
-\textbf{Release criteria.} A version is released for the FYP-1 Final evaluation only if all of the following hold:
+\textit{Release criteria.} An FYP-1 Final release requires:
 \begin{enumerate}
-\item The continuous integration pipeline passes on that commit: all tests pass, with 0 lint, formatting and type errors.
-\item No S1 or S2 defect is open.
-\item M2 meets its localization thresholds (NFR-5).
-\item Both images build from a clean checkout, and all four live steps of the front end run on the demonstration laptop as in the deployment record above.
-\item Every number in this report is reproduced by \path{scripts/final1_report_numbers.py} from the saved run logs.
+\item Continuous integration passes with zero lint, formatting, and type errors and a green test suite.
+\item Zero open S1 or S2 defects.
+\item M2 meets both NFR-5 localization thresholds.
+\item Both Docker images build cleanly and pass all four live demonstration checks.
+\item Every reported empirical figure is deterministically recomputed from the saved run logs.
 \end{enumerate}
-The final release at the end of FYP-2 additionally requires everything committed in the proposal: M1 to M4 complete, the three-factor experiment complete and analysed, the tools packaged as an installable command-line tool and MCP server, and the package installed and used by someone outside the team.
+The FYP-2 Final release additionally requires M4 completion, the pre-registered three-factor experiment, installable CLI/MCP packaging, and external installation verification.
 
-\textbf{Rollback plan.} A rollback returns the system to the last version that worked (Figure~\ref{fig:rollback}). Every release is a commit in the repository. If a new version fails on the demonstration laptop, the containers are stopped (\texttt{docker compose down}), the previous release commit is checked out, and the images are rebuilt from it with the same two commands; the run logs and results are stored in the repository and are not affected. During a demonstration, any edit made through the front end is undone with the \emph{Restore original files} button, which copies the demo repository back from its original. For the experiment, completed runs are cached, so a faulty change to the harness is reverted with \texttt{git revert} and the experiment resumes without repeating finished runs.
+\textit{Rollback plan.} Every release corresponds to a versioned commit (Figure~\ref{fig:rollback}). If a candidate build fails smoke verification, containers are stopped (\texttt{docker compose down}), the prior verified release commit is restored, and both images are rebuilt; archived run logs remain unaffected. During live demonstrations, the front end's \emph{Restore original files} control resets the sample working copy immediately. During experiments, per-run result caching ensures a reverted harness commit resumes without repeating completed runs.
 
-\begin{figure}[H]\centering
+\begin{figure}[htbp]\centering
 \input{tikz/rollback}
-\caption{Release and rollback of the FYP-1 deployment.}\label{fig:rollback}
+\caption{Activity diagram of release verification and rollback for the FYP-1 deployment.}\label{fig:rollback}
 \end{figure}
 
-\textbf{Handover.} The material another team needs to continue, evaluate or run the project is: the source code, tests and run logs in the GitHub repository; build and run instructions in Appendix~\ref{app:setup}; dependencies and their licences in Table~\ref{tab:dependencies}; known limitations in Section~\ref{sec:limitations}; and the remaining work in Chapter~\ref{ch:fyp2-plan}.
+\textit{Handover.} Everything required to operate, audit, or extend Patchwork is contained in this report and the versioned source package: build and run instructions (Appendix~\ref{app:setup}), locked dependencies and licences (Table~\ref{tab:dependencies}), known limitations (Section~\ref{sec:limitations}), and the FYP-2 roadmap (Chapter~\ref{ch:fyp2-plan}).
 
 \section{Work Remaining}
-\begin{itemize}
-\item M4: traceback diagnosis linked to the code graph.
-\item The three-factor experiment on a larger set of tasks, with more seeds.
-\item Improvement of the \texttt{editCode} tool description and error messages.
-\item Packaging as an installable command-line tool and MCP server, and deployment.
-\end{itemize}
-Chapter~\ref{ch:fyp2-plan} gives the plan.
+FYP-2 will deliver: (1) M4 traceback-to-CPG diagnosis and contract-witness verification; (2) fixed \texttt{traverse\_graph} lookup, improved \texttt{editCode} selectors, and M3 scope-guard enforcement; (3) the scaled three-factor experiment with a placebo control and stratified unhinted tasks; and (4) installable CLI and MCP server packaging (Chapter~\ref{ch:fyp2-plan}).
 
-\section{Individual Responsibilities}
-Responsibilities are listed in Section~\ref{sec:responsibilities}. Each member owns the modules, tests and documents shown in Table~\ref{tab:member-evidence}.
-
-\section{Contribution of Each Team Member}
+\section{Individual Responsibilities and Contribution}
 \label{sec:contribution}
-\begin{longtable}{@{}p{.20\linewidth}p{.40\linewidth}p{.34\linewidth}@{}}
-\caption{Deliverables owned by each team member.}\label{tab:member-evidence}\\
-\toprule Member & Code and tests & Documents\\\midrule\endfirsthead
-\toprule Member & Code and tests & Documents\\\midrule\endhead
-M.~Abdullah Ali (23i-2523) & M1 (\path{src/patchwork/m1_graph/}, \path{tests/m1/}); command-line error handling (\path{tests/test_cli_errors.py}); local model serving & Change log (Form 12), dependency register, disclosure (Form 13), report integration\\
-M.~Abdullah Aamir (23i-2538) & M3 (\path{src/patchwork/m3_editing/}, \path{tests/m3/}); tool bridge (\path{benchmarks/bridge/}, \path{tests/test_m3_bridge.py}); harness tests (\path{tests/test_final1_eval.py}); web front end (\path{web/}, \path{tests/test_web_server.py}) & Software design specification; test, deployment and handover plan\\
-M.~Ibrahim Kiani (23i-2536) & M2 (\path{src/patchwork/m2_retrieval/}, \path{tests/m2/}); experiment harness and statistics (\path{benchmarks/eval/}, \path{tests/test_rebench_eval.py}, \path{tests/test_eval_stats.py}); graph viewer & Requirements traceability; experiment reports\\\bottomrule
+Table~\ref{tab:member-evidence} maps each team member to their owned subsystems, verification suites, and report artifacts. Each member is responsible for demonstrating and defending their owned modules at the panel evaluation.
+
+\begin{longtable}{@{}p{.21\linewidth}p{.41\linewidth}p{.32\linewidth}@{}}
+\caption{Subsystem, test, and document ownership by team member.}\label{tab:member-evidence}\\
+\toprule Member & Owned Code and Verification Suites & Owned Documentation\\\midrule\endfirsthead
+\toprule Member & Owned Code and Verification Suites & Owned Documentation\\\midrule\endhead
+M.~Abdullah Ali (23i-2523) & M1 code graph and C3 inheritance resolution; CLI error containment; local vLLM model serving and no-paid-service control (P1) & Change control log (Form 12), dependency register, Form 13 disclosure, report integration\\
+M.~Abdullah Aamir (23i-2538) & M3 guarded editing (\texttt{readCode}/\texttt{editCode}, compile/scope gates, Docker sandbox); container-to-host tool bridge; live web front end and Docker deployment; baseline comparison (P3) & System design specification; test, deployment, rollback, and handover plan\\
+M.~Ibrahim Kiani (23i-2536) & M2 ranking, entity search, and graph traversal tools; experiment harness and statistical evaluation (P2); standalone HTML graph viewer & Requirements traceability; experimental methodology and trajectory analysis\\\bottomrule
 \end{longtable}
 
-Table~\ref{tab:commits} gives the number of commits recorded under each GitHub account in the repository history. Commits are counted under the account that made them; the work each member owns is listed in Table~\ref{tab:member-evidence}.
+\section{Version Control and Continuous Integration Evidence}
+Development follows topic-branch isolation (\texttt{feat/}, \texttt{fix/}, \texttt{refactor/}, \texttt{docs/}) merged via pull requests with automated continuous integration (Figure~\ref{fig:ci-pipeline}). From the initial commit on 23 August 2026 through the Final-1 code freeze on 5 December 2026 (commit \texttt{e9ccac4}), the project recorded 185 commits, 27 merged pull requests, and 230 automated CI runs (224 passing; of the six failures, the four with retained logs were lint or type errors resolved in subsequent commits). Milestones are tracked through one roadmap issue (\#3) and module-level execution ledgers (\#1 M1, \#2 M2, \#21 M3, \#22 M4, \#23 M5). The frozen Mid-1 baseline is preserved unmodified alongside the Final-1 versioned deliverables. Appendix~\ref{app:repository} summarizes the package layout and reproduction commands, and Appendix~\ref{app:meetings} records post-Mid-1 progress milestones.
 
-\begin{table}[H]\centering
-\caption{Commits by GitHub account (185 commits up to commit \texttt{e9ccac4}, 5 December 2026).}\label{tab:commits}
-\begin{tabularx}{\linewidth}{@{}Xrp{.40\linewidth}@{}}
-\toprule GitHub account & Commits & Member\\\midrule
-ApatheticMioz & 155 & M.~Abdullah Ali (23i-2523)\\
-Muhammad Abdullah Aamir & 30 & M.~Abdullah Aamir (23i-2538)\\\bottomrule
-\end{tabularx}
-\end{table}
-
-\section{Repository and Version Control Evidence}
-All code, tests, data and documents are kept in one GitHub repository (\url{https://github.com/Hirotaka-Akihiro/Patchwork-2026-2027}). Work is done on topic branches named by purpose (\texttt{feat/}, \texttt{fix/}, \texttt{refactor/}, \texttt{docs/}) and merged through pull requests; smaller changes were committed directly to the main branch. Up to commit \texttt{e9ccac4} (5 December 2026), the repository had 185 commits since the first commit on 23 August 2026, 27 merged pull requests, and 230 recorded runs of the continuous integration pipeline, of which 224 passed. Tasks are tracked in GitHub Issues: a roadmap issue for the whole project (\#3) and one issue per module (\#1 M1, \#2 M2, \#21 M3, \#22 M4, \#23 M5). The Mid-1 documents are kept unchanged in \path{docs/mid1/}; Final-1 documents are in \path{docs/final1/}. Appendix~\ref{app:repository} lists the repository layout and the files that hold each result, and Appendix~\ref{app:meetings} lists the progress recorded after Mid-1.
+\begin{figure}[htbp]\centering
+\input{tikz/ci-pipeline}
+\caption{Automated continuous integration quality gate executed on every push and pull request.}\label{fig:ci-pipeline}
+\end{figure}
 
 \section{Coding Conventions}
 \label{sec:conventions}
-All code follows the same conventions, and the first four are checked automatically on every push:
+All source and test modules enforce uniform engineering conventions checked automatically in CI:
 \begin{itemize}
-\item \textbf{Style and formatting:} Ruff formats all code with lines of at most 100 characters (\texttt{ruff format}).
-\item \textbf{Lint rules:} Ruff checks for errors (rule set E), undefined or unused names (F), import order (I), outdated syntax for Python 3.12 (UP) and common bug patterns (B). Where a check is switched off for a single line, the comment names the exact rule; there are 37 such lines: 23 in tests, 12 in the experiment harness, one in \path{src/} and one in \path{scripts/}.
-\item \textbf{Types:} functions carry type annotations for their arguments and return values (all 437 functions in \path{src/} have a return annotation), and Pyright checks the source and the tests with zero errors and zero warnings.
-\item \textbf{Tests:} each module has its own test folder (\path{tests/m1/}, \path{tests/m2/}, \path{tests/m3/}); test files and functions start with \texttt{test\_} and are named after the behaviour they check.
-\item \textbf{Naming:} modules and functions use \texttt{snake\_case}, classes use \texttt{CamelCase}, constants use \texttt{UPPER\_CASE}; each module package is named after its module (\texttt{m1\_graph}, \texttt{m2\_retrieval}, \texttt{m3\_editing}).
-\item \textbf{Errors:} the command-line tools never show a raw Python error to the user: invalid input ends with exit code 2 and a one-line message.
-\item \textbf{Branches and commits:} larger changes are made on branches named \texttt{feat/}, \texttt{fix/}, \texttt{refactor/}, \texttt{test/} or \texttt{docs/} and merged through pull requests; commit messages start with the kind of change and the part of the system changed, for example \texttt{fix(m1): \ldots}.
-\item \textbf{Dependencies:} exact versions are locked in \path{uv.lock}, and every new library is added to the dependency register (Table~\ref{tab:dependencies}).
+\item \textbf{Formatting and linting:} Ruff enforces a 100-character line limit (\texttt{ruff format}) and rule sets E (style errors), F (undefined/unused names), I (import order), UP (Python 3.12 syntax), and B (common bug patterns). Every inline suppression names its exact rule (37 total: 23 in tests, 12 in harness code, 1 in core source, 1 in scripts).
+\item \textbf{Static typing:} All 437 functions in core source carry explicit parameter and return annotations, verified with zero errors and zero warnings by Pyright.
+\item \textbf{Naming and structure:} \texttt{snake\_case} for modules/functions, \texttt{CamelCase} for classes, \texttt{UPPER\_CASE} for constants; module packages (\texttt{m1\_graph}, \texttt{m2\_retrieval}, \texttt{m3\_editing}) mirror their test directories.
+\item \textbf{CLI containment:} Invalid inputs exit with status code 2 and a single-line \texttt{error:} diagnostic rather than raw tracebacks.
+\item \textbf{Dependency locking:} All package versions are pinned in \texttt{uv.lock} and logged in Table~\ref{tab:dependencies}.
 \end{itemize}
 
 \section{Milestones and Commit Evidence}
-\begin{longtable}{@{}p{.15\linewidth}p{.12\linewidth}p{.66\linewidth}@{}}
-\caption{Milestones and the commits that record them.}\label{tab:milestones}\\
+\begin{longtable}{@{}p{.15\linewidth}p{.14\linewidth}p{.65\linewidth}@{}}
+\caption{Project milestones and verifying commit identifiers.}\label{tab:milestones}\\
 \toprule Date & Commit & Milestone\\\midrule\endfirsthead
 \toprule Date & Commit & Milestone\\\midrule\endhead
-26 Sep 2026 & \texttt{58774d0} & M1 acceptance measurements and labelled localization issues added\\
-29 Sep 2026 & \texttt{ae98f1f} & M2 meets the localization thresholds\\
-19 Oct 2026 & --- & Mid-1 evaluation with the supervisor\\
-21 Oct 2026 & --- & Mid-1 report submitted (Version 1.0)\\
-16 Nov 2026 & \texttt{015aa2c} & M3 editor with compile check and Docker sandbox\\
-23 Nov 2026 & \texttt{2c37a9b} & SWE-rebench task selection and analysis plan fixed before any run\\
-30 Nov 2026 & \texttt{985ebb9} & Four-configuration design with identical prompts\\
-1 Dec 2026 & \texttt{d0eb1da} & Seed 42 results (112 runs)\\
-2 Dec 2026 & \texttt{f967813} & Seeds 43 and 44 results (224 runs) and combined statistics\\\bottomrule
+26 Sep 2026 & \texttt{58774d0} & M1 acceptance baseline and labelled Requests diagnostic issues\\
+29 Sep 2026 & \texttt{ae98f1f} & M2 meets both NFR-5 localization thresholds\\
+19 Oct 2026 & --- & Mid-1 evaluation with supervisor\\
+21 Oct 2026 & --- & Mid-1 report submitted (Version 1.0, frozen baseline)\\
+16 Nov 2026 & \texttt{015aa2c} & M3 guarded editor, compile gate, and Docker sandbox\\
+23 Nov 2026 & \texttt{2c37a9b} & SWE-rebench task selection and statistical plan frozen prior to runs\\
+30 Nov 2026 & \texttt{985ebb9} & Four-configuration prompt-neutral factorial harness\\
+1 Dec 2026 & \texttt{d0eb1da} & Seed 42 results complete (112 runs)\\
+2 Dec 2026 & \texttt{f967813} & Seeds 43 and 44 results complete (224 runs) and pooled analysis\\
+5 Dec 2026 & \texttt{e9ccac4} & Live web front end Docker deployment, M1 offset-cache fix, and Final-1 test suite (759 tests)\\\bottomrule
 \end{longtable}
 
-\section{Tools and Tool-Assisted Development}
+\section{External Tool, API, and GenAI Disclosure}
 \label{sec:tools-disclosure}
-\textbf{Language model under test.} Qwen3.8-27B is the model inside the coding agent in the experiment.
-
-\textbf{AI coding assistants.} The team used Google Gemini models (Gemini Flash and the Neon and Hydrogen models) and Qwen as coding assistants. They were used only for development work in the repository. Claude (Anthropic) assisted with drafting and revising this report and with the web front end. The role of all these tools was supporting, not core. Every change they proposed was reviewed by a team member, had to pass the full test suite and the lint and type checks before merging, and is owned by the member responsible for the module. All research questions, design decisions, experimental controls and interpretations of results were made by the team. The tools are declared in the Form 13 disclosure (\path{docs/final1/form13-disclosure.md}).
-
-\textbf{References.} Every reference was checked against its publisher or arXiv record, and quoted numbers were checked against the source.
+Appendix~\ref{app:form13} (Form~13) provides the complete disclosure of all external libraries, the experimental subject model (Qwen3.8-27B), and generative AI development assistants, together with team contributions, validation controls, and the signed student declaration. All generative AI tools operated strictly in supporting roles under full team review and automated CI verification.
 
 \section{External Components and Dependencies}
 \label{sec:external-components}
-\begin{longtable}{@{}p{.26\linewidth}p{.12\linewidth}p{.16\linewidth}p{.38\linewidth}@{}}
-\caption{External components (versions from \texttt{uv.lock}).}\label{tab:dependencies}\\
+\begin{longtable}{@{}p{.26\linewidth}p{.13\linewidth}p{.16\linewidth}p{.37\linewidth}@{}}
+\caption{External components and licences (versions locked in \texttt{uv.lock}).}\label{tab:dependencies}\\
 \toprule Component & Version & Licence & Use\\\midrule\endfirsthead
 \toprule Component & Version & Licence & Use\\\midrule\endhead
-tree-sitter, tree-sitter-python & 0.26.0, 0.25.0 & MIT & Parsing Python (M1)\\
+tree-sitter, tree-sitter-python & 0.26.0, 0.25.0 & MIT & Static Python parsing (M1)\\
 LibCST & 1.9.0 & MIT & Syntax-preserving edits and positions (M3)\\
-PyVis & 0.3.2 & BSD & Graph viewer\\
-NetworkX & 3.7 & BSD & Reference PageRank in tests\\
-SciPy, NumPy & 1.18.1, 2.5.3 & BSD & Statistical tests\\
-PyArrow & 26.0.0 & Apache-2.0 & Reading benchmark data files\\
-mini-swe-agent & 2.4.6 & MIT & Agent loop\\
-vLLM & --- & Apache-2.0 & Serving the language model\\
-Docker & --- & Apache-2.0 & Isolated test execution\\
-pytest, Ruff, Pyright & 9.1.1, 0.16.9, 1.1.414 & MIT & Tests, lint and formatting, type checks\\
-Qwen3.8-27B & 4-bit & Apache-2.0 & Language model under test\\
-SWE-rebench (2026\_03) & --- & see dataset card & Benchmark tasks\\
-Requests; qutebrowser & --- & Apache-2.0; GPL-3.0 & Diagnostic issues; build-time measurement (not redistributed)\\\bottomrule
+PyVis & 0.3.2 & BSD & Interactive graph viewer\\
+NetworkX & 3.7 & BSD & Reference PageRank verification in tests\\
+SciPy, NumPy & 1.18.1, 2.5.3 & BSD & Statistical tests and resampling\\
+PyArrow & 26.0.0 & Apache-2.0 & Reading benchmark Parquet files\\
+unidiff & 0.7.5 & MIT & Parsing gold patches for localization labels\\
+mini-swe-agent & 2.4.6 & MIT & Minimal ReAct agent loop\\
+vLLM & --- & Apache-2.0 & Local OpenAI-compatible model serving\\
+Docker & --- & Apache-2.0 & Network-isolated execution and demo deployment\\
+pytest, Ruff, Pyright & 9.1.1, 0.16.9, 1.1.414 & MIT & Automated testing, linting/formatting, static typing\\
+Qwen3.8-27B & 4-bit & Apache-2.0 & Subject language model under evaluation\\
+SWE-rebench (2026\_03) & rev.\ \texttt{34d5a588} & Dataset card & Decontaminated benchmark tasks\\
+Requests; qutebrowser & 2.34.2; \texttt{03fa938} & Apache-2.0; GPL-3.0 & Diagnostic localization issues; M1 build benchmark\\\bottomrule
 \end{longtable}
 
 \section{Risks and Mitigation}
 \begin{longtable}{@{}p{.32\linewidth}p{.62\linewidth}@{}}
-\caption{Project risks.}\label{tab:risks}\\
+\caption{Project risks and mitigations.}\label{tab:risks}\\
 \toprule Risk & Mitigation\\\midrule\endfirsthead
 \toprule Risk & Mitigation\\\midrule\endhead
-One graphics card limits the size of the FYP-2 experiment & Run caching and resumption; sample size set by a power calculation; runs scheduled from the start of FYP-2\\
-Run-to-run variation hides real effects & More tasks and seeds in FYP-2, set by a power calculation; analysis that treats seeds as repetitions\\
-Benchmark tasks become known to newer models & Use the newest SWE-rebench release available at the time of the FYP-2 experiment\\
-The agent does not use the tools & Measure tool use in every run; test improved tool descriptions as a separate factor\\
-Changes in dependencies alter results & Versions locked in \path{uv.lock}; model and settings recorded in every run record\\\bottomrule
+Single-GPU throughput bounds FYP-2 scale & Per-run caching and crash resumption; power-calculated sample size; runs scheduled from FYP-2 Week~1\\
+Cross-seed stochastic variance masks moderate effects & Pre-registered multi-seed design ($\ge$3--5 seeds) analysed with task+seed mixed-effects models\\
+Benchmark contamination in newer releases & Fresh dated SWE-rebench snapshot plus git-history scrubbing in task containers\\
+Low agent adoption of specialized tools & Instrument tool-call rates on every run; test guided tool workflow against neutral and placebo controls\\
+Dependency drift alters reproducibility & Versions pinned in \texttt{uv.lock}; exact model, decoding, and seed settings logged per run\\\bottomrule
 \end{longtable}
 
 \section{Security and Privacy Considerations}
-Agent patches are untrusted code and run only in containers with networking disabled, 4\,GB memory and 2 CPUs. The editor refuses paths outside the repository. No source code or data is sent to an external service; the language model runs locally. No personal data is collected.
+Agent-generated patches are untrusted code and execute strictly inside network-disabled Docker containers capped at 4\,GB RAM and 2 CPUs. The M3 editor rejects any path escaping the repository root. All inference runs locally on the project workstation; no repository source code or experimental data leaves the machine, and no personal data is collected.
 
 \section{Current Limitations}
 \label{sec:limitations}
 \begin{itemize}
-\item M1 analyses Python only, and calls that are decided only at run time stay unresolved.
-\item The experiment used one model and 28 tasks; its results may not hold for other models or larger task sets.
-\item The graph tools were rarely used by the agent, so their effect on the results is not yet understood.
-\item One third of \texttt{editCode} calls failed because of the selector format.
-\item The qutebrowser graph build (2.9--3.5\,s) does not meet its NFR-1 target of 1.5\,s; the Requests build does.
-\item The tools are not yet packaged for installation by other users.
+\item M1 parses Python only; calls resolved dynamically at run time remain marked unresolved.
+\item The FYP-1 factorial evaluates one model (Qwen3.8-27B) across 28 tasks and three seeds.
+\item Under strictly neutral prompting, \texttt{search\_entity} was called in half of eligible runs and \texttt{traverse\_graph} only once; isolating the mechanism requires a placebo control and guided-workflow arm in FYP-2.
+\item One third of \texttt{editCode} calls failed due to selector format mismatches (notably multiline code blocks).
+\item M1 full build time meets NFR-1 on Requests (0.18--0.19\,s vs.\ 0.2\,s) but exceeds the 1.5\,s target on qutebrowser (2.9--3.5\,s).
+\item End-user CLI and MCP server packaging are scheduled for FYP-2.
 \end{itemize}

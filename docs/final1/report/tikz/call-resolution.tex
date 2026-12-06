@@ -1,19 +1,23 @@
-% Order in which M1 looks for the target of a call.
-\begin{tikzpicture}[font=\small,
-  lvl/.style={box,minimum width=5.2cm,text width=5.0cm,minimum height=0.8cm}]
-\node[store,minimum width=5.2cm] (call) at (0,1.4) {A call to a name, such as \texttt{total()}};
-\node[lvl] (l1) at (0,0)    {1. Enclosing functions};
-\node[lvl] (l2) at (0,-1.35) {2. Enclosing class, then its parent\\classes in C3 order};
-\node[lvl] (l3) at (0,-2.7) {3. Functions of the same module};
-\node[lvl] (l4) at (0,-4.05) {4. Names imported by the module};
-\node[lvl] (l5) at (0,-5.4) {5. All definitions in the repository};
-\node[box,minimum height=6.2cm,text width=2.2cm,fill=gray!12] (res) at (5.4,-2.7) {\textbf{Resolved}\\(one target)};
-\node[box,text width=2.9cm,fill=gray!12] (amb) at (5.4,-7.0) {\textbf{Ambiguous}\\(all candidates kept)};
-\node[box,text width=2.2cm,fill=gray!12] (unr) at (0,-7.0) {\textbf{Unresolved}};
+% Order in which M1 resolves the target of a call (aligned outcome boxes, ample spacing).
+\resizebox{0.92\linewidth}{!}{%
+\begin{tikzpicture}[font=\footnotesize,
+  lvl/.style={box,minimum width=5.4cm,text width=5.2cm,minimum height=0.82cm},
+  outbox/.style={box,minimum width=3.1cm,text width=2.9cm,fill=gray!10}]
+\node[store,minimum width=5.4cm] (call) at (0,1.55) {Call expression, e.g.\ \texttt{total()}};
+\node[lvl] (l1) at (0,0)     {1. Enclosing functions};
+\node[lvl] (l2) at (0,-1.55) {2. Enclosing class and parent\\classes in C3 order};
+\node[lvl] (l3) at (0,-3.10) {3. Functions of the same module};
+\node[lvl] (l4) at (0,-4.65) {4. Names imported by the module};
+\node[lvl] (l5) at (0,-6.20) {5. All definitions in the repository};
+% Right-hand outcomes strictly aligned to x = 6.0 and identical width
+\node[outbox,minimum height=7.0cm] (res) at (6.0,-3.10) {\textbf{Resolved}\\(one target)};
+\node[outbox,minimum height=0.95cm] (amb) at (6.0,-7.85) {\textbf{Ambiguous}\\(all candidates kept)};
+\node[outbox,minimum height=0.95cm] (unr) at (0,-7.85) {\textbf{Unresolved}};
+% Flow arrows
 \draw[arr] (call) -- (l1);
-\foreach \a/\b in {l1/l2,l2/l3,l3/l4,l4/l5} \draw[arr] (\a) -- node[right,font=\scriptsize]{not found} (\b);
-\foreach \a in {l1,l2,l3,l4} \draw[arr] (\a.east) -- node[above,font=\scriptsize]{found} (\a.east -| res.west);
-\draw[arr] (l5.east) -- node[above,font=\scriptsize]{one match} (l5.east -| res.west);
-\draw[arr] (l5.south east) -- node[above,sloped,font=\scriptsize]{several} (amb.north west);
-\draw[arr] (l5) -- node[right,font=\scriptsize]{none} (unr);
-\end{tikzpicture}
+\foreach \a/\b in {l1/l2,l2/l3,l3/l4,l4/l5} \draw[arr] (\a) -- node[right=2pt,font=\scriptsize]{[not found]} (\b);
+\foreach \a in {l1,l2,l3,l4} \draw[arr] (\a.east) -- node[above,font=\scriptsize]{[found]} (\a.east -| res.west);
+\draw[arr] (l5.east) -- node[above,font=\scriptsize]{[1 match]} (l5.east -| res.west);
+\draw[arr] ([xshift=2.0cm]l5.south) |- node[above=2pt,pos=0.76,font=\scriptsize]{[$>1$ matches]} (amb.west);
+\draw[arr] (l5.south) -- node[right=2pt,font=\scriptsize]{[0 matches]} (unr.north);
+\end{tikzpicture}}

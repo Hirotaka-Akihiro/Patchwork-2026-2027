@@ -1,35 +1,40 @@
-% Architecture: tool path (top row) and experiment path (lower rows).
+% UML 2.5.1 Component-style Architecture Diagram: <<component>> stereotypes,
+% explicit legend separating FYP-1 implemented modules from FYP-2 planned modules.
 \resizebox{\linewidth}{!}{%
-\begin{tikzpicture}[font=\small]
-% top row: tool path
-\node[store,minimum width=2.4cm] (repo)   at (0,0)     {Python\\repository};
-\node[box,minimum width=2.4cm]   (m1)     at (3.2,0)   {\textbf{M1}\\Code graph builder};
-\node[store,minimum width=2.4cm] (graph)  at (6.4,0)   {Code graph\\(JSON)};
-\node[box,minimum width=2.6cm]   (rank)   at (11.0,0)   {\textbf{M2} Ranker};
-\node[store,minimum width=2.6cm] (issue)  at (11.0,1.5) {Issue text};
-\node[box,minimum width=2.6cm]   (gtools) at (6.4,-1.7){\textbf{M2} Graph tools};
-% middle row: agent
-\node[box,minimum width=2.4cm]   (harness)at (1.4,-3.4){\textbf{M5} Harness\\tasks, tool sets};
-\node[box,minimum width=2.6cm]   (agent)  at (6.4,-3.4){Coding agent\\(model + loop)};
-\node[box,minimum width=2.6cm]   (m3)     at (11.0,-3.4){\textbf{M3} Guarded editor};
-% bottom row: grading and analysis
-\node[box,dashed,minimum width=2.4cm] (m4) at (1.4,-5.2){\textbf{M4} Trace\\diagnosis};
-\node[box,minimum width=2.6cm]   (sbx)    at (6.4,-5.2){\textbf{M3} Test sandbox\\(grading)};
-\node[store,minimum width=2.6cm] (logs)   at (11.0,-5.2){Run logs};
-\node[box,minimum width=2.6cm]   (stats)  at (11.0,-6.6){Statistics};
-% tool path
+\begin{tikzpicture}[font=\scriptsize,
+  comp/.style={draw,thick,rectangle,align=center,inner sep=4.5pt,fill=white,minimum width=2.7cm},
+  art/.style={draw,rectangle,align=center,inner sep=4.5pt,fill=gray!8,minimum width=2.4cm}]
+% Top row: offline static pipeline
+\node[art]  (repo)   at (0,0)      {\guillemotleft artifact\guillemotright\\\textbf{Python Repo}\\(\texttt{.py} files)};
+\node[comp] (m1)     at (3.4,0)    {\guillemotleft component\guillemotright\\\textbf{M1: Code Graph}\\Tree-sitter + C3 MRO};
+\node[art]  (graph)  at (6.9,0)    {\guillemotleft artifact\guillemotright\\\textbf{Code Graph}\\(\texttt{graph.json})};
+\node[comp] (rank)   at (11.5,0)   {\guillemotleft component\guillemotright\\\textbf{M2: Issue Ranker}\\BM25F + PPR + RRF};
+\node[art]  (issue)  at (11.5,1.65){\guillemotleft artifact\guillemotright\\\textbf{Issue Text}};
+\node[comp] (gtools) at (6.9,-1.85){\guillemotleft component\guillemotright\\\textbf{M2: Graph Tools}\\\texttt{search\_entity}, \texttt{traverse\_graph}};
+% Middle row: live agent loop
+\node[comp] (harness) at (1.3,-3.85){\guillemotleft component\guillemotright\\\textbf{M5: Harness}\\tasks, seeds, tool sets};
+\node[comp] (agent)   at (6.9,-3.85){\guillemotleft component\guillemotright\\\textbf{Coding Agent}\\Qwen3.8-27B + ReAct loop};
+\node[comp] (m3)      at (11.5,-3.85){\guillemotleft component\guillemotright\\\textbf{M3: Guarded Editor}\\\texttt{readCode}, \texttt{editCode}};
+% Bottom row: verification, planned repair, and analysis
+\node[comp,dashed] (m4) at (1.3,-5.85){\guillemotleft component\guillemotright\\\textbf{M4: Trace Repair}\\(FYP-2 planned)};
+\node[comp] (sbx)     at (6.9,-5.85){\guillemotleft component\guillemotright\\\textbf{M3: Test Sandbox}\\isolated Docker grading};
+\node[art]  (logs)    at (11.5,-5.85){\guillemotleft artifact\guillemotright\\\textbf{Run \& Trace Logs}\\(\texttt{.eval/.traj.json})};
+\node[comp] (stats)   at (11.5,-7.35){\guillemotleft component\guillemotright\\\textbf{Statistics Engine}\\CIs, factorial, tests};
+% Flows (solid = implemented FYP-1; dashed = planned FYP-2)
 \draw[arr] (repo) -- (m1);
 \draw[arr] (m1) -- (graph);
 \draw[arr] (graph) -- (rank);
 \draw[arr] (issue) -- (rank);
 \draw[arr] (graph) -- (gtools);
-% experiment path
-\draw[arr] (harness) -- node[above,font=\scriptsize]{task, prompt,} node[below,font=\scriptsize]{tool list} (agent);
-\draw[arr] (agent) -- node[right,font=\scriptsize]{search, follow links} (gtools);
-\draw[arr] (agent) -- node[above,font=\scriptsize]{read, edit} (m3);
-\draw[arr] (agent) -- node[right,font=\scriptsize]{final patch} (sbx);
-\draw[arr] (sbx) -- node[above,font=\scriptsize]{grade} (logs);
+\draw[arr] (harness) -- node[above]{prompt, issue,} node[below]{tool schemas} (agent);
+\draw[arr,<->] (agent) -- node[right]{query / hits} (gtools);
+\draw[arr,<->] (agent) -- node[above]{read / edit} (m3);
+\draw[arr] (agent) -- node[right]{final patch} (sbx);
+\draw[arr] (sbx) -- node[above]{grade} (logs);
 \draw[arr] (logs) -- (stats);
-\draw[darr] (sbx) -- node[above,font=\scriptsize]{test failures} (m4);
-\draw[darr] (m4) -- node[above,sloped,font=\scriptsize,pos=0.3]{diagnosis} (agent);
+\draw[darr] (sbx) -- node[above]{failing tracebacks} (m4);
+\draw[darr] (m4.north east) -- node[fill=white,inner sep=1.5pt,pos=0.50,align=center]{mapped\\diagnosis} (agent.south west);
+% Legend
+\node[draw,fill=gray!4,font=\scriptsize,inner sep=4pt,anchor=west] at (-1.15,-7.35)
+  {\textbf{Legend:} Solid box/arrow = FYP-1 implemented \quad|\quad Dashed box/arrow = FYP-2 planned};
 \end{tikzpicture}}

@@ -15,21 +15,23 @@
 \usepackage{listings}
 \usepackage{upquote}
 \usepackage{float}
+\usepackage[section]{placeins}
 \usepackage{graphicx}
+\usepackage{subcaption}
 \usepackage{amsmath}
 \usepackage{unicode-math}
-\setmathfont{TeX Gyre Termes Math}
+\setmathfont{Cambria Math}
 \usepackage{pgfplots}
 \pgfplotsset{compat=1.18}
 \usepackage{algorithm,algorithmic}
 \newenvironment{reportalgorithm}[1]{%
-  \begin{algorithm}[H]\setstretch{1}\setlength{\parskip}{0pt}\spaceskip=0.5em\relax%
+  \begin{algorithm}[htbp]\setstretch{1}\setlength{\parskip}{0pt}\spaceskip=0.5em\relax%
   \caption{#1}\begin{algorithmic}[1]%
 }{\end{algorithmic}\end{algorithm}}
-\newfloat{reportlisting}{H}{lol}
+\newfloat{reportlisting}{htbp}{lol}
 \floatname{reportlisting}{Listing}
 \newenvironment{reportcode}[1]{%
-  \begin{reportlisting}[H]\setstretch{1}\setlength{\parskip}{0pt}%
+  \begin{reportlisting}[htbp]\setstretch{1}\setlength{\parskip}{0pt}%
   \caption{#1}\vspace{2pt}%
 }{\end{reportlisting}}
 \usetikzlibrary{arrows.meta,positioning,fit,shapes.geometric,shapes.multipart,calc,backgrounds}
@@ -39,17 +41,34 @@
   store/.style={draw,align=center,font=\small,inner sep=5pt,fill=gray!8},
   arr/.style={-{Stealth[length=2.2mm]},thick},
   darr/.style={-{Stealth[length=2.2mm]},thick,dashed},
-  usecase/.style={draw,ellipse,align=center,font=\footnotesize,inner sep=2pt,minimum width=3.4cm,minimum height=0.85cm,fill=white},
+  umlsync/.style={-{Triangle[length=2.4mm,width=2mm,fill=black]},thick},
+  umlopen/.style={-{Straight Barb[length=2.3mm,width=2.1mm]},thick,dashed},
+  umlopenline/.style={-{Straight Barb[length=2.3mm,width=2.1mm]},thick},
+  umlcomp/.style={{Diamond[length=3.2mm,width=2mm,fill=black]}-,thick},
+  umlagg/.style={{Diamond[length=3.2mm,width=2mm,fill=white]}-,thick},
+  usecase/.style={draw,ellipse,align=center,font=\footnotesize,inner sep=2pt,minimum width=3.3cm,minimum height=0.82cm,fill=white},
   umlclass/.style={draw,rectangle split,rectangle split parts=2,align=left,font=\footnotesize,inner sep=3pt,fill=white,text width=4.1cm},
-  node3d/.style={draw,align=center,font=\small,inner sep=6pt,fill=gray!6},
+  umlclass3/.style={draw,rectangle split,rectangle split parts=3,align=left,font=\scriptsize,inner sep=3.5pt,fill=white,text width=5.1cm},
+  umlobj/.style={draw,rectangle,align=center,font=\footnotesize,inner sep=4pt,minimum height=0.72cm,fill=white},
+  umlact/.style={draw,rectangle,fill=gray!18,minimum width=2.6mm,inner sep=0pt},
+  umlinitial/.style={circle,fill=black,inner sep=0pt,minimum size=6pt},
+  umlfinal/.style={circle,draw=black,thick,inner sep=0pt,minimum size=10pt,path picture={\fill[black] (path picture bounding box.center) circle (3pt);}},
+  umlfork/.style={rectangle,fill=black,inner sep=0pt,minimum width=2.2pt,minimum height=1.2cm},
+  dfdentity/.style={draw,rectangle,thick,align=center,font=\footnotesize,inner sep=4pt,fill=white},
+  dfdproc/.style={draw,rounded corners=5pt,thick,align=center,font=\footnotesize,inner sep=4pt,fill=white},
+  dfdstore/.style={draw=none,align=left,font=\footnotesize,inner sep=4pt,fill=gray!6,path picture={\draw[thick] (path picture bounding box.north east) -- (path picture bounding box.north west) -- (path picture bounding box.south west) -- (path picture bounding box.south east);}},
+  node3d/.style={draw,thick,align=center,font=\small,inner sep=6pt,fill=gray!5},
 }
 \geometry{a4paper,asymmetric,left=2in,right=1in,top=1.5in,bottom=1in,includehead=false,includefoot=false}
 \onehalfspacing
 \setlength{\parskip}{6pt}
 \setlength{\parindent}{0pt}
 \setlength{\headheight}{25pt}
-\setlength{\tabcolsep}{4pt}
+\setlength{\tabcolsep}{3.5pt}
 \setlength{\emergencystretch}{2em}
+\AtBeginEnvironment{tabular}{\setstretch{1.08}}
+\AtBeginEnvironment{tabularx}{\setstretch{1.08}}
+\AtBeginEnvironment{longtable}{\setstretch{1.08}}
 \raggedbottom
 \clubpenalty=10000
 \widowpenalty=10000
@@ -122,11 +141,11 @@ Islamabad, Pakistan\par\vspace{0.4cm}December 2026
 \input{chapters/05_acknowledgments}
 \input{chapters/06_executive_summary}
 \clearpage
-\tableofcontents
+{\setstretch{1}\tableofcontents}
 \clearpage
-\listoffigures
+{\setstretch{1}\listoffigures}
 \clearpage
-\listoftables
+{\setstretch{1}\listoftables}
 \input{chapters/07_abbreviations}
 \clearpage\pagenumbering{arabic}
 \input{chapters/chapter1_introduction}
@@ -142,6 +161,7 @@ Islamabad, Pakistan\par\vspace{0.4cm}December 2026
 \input{chapters/conclusion}
 \appendix
 \input{chapters/appendix_action_register}
+\input{chapters/appendix_form13}
 \input{chapters/appendix_requirements}
 \input{chapters/appendix_test_cases}
 \input{chapters/appendix_repository}

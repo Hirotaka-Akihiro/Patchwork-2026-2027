@@ -2,65 +2,64 @@
 \label{ch:fyp2-plan}
 
 \section{Remaining Scope}
-FYP-2 completes the third technique (traceback repair, M4), runs the full three-factor experiment that the proposal committed to, and packages the tools so that others can install and use them.
+FYP-2 translates the FYP-1 failure analysis into targeted engineering improvements designed to raise end-to-end resolution reliably: completing Module~4 (traceback-to-CPG diagnosis and contract verification), resolving the FYP-1 tool ergonomics bottlenecks, executing the pre-registered three-factor ($2^3$) experiment on a larger stratified task set, and releasing installable CLI and MCP server packages.
 
-\section{Remaining Modules and Features}
-\textbf{M4: Trace diagnosis.} When a test fails, its error trace is long and mostly consists of test-framework lines. M4 will turn it into a short diagnosis in four steps:
+\section{Remaining Modules and Targeted Improvements}
+\textbf{M4: Traceback-to-CPG diagnosis and bounded repair.} FYP-1 trajectory forensics showed that 49 of the 87 semantic failures ended with locally failing tests while debugging raw tracebacks. M4 will compress failing test output into a graph-grounded diagnosis in four steps:
 \begin{enumerate}
-\item Keep only the exception, the assertion's expected and actual values, and the trace lines that belong to the repository.
-\item Map each remaining line to the function or class that contains it, using M1's \texttt{node\_at(path, line)} (FR-1.4), and add that unit's callers and callees from the graph.
-\item Re-run only the failing test with a light hook that records the types and shortened values of local variables at the failing line.
-\item Return a short diagnosis to the agent: the exception, the assertion difference, the chain of functions involved, and the recorded values.
+\item Retain only the exception type, assertion mismatch, and stack frames inside the repository.
+\item Project each frame onto its enclosing symbol via M1's \texttt{node\_at(path, line)} (FR-1.4) and attach 1-hop callers and callees from the code graph.
+\item Re-run the single failing test with a lightweight hook recording local variable types and truncated values at the failing frame.
+\item Return a bounded diagnosis (exception, expected/actual diff, mapped call chain, and runtime values) to the agent, capped at three repair iterations per task (FR-5.3).
 \end{enumerate}
-The design follows recent work on trace-guided repair~\cite{tracecoder2026,wu2026tracerepair,huang2025dynafix,cheng2026pracrepair,sherloc2026}. The agent will be allowed at most three repair attempts per task (FR-5.3).
+This directly targets the regime where recent large-scale studies show localization guidance yields its strongest gains: runtime failures with sparse location clues~\cite{shi2026finding,tracecoder2026,wu2026tracerepair,huang2025dynafix,cheng2026pracrepair,sherloc2026}.
 
-\textbf{\texttt{editCode} usability.} The selector parameter will get a clear description with examples (for instance \texttt{Outer.method}), and the error message for an unknown selector will suggest the closest names. M3's existing scope check, which rejects edits that move other code into or out of a block, will also be applied to \texttt{editCode}. A third of \texttt{editCode} calls failed on the selector in FYP-1, although this did not explain the editing result (Section~\ref{sec:acceptance}).
+\textbf{Verification hardening and contract witnesses.} Another 25 of the 87 semantic failures ended with locally passing tests that still failed official hidden tests, and one baseline trajectory modified an existing test file to silence a \texttt{TypeError}. Following recent findings on swallowed errors under green CI~\cite{chen2026greenci} and benchmark integrity~\cite{zheng2026sweproverified}, FYP-2 will enforce read-only test-file guards during agent runs, scrub container git history prior to rollout, and evaluate docstring/issue-derived executable contract witnesses inside the M4 verification step.
 
-\textbf{Graph tools.} Search results will include each entity's direct callers and callees, so that the agent receives link information without a separate \texttt{traverse\_graph} call, which it used once in 168 runs.
+\textbf{Tool ergonomics and guided workflow.} Two engineering defects identified in FYP-1 will be fixed before FYP-2 rollouts: (1) normalizing entity-identifier separators (\texttt{:} vs.\ \texttt{\#}) in \texttt{traverse\_graph} and inlining 1-hop callers/callees into \texttt{search\_entity} output so graph structure reaches the agent without an extra call; and (2) enriching \texttt{editCode}'s selector schema with concrete examples, closest-match suggestions, and M3's sibling scope-shift guard. Because strictly neutral prompting produced $\approx$80\% shell bypass and sparse graph-tool usage, FYP-2 will also test concise workflow guidance alongside a matched random-entity placebo arm~\cite{bellam2026structural,jha2026placebofl} so genuine tool utility is cleanly separated from prompt-schema effects.
 
-\textbf{Packaging.} An installable command-line tool and a Model Context Protocol server that offer \texttt{search\_entity}, \texttt{traverse\_graph}, \texttt{readCode}, \texttt{editCode} and the M4 diagnosis to other coding assistants.
+\textbf{Packaging.} Deliver an installable Python CLI package and Model Context Protocol (MCP) server exposing \texttt{search\_entity}, \texttt{traverse\_graph}, \texttt{readCode}, \texttt{editCode}, and M4 trace diagnosis to external coding assistants.
 
 \section{Remaining Iterations}
 \begin{itemize}
-\item \textbf{Iteration 3 (FYP-2 weeks 1--8, ending at Mid-2):} M4, the \texttt{editCode} and graph-tool improvements, and a pilot of the three-factor experiment.
-\item \textbf{Iteration 4 (FYP-2 weeks 9--15, ending at Final-2):} the full experiment, the statistical analysis, packaging and deployment, and the final report.
+\item \textbf{Iteration 3 (FYP-2 weeks 1--8, ending at Mid-2):} implement M4 trace diagnosis, read-only test-file guards, \texttt{traverse\_graph}/\texttt{editCode} ergonomics fixes, and run the three-factor pilot with placebo controls.
+\item \textbf{Iteration 4 (FYP-2 weeks 9--15, ending at Final-2):} execute the full pre-registered three-factor experiment, complete mixed-effects statistical analysis, package and externally verify CLI/MCP deployment, and submit the final thesis and research manuscript.
 \end{itemize}
 
 \section{Implementation Plan}
-M4 will be built as a new package \path{src/patchwork/m4_repair/} with its own tests, using M1's existing line-to-unit lookup. In the harness, each configuration is defined by which tool sets it has, and each run record already contains an \texttt{m4\_telemetry} field that is empty in FYP-1. M4 will be added as a third tool set alongside the existing two, without changing the existing configurations. Each change follows the existing process: a topic branch, a pull request, and the continuous integration checks.
+M4 will be implemented as an isolated module (\texttt{m4\_repair}) consuming M1's \texttt{node\_at(path, line)} lookup and writing structured diagnostics into the \texttt{m4\_telemetry} field already reserved in every run record. M4 integrates as the third independent factor in the harness without altering existing configurations. All changes follow topic-branch pull requests and the automated CI gate (Figure~\ref{fig:ci-pipeline}).
 
 \section{Testing and Validation Plan}
 \label{sec:fyp2-eval}
 \begin{longtable}{@{}p{.22\linewidth}p{.72\linewidth}@{}}
-\caption{FYP-2 evaluation plan.}\label{tab:fyp2-eval}\\
+\caption{FYP-2 pre-registered evaluation plan.}\label{tab:fyp2-eval}\\
 \toprule Item & Plan\\\midrule\endfirsthead
 \toprule Item & Plan\\\midrule\endhead
-Question & Do graph tools, guarded editing and trace diagnosis, alone and combined, change the share of issues a coding agent resolves, and at what cost?\\
-Baseline & The shell-only agent of FYP-1, with the same model, prompt and limits.\\
-Design & All eight combinations of the three tool sets ($2^3$). One extra configuration lists the graph tools to the agent but returns no results, to separate the effect of the tool list from the effect of using the tools.\\
-Benchmark & The newest SWE-rebench release available at the start of the experiment, with tasks chosen by the same fixed procedure as in FYP-1 before any run.\\
-Sample size & 80--100 tasks. From the FYP-1 variance, 100 tasks can detect an effect of about 4 percentage points for graph tools and 6 points for guarded editing with 80\% power. At least three seeds per configuration; the final number is set after the pilot from the seed-to-seed variance.\\
-Metrics & Share of tasks resolved; share resolved with the agent submitting, reported separately from runs stopped at the step limit; tokens, steps and time per run; how often each tool is used and how often it fails.\\
-Statistics & The FYP-1 planned analysis (factorial effects with task-resampling intervals, McNemar tests with Benjamini--Hochberg correction), plus a mixed-effects logistic model with task and seed as random effects, so that seed-to-seed variation is part of the uncertainty.\\
-Step limit & A subset run with a 100-step limit, to measure how many failures are caused by the 50-step limit.\\
-Second model & Where hardware allows, the main comparison repeated with a second open-weights model.\\
-Pre-registration & Tasks, configurations, metrics and analysis fixed in writing before the first run.\\\bottomrule
+Research question & Do graph tools, guarded editing, and M4 trace diagnosis—alone and combined—reliably raise resolution rates on real issues, and under what task regimes and token costs?\\
+Baseline & The FYP-1 shell-only agent on the same model (Qwen3.8-27B), uniform prompt, and container limits.\\
+Design & Full $2^3$ factorial (8 configurations) plus two mechanistic controls: a random-entity graph-tool placebo~\cite{bellam2026structural} and a random-span repair placebo~\cite{jha2026placebofl}.\\
+Benchmark \& stratification & Fresh dated SWE-rebench release filtered with the FYP-1 gold-patch gate and container history scrubbing~\cite{zheng2026sweproverified}. Tasks are stratified pre-run into \emph{symbol-named issues} vs.\ \emph{unhinted cross-file issues} so structural tools are tested where lexical search alone struggles~\cite{shi2026finding}.\\
+Sample size & 80--100 tasks (powered to detect $\approx$4\,pp for graph tools and $\approx$6\,pp for editing at 80\% power) with $\ge$3--5 seeds per configuration, fixed after the pilot.\\
+Metrics & Pass@1, Pass@$k$, and Consistent@$k$ resolve rates; \texttt{Submitted} vs.\ limit-capped splits; cached-prefix token cost~\cite{pan2026harnesstax}; per-tool adoption, shell bypass, and error rates.\\
+Statistics & FYP-1 task-cluster bootstrap and McNemar+BH tests, extended with a generalized linear mixed-effects model (logit link; task and seed random intercepts) plus 3-way ANOVA on token and turn budgets.\\
+Step-limit check & Sensitivity slice at 100 steps to quantify truncation caused by the 50-step cap.\\
+Pre-registration & Task list, strata, configurations, placebo controls, and statistical formulas committed before the first FYP-2 run.\\\bottomrule
 \end{longtable}
 
 \section{Deployment Plan}
 \label{sec:deployment-plan}
-This plan covers the FYP-2 deployment, which is separate from the FYP-1 web-based deployment described in Section~\ref{sec:fyp1-deployment}. In FYP-2, the complete set of tools (M1--M4) is packaged as an installable command-line program and MCP server. The package is installed from written steps on a clean machine by someone outside the team, deployed in its target environment, and recorded with where it runs, how it was installed and what it needs. Installation instructions, dependencies, licences and known limitations are delivered with the package so that another party can operate and continue the project.
+Separate from the FYP-1 containerized web demonstration (Section~\ref{sec:fyp1-deployment}), FYP-2 packages Modules M1--M4 as an installable CLI tool and MCP server. Prior to Final-2 acceptance, an operator outside the team installs and executes the package on a clean machine solely from written documentation, verifying all dependencies, licences, configuration steps, and known limitations.
 
 \section{Tentative Timeline}
-\begin{figure}[H]\centering
+\begin{figure}[htbp]\centering
 \input{tikz/fyp2-gantt}
-\caption{FYP-2 timeline by week, with the Mid-2 and Final-2 evaluations.}\label{fig:timeline}
+\caption{FYP-2 schedule by week, showing Iteration~3, Iteration~4, Mid-2, and Final-2 milestones.}\label{fig:timeline}
 \end{figure}
 
 \section{Expected Final Deliverables}
 \begin{enumerate}
-\item The Patchwork tools (M1--M4) as an installable command-line program and MCP server, with source code and documentation.
-\item The three-factor experiment: all run logs, the analysis script and the results.
-\item The final FYP report.
-\item A research paper describing the experiment and its results.
+\item Patchwork Modules M1--M4 packaged as an installable CLI tool and MCP server, with full source, tests, and user manual.
+\item The complete pre-registered $2^3$ factorial dataset, raw trajectories, deterministic analysis pipeline, and failure taxonomy.
+\item The signed Final-2 thesis report and external handover acceptance record.
+\item A peer-reviewed research manuscript reporting the controlled factorial study and failure mechanisms.
 \end{enumerate}

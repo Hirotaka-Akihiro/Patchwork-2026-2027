@@ -12,7 +12,7 @@ Research has proposed three kinds of support that make such agents more effectiv
 \end{enumerate}
 Figure~\ref{fig:agent-loop} shows the step of the agent's work that each technique supports.
 
-\begin{figure}[H]\centering
+\begin{figure}[htbp]\centering
 \input{tikz/agent-loop}
 \caption{The three steps of fixing an issue and the technique that supports each step.}\label{fig:agent-loop}
 \end{figure}
@@ -29,7 +29,7 @@ Bug reports usually describe what the user saw, not where the fault is. A report
 
 Editing can fail in a similar way. A language model that edits a file by replacing lines of text can leave the file with broken indentation or invalid syntax, and must then spend further steps repairing its own mistake. An editor that checks every change before writing it is designed to prevent this kind of failure, and CodeStruct reports higher success with such an editor~\cite{codestruct2026}.
 
-Both techniques assume that the agent's main difficulty is finding the right code or keeping the code valid. Whether that assumption holds, and whether the techniques raise an agent's success rate, is an empirical question. The answer matters to anyone choosing how to spend a limited budget of model calls and engineering effort. Patchwork is designed to answer it with a fair, repeatable measurement. In the FYP-1 experiment the assumption did not hold for the model tested: in half of the runs the agent named the file it had to change by its third step, it rarely wrote invalid code, and most failed runs changed the right files but made the wrong change (Section~\ref{sec:failure-analysis}).
+Both techniques assume that the agent's main difficulty is finding the right code or keeping the code valid. Whether that assumption holds, and whether the techniques raise an agent's success rate, is an empirical question. The answer matters to anyone choosing how to spend a limited budget of model calls and engineering effort. Patchwork is designed to answer it with a fair, repeatable measurement. In the FYP-1 experiment the assumption did not hold for the model tested: the median first step naming a needed file was step 2 with graph tools and step 3 without, syntax errors were rare, and most failed runs edited the right files yet produced an incorrect fix (Section~\ref{sec:failure-analysis}).
 
 \section{Project Vision}
 Patchwork aims to give developers and researchers two things: open, locally runnable tools that expose the structure of a Python repository to a coding agent, and measured evidence of when those tools improve the agent's results and when they do not.
@@ -44,7 +44,7 @@ The objectives below are those committed in the approved proposal. Table~\ref{ta
 \item Package the tools as an installable command-line program and Model Context Protocol (MCP) server.
 \end{enumerate}
 
-\begin{table}[H]\centering
+\begin{table}[htbp]\centering
 \caption{Status of the proposal objectives at the FYP-1 Final stage.}\label{tab:objectives}
 \begin{tabularx}{\linewidth}{@{}p{.08\linewidth}>{\raggedright\arraybackslash}Xp{.30\linewidth}@{}}
 \toprule No. & Objective & Status\\\midrule
@@ -66,7 +66,7 @@ The objectives below are those committed in the approved proposal. Table~\ref{ta
 \textbf{Out of scope.} Languages other than Python, hosted web services, and training or fine-tuning of language models.
 
 \section{Project Modules}
-\begin{table}[H]\centering
+\begin{table}[htbp]\centering
 \caption{Project modules and their status.}\label{tab:modules}
 \begin{tabularx}{\linewidth}{@{}p{.08\linewidth}>{\raggedright\arraybackslash}Xp{.22\linewidth}@{}}
 \toprule Module & What it does & Status\\\midrule
@@ -108,7 +108,7 @@ For FYP-2, success requires M4, the three-factor experiment on a sample large en
 \end{itemize}
 
 \section{Ethical, Legal and DEI Considerations}
-\textbf{Licensing.} All libraries used are open source (Appendix~\ref{app:setup}). Benchmark repositories are used under their own licences. The qutebrowser repository, used to measure graph-building speed, is licensed under GPL-3.0; it is downloaded at a fixed version for each measurement and is not redistributed with this project.
+\textbf{Licensing.} All libraries used are open source (Table~\ref{tab:dependencies}). Benchmark repositories are used under their own licences. The qutebrowser repository, used to measure graph-building speed, is licensed under GPL-3.0; it is downloaded at a fixed version for each measurement and is not redistributed with this project.
 
 \textbf{Safety.} Patches written by the agent are untrusted code. They are executed only inside Docker containers with networking disabled and with memory and time limits, so they cannot reach the internet or modify the host machine.
 

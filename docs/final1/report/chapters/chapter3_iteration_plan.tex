@@ -17,25 +17,12 @@
 \end{enumerate}
 
 \section{Proposal Action Register}
-Table~\ref{tab:actions} summarizes how each action was addressed. Appendix~\ref{app:action-register} gives the full register with evidence.
-
-\begin{table}[H]\centering
-\caption{Summary of actions and responses.}\label{tab:actions}
-\begin{tabularx}{\linewidth}{@{}p{.08\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{.17\linewidth}@{}}
-\toprule ID & Response & Status\\\midrule
-P1 & No paid service is used. The language model runs on a local graphics card, and all other tools are open source. & Closed\\
-P2 & Localization is measured with File@k and Mean Reciprocal Rank with bootstrap confidence intervals; end-to-end repair is measured as the share of tasks resolved by the project's own tests, with repeated runs and statistical tests (Chapter~\ref{ch:testing}). & Closed\\
-P3 & A controlled experiment compares a plain shell-only agent (the baseline) with agents that also have Patchwork's tools, on the same tasks and model (Section~\ref{sec:acceptance}). & Closed for FYP-1; extended in FYP-2\\
-M1-A & The report is rewritten in plain language; each module starts with a short description of what it does; technical terms are defined on first use. & Closed\\
-M1-B & Design diagrams are redrawn in simpler form, and diagrams are added to explain each module, the experiment and the results (Chapters~\ref{ch:introduction}--\ref{ch:fyp2-plan}). & Closed\\
-M1-C & Worked examples are added for M1, M2 and M3 (Sections~\ref{sec:it1-demo} and~\ref{sec:it2-demo}). & Closed\\\bottomrule
-\end{tabularx}
-\end{table}
+All six actions raised at the Proposal Defense (P1--P3) and Mid-1 Review (M1-A--M1-C) have been completed prior to Final-1: local GPU serving eliminates paid API costs (P1), formal localization and multi-seed factorial metrics establish the evaluation protocol (P2), the controlled four-configuration study provides structured baseline comparison (P3), and the report has been rewritten for clarity with redrawn UML/DFD diagrams and concrete worked examples (M1-A--M1-C). The complete Form~10 register—including owners, due dates, verifying evidence, and panel acceptance status—appears in Appendix~\ref{app:action-register} (Table~\ref{tab:action-register}).
 
 \section{Iteration Strategy}
 The project is built in four iterations (Figure~\ref{fig:iterations}). Each iteration ends with working, tested software before the next one starts.
 
-\begin{figure}[H]\centering
+\begin{figure}[htbp]\centering
 \input{tikz/iterations}
 \caption{The four iterations and the evaluation milestones.}\label{fig:iterations}
 \end{figure}
@@ -66,7 +53,7 @@ Section~\ref{sec:contribution} lists each member's deliverables in more detail.
 \section{Progress Against Plan}
 Table~\ref{tab:progress} compares the Final-1 plan stated in the Mid-1 report with what was delivered.
 
-\begin{table}[H]\centering
+\begin{table}[htbp]\centering
 \caption{Planned and actual progress at the Final-1 stage.}\label{tab:progress}
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.30\linewidth}>{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{.15\linewidth}@{}}
 \toprule Planned for Final-1 (Mid-1 report) & Delivered & Status\\\midrule
@@ -78,18 +65,19 @@ Rejection of all malformed edits & Every edit that fails the syntax check is rej
 \end{tabularx}
 \end{table}
 
-\section{Delays, Deviations and Recovery Plan}
-There is no delay against the Mid-1 plan. Table~\ref{tab:changes} lists the design changes since Mid-1; each is recorded with its evidence in \path{docs/final1/form12-change-log.md}.
+\section{Schedule Status and Controlled Changes (Form 12)}
+All Final-1 deliverables were completed on schedule, with agent graph tools and the 336-run two-factor study delivered ahead of the Mid-2 target. Table~\ref{tab:changes} records every post-Mid-1 design and procedural change (Form~12).
 
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{.24\linewidth}>{\raggedright\arraybackslash}p{.31\linewidth}>{\raggedright\arraybackslash}p{.29\linewidth}>{\raggedright\arraybackslash}p{.10\linewidth}@{}}
-\caption{Design changes after Mid-1 (change control record).}\label{tab:changes}\\
-\toprule Change & Reason & Effect & Approved by\\\midrule\endfirsthead
-\toprule Change & Reason & Effect & Approved by\\\midrule\endhead
-\textbf{Benchmark:} SWE-bench Pro replaced by the March 2026 release of SWE-rebench (CHG-08) & On the SWE-bench Pro subset in use, every configuration solved 11 of 12 tasks, leaving no room to measure differences; older tasks may also appear in the model's training data. & Tasks are newer than the model's training data and hard enough to separate configurations. & Supervisor, 5~Dec 2026\\
-\textbf{Retrieval delivered as agent tools} instead of a block of ranked code inserted into the first prompt (CHG-10) & Inserting retrieved code changes the prompt between configurations, so a difference in results could come from the prompt rather than the tool. Current graph-based agents offer the graph as tools. & All configurations now receive the same prompt; the graph is reached through \texttt{search\_entity} and \texttt{traverse\_graph}. The ranker remains available as a standalone command. & Supervisor, 5~Dec 2026\\
-\textbf{Editing interface:} hidden checks behind the standard edit command, then CodeStruct-style \texttt{readCode}/\texttt{editCode} tools (CHG-04, CHG-07, CHG-09, CHG-10) & With the checks hidden, the agent edited files through shell commands about 90\% of the time, so the checks were rarely used. & The agent receives named tools for structured reading and editing, matching the published CodeStruct design. & Supervisor, 5~Dec 2026\\
-\textbf{Run execution:} runs executed one at a time, step limit raised to 50 (CHG-05) & Running several agents in parallel on one graphics card distorted timing and caused memory contention; a 30-step limit cut off multi-file tasks. & Timing and token counts are measured cleanly for each run. & Not required\\
-\textbf{Documents:} Mid-1 documents frozen; Final-1 documents kept separately (CHG-06) & The handbook does not permit overwriting Mid-1 deliverables. & The Mid-1 baseline remains available for comparison. & Not required\\\bottomrule
-\end{longtable}
+{\footnotesize
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{.18\linewidth}>{\raggedright\arraybackslash}p{.23\linewidth}>{\raggedright\arraybackslash}p{.24\linewidth}>{\raggedright\arraybackslash}p{.13\linewidth}>{\raggedright\arraybackslash}p{.14\linewidth}@{}}
+\caption{Form 12 --- Controlled design and procedural changes after Mid-1.}\label{tab:changes}\\
+\toprule Change & Reason & Expected Evidence \& Acceptance Check & Effort \& Owner & Approved by\\\midrule\endfirsthead
+\toprule Change & Reason & Expected Evidence \& Acceptance Check & Effort \& Owner & Approved by\\\midrule\endhead
+\textbf{Benchmark:} SWE-bench Pro replaced by SWE-rebench (March 2026) & Ceiling effect (11/12 solved in every arm on prior subset) and contamination risk on older issues. & Fresh tasks newer than model weights; gold-patch gate admits 28 verified tasks (Sec.~\ref{sec:acceptance}). & Medium (3\,d); M.~Ibrahim Kiani & Supervisor, 5~Dec 2026\\
+\textbf{Retrieval interface:} Agent tools instead of prompt injection & Prompt injection differed across arms, confounding tool effects with prompt changes; modern graph agents expose tools. & Identical prompt across all 336 runs verified by contract tests; \texttt{search\_entity} and \texttt{traverse\_graph} operational. & Medium (4\,d); M.~Ibrahim Kiani & Supervisor, 5~Dec 2026\\
+\textbf{Editing interface:} Named \texttt{readCode} / \texttt{editCode} tools & Under hidden checks, agents bypassed editing via shell in $\approx$90\% of writes; named tools match CodeStruct~\cite{codestruct2026}. & Dedicated structured tools with compile gate and 133 M3 unit/contract tests passing. & Large (6\,d); M.~Abdullah Aamir & Supervisor, 5~Dec 2026\\
+\textbf{Run schedule:} Sequential runs ($n{=}1$), 50-step cap & Parallel runs on one GPU caused VRAM contention and noisy timing; 30 steps truncated multi-file fixes. & Clean per-run wall-clock and token logs; zero GPU OOM errors across 336 runs. & Small (1\,d); M.~Abdullah Ali & Procedural (logged)\\
+\textbf{Document versioning:} Frozen Mid-1 baseline; separate Final-1 package & Prior milestone deliverables must remain unaltered for versioned traceability. & Mid-1 submission preserved intact; all Final-1 specs and report versioned independently. & Small (1\,d); All & Versioning policy\\\bottomrule
+\end{longtable}}
 
-Scope is unchanged: the three-factor experiment needs M4 and stays in FYP-2, as in the Mid-1 plan. The three design changes keep each tool's purpose and change only how the tools are offered to the agent. Run-procedure and document changes do not affect scope or design, and the bug fixes in the same log (CHG-01 to CHG-03) are listed in Section~\ref{sec:defects}.
+Project scope remains unchanged: M4 traceback repair and the full three-factor ($2^3$) evaluation remain in FYP-2 as originally planned. Bug fixes completed during Iteration~2 are documented in Section~\ref{sec:defects}.

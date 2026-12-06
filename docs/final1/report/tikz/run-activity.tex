@@ -1,23 +1,25 @@
-% Activity diagram of one agent run.
-\begin{tikzpicture}[font=\small,node distance=5mm]
-\node[circle,fill=black,inner sep=3pt] (start) {};
-\node[box,below=of start] (a1) {Start task container (no network);\\with graph tools: build the entity index};
-\node[box,below=of a1] (a2) {Send identical prompt + issue\\and the configuration's tool list};
-\node[box,below=of a2] (a3) {Model chooses one tool call};
-\node[box,below=of a3] (a4) {Execute call (shell in container,\\or M2/M3 through the bridge)};
-\node[diamond,draw,aspect=2.4,inner sep=1pt,below=of a4,align=center,font=\footnotesize] (d1) {Submitted, or\\limit reached?};
-\node[box,below=of d1] (a5) {Collect final patch};
-\node[box,below=of a5] (a6) {Grade in a fresh container:\\target tests + existing tests};
-\node[box,below=of a6] (a7) {Save run record and conversation};
-\node[circle,draw,inner sep=2pt,below=of a7] (end) {\tikz\fill (0,0) circle (2.5pt);};
+% UML 2.5.1 Activity Diagram of one agent run:
+% initial filled circle, bracketed guards on decision flows, bullseye final node.
+\resizebox{0.84\linewidth}{!}{%
+\begin{tikzpicture}[font=\footnotesize,node distance=4.5mm]
+\node[umlinitial] (start) {};
+\node[box,below=of start,text width=6.6cm] (a1) {Start isolated task container (no network);\\if graph tools enabled, build entity index};
+\node[box,below=of a1,text width=6.6cm] (a2) {Send uniform prompt, issue text,\\and configuration tool schemas};
+\node[box,below=of a2,text width=6.6cm] (a3) {Model selects one tool call};
+\node[box,below=of a3,text width=6.6cm] (a4) {Execute tool call (shell in container,\\or M2/M3 via host bridge)};
+\node[diamond,draw,thick,aspect=2.5,inner sep=1.5pt,below=of a4,align=center,font=\scriptsize] (d1) {Stop condition\\reached?};
+\node[box,below=5.5mm of d1,text width=6.6cm] (a5) {Extract final repository patch};
+\node[box,below=of a5,text width=6.6cm] (a6) {Grade in fresh container: target + regression tests};
+\node[box,below=of a6,text width=6.6cm] (a7) {Persist run record and conversation trace};
+\node[umlfinal,below=of a7] (end) {};
 \draw[arr] (start) -- (a1);
 \draw[arr] (a1) -- (a2);
 \draw[arr] (a2) -- (a3);
 \draw[arr] (a3) -- (a4);
 \draw[arr] (a4) -- (d1);
-\draw[arr] (d1) -- node[right]{yes} (a5);
-\draw[arr] (d1.east) -- node[above]{no} ++(1.6,0) |- (a3.east);
+\draw[arr] (d1) -- node[right,font=\scriptsize]{[submitted, step/time limit, or repeated error]} (a5);
+\draw[arr] (d1.east) -- node[above,font=\scriptsize]{[continue]} ++(2.1,0) |- (a3.east);
 \draw[arr] (a5) -- (a6);
 \draw[arr] (a6) -- (a7);
 \draw[arr] (a7) -- (end);
-\end{tikzpicture}
+\end{tikzpicture}}

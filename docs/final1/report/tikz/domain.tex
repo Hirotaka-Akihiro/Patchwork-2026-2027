@@ -1,19 +1,96 @@
-% Domain model (UML class diagram).
-\begin{tikzpicture}[font=\footnotesize]
-\node[umlclass] (graph) at (0,0)     {\textbf{Graph}\nodepart{second}add\_node(), add\_edge()\\node\_at(path, line)\\to\_json(), sha256()};
-\node[umlclass] (node)  at (6.6,0)   {\textbf{Node}\nodepart{second}id, kind\\docstring, source};
-\node[umlclass] (edge)  at (0,-3.0)  {\textbf{Edge}\nodepart{second}src, dst, kind\\resolution, candidates};
-\node[umlclass] (span)  at (6.6,-3.0){\textbf{Span}\nodepart{second}path, start/end line\\start/end column\\start/end byte};
-\node[umlclass] (index) at (0,-5.8)  {\textbf{EntityIndex}\nodepart{second}search\_entity()\\traverse\_graph()};
-\node[umlclass] (csr)   at (6.6,-5.8){\textbf{CodeStructResult}\nodepart{second}ok, operation, path\\applied, gate\_rejected\\error\_kind, diff};
-\node[umlclass] (run)   at (0,-8.6)  {\textbf{RunRecord}\nodepart{second}instance\_id, arm, seed\\steps, exit\_status\\total\_tokens, grade};
-\node[umlclass] (sbx)   at (6.6,-8.6){\textbf{SandboxOutcome}\nodepart{second}status, pass\_count\\fail\_count, exit\_code};
-% associations
-\draw (graph.east) -- node[above,pos=0.1]{1} node[above,pos=0.9]{*} node[below]{has} (graph.east -| node.west);
-\draw (graph.south) -- node[left,pos=0.15]{1} node[left,pos=0.85]{*} node[right]{has} (edge.north);
-\draw (node.south) -- node[left,pos=0.15]{1} node[left,pos=0.85]{1} node[right]{located by} (span.north);
-\draw[darr] (edge.north east) -- node[above,sloped]{links two} (node.south west);
-\draw[darr] (index.west) -- ++(-0.4,0) |- node[left,pos=0.25]{built from} (graph.west);
-\draw[darr] (csr.north) -- node[right]{targets a unit at} (span.south);
-\draw[darr] (run.east) -- node[above]{graded with} (sbx.west);
-\end{tikzpicture}
+% UML 2.5.1 Class Diagram (Domain Model): uniform column widths, Python 3.12 typing
+% (None/str/int/bool), filled-diamond compositions, clean orthogonal dependencies.
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[font=\scriptsize,
+  ucls/.style={umlclass3,minimum width=5.3cm,text width=5.1cm}]
+\node[ucls] (graph) at (0,0) {%
+  \centering\textbf{Graph}%
+  \nodepart{second}%
+  + nodes : Dict[str, Node]\\
+  + edges : List[Edge]%
+  \nodepart{third}%
+  + add\_node(node : Node) : None\\
+  + add\_edge(edge : Edge) : None\\
+  + node\_at(path : str, line : int) : Node\\
+  + to\_json() : str\\
+  + sha256() : str};
+\node[ucls] (node) at (7.8,0) {%
+  \centering\textbf{Node}%
+  \nodepart{second}%
+  + id : str\\
+  + kind : NodeKind\\
+  + span : Span\\
+  + docstring : str\\
+  + source : str%
+  \nodepart{third}%
+  + qualname() : str};
+\node[ucls] (edge) at (0,-4.25) {%
+  \centering\textbf{Edge}%
+  \nodepart{second}%
+  + src : str\\
+  + dst : str\\
+  + kind : EdgeKind\\
+  + resolution : ResolutionStatus\\
+  + candidates : List[str]%
+  \nodepart{third}%
+  + is\_resolved() : bool};
+\node[ucls] (span) at (7.8,-4.25) {%
+  \centering\textbf{Span}%
+  \nodepart{second}%
+  + path : str\\
+  + start\_line, end\_line : int\\
+  + start\_col, end\_col : int\\
+  + start\_byte, end\_byte : int%
+  \nodepart{third}%
+  + col\_to\_byte(text : str) : int\\
+  + byte\_to\_col(text : str) : int};
+\node[ucls] (index) at (0,-8.35) {%
+  \centering\textbf{EntityIndex}%
+  \nodepart{second}%
+  + exact\_ids : Dict[str, Node]\\
+  + bm25\_sig : BM25Index\\
+  + bm25\_body : BM25Index%
+  \nodepart{third}%
+  + search\_entity(query : str) : List[Hit]\\
+  + traverse\_graph(id : str, hops : int) : str};
+\node[ucls] (csr) at (7.8,-8.35) {%
+  \centering\textbf{CodeStructResult}%
+  \nodepart{second}%
+  + ok : bool\\
+  + operation : str\\
+  + path : str\\
+  + applied : bool\\
+  + gate\_rejected : bool\\
+  + error\_kind : str%
+  \nodepart{third}%
+  + unified\_diff() : str};
+\node[ucls] (run) at (0,-12.40) {%
+  \centering\textbf{RunRecord}%
+  \nodepart{second}%
+  + instance\_id : str\\
+  + arm : str\\
+  + seed : int\\
+  + steps : int\\
+  + exit\_status : ExitStatus\\
+  + total\_tokens : int%
+  \nodepart{third}%
+  + resolved() : bool};
+\node[ucls] (sbx) at (7.8,-12.40) {%
+  \centering\textbf{SandboxOutcome}%
+  \nodepart{second}%
+  + status : str\\
+  + pass\_count : int\\
+  + fail\_count : int\\
+  + exit\_code : int%
+  \nodepart{third}%
+  + passed\_all() : bool};
+% UML 2.5.1 Compositions (filled diamond on whole, spaced multiplicities)
+\draw[umlcomp] (graph.east) -- node[above=2pt,pos=0.14]{1} node[above=2pt,pos=0.88]{*} node[below=2pt]{contains} (node.west);
+\draw[umlcomp] (graph.south) -- node[left=3pt,pos=0.22]{1} node[left=3pt,pos=0.78]{*} node[right=3pt]{contains} (edge.north);
+\draw[umlcomp] (node.south) -- node[left=3pt,pos=0.22]{1} node[left=3pt,pos=0.78]{1} node[right=3pt]{located by} (span.north);
+% UML 2.5.1 Dependencies (clean orthogonal routing)
+\draw[umlopen] (edge.east) -- ++(1.25,0) |- node[fill=white,inner sep=2pt,pos=0.25]{\guillemotleft references\guillemotright} ([yshift=-26pt]node.west);
+\draw[umlopen] (index.west) -- ++(-0.75,0) |- node[left=2pt,pos=0.25,align=right]{\guillemotleft built from\guillemotright} ([yshift=12pt]graph.west);
+\draw[umlopen] (csr.north) -- node[right=3pt]{\guillemotleft targets\guillemotright} (span.south);
+\draw[umlopen] (run.east) -- node[above=2pt]{\guillemotleft graded by\guillemotright} (sbx.west);
+\end{tikzpicture}}

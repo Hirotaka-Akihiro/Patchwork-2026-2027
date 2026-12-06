@@ -8,68 +8,68 @@ Figure~\ref{fig:architecture} shows the main parts of Patchwork and how data mov
 \item \textbf{The experiment path} (bottom): the harness gives a coding agent a task, a fixed prompt and a chosen set of tools; the agent's final patch is graded by the task's tests; the run logs are analysed statistically.
 \end{itemize}
 
-\begin{figure}[H]\centering
+\begin{figure}[htbp]\centering
 \input{tikz/architecture}
-\caption{Architecture of Patchwork. Solid boxes are delivered in FYP-1; dashed boxes are planned for FYP-2.}\label{fig:architecture}
+\caption{Component architecture of Patchwork. Solid elements are implemented in FYP-1; dashed elements are planned for FYP-2.}\label{fig:architecture}
 \end{figure}
 
 Figure~\ref{fig:deployment} shows where each part runs during an experiment. The language model is served by vLLM~\cite{kwon2023vllm} on the project workstation. The agent loop runs on the same machine. Each task runs in its own Docker container built from the official SWE-rebench image, with networking disabled. When the agent calls a Patchwork tool, a small client inside the container forwards the call to a worker process on the host, which runs M2 or M3 and returns the result; edited files are written back into the container.
 
-\begin{figure}[H]\centering
+\begin{figure}[htbp]\centering
 \input{tikz/deployment}
-\caption{Runtime deployment during an experiment.}\label{fig:deployment}
+\caption{UML deployment diagram during an experimental run.}\label{fig:deployment}
 \end{figure}
 
 \section{Architectural Components}
-\begin{longtable}{@{}p{.36\linewidth}p{.58\linewidth}@{}}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{.38\linewidth}>{\raggedright\arraybackslash}p{.56\linewidth}@{}}
 \caption{Main components and their source locations.}\label{tab:components}\\
 \toprule Component (location) & Responsibility\\\midrule\endfirsthead
-\toprule Component (location) & Responsibility\\\midrule\endhead
-Ingestion\newline{\footnotesize \path{src/patchwork/m1_graph/ingest.py}} & Finds Python files, reads them as UTF-8, and records any file it has to skip.\\
-Graph builder\newline{\footnotesize \path{m1_graph/builder.py}} & Parses each file with Tree-sitter and creates nodes and links; resolves imports, calls and inheritance.\\
-Graph model\newline{\footnotesize \path{m1_graph/graph.py}} & Stores nodes and links, checks that every link points to an existing node, and writes the graph as JSON.\\
-Seed extraction\newline{\footnotesize \path{m2_retrieval/seeds.py}} & Cleans the issue text and scores code that matches its words.\\
-Ranker\newline{\footnotesize \path{m2_retrieval/rank.py}} & Personalized PageRank and Reciprocal Rank Fusion of the four ranking signals.\\
-Context packer\newline{\footnotesize \path{m2_retrieval/context.py}} & Fits the top-ranked code into a fixed token budget.\\
-Graph tools\newline{\footnotesize \path{m2_retrieval/graph_tools.py}} & Entity index behind \texttt{search\_entity} and \texttt{traverse\_graph}.\\
-Structured editor\newline{\footnotesize \path{m3_editing/codestruct.py}} & \texttt{readCode} and \texttt{editCode}.\\
-Compile gate\newline{\footnotesize \path{m3_editing/compile_gate.py}} & Checks with Python's own compiler that edited code is valid.\\
-Scope guard\newline{\footnotesize \path{m3_editing/editor.py}, \path{transform.py}} & Checks that an edit did not move other functions or classes into or out of a block. Used by M3's earlier edit command (\texttt{str\_replace\_editor}); not applied by \texttt{editCode}.\\
-Sandbox\newline{\footnotesize \path{m3_editing/sandbox/}} & Runs tests in a Docker container with networking disabled.\\
-Command-line interface\newline{\footnotesize \path{src/patchwork/cli.py}} & The \texttt{patchwork m1}, \texttt{m2}, \texttt{m3} and \texttt{visualize} commands.\\
-Graph viewer\newline{\footnotesize \path{src/patchwork/visualize.py}} & Writes a self-contained HTML page for exploring a graph.\\
-Agent runner\newline{\footnotesize \path{benchmarks/mswea_bridge.py}} & Runs one agent task with mini-swe-agent~\cite{miniswe2025} and a chosen tool set.\\
-Tool bridge\newline{\footnotesize \path{benchmarks/bridge/}} & Forwards tool calls from the task container to M2 and M3 on the host.\\
-Web front end\newline{\footnotesize \path{web/server.py}, \path{web/static/}} & Local web page that runs M1, M2, M3 and the sandbox live, and replays recorded runs.\\
-Harness and grader\newline{\footnotesize \path{benchmarks/eval/}} & Selects tasks, schedules runs, grades patches with the task's tests, and computes statistics.\\\bottomrule
+\toprule Component (location, continued) & Responsibility\\\midrule\endhead
+Ingestion\newline{\footnotesize \texttt{m1\_graph/ingest.py}} & Finds Python files, decodes UTF-8/UTF-16, and records skipped files.\\
+Graph builder\newline{\footnotesize \texttt{m1\_graph/builder.py}} & Parses each file with Tree-sitter, creates nodes and edges, and resolves imports, calls, and C3 inheritance.\\
+Graph model\newline{\footnotesize \texttt{m1\_graph/graph.py}} & Stores nodes and edges, enforces referential integrity, and serializes canonical JSON.\\
+Seed extraction\newline{\footnotesize \texttt{m2\_retrieval/seeds.py}} & Strips issue boilerplate and scores lexical matches via BM25F.\\
+Ranker\newline{\footnotesize \texttt{m2\_retrieval/rank.py}} & Executes seeded Personalized PageRank and four-channel Reciprocal Rank Fusion.\\
+Context packer\newline{\footnotesize \texttt{m2\_retrieval/context.py}} & Packs top-ranked code units within a fixed token budget (standalone CLI tool).\\
+Graph tools\newline{\footnotesize \texttt{m2\_retrieval/graph\_tools.py}} & Four-level sparse entity index backing \texttt{search\_entity} and \texttt{traverse\_graph}.\\
+Structured editor\newline{\footnotesize \texttt{m3\_editing/codestruct.py}} & Implements \texttt{readCode} and \texttt{editCode} over named syntactic units.\\
+Compile gate\newline{\footnotesize \texttt{m3\_editing/compile\_gate.py}} & Independent pre-write syntax validation via CPython's \texttt{ast.parse} and \texttt{compile}.\\
+Scope guard\newline{\footnotesize \texttt{m3\_editing/editor.py}\newline \texttt{m3\_editing/transform.py}} & Rejects edits that shift sibling functions or classes across block boundaries (legacy \texttt{str\_replace\_editor}; planned for \texttt{editCode} in FYP-2).\\
+Sandbox\newline{\footnotesize \texttt{m3\_editing/sandbox/}} & Executes repository test suites inside network-disabled Docker containers.\\
+Command-line interface\newline{\footnotesize \texttt{patchwork/cli.py}} & Provides the \texttt{patchwork m1}, \texttt{m2}, \texttt{m3}, and \texttt{visualize} subcommands.\\
+Graph viewer\newline{\footnotesize \texttt{patchwork/visualize.py}} & Generates a standalone HTML/Canvas graph explorer.\\
+Agent runner\newline{\footnotesize \texttt{benchmarks/mswea\_bridge.py}} & Executes one benchmark task via mini-swe-agent~\cite{miniswe2025} and a configured tool set.\\
+Tool bridge\newline{\footnotesize \texttt{benchmarks/bridge/}} & Forwards container tool requests to host-side M2 and M3 workers.\\
+Web front end\newline{\footnotesize \texttt{web/server.py}, \texttt{web/static/}} & Local containerized interface executing M1--M3 and sandbox live and replaying archived runs.\\
+Harness and grader\newline{\footnotesize \texttt{benchmarks/eval/}} & Selects tasks, schedules Latin-square runs, grades patches, and computes statistics.\\\bottomrule
 \end{longtable}
 
 \section{Interfaces and Dependencies}
-\textbf{Command-line interface.} Table~\ref{tab:cli} lists the user-facing commands. Every command exits with code 0 on success and code 2 with a one-line \texttt{error:} message on invalid input.
+\textit{Command-line interface.} Table~\ref{tab:cli} lists the user-facing commands. Every command exits with status code 0 on success and status code 2 with a single-line \texttt{error:} diagnostic on invalid input.
 
-\begin{table}[H]\centering
+\begin{table}[htbp]\centering
 \caption{Command-line interface.}\label{tab:cli}
-\begin{tabularx}{\linewidth}{@{}p{.42\linewidth}X@{}}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.44\linewidth}>{\raggedright\arraybackslash}X@{}}
 \toprule Command & Purpose\\\midrule
-\texttt{patchwork m1 build <repo> --out g.json} & Build and save a code graph.\\
-\texttt{patchwork m2 rank <issue> --graph g.json} & Rank code for an issue.\\
-\texttt{patchwork m2 eval --graph g.json --e1 <dir>} & Run the localization evaluation on labelled issues.\\
-\texttt{patchwork m3 edit} / \texttt{m3 mutate} & Apply a guarded edit from the command line.\\
-\texttt{patchwork visualize <graph>} & Write an interactive HTML view of a graph.\\\bottomrule
+\texttt{patchwork m1 build <repo> --out g.json} & Build and save a deterministic code graph.\\
+\texttt{patchwork m2 rank <issue> --graph g.json} & Rank code units for an issue description.\\
+\texttt{patchwork m2 eval --graph g.json --e1 <dir>} & Evaluate localization on labelled diagnostic issues.\\
+\texttt{patchwork m3 edit} & Apply a guarded edit from the command line.\\
+\texttt{patchwork visualize <graph>} & Export an interactive standalone HTML graph view.\\\bottomrule
 \end{tabularx}
 \end{table}
 
-\textbf{Agent tool interface.} The agent sees each tool as a function with a name, a one-line description and typed parameters. Table~\ref{tab:tools} lists the tools and which experimental configuration receives them.
+\textit{Agent tool interface.} Each tool is exposed to the model as a typed function signature with a concise one-line description. Table~\ref{tab:tools} lists the five tools and the experimental configurations that receive them.
 
-\begin{table}[H]\centering
+\begin{table}[htbp]\centering
 \caption{Tools available to the coding agent.}\label{tab:tools}
-\begin{tabularx}{\linewidth}{@{}p{.17\linewidth}p{.30\linewidth}X@{}}
-\toprule Tool & Parameters & Given to\\\midrule
-\texttt{bash} & \texttt{command} & All configurations\\
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.22\linewidth}>{\raggedright\arraybackslash}p{.38\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule Tool & Parameters & Assigned Configurations\\\midrule
+\texttt{bash} & \texttt{command} & All four configurations\\
 \texttt{search\_entity} & \texttt{query}, \texttt{limit} (default 10) & Graph Tools, Full System\\
 \texttt{traverse\_graph} & \texttt{entity}, \texttt{direction}, \texttt{hops} (1 or 2), \texttt{relation\_types} & Graph Tools, Full System\\
 \texttt{readCode} & \texttt{path}, \texttt{selector}, \texttt{start\_line}, \texttt{end\_line} & Guarded Editing, Full System\\
-\texttt{editCode} & \texttt{path}, \texttt{operation} (insert, replace, removal), \texttt{selector}, \texttt{code} & Guarded Editing, Full System\\\bottomrule
+\texttt{editCode} & \texttt{path}, \texttt{operation} (insert, replace, remove), \texttt{selector}, \texttt{code} & Guarded Editing, Full System\\\bottomrule
 \end{tabularx}
 \end{table}
 
@@ -90,25 +90,25 @@ Harness and grader\newline{\footnotesize \path{benchmarks/eval/}} & Selects task
 Table~\ref{tab:changes} lists the design changes made after Mid-1. The two that change the architecture are: retrieved code is no longer inserted into the prompt but reached through the \texttt{search\_entity} and \texttt{traverse\_graph} tools; and guarded editing is offered as the named tools \texttt{readCode} and \texttt{editCode} instead of being hidden behind the standard edit command. The ranker and context packer from Iteration~1 remain available as command-line tools.
 
 \section{Domain Model}
-Figure~\ref{fig:domain} shows the main data types and their relationships.
+Figure~\ref{fig:domain} presents the UML class diagram of Patchwork's core domain entities, showing typed attributes, primary operations, composition ownership, and inter-module dependencies.
 
-\begin{figure}[H]\centering
+\begin{figure}[htbp]\centering
 \input{tikz/domain}
-\caption{Domain model (class diagram) of the main data types.}\label{fig:domain}
+\caption{UML class diagram (domain model) of Patchwork's core data structures.}\label{fig:domain}
 \end{figure}
 
 \section{Data Design}
-Figure~\ref{fig:data-flow} shows the files that Patchwork reads and writes. The graph is stored as one JSON file, and each agent run produces one run record and one conversation file. Tables~\ref{tab:dd-graph} and~\ref{tab:dd-run} describe the stored records.
+Figure~\ref{fig:data-flow} presents a balanced Gane--Sarson Data Flow Diagram (Level~0 context diagram and Level~1 process/data-store decomposition). Patchwork persists code graphs, run records, and conversation logs as deterministic JSON files rather than in a relational database, so an Entity--Relationship (ER) schema is not applicable; Tables~\ref{tab:dd-graph} and~\ref{tab:dd-run} specify the complete data dictionary for all persisted records.
 
-\begin{figure}[H]\centering
+\begin{figure}[htbp]\centering
 \input{tikz/data-flow}
-\caption{Data flow: stored files (grey) and the steps that produce and read them (white).}\label{fig:data-flow}
+\caption{Balanced Gane--Sarson Data Flow Diagram (Level~0 context and Level~1 decomposition).}\label{fig:data-flow}
 \end{figure}
 
-\begin{longtable}{@{}p{.22\linewidth}p{.22\linewidth}p{.50\linewidth}@{}}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{.22\linewidth}>{\raggedright\arraybackslash}p{.26\linewidth}>{\raggedright\arraybackslash}p{.46\linewidth}@{}}
 \caption{Data dictionary: code graph.}\label{tab:dd-graph}\\
 \toprule Field & Type & Meaning\\\midrule\endfirsthead
-\toprule Field & Type & Meaning\\\midrule\endhead
+\toprule Field & Type (continued) & Meaning\\\midrule\endhead
 \texttt{node.id} & text & Unique identifier: file path, \texttt{\#}, qualified name (e.g.\ \texttt{pricing.py\#checkout}).\\
 \texttt{node.kind} & module, class, function, field & Kind of code element.\\
 \texttt{node.span} & object & File path, start and end line, start and end column, start and end byte.\\
@@ -120,7 +120,7 @@ Figure~\ref{fig:data-flow} shows the files that Patchwork reads and writes. The 
 \texttt{edge.candidates} & list of node ids & Ambiguous calls only: all possible targets.\\\bottomrule
 \end{longtable}
 
-\begin{longtable}{@{}p{.24\linewidth}p{.15\linewidth}p{.55\linewidth}@{}}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{.28\linewidth}>{\raggedright\arraybackslash}p{.14\linewidth}>{\raggedright\arraybackslash}p{.52\linewidth}@{}}
 \caption{Data dictionary: experiment run record (one per agent run).}\label{tab:dd-run}\\
 \toprule Field & Type & Meaning\\\midrule\endfirsthead
 \toprule Field & Type & Meaning\\\midrule\endhead
@@ -128,34 +128,34 @@ Figure~\ref{fig:data-flow} shows the files that Patchwork reads and writes. The 
 \texttt{arm} & text & Configuration (Baseline, Graph Tools, Guarded Editing, Full System).\\
 \texttt{cache\_config} & object & Model, temperature, top-p, top-k, step limit and seed used.\\
 \texttt{steps} & integer & Number of model turns taken.\\
-\texttt{exit\_status} & text & Submitted, LimitsExceeded (step or time limit reached) or RepeatedFormatError.\\
+\texttt{exit\_status} & text & \texttt{Submitted}, \texttt{LimitsExceeded} (50 steps), \texttt{TimeExceeded} (30\,min), or \texttt{RepeatedFormatError}.\\
 \texttt{total\_tokens} & integer & Prompt plus completion tokens over the whole run.\\
 \texttt{patch\_diff} & text & Final change to the repository.\\
 \texttt{grade.resolved} & true/false & True if all target tests pass and all previously passing tests still pass.\\
-\texttt{grade.fail\_to\_pass\_*} & integers & Target tests passed and total.\\
-\texttt{grade.pass\_to\_pass\_*} & integers & Previously passing tests still passing, and total.\\\bottomrule
+{\footnotesize\texttt{grade.fail\_to\_pass\_*}} & integers & Target tests passed and total.\\
+{\footnotesize\texttt{grade.pass\_to\_pass\_*}} & integers & Previously passing tests still passing, and total.\\\bottomrule
 \end{longtable}
 The full conversation of each run, including every tool call and tool response, is stored next to the run record as a \texttt{.traj.json} file.
 
 \section{Process / Behavior Design}
-Figure~\ref{fig:ssd} is the system sequence diagram for the main developer scenario: build a graph and rank code for an issue. Figure~\ref{fig:run-activity} shows the steps of one agent run in the experiment, Figure~\ref{fig:run-states} shows the states a run passes through, and Figure~\ref{fig:tool-sequence} shows how a single \texttt{editCode} call is processed. Appendix~\ref{app:diagrams} gives the internal sequence of ranking code for an issue.
+Figure~\ref{fig:ssd} is the UML system sequence diagram for the developer CLI workflow. Figure~\ref{fig:run-activity} models one experimental agent run as a UML activity diagram, Figure~\ref{fig:run-states} specifies the run lifecycle as a UML state machine, and Figure~\ref{fig:tool-sequence} traces one guarded \texttt{editCode} call across container and host lifelines. Appendix~\ref{app:diagrams} provides the internal sequence diagram for issue ranking.
 
-\begin{figure}[H]\centering
+\begin{figure}[htbp]\centering
 \input{tikz/ssd}
-\caption{System sequence diagram: build a graph and rank code for an issue.}\label{fig:ssd}
+\caption{UML system sequence diagram: developer graph-build, ranking, and visualization workflow.}\label{fig:ssd}
 \end{figure}
 
-\begin{figure}[H]\centering
+\begin{figure}[htbp]\centering
 \input{tikz/run-activity}
-\caption{Activity diagram of one agent run in the experiment.}\label{fig:run-activity}
+\caption{UML activity diagram of one agent run in the evaluation harness.}\label{fig:run-activity}
 \end{figure}
 
-\begin{figure}[H]\centering
+\begin{figure}[htbp]\centering
 \input{tikz/run-states}
-\caption{State diagram of one agent run. Submitted, LimitsExceeded and RepeatedFormatError are the values of \texttt{exit\_status} in the run record.}\label{fig:run-states}
+\caption{UML state machine diagram of one agent run, covering all four recorded \texttt{exit\_status} transitions.}\label{fig:run-states}
 \end{figure}
 
-\begin{figure}[H]\centering
+\begin{figure}[htbp]\centering
 \input{tikz/tool-sequence}
-\caption{Sequence diagram of one \texttt{editCode} call.}\label{fig:tool-sequence}
+\caption{UML sequence diagram of one guarded \texttt{editCode} call across container and host boundaries.}\label{fig:tool-sequence}
 \end{figure}

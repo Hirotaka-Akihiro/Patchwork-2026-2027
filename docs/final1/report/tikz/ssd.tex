@@ -1,13 +1,26 @@
-% System sequence diagram: Developer and the Patchwork system as a black box.
-\begin{tikzpicture}[font=\small]
-\node[box] (u) at (0,0) {:Developer};
-\node[box] (s) at (7,0) {:Patchwork};
-\draw[dashed] (u.south) -- ++(0,-6.2);
-\draw[dashed] (s.south) -- ++(0,-6.2);
-\draw[arr] (0,-1.0) -- node[above]{m1 build(repository, out=graph.json)} (7,-1.0);
-\draw[darr] (7,-1.8) -- node[above]{files read, skipped, nodes, edges} (0,-1.8);
-\draw[arr] (0,-2.8) -- node[above]{m2 rank(issue.txt, graph=graph.json)} (7,-2.8);
-\draw[darr] (7,-3.6) -- node[above]{ranked code locations with scores} (0,-3.6);
-\draw[arr] (0,-4.6) -- node[above]{visualize(graph.json, issue)} (7,-4.6);
-\draw[darr] (7,-5.4) -- node[above]{HTML page with highlighted results} (0,-5.4);
-\end{tikzpicture}
+% UML 2.5.1 System Sequence Diagram (SSD): underlined object headers, dashed lifelines,
+% activation bars, filled solid synchronous calls, open dashed returns, sd frame.
+\resizebox{0.92\linewidth}{!}{%
+\begin{tikzpicture}[font=\footnotesize]
+% Sequence frame
+\draw[thick] (-1.5,0.85) rectangle (9.6,-6.25);
+\draw[thick,fill=gray!8] (-1.5,0.85) -- (2.5,0.85) -- (2.5,0.50) -- (2.25,0.35) -- (-1.5,0.35) -- cycle;
+\node[anchor=west,font=\scriptsize\bfseries] at (-1.4,0.60) {sd \, Developer CLI Workflow};
+% Lifelines
+\node[umlobj] (u) at (0,-0.15) {\underline{:Developer}};
+\node[umlobj] (s) at (7.8,-0.15) {\underline{:Patchwork}};
+\draw[dashed,gray!80] (u.south) -- (0,-5.95);
+\draw[dashed,gray!80] (s.south) -- (7.8,-5.95);
+% Activation bars
+\node[umlact,minimum height=4.75cm] (au) at (0,-3.35) {};
+\node[umlact,minimum height=0.85cm] (as1) at (7.8,-1.50) {};
+\node[umlact,minimum height=0.85cm] (as2) at (7.8,-3.25) {};
+\node[umlact,minimum height=0.85cm] (as3) at (7.8,-5.00) {};
+% Messages (sync filled triangle, return open dashed)
+\draw[umlsync] (0.13,-1.12) -- node[above]{1: m1 build(repository, out=graph.json)} (7.67,-1.12);
+\draw[umlopen] (7.67,-1.88) -- node[above]{build summary (files, nodes, edges)} (0.13,-1.88);
+\draw[umlsync] (0.13,-2.87) -- node[above]{2: m2 rank(issue.txt, graph=graph.json)} (7.67,-2.87);
+\draw[umlopen] (7.67,-3.63) -- node[above]{ranked code units with RRF scores} (0.13,-3.63);
+\draw[umlsync] (0.13,-4.62) -- node[above]{3: visualize(graph.json, issue.txt)} (7.67,-4.62);
+\draw[umlopen] (7.67,-5.38) -- node[above]{standalone HTML graph report} (0.13,-5.38);
+\end{tikzpicture}}

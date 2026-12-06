@@ -1,21 +1,31 @@
-% State diagram of one agent run.
-\begin{tikzpicture}[font=\small,
-  state/.style={draw,rounded corners=6pt,minimum width=3.0cm,minimum height=0.85cm,align=center,fill=white}]
-\node[circle,fill=black,inner sep=3pt] (start) at (0,1.5) {};
-\node[state] (run) at (0,0) {Running\\(one tool call per step)};
-\node[state] (sub) at (-4.4,-2.2) {Submitted};
-\node[state] (lim) at (0,-2.2) {LimitsExceeded};
-\node[state] (fmt) at (4.4,-2.2) {RepeatedFormatError};
-\node[state] (grd) at (0,-4.4) {Graded};
-\node[state] (yes) at (-2.6,-6.3) {Resolved};
-\node[state] (no) at (2.6,-6.3) {Not resolved};
+% UML 2.5.1 State Machine Diagram of one agent run:
+% orthogonal exit transitions from Graded so guard labels never touch the state box.
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[font=\scriptsize,
+  state/.style={draw,thick,rounded corners=6pt,minimum width=2.85cm,minimum height=0.82cm,align=center,fill=white}]
+\node[umlinitial] (start) at (0,1.45) {};
+\node[state,minimum width=3.6cm] (run) at (0,0) {\textbf{Running}\\do / execute tool step};
+\node[state] (sub) at (-5.1,-2.25) {\textbf{Submitted}};
+\node[state] (lim) at (-1.7,-2.25) {\textbf{LimitsExceeded}};
+\node[state] (tme) at (1.7,-2.25)  {\textbf{TimeExceeded}};
+\node[state] (fmt) at (5.1,-2.25)  {\textbf{RepeatedFormatError}};
+\node[state,minimum width=3.5cm] (grd) at (0,-4.45) {\textbf{Graded}\\do / run test suite};
+\node[state] (yes) at (-4.3,-6.45) {\textbf{Resolved}};
+\node[state] (no)  at (4.3,-6.45)  {\textbf{NotResolved}};
+\node[umlfinal] (end) at (0,-7.65) {};
+% Transitions with UML trigger [guard] / effect syntax
 \draw[arr] (start) -- (run);
-\draw[arr] (run.west) -| node[above,pos=0.3,font=\footnotesize]{agent submits} (sub.north);
-\draw[arr] (run) -- node[right,font=\footnotesize,align=left]{50 steps or 30 minutes} (lim);
-\draw[arr] (run.east) -| node[above,pos=0.3,font=\footnotesize]{repeated bad tool calls} (fmt.north);
-\draw[arr] (sub.south) |- (grd.west);
-\draw[arr] (lim) -- node[right,font=\footnotesize]{final patch} (grd);
-\draw[arr] (fmt.south) |- (grd.east);
-\draw[arr] (grd) -- node[above,sloped,font=\footnotesize]{all tests pass} (yes);
-\draw[arr] (grd) -- node[above,sloped,font=\footnotesize]{otherwise} (no);
-\end{tikzpicture}
+\draw[arr] (run.west) -| node[above,pos=0.28]{submit()} (sub.north);
+\draw[arr] ([xshift=-6mm]run.south) -- ++(0,-0.45) -| node[left,pos=0.72]{step [steps == 50]} (lim.north);
+\draw[arr] ([xshift=6mm]run.south) -- ++(0,-0.45) -| node[right,pos=0.72]{tick [wall $\ge$ 30\,m]} (tme.north);
+\draw[arr] (run.east) -| node[above,pos=0.28]{parseError [count $\ge$ 3]} (fmt.north);
+\draw[arr] (sub.south) |- ([yshift=2pt]grd.west);
+\draw[arr] (lim.south) -- ++(0,-0.55) -| ([xshift=-7mm]grd.north);
+\draw[arr] (tme.south) -- ++(0,-0.55) -| ([xshift=7mm]grd.north);
+\draw[arr] (fmt.south) |- ([yshift=2pt]grd.east);
+\node[font=\scriptsize,fill=white,inner sep=1.5pt] at (0,-3.48) {/ extract final patch};
+\draw[arr] ([yshift=-4pt]grd.west) -| node[above=3pt,pos=0.32,align=center]{[all target \& existing\\tests pass]} (yes.north);
+\draw[arr] ([yshift=-4pt]grd.east) -| node[above=3pt,pos=0.32,align=center]{[any test fails or\\empty patch]} (no.north);
+\draw[arr] (yes.south) |- (end.west);
+\draw[arr] (no.south) |- (end.east);
+\end{tikzpicture}}

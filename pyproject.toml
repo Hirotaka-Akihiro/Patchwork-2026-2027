@@ -49,7 +49,7 @@ testpaths = ["tests"]
 pythonpath = ["."]
 
 [tool.pyright]
-include = ["src", "tests"]
+include = ["src", "tests", "web"]
 exclude = ["**/__pycache__", "benchmarks", "scratch", ".scratch", "defense", "docs"]
 venvPath = "."
 venv = ".venv"

@@ -1,7 +1,7 @@
 # FYP-2 Handover Case Study: Verified `lit-4arm-v1` Trajectory Forensics
 
 - **Document ID**: `PW-CS-FINAL1`
-- **Version**: `2.3` (`2026-12-02`)
+- **Version**: `2.4` (`5 December 2026`)
 - **Status**: Final-1 → FYP-2 handover reference. Every figure below is re-derivable from the canonical 336-rollout artifacts: `benchmarks/results/final1_lit4arm_n28{,_seed43,_seed44}_results.json` and `benchmarks/results/trajs_lit4arm_n28*/`.
 
 Purpose: give the FYP-2 team four **verified, discordant trajectory case studies** from the canonical `lit-4arm-v1` 2×2 factorial (28 `nebius/SWE-rebench` `2026_03` instances × 4 arms × 3 seeds; pooled resolution `A1 40/84`, `A2 46/84`, `A3 37/84`, `A4 46/84`) that directly motivate the FYP-2 work items: the M3 selector-grammar fix, the `Submitted` vs `LimitsExceeded` evaluation split, and the M2 graph-tool adoption problem.
@@ -15,7 +15,7 @@ Purpose: give the FYP-2 team four **verified, discordant trajectory case studies
 - The decisive failure: the model then tried `editCode` with selector = `provider_hint = 'custom:' + entry_name.lower().replace(' ', '-')` — i.e. it **treated the selector field as a literal multi-line code snippet** instead of a structural symbol. The tool returned `Selector not found: "provider_hint = ..." Available: HOME, REPO_ROOT, HOST, PORT, ...` (module-level symbol list). The rejection hint enumerated module fields but did **not** state the selector grammar, so the model could not self-correct.
 - Recovery: the agent explicitly noted `"The editCode tool matches symbols; I'll use sed for these inline statements"` and switched to `bash` `sed -i` line edits for the remaining changes — a fallback that consumed the remaining step budget without ever fixing the F2P logic.
 
-**Causal read**: this is the concrete instance behind the pooled **124 `Selector not found` / 0% multi-line-snippet application** statistics in the k=3 report. The failure is a **tool-schema defect** (single-symbol grammar, no snippet path, non-actionable rejection hints) surfaced by neutral prompting, not an agent competence defect. **FYP-2 action**: FR-6.1 selector-grammar / error-hint fix (documented grammar in the schema, multi-line snippet operation, hints that name the accepted selector kinds).
+**Causal read**: this is the concrete instance behind the pooled **127 `selector_not_found` rejections of 385 `editCode` calls (all 60 multi-line-snippet selectors failed)** in the k=3 record. The failure is a **tool-schema defect** (single-symbol grammar, no snippet path, non-actionable rejection hints) surfaced by neutral prompting, not an agent competence defect. **FYP-2 action**: FR-6.1 selector-grammar / error-hint fix (documented grammar in the schema, multi-line snippet operation, hints that name the accepted selector kinds).
 
 ## 2. `agronholm__anyio-1134` — clean context win with a minimal `bash` patch (seed 43, `A2_context`)
 

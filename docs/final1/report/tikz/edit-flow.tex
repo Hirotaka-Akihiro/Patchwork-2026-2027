@@ -1,30 +1,40 @@
-% Activity diagram of the checks inside one editCode call.
-\begin{tikzpicture}[font=\small,
-  q/.style={diamond,draw,aspect=2.6,inner sep=1pt,align=center,font=\footnotesize,fill=white},
-  rej/.style={box,text width=4.2cm,font=\footnotesize,fill=gray!12}]
-\node[circle,fill=black,inner sep=3pt] (start) at (0,0) {};
-\node[q] (d1) at (0,-1.3) {Path inside the\\repository, and a file?};
-\node[q] (d2) at (0,-3.0) {File parses?};
-\node[q] (d3) at (0,-4.7) {How many units match\\the selector?};
-\node[box] (apply) at (0,-6.5) {Apply the change in memory\\(re-indented to the unit)};
-\node[q] (d4) at (0,-8.1) {Whole file\\compiles?};
-\node[box] (write) at (0,-9.8) {Keep byte-order mark and line endings;\\write the file in one step;\\report the changed lines};
-\node[circle,draw,inner sep=2pt] (end) at (0,-11.4) {\tikz\fill (0,0) circle (2.5pt);};
-\node[rej] (r1) at (6.0,-1.3) {Reject: invalid path};
-\node[rej] (r2) at (6.0,-3.0) {Reject: file does not parse};
-\node[rej] (r3) at (6.0,-4.2) {Reject: selector not found;\\list the names in the file};
-\node[rej] (r3b) at (6.0,-5.4) {Reject: ambiguous selector;\\list the matches};
-\node[rej] (r4) at (6.0,-8.1) {Reject: invalid syntax;\\file unchanged};
+% UML 2.5.1 Activity Diagram of validation checks inside one editCode call:
+% initial filled circle, bracketed guards on all decision flows, and every reject path
+% terminates cleanly at a UML bullseye activity-final node (no dead-end black holes).
+\resizebox{0.92\linewidth}{!}{%
+\begin{tikzpicture}[font=\scriptsize,
+  q/.style={diamond,draw,thick,aspect=2.6,inner sep=1.2pt,align=center,font=\scriptsize,fill=white},
+  rej/.style={box,text width=4.0cm,font=\scriptsize,fill=gray!10}]
+\node[umlinitial] (start) at (0,0) {};
+\node[q] (d1) at (0,-1.15) {Path inside repo\\and valid file?};
+\node[q] (d2) at (0,-2.65) {File parses as\\valid Python?};
+\node[q] (d3) at (0,-4.25) {Units matching\\selector?};
+\node[box,text width=4.3cm] (apply) at (0,-5.90) {Apply LibCST edit in memory\\(normalized indentation)};
+\node[q] (d4) at (0,-7.35) {Whole file\\compiles?};
+\node[box,text width=4.8cm] (write) at (0,-8.90) {Preserve BOM \& line endings;\\atomic write; return unified diff};
+\node[umlfinal] (end) at (0,-10.25) {};
+% Reject actions
+\node[rej] (r1)  at (6.0,-1.15) {Return \texttt{invalid\_path}};
+\node[rej] (r2)  at (6.0,-2.65) {Return \texttt{parse\_error}};
+\node[rej] (r3)  at (6.0,-3.75) {Return \texttt{selector\_not\_found}\\+ available unit names};
+\node[rej] (r3b) at (6.0,-4.85) {Return \texttt{ambiguous\_selector}\\+ matching unit names};
+\node[rej] (r4)  at (6.0,-7.35) {Return \texttt{syntax\_error};\\leave file unchanged};
+% Shared reject bus to bullseye final node
+\coordinate (bus) at (8.75,-10.25);
+% Happy path with UML [guard] labels
 \draw[arr] (start) -- (d1);
-\draw[arr] (d1) -- node[right,font=\footnotesize]{yes} (d2);
-\draw[arr] (d2) -- node[right,font=\footnotesize]{yes} (d3);
-\draw[arr] (d3) -- node[right,font=\footnotesize]{one} (apply);
+\draw[arr] (d1) -- node[right]{[valid]} (d2);
+\draw[arr] (d2) -- node[right]{[parses]} (d3);
+\draw[arr] (d3) -- node[right]{[1 match]} (apply);
 \draw[arr] (apply) -- (d4);
-\draw[arr] (d4) -- node[right,font=\footnotesize]{yes} (write);
+\draw[arr] (d4) -- node[right]{[compiles]} (write);
 \draw[arr] (write) -- (end);
-\draw[arr] (d1) -- node[above,font=\footnotesize]{no} (r1);
-\draw[arr] (d2) -- node[above,font=\footnotesize]{no} (r2);
-\draw[arr] (d3.north east) -- node[above,font=\footnotesize,sloped]{none} (r3.west);
-\draw[arr] (d3.south east) -- node[below,font=\footnotesize,sloped]{several} (r3b.west);
-\draw[arr] (d4) -- node[above,font=\footnotesize]{no} (r4);
-\end{tikzpicture}
+% Reject branches with UML [guard] labels -> terminate at final bullseye
+\draw[arr] (d1) -- node[above]{[invalid]} (r1);
+\draw[arr] (d2) -- node[above]{[parse error]} (r2);
+\draw[arr] (d3.north east) -- node[above,sloped]{[0 matches]} (r3.west);
+\draw[arr] (d3.south east) -- node[below,sloped]{[$>1$ matches]} (r3b.west);
+\draw[arr] (d4) -- node[above]{[syntax error]} (r4);
+\foreach \r in {r1,r2,r3,r3b,r4} \draw[thick] (\r.east) -- (\r.east -| bus);
+\draw[arr] (8.75,-1.15) -- (bus) -- (end.east);
+\end{tikzpicture}}

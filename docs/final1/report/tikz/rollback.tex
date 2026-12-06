@@ -1,18 +1,25 @@
-% Release and rollback of the FYP-1 deployment.
-\begin{tikzpicture}[font=\small,
-  q/.style={diamond,draw,aspect=2.6,inner sep=1pt,align=center,font=\footnotesize,fill=white}]
-\node[store,minimum width=3.4cm] (c) at (0,0) {New commit};
-\node[q] (ci) at (0,-1.6) {CI passes?};
-\node[box,text width=4.4cm] (b) at (0,-3.3) {Build both images and start\\the front end (two commands)};
-\node[q] (ok) at (0,-5.0) {All four live\\steps work?};
-\node[box,fill=gray!12,minimum width=3.4cm] (rel) at (0,-6.7) {Released};
-\node[box,text width=3.6cm] (fix) at (5.2,-1.6) {Fix in a new commit};
-\node[box,text width=3.8cm,fill=gray!12] (rb) at (5.2,-5.0) {Rollback: \texttt{docker compose}\\\texttt{down}, check out the\\previous release, rebuild};
+% UML 2.5.1 Activity Diagram of release verification and rollback (resized to fit linewidth,
+% eliminating the previous 67.5 pt overfull hbox; includes initial/final nodes & [guards]).
+\resizebox{0.88\linewidth}{!}{%
+\begin{tikzpicture}[font=\scriptsize,
+  q/.style={diamond,draw,thick,aspect=2.6,inner sep=1.2pt,align=center,font=\scriptsize,fill=white}]
+\node[umlinitial] (start) at (0,0.95) {};
+\node[box,minimum width=3.4cm] (c) at (0,0) {Commit candidate release};
+\node[q] (ci) at (0,-1.45) {CI gate\\passes?};
+\node[box,text width=4.4cm] (b) at (0,-3.00) {Build Docker images and start\\local web container};
+\node[q] (ok) at (0,-4.55) {All four live\\smoke checks pass?};
+\node[box,fill=gray!10,minimum width=3.4cm] (rel) at (0,-6.05) {Release verified};
+\node[umlfinal] (end) at (0,-7.15) {};
+\node[box,text width=3.4cm] (fix) at (5.3,-1.45) {Fix defects in a new commit};
+\node[box,text width=3.8cm,fill=gray!10] (rb) at (5.3,-4.55) {Rollback: \texttt{docker compose down},\\restore prior release, rebuild};
+\draw[arr] (start) -- (c);
 \draw[arr] (c) -- (ci);
-\draw[arr] (ci) -- node[right,font=\footnotesize]{yes} (b);
+\draw[arr] (ci) -- node[right]{[pass]} (b);
 \draw[arr] (b) -- (ok);
-\draw[arr] (ok) -- node[right,font=\footnotesize]{yes} (rel);
-\draw[arr] (ci) -- node[above,font=\footnotesize]{no} (fix);
-\draw[arr] (ok) -- node[above,font=\footnotesize]{no} (rb);
+\draw[arr] (ok) -- node[right]{[pass]} (rel);
+\draw[arr] (rel) -- (end);
+\draw[arr] (ci) -- node[above]{[fail]} (fix);
+\draw[arr] (ok) -- node[above]{[fail]} (rb);
 \draw[arr] (fix.north) |- (c.east);
-\end{tikzpicture}
+\draw[arr] (rb.south) |- (end.east);
+\end{tikzpicture}}

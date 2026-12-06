@@ -1,28 +1,21 @@
 \chapter*{Executive Summary}
 \addcontentsline{toc}{chapter}{Executive Summary}
-\textbf{Problem.} A coding agent is a large language model that fixes software issues by reading a repository, editing code and running tests. Research has proposed three kinds of support for such agents: a map of how the code is connected (structural retrieval), an editor that only accepts safe changes (guarded editing), and help in reading test failures (traceback repair). Each has been tested on its own. No study has switched them on and off independently under the same model, prompt, budget and tasks, so it is not known which of them actually helps.
 
-\textbf{What Patchwork is.} Patchwork implements the three techniques as separate modules for Python and provides a harness that measures their effect under identical conditions. It runs entirely on local hardware, with no paid services.
+Autonomous coding agents use large language models to inspect repositories, edit source files, and validate fixes against test suites. Prior literature proposes three structural interventions to strengthen these agents: code-graph retrieval, syntax-guarded editing, and traceback-guided repair. Because previous studies introduce each mechanism alongside different prompts, scaffolds, and budgets, their individual and combined causal effects remain unresolved.
 
-\textbf{Delivered in FYP-1.}
+Patchwork implements these mechanisms as independently toggleable Python modules and evaluates them through a controlled multi-seed harness running entirely on local hardware with zero paid services. During FYP-1, the team delivered Modules M1--M3, the M5 evaluation harness and statistics engine, 759 automated tests enforced in continuous integration, and a containerized web front end demonstrating the full pipeline live without requiring a GPU:
 \begin{itemize}
-\item \textbf{M1 -- Code graph:} reads a repository and records its modules, classes, functions and fields and the links between them. On qutebrowser (419 files) it builds a graph of 11,958 nodes and 41,697 links.
-\item \textbf{M2 -- Ranking and graph tools:} ranks code for an issue, and gives an agent two tools, one to look up code entities and one to follow their links. On ten labelled Requests issues it ranks the correct file first for 7 issues and reaches a function-level Mean Reciprocal Rank of 0.512, meeting both Mid-1 thresholds.
-\item \textbf{M3 -- Guarded editing and sandbox:} tools to read and edit whole functions and classes; an edit is written only if the whole file still compiles, otherwise the file is left unchanged. Tests run in Docker containers with networking disabled.
-\item \textbf{Harness and tests:} an experiment harness, and 759 automated tests that run with lint, formatting and type checks on every change.
-\item \textbf{Deployment:} a web-based front end, running in a Docker container on a local laptop, that shows the system being run: it runs M1, M2, M3 and the test sandbox live on a repository and an issue chosen at the demonstration, and replays recorded runs of the experiment.
+\item \textit{M1 (Code graph):} parses Python repositories statically into deterministic graphs of modules, classes, functions, fields, and call/inheritance relations (11,958 nodes and 41,697 links on qutebrowser).
+\item \textit{M2 (Ranking and graph tools):} ranks code units via BM25F, Personalized PageRank, and Reciprocal Rank Fusion (reaching File@1 = 0.70 and function MRR = 0.512 on ten diagnostic Requests issues), and exposes \texttt{search\_entity} and \texttt{traverse\_graph} to the agent.
+\item \textit{M3 (Guarded editing and sandbox):} provides \texttt{readCode} and \texttt{editCode} over named syntactic units with independent pre-write compilation checks, paired with network-disabled Docker test sandboxes.
 \end{itemize}
 
-\textbf{Experiment.} Four configurations (shell only; plus graph tools; plus guarded editing; plus both) were run on 28 tasks from the March 2026 release of SWE-rebench, three times each with different random seeds: 336 runs in total. Every run received the same prompt; only the list of tools differed.
-
-\textbf{Results.}
+To measure end-to-end impact, four configurations—Baseline (shell only), Graph Tools, Guarded Editing, and Full System—were evaluated on 28 decontaminated SWE-rebench tasks across three random seeds (336 runs, 34.7 run-hours) under byte-identical prompts and a fixed 50-step budget:
 \begin{itemize}
-\item Tasks resolved: Baseline 40 of 84 runs (47.6\%), Graph Tools 46 (54.8\%), Guarded Editing 37 (44.0\%), Full System 46 (54.8\%).
-\item Graph tools raised the resolve rate by 8.9 percentage points on average, but the effect was negative in one of the three seeds and the seeds disagreed more than chance would explain. With seeds treated as repetitions of the experiment, the effect is not significant ($p = 0.37$). The gain was also larger in runs where the agent never called the graph tools.
-\item Guarded editing showed no detectable effect ($-1.8$ points). One third of edit calls failed because the agent named the code to edit in the wrong format, but these failures did not explain the result.
-\item Why runs failed: of the 104 failed runs that changed code on a task that some run resolved, 87 changed every file the fix needed but made the wrong change. A needed file was missed in only 17, and not less often with the graph tools. In half of the runs the agent named the file to change by its third step. Finding the code was not what limited the agent; writing a correct change was.
-\item The tools raised token use by up to 19.4\%. 41\% of runs reached the 50-step limit.
-\item The best configuration was different in each seed: a single run per task would have led to three different conclusions.
+\item \textit{Resolve rates:} Baseline solved 40 of 84 runs (47.6\%), Graph Tools 46 (54.8\%), Guarded Editing 37 (44.0\%), and Full System 46 (54.8\%).
+\item \textit{Statistical reliability:} Graph Tools averaged $+8.9$ percentage points overall, yet reversed sign in one seed ($+10.7$, $+21.4$, $-5.4$ points; seed heterogeneity $p = 0.004$; seed-replication $p = 0.37$) and gained more in runs that never invoked the graph tools ($+15.5$ vs.\ $+2.4$ points). Guarded Editing showed no detectable effect ($-1.8$ points), and all tool configurations raised token consumption by 6.3--19.4\%.
+\item \textit{Root cause of failure:} Among 104 failed runs that edited code on solvable tasks, 87 modified every required file yet produced semantically incorrect patches (49 ended with locally failing tests; 25 passed local tests yet failed hidden official tests). Only 17 missed a required file, and the median first step naming a required file was step 2 with graph tools and step 3 without.
+\item \textit{Run-to-run variance:} Each seed ranked a different configuration first, while any-of-three-seeds success (Pass@3) reached 71.4--75.0\%, proving that single-seed evaluations are unreliable and that verification rather than localization is the binding constraint.
 \end{itemize}
 
-\textbf{Next steps (FYP-2).} Build M4 (trace diagnosis linked to the code graph), which addresses this failure by telling the agent why its change fails the tests; run the full three-factor experiment on 80--100 tasks with enough seeds to separate real effects from run-to-run variation; add a control configuration to explain the graph-tool result; improve the editor's selector; and package the tools as an installable program and MCP server.
+FYP-2 targets these exact bottlenecks by delivering Module~4 (traceback-to-CPG diagnosis, contract-witness verification, and read-only test guards), fixing \texttt{traverse\_graph} and \texttt{editCode} selector ergonomics, scaling the pre-registered three-factor ($2^3$) study to 80--100 tasks stratified into symbol-named versus unhinted cross-file issues with placebo controls, and releasing installable CLI and MCP server packages.

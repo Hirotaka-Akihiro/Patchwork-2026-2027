@@ -28,7 +28,9 @@ Most agents alternate reasoning and actions~\cite{yao2023react} or reflect on fa
 \subsection{Benchmarks and Evaluation Practice}
 SWE-bench measures whether an agent can resolve real GitHub issues, checked by each project's tests~\cite{ji2024swebench}; SWE-bench Pro extends it to larger, harder tasks~\cite{swepro}. Because models are trained on public code, older tasks may have been seen during training. SWE-rebench collects new tasks continuously, so a dated subset can be chosen that is newer than the model under test~\cite{swerebench2025}.
 
-Two 2026 studies show that the agent harness itself changes results. Comparing three open-source harnesses on 50 Terminal-Bench Pro tasks, Vats and Golev found up to a 40-fold difference in tokens per solved task, while differences in pass rate for the same model stayed between 0 and 8 percentage points~\cite{vats2026scaffold}. Fan et al.\ varied harness components in 176 matched settings on four models and found that predefined tools help models with weak shell skills, while models that use the shell well do at least as well, at much lower cost, with the shell alone~\cite{fan2026harness}.
+Two 2026 studies show that the agent harness itself changes results. Comparing three open-source harnesses on 50 Terminal-Bench Pro tasks, Vats and Golev found up to a 40-fold difference in tokens per solved task while pass-rate differences for the same model stayed between 0 and 8 percentage points~\cite{vats2026scaffold}. Fan et al.\ varied harness components across 176 matched settings on four models and found that predefined tools help models with weak shell skills, whereas shell-capable models perform at least as well at lower cost with the shell alone~\cite{fan2026harness}.
+
+Late-2026 large-scale studies sharpen this picture further. Pan et al.\ evaluated eight models across three production harnesses and documented a 2.1-fold cost gap with no success gap, attributing much of the overhead to unused tool definitions re-sent on every turn~\cite{pan2026harnesstax}. Sepidband et al.\ found that repository-graph and AST workflows raise localization recall@10 (0.757--0.829 vs.\ 0.717) while leaving SWE-bench Pro resolution essentially unchanged (44.3--50.6\% vs.\ 49.0\%)~\cite{sepidband2026seecode}. In a pre-registered 170,500-episode study with a random-entity placebo arm, Bellam showed that structural-tool gains shrink to $+0.026$ at 32B parameters ($p = 0.056$) and arise largely from exposure rather than graph structure~\cite{bellam2026structural}. Shi et al.\ analysed 16,248 repair trajectories and showed that localization guidance helps primarily when issue descriptions contain fewer explicit location clues~\cite{shi2026finding}. Finally, Zheng et al.\ documented benchmark leakage in SWE-bench Pro~\cite{zheng2026sweproverified}, and Chen et al.\ showed that agents clear warnings while leaving bugs intact in 22.5--75.0\% of cases until executable contract witnesses are enforced~\cite{chen2026greenci}.
 
 \section{Comparison of Existing Solutions}
 Table~\ref{tab:lit-comparison} lists the main systems, the technique each one evaluates, and what each contributes to Patchwork. The fourth column records whether the original study measured the technique together with the other two techniques under one budget.
@@ -45,7 +47,7 @@ SWE-agent~\cite{sweagent} & Agent tool interface design & No & Reference for the
 TraceCoder~\cite{tracecoder2026} & Trace-driven debugging & No & Reference for M4 (FYP-2)\\
 DynaFix~\cite{huang2025dynafix} & Run-time state in repair & No & Reference for M4 (FYP-2)\\
 SWE-rebench~\cite{swerebench2025} & Recent, decontaminated tasks & --- & Source of the evaluation tasks\\
-Harness studies~\cite{vats2026scaffold,fan2026harness} & Effect of harness components & Partly & Motivation for a fixed harness and identical prompts\\\bottomrule
+Harness \& tool-prior studies~\cite{vats2026scaffold,fan2026harness,pan2026harnesstax,sepidband2026seecode,bellam2026structural} & Harness cost, tool priors, placebo controls & Partly & Motivation for minimal prompt-neutral harness and FYP-2 placebo control\\\bottomrule
 \end{longtable}
 
 \section{Limitations and Gaps}
@@ -68,13 +70,19 @@ Patchwork implements each technique as a separate module and adds a harness that
 \end{itemize}
 
 \section{Complex Computing Problem}
-Patchwork is a Stream~A (research-derived) project. Its complex computing problem has the following attributes:
+Patchwork is a Stream~A (research-derived) project addressing one central Complex Computing Problem: \textit{isolating and empirically measuring the individual and combined causal effects of graph-based retrieval, guarded syntax editing, and trace-guided repair on autonomous coding agents under a fixed model, prompt, and step budget.} Prior systems report gains for individual mechanisms—such as RepoGraph~\cite{repograph}, LocAgent~\cite{locagent}, and CodeStruct~\cite{codestruct2026}—while simultaneously varying prompts, scaffolds, and budgets; Patchwork extends this literature by factoring the mechanisms into independently switchable modules evaluated under a controlled multi-seed design.
+
+Evaluated against the nine Seoul Accord characteristics of a Complex Computing Problem, this central problem exhibits seven genuine characteristics (including Characteristics~1, 2, 3, and 5):
 \begin{itemize}
-\item \textbf{Analysis of dynamic code without running it.} Python decides many calls only at run time. M1 must build a useful graph from source text alone and must record which calls it could resolve, which have several possible targets, and which it could not resolve.
-\item \textbf{Consistent code positions across two parsers.} M1 reads code with Tree-sitter, which counts positions in bytes, while M3 edits code with LibCST, which counts characters. The two must agree exactly, including for non-English text and Windows line endings, or edits land in the wrong place.
-\item \textbf{Safe execution of untrusted code.} Patches produced by the agent are run in containers without network access and with memory and time limits.
-\item \textbf{Fair measurement under noise.} The model samples its output randomly, so the same task can succeed on one run and fail on the next. Measuring a real effect requires identical conditions across configurations, repeated runs, and statistical tests that account for repetition.
+\item \textit{1. Conflicting requirements:} Maintaining a strictly prompt-neutral harness conflicts with encouraging agent adoption of specialized tools; enforcing strict container security (no network, capped memory and CPU) conflicts with faithful reproduction of diverse repository test suites; and statistical power conflicts with single-GPU execution throughput.
+\item \textit{2. No obvious solution (depth of analysis):} No published study or off-the-shelf framework isolates retrieval, editing, and repair under identical experimental controls, requiring formal factorial design, deterministic static-analysis modeling, and comparative error analysis rather than routine assembly.
+\item \textit{3. Depth of knowledge:} Solving the problem draws on Python C3 superclass linearization~\cite{barrett1996c3}, static call-graph construction under dynamic dispatch~\cite{pycg}, field-weighted BM25F and Personalized PageRank fusion~\cite{bm25f,haveliwala2003topicsensitive,rrf}, dual-parser coordinate translation between Tree-sitter and LibCST, and cluster-resampling inference~\cite{mcnemar1947,cochran1954}.
+\item \textit{4. Unfamiliar issues:} Run-to-run sampling heterogeneity across random seeds, benchmark data leakage~\cite{swerebench2025,zheng2026sweproverified}, and tool-schema distraction~\cite{pan2026harnesstax} arise directly from empirical agent evaluation rather than routine software engineering.
+\item \textit{5. Beyond standard practice:} Existing agent scaffolds do not expose independently toggleable graph and CST subsystems on a uniform prompt, nor do standard parsers reconcile UTF-8 byte spans with character-indexed concrete syntax trees across non-ASCII text and mixed line endings.
+\item \textit{8. Interdependence:} Modules M1 through M5 form tightly interacting subsystems—graph span accuracy governs M3 edits, M2 search shapes agent trajectories, and M3 execution feeds M4 diagnosis—whose combined behavior cannot be predicted from isolated unit tests.
+\item \textit{9. Ill-defined cause:} Whether structural tools improve, duplicate, or interfere with a shell-capable reasoning model—and which failure modes dominate—cannot be deduced analytically prior to controlled multi-seed experimentation and trajectory forensics.
 \end{itemize}
+Executing untrusted agent patches inside network-disabled containers addresses safety proportional to risk (Characteristic~7) as an engineering safeguard rather than a standalone complexity claim; Characteristic~6 (diverse stakeholders with conflicting institutional authority) is not claimed.
 
 \section{Technical Challenges}
 \begin{enumerate}
@@ -87,11 +95,11 @@ Patchwork is a Stream~A (research-derived) project. Its complex computing proble
 
 \section{Research Findings and Design Decisions}
 \begin{itemize}
-\item \textbf{Rank fusion.} M2 combines its ranking signals with Reciprocal Rank Fusion ($k=60$)~\cite{rrf}, which uses only rank positions and so needs no weights tuned by hand.
-\item \textbf{Graph spreading.} M2 uses Personalized PageRank with the standard damping factor 0.85~\cite{brin1998anatomy,haveliwala2003topicsensitive}.
-\item \textbf{Text matching.} The entity-search tool scores matches with the BM25 ranking function~\cite{robertson1976relevance,bm25f}, using the parameter values $k_1=1.5$ and $b=0.75$.
-\item \textbf{Graph tools instead of a fixed context block.} Following LocAgent and RepoGraph~\cite{locagent,repograph}, the graph is offered to the agent as tools it may call. The alternative, inserting retrieved code into the first prompt, would make the prompt different between configurations.
-\item \textbf{CodeStruct-style editing.} M3 offers \texttt{readCode} and \texttt{editCode} tools that act on named functions and classes, following CodeStruct~\cite{codestruct2026}. CodeStruct's own code is released under a non-commercial licence, so M3 is an independent implementation built on Tree-sitter~\cite{treesitter} and LibCST~\cite{libcst}.
-\item \textbf{Identical prompts.} All configurations receive the same system prompt. The only difference between configurations is the set of tools available. This follows the finding that harness details change results~\cite{vats2026scaffold}.
-\item \textbf{Recent tasks.} Tasks are taken from the March 2026 release of SWE-rebench~\cite{swerebench2025} to reduce the chance that the model saw them during training.
+\item \textit{Rank fusion.} M2 combines its ranking signals with Reciprocal Rank Fusion ($k=60$)~\cite{rrf}, which relies solely on rank positions and avoids hand-tuned score weights.
+\item \textit{Graph spreading.} M2 computes Personalized PageRank with the standard damping factor $\alpha=0.85$~\cite{brin1998anatomy,haveliwala2003topicsensitive}.
+\item \textit{Text matching.} The entity-search index scores candidates with Okapi BM25~\cite{robertson1976relevance,bm25f} using standard parameters $k_1=1.5$ and $b=0.75$.
+\item \textit{Graph tools instead of prompt injection.} Following LocAgent and RepoGraph~\cite{locagent,repograph}, the graph is exposed through agent-callable tools rather than injected context, keeping prompts byte-identical across configurations.
+\item \textit{CodeStruct-style editing.} M3 implements \texttt{readCode} and \texttt{editCode} over named syntactic units following CodeStruct~\cite{codestruct2026}, built independently on Tree-sitter~\cite{treesitter} and LibCST~\cite{libcst} under permissive open-source licences.
+\item \textit{Uniform prompts.} Every configuration receives the same three-line system prompt so observed differences isolate the tool sets rather than prompt phrasing~\cite{vats2026scaffold}.
+\item \textit{Decontaminated tasks.} Evaluation draws from the March 2026 SWE-rebench release~\cite{swerebench2025} to minimize training-data overlap with the model under test.
 \end{itemize}

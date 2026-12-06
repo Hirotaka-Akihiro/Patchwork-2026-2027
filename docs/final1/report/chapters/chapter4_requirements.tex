@@ -12,14 +12,14 @@ Patchwork has three actors:
 \section{Use Case Diagram}
 Figure~\ref{fig:use-cases} shows the use cases delivered in FYP-1. Use cases marked (FYP-2) are planned.
 
-\begin{figure}[H]\centering
+\begin{figure}[htbp]\centering
 \input{tikz/use-cases}
-\caption{Use cases of Patchwork. Solid lines connect actors to the use cases they start; dashed arrows mean that one use case includes another.}\label{fig:use-cases}
+\caption{UML use case diagram of Patchwork. Solid lines show actor associations; dashed open arrows show UML \guillemotleft include\guillemotright\ dependencies.}\label{fig:use-cases}
 \end{figure}
 
 \section{Detailed Use Cases}
 \newcommand{\usecasetable}[7]{%
-\begin{table}[H]\centering\caption{#1}\label{#2}
+\begin{table}[htbp]\centering\caption{#1}\label{#2}
 \begin{tabularx}{\linewidth}{@{}p{.22\linewidth}X@{}}\toprule
 Actor & #3\\ Precondition & #4\\ Main flow & #5\\ Alternative flow & #6\\ Result & #7\\\bottomrule
 \end{tabularx}\end{table}}
@@ -37,62 +37,53 @@ Actor & #3\\ Precondition & #4\\ Main flow & #5\\ Alternative flow & #6\\ Result
 \usecasetable{UC-6: Run the controlled experiment.}{tab:uc6}{Researcher}{Benchmark tasks downloaded; the language model served locally; Docker running.}{(1) The researcher starts the harness with a list of tasks, configurations and a seed. (2) For each task, the harness runs each configuration in a rotating order inside the task's container. (3) The harness grades each final patch with the task's tests. (4) The harness saves the full conversation and the grade of each run.}{A run that exceeds 50 steps or 30 minutes is stopped and graded on the code it has produced so far. Completed runs are cached so an interrupted experiment can resume.}{One record and one conversation log per run, followed by the statistical analysis.}
 
 \section{Functional Requirements}
-Requirement identifiers match the Software Requirements Specification (\path{docs/final1/srs.md}). FR-3 (context assembly in the Mid-1 report) was retired by change CHG-10, when retrieved code stopped being inserted into the agent's prompt; its context packer remains a command-line tool (NFR-4), and its position check is test case TC-10.
+Table~\ref{tab:fr-spec} specifies Patchwork's functional requirements using formal single-sentence ``shall'' statements, MoSCoW priorities, and verification anchors aligned with the traceability matrix in Appendix~\ref{app:requirements}. Requirement FR-3 (prompt-injected context assembly from the Mid-1 baseline) was formally retired under the controlled retrieval-interface change (Table~\ref{tab:changes}) so that all experimental configurations receive identical prompts; the underlying bounded context packer remains available as a standalone CLI utility (NFR-4).
 
-\subsection{Module 1: Code Graph}
-\begin{itemize}
-\item \textbf{FR-1.1} Read all Python files of a repository; skip files that cannot be read, decoded or parsed, record them in the build report, and continue.
-\item \textbf{FR-1.2} Create nodes for modules, classes, functions and fields with their exact positions, and links for containment, definition, import, inheritance and calls. Resolve inherited methods in Python's C3 order.
-\item \textbf{FR-1.3} Mark each call link as resolved (one target), ambiguous (several possible targets) or unresolved (target not found).
-\item \textbf{FR-1.4} Return the innermost function or class that contains a given file and line.
-\item \textbf{FR-1.5} Write the graph in a fixed order so that the same code always produces an identical file.
-\end{itemize}
-
-\subsection{Module 2: Ranking and Graph Tools}
-\begin{itemize}
-\item \textbf{FR-2.1} Exclude test files and external placeholders before ranking.
-\item \textbf{FR-2.2} Remove boilerplate (system information, links) from the issue and match its words against code names, documentation and source.
-\item \textbf{FR-2.3} Rank code by four signals (word match, graph closeness by Personalized PageRank, same-file evidence, explicit mentions) combined by Reciprocal Rank Fusion with $k=60$.
-\item \textbf{FR-2.4} Reject an empty graph, unknown start points or an invalid result size with an explicit error.
-\item \textbf{FR-2.5} Report File@1, File@10 and function Mean Reciprocal Rank on the labelled diagnostic issues, with bootstrap confidence intervals.
-\item \textbf{FR-2.6} Provide the \texttt{search\_entity} agent tool: exact identifier, exact name, then BM25 text search over names, signatures, documentation and source.
-\item \textbf{FR-2.7} Provide the \texttt{traverse\_graph} agent tool: follow links up to two steps in a chosen direction, optionally limited to chosen link types.
-\end{itemize}
-
-\subsection{Module 3: Guarded Editing and Sandbox}
-\begin{itemize}
-\item \textbf{FR-4.1} Provide \texttt{readCode} (a file, a directory listing, a named unit or a line range) and \texttt{editCode} (insert, replace or remove a named unit). Before writing, check that the file compiles; keep byte-order marks and line endings; write atomically. M3's earlier edit command (\texttt{str\_replace\_editor}, kept for reproducing earlier experiments) additionally rejects edits that move other units into or out of a block.
-\item \textbf{FR-4.2} Run tests in a Docker container with networking disabled and with memory and time limits; report passed and failed counts; report ``unavailable'' instead of failing when Docker is not running.
-\end{itemize}
-
-\subsection{Evaluation Harness}
-\begin{itemize}
-\item \textbf{FR-7.1} Run four configurations that differ only in the tools available, with an identical prompt, and rotate the order of configurations across tasks.
-\item \textbf{FR-7.2} Repeat the experiment with different random seeds and save the conversation and grade of every run.
-\item \textbf{FR-7.3} Run linting, formatting, type and test checks on every change pushed to the repository.
-\end{itemize}
-
-\subsection{Planned for FYP-2}
-\textbf{FR-5.1--5.3} (M4): parse the trace of a failing test, map each frame to a graph node with FR-1.4, and allow at most three repair attempts. \textbf{FR-6.1--6.3} (M5): improve the \texttt{editCode} tool description and error hints, run the three-factor experiment at a larger scale, and release an installable command-line tool and MCP server.
+{\footnotesize
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{.09\linewidth}>{\raggedright\arraybackslash}p{.11\linewidth}>{\raggedright\arraybackslash}p{.52\linewidth}>{\raggedright\arraybackslash}p{.10\linewidth}>{\raggedright\arraybackslash}p{.12\linewidth}@{}}
+\caption{Functional requirements specification (FYP-1 delivered and FYP-2 planned).}\label{tab:fr-spec}\\
+\toprule ID & Module & Requirement Specification & Priority & Verification\\\midrule\endfirsthead
+\toprule ID & Module & Requirement Specification (continued) & Priority & Verification\\\midrule\endhead
+FR-1.1 & M1 & The system shall ingest all Python files in a repository, skip unreadable or unparseable files with explicit reporting, and continue without crashing. & Must & TC-02, TC-03\\
+FR-1.2 & M1 & The system shall extract module, class, function, and field nodes with dual byte/character spans and containment, definition, import, inheritance, and call edges resolved in C3 order. & Must & TC-04, TC-10\\
+FR-1.3 & M1 & The system shall classify every call edge as \texttt{resolved}, \texttt{ambiguous} (retaining all candidates), or \texttt{unresolved}. & Must & TC-04, M1 suite\\
+FR-1.4 & M1 & The system shall return the innermost function or class node containing any specified file path and line number. & Must & M1 suite\\
+FR-1.5 & M1 & The system shall serialize graphs in deterministic canonical order so repeated builds of identical source produce identical SHA-256 hashes. & Must & TC-01\\
+FR-2.1 & M2 & The system shall exclude test files and external placeholder nodes prior to issue-to-code ranking. & Must & TC-05\\
+FR-2.2 & M2 & The system shall strip issue boilerplate and score code elements across name, qualified name, docstring, and source fields using BM25F. & Must & M2 suite\\
+FR-2.3 & M2 & The system shall combine lexical, Personalized PageRank ($\alpha{=}0.85$), file-prior, and explicit-mention rankings via Reciprocal Rank Fusion ($k{=}60$). & Must & TC-06, TC-07\\
+FR-2.4 & M2 & The system shall reject empty graphs, zero-seed queries, or invalid limits with exit code 2 and a single-line diagnostic. & Must & CLI suite\\
+FR-2.5 & M2 & The system shall compute File@1, File@10, and function MRR with bootstrap confidence intervals on labelled diagnostic issues. & Must & Table~\ref{tab:e1-issues}\\
+FR-2.6 & M2 & The system shall provide \texttt{search\_entity} using a four-level exact-to-BM25 cascade over identifiers, signatures, docstrings, and source. & Must & TC-08\\
+FR-2.7 & M2 & The system shall provide \texttt{traverse\_graph} supporting directed 1--2 hop traversal with optional edge-type filtering. & Must & TC-09\\
+FR-3 & M2 & \textit{(Retired)} Prompt-injected context assembly; replaced by FR-2.6/FR-2.7 in agent runs (Table~\ref{tab:changes}); packer retained as CLI tool. & Retired & NFR-4, TC-10\\
+FR-4.1 & M3 & The system shall provide \texttt{readCode} and \texttt{editCode} (insert, replace, remove) with pre-write compilation checks, BOM/newline preservation, and atomic writes; legacy \texttt{str\_replace\_editor} additionally enforces sibling scope checks. & Must & TC-11--15\\
+FR-4.2 & M3 & The system shall execute repository tests inside a network-disabled Docker container with memory/CPU/time caps and report \texttt{unavailable} if Docker is absent. & Must & TC-16\\
+FR-7.1 & M5 & The harness shall evaluate four tool configurations under identical prompts in rotating Latin-square task order. & Must & TC-18, TC-19\\
+FR-7.2 & M5 & The harness shall support multi-seed replication and archive full conversation traces, grades, and deterministic statistics. & Must & TC-20, Sec.~\ref{sec:acceptance}\\
+FR-7.3 & CI & The pipeline shall execute Ruff lint/format, Pyright type checking, and pytest automatically on every push. & Must & Sec.~\ref{sec:test-results}\\
+FR-5.1--5.3 & M4 (FYP-2) & The system shall parse failing test tracebacks, map frames via FR-1.4, attach graph context and local state, and cap repair iterations at three. & Should & FYP-2\\
+FR-6.1--6.3 & M5 (FYP-2) & The system shall enhance \texttt{editCode} selectors and scope guards, execute the scaled $2^3$ study with placebo controls, and package CLI/MCP releases. & Should & FYP-2\\\bottomrule
+\end{longtable}}
 
 \section{Non-Functional Requirements}
 \subsection{Reliability}
-\textbf{NFR-2 (Reproducibility).} Repeated graph builds produce identical files; dependencies are locked in \path{uv.lock}; all statistics in this report are recomputed by one script from the saved run logs. \textit{Status: met.}
+\textit{NFR-2 (Reproducibility).} Repeated graph builds produce byte-identical output; package versions are locked in \texttt{uv.lock}; all reported statistics are deterministically recomputed from archived run logs. \textit{Status: met.}
 
-\textbf{NFR-6 (Code quality).} Zero lint, formatting and type errors, and a passing test suite on every pushed change. \textit{Status: met (Section~\ref{sec:test-results}).}
+\textit{NFR-6 (Code quality).} Continuous integration enforces zero lint errors, zero formatting diffs, zero static type errors, and a passing test suite on every push. \textit{Status: met (Section~\ref{sec:test-results}).}
 
 \subsection{Usability}
-Every command prints a one-line \texttt{error:} message and exits with code 2 on invalid input, instead of a Python traceback. Graphs can be viewed in a self-contained HTML page. \textit{Status: met (21 command-line error tests).}
+\textit{NFR-7 (CLI clarity and visualization).} Invalid CLI inputs exit with status code 2 and a one-line \texttt{error:} diagnostic rather than raw Python tracebacks; code graphs export to a standalone browser viewer. \textit{Status: met (21 CLI error tests).}
 
 \subsection{Performance}
-\textbf{NFR-1 (Graph build time).} Target in the Software Requirements Specification: under 0.2\,s for Requests (37 files) and under 1.5\,s for qutebrowser (419 files). \textit{Status: met for Requests, not met for qutebrowser.} A full build (reading, parsing and constructing the graph) takes 0.18--0.19\,s for Requests and 2.9--3.5\,s for qutebrowser on a laptop with an Intel Core i5-1235U processor and 16\,GB memory (Section~\ref{sec:test-results}). Before a defect fix in Final-1 (Section~\ref{sec:defects}) the same builds took 1.1--1.6\,s and 9.0--9.3\,s. The earlier figures of 0.081\,s and 0.907\,s were measured on an earlier version of M1 and counted only the graph construction step. The qutebrowser build remains an open item (Section~\ref{sec:defects}).
+\textit{NFR-1 (Graph build time).} Target: under 0.2\,s for Requests (37 files) and under 1.5\,s for qutebrowser (419 files). \textit{Status: met for Requests (0.18--0.19\,s), not met for qutebrowser (2.9--3.5\,s).} Measurements cover full end-to-end ingestion, parsing, and graph construction on an Intel Core i5-1235U laptop with 16\,GB RAM (Section~\ref{sec:test-results}). Mid-1 figures (0.081\,s and 0.907\,s) measured graph construction alone; caching per-file line offsets reduced full build times from 1.1--1.6\,s and 9.0--9.3\,s with byte-identical output. Closing the remaining qutebrowser gap is an open S3 item (Section~\ref{sec:defects}).
 
-\textbf{NFR-5 (Localization quality).} File@1 $\geq 2/3$ and function Mean Reciprocal Rank $\geq 0.50$ on the ten Requests diagnostic issues. \textit{Status: met} (File@1 = 0.70, MRR = 0.512).
+\textit{NFR-5 (Localization quality).} File@1 $\geq 2/3$ and function Mean Reciprocal Rank $\geq 0.50$ on the ten Requests diagnostic issues. \textit{Status: met} (File@1 = 0.70, MRR = 0.512).
 
-\textbf{NFR-4 (Token accounting).} Context size is counted with the serving model's own tokenizer when it is available. \textit{Status: met.}
+\textit{NFR-4 (Context budget and token accounting).} The standalone context packer enforces its token limit strictly using the serving model's tokenizer whenever available. \textit{Status: met.}
 
 \subsection{Security}
-\textbf{NFR-3 (Isolation).} No commercial model service is used and no source code leaves the machine. Agent patches and tests run only in containers with networking disabled. \textit{Status: met.}
+\textit{NFR-3 (Isolation).} All inference runs locally with zero commercial API calls or external source transmission; agent patches and test suites run strictly inside network-disabled containers. \textit{Status: met.}
 
 \section{Acceptance Criteria}
 \begin{enumerate}

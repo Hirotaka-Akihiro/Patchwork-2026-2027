@@ -1,40 +1,58 @@
 \chapter{Additional Design Diagrams}
 \label{app:diagrams}
 
-Figure~\ref{fig:rank-sequence} shows the internal steps of ranking code for an issue (UC-2).
+Figure~\ref{fig:rank-sequence} shows the internal sequence of ranking code units for an issue (UC-2).
 
-\begin{figure}[H]\centering
+\begin{figure}[htbp]\centering
 \resizebox{\linewidth}{!}{%
-\begin{tikzpicture}[font=\footnotesize]
-\foreach \x/\n/\l in {0/cli/:CLI,3.6/seeds/:Seed extraction,7.2/rank/:Ranker,10.8/graph/:Graph}{
-  \node[box,align=center,minimum height=0.7cm,anchor=north] (\n) at (\x,0.35) {\l};
-  \draw[dashed] (\n.south) -- ++(0,-6.4);
+\begin{tikzpicture}[font=\scriptsize]
+% Sequence frame
+\draw[thick] (-1.35,0.90) rectangle (12.65,-6.95);
+\draw[thick,fill=gray!8] (-1.35,0.90) -- (2.95,0.90) -- (2.95,0.55) -- (2.70,0.40) -- (-1.35,0.40) -- cycle;
+\node[anchor=west,font=\scriptsize\bfseries] at (-1.25,0.65) {sd \, Rank Code for Issue};
+% Lifelines
+\foreach \x/\n/\l in {0/cli/\underline{:CLI},3.7/seeds/\underline{:SeedExtractor},7.4/rank/\underline{:Ranker},11.1/graph/\underline{:Graph}}{
+  \node[umlobj,minimum width=2.1cm] (\n) at (\x,-0.15) {\l};
+  \draw[dashed,gray!80] (\n.south) -- (\x,-6.65);
 }
-\draw[arr] (0,-0.9) -- node[above]{load(graph.json)} (10.8,-0.9);
-\draw[darr] (10.8,-1.5) -- node[above]{graph without tests} (0,-1.5);
-\draw[arr] (0,-2.2) -- node[above]{seeds(issue text)} (3.6,-2.2);
-\draw[darr] (3.6,-2.8) -- node[above]{scored start nodes} (0,-2.8);
-\draw[arr] (0,-3.5) -- node[above,pos=0.25]{rank(seeds, k)} (7.2,-3.5);
-\draw[arr] (7.2,-4.0) -- node[above]{links} (10.8,-4.0);
-\draw[arr] (7.2,-4.5) -- ++(0.6,0) |- node[right,pos=0.25,align=left]{PageRank, file and\\mention ranks, fusion} (7.2,-5.3);
-\draw[darr] (7.2,-5.9) -- node[above,pos=0.25]{top-$k$ nodes with scores} (0,-5.9);
+% Activation bars
+\node[umlact,minimum height=5.55cm] at (0,-3.75) {};
+\node[umlact,minimum height=0.80cm] at (11.1,-1.40) {};
+\node[umlact,minimum height=0.80cm] at (3.7,-2.75) {};
+\node[umlact,minimum height=2.55cm] at (7.4,-5.00) {};
+\node[umlact,minimum height=0.60cm] at (11.1,-4.25) {};
+\node[umlact,minimum height=0.75cm] at (7.53,-5.15) {};
+% Messages (sync filled triangle, return open dashed)
+\draw[umlsync] (0.13,-1.05) -- node[above,pos=0.18]{1: load(graph.json)} (10.97,-1.05);
+\draw[umlopen] (10.97,-1.75) -- node[above,pos=0.82]{graph (test files excluded)} (0.13,-1.75);
+\draw[umlsync] (0.13,-2.40) -- node[above]{2: map\_seeds(issue\_text)} (3.57,-2.40);
+\draw[umlopen] (3.57,-3.10) -- node[above]{scored seed nodes} (0.13,-3.10);
+\draw[umlsync] (0.13,-3.75) -- node[above,pos=0.25]{3: rank(seeds, k=15)} (7.27,-3.75);
+\draw[umlsync] (7.53,-4.02) -- node[above]{adjacency()} (10.97,-4.02);
+\draw[umlopen] (10.97,-4.48) -- node[above]{call/contain links} (7.53,-4.48);
+\draw[umlsync] (7.53,-4.80) -- ++(0.70,0) |- node[right,pos=0.25,align=left]{seeded PPR, file \&\\mention channels, RRF} (7.66,-5.50);
+\draw[umlopen] (7.27,-6.20) -- node[above,pos=0.75]{top-$k$ nodes with scores} (0.13,-6.20);
 \end{tikzpicture}}
-\caption{Sequence diagram of ranking code for an issue.}\label{fig:rank-sequence}
+\caption{Sequence diagram of ranking code for an issue (UC-2).}\label{fig:rank-sequence}
 \end{figure}
 
-Figures~\ref{fig:ui-build}--\ref{fig:ui-results} show the remaining screens of the web front end (Section~\ref{sec:web-frontend}).
+Figures~\ref{fig:ui-build-runs} and~\ref{fig:ui-results} show the remaining screens of the web front end (Section~\ref{sec:web-frontend}).
 
-\begin{figure}[H]\centering
-\includegraphics[width=\linewidth]{figures/ui-build.png}
-\caption{Front end, step 1: the code graph of the sample repository built by M1.}\label{fig:ui-build}
+\begin{figure}[htbp]\centering
+\begin{subfigure}[t]{0.48\linewidth}\centering
+  \includegraphics[width=\linewidth]{figures/ui-build.png}
+  \caption{Step 1: code graph built by M1.}
+  \label{fig:ui-build}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.48\linewidth}\centering
+  \includegraphics[width=\linewidth]{figures/ui-runs.png}
+  \caption{Recorded agent run replay.}
+  \label{fig:ui-runs}
+\end{subfigure}
+\caption{Web front end: interactive M1 graph view and recorded trajectory replay.}\label{fig:ui-build-runs}
 \end{figure}
 
-\begin{figure}[H]\centering
-\includegraphics[width=\linewidth]{figures/ui-runs.png}
-\caption{Front end: a recorded agent run replayed from the experiment's saved log.}\label{fig:ui-runs}
-\end{figure}
-
-\begin{figure}[H]\centering
-\includegraphics[width=\linewidth]{figures/ui-results.png}
-\caption{Front end: recorded experiment results.}\label{fig:ui-results}
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.78\linewidth]{figures/ui-results.png}
+\caption{Web front end: summary of the 336-run recorded factorial evaluation.}\label{fig:ui-results}
 \end{figure}

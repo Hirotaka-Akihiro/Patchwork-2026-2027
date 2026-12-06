@@ -1,14 +1,17 @@
-\chapter{Action Register}
+\chapter{Action Register (Form 10)}
 \label{app:action-register}
 
-\begin{longtable}{@{}p{.07\linewidth}p{.22\linewidth}p{.45\linewidth}p{.18\linewidth}@{}}
-\caption{Action register (proposal defense and Mid-1 review).}\label{tab:action-register}\\
-\toprule ID & Action & Response and evidence & Status (owner)\\\midrule\endfirsthead
-\toprule ID & Action & Response and evidence & Status (owner)\\\midrule\endhead
-P1 & Discuss paid benchmark tools and model services with the supervisor; avoid unbudgeted costs & No paid service is used. The model (Qwen3.8-27B) runs on a local RTX 3090 through vLLM; all libraries are open source (Table~\ref{tab:dependencies}). & Closed (M.~Abdullah Ali)\\
-P2 & Use defined accuracy metrics and an explicit evaluation protocol & Localization: File@1, File@10 and Mean Reciprocal Rank with bootstrap intervals (Table~\ref{tab:e1-issues}). Repair: share of tasks resolved by the tasks' own tests, three seeds, planned statistical analysis fixed before the runs (Section~\ref{sec:acceptance}). & Closed (M.~Ibrahim Kiani)\\
-P3 & Compare against existing agents and baselines in a structured way & Controlled comparison of a shell-only agent with three tool configurations on the same tasks, model and prompt; tool designs follow LocAgent and CodeStruct (Section~\ref{sec:acceptance}). The three-factor comparison follows in FYP-2. & Closed for FYP-1 (M.~Abdullah Aamir)\\
-M1-A & Use simpler language that an outside reader can follow & Report rewritten in plain language; each module introduced by what it does; terms defined on first use and in the List of Abbreviations. & Closed (all)\\
-M1-B & Revise the diagrams & Design diagrams redrawn (Chapter~\ref{ch:design}); explanatory diagrams added in Chapters~\ref{ch:introduction}--\ref{ch:fyp2-plan}. & Closed (all)\\
-M1-C & Add examples & Worked examples for M1 and M2 (Section~\ref{sec:it1-demo}) and for the M2 graph tools and M3 editor (Section~\ref{sec:it2-demo}); example agent runs (Section~\ref{sec:acceptance}). & Closed (all)\\\bottomrule
-\end{longtable}
+Table~\ref{tab:action-register} records all actions raised at the Proposal Defense and Mid-1 Review, together with their assigned owners, completion status, and verifying evidence.
+
+{\scriptsize\setlength{\tabcolsep}{2.4pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{.065\linewidth}>{\raggedright\arraybackslash}p{.09\linewidth}>{\raggedright\arraybackslash}p{.185\linewidth}>{\raggedright\arraybackslash}p{.11\linewidth}>{\raggedright\arraybackslash}p{.07\linewidth}>{\raggedright\arraybackslash}p{.06\linewidth}>{\raggedright\arraybackslash}p{.19\linewidth}>{\raggedright\arraybackslash}p{.09\linewidth}@{}}
+\caption{Form 10 --- Panel Action Register (Proposal Defense and Mid-1 Review).}\label{tab:action-register}\\
+\toprule ID & Raised at & Required Action & Owner & Due by & Status & Evidence Note & Panel Status\\\midrule\endfirsthead
+\toprule ID & Raised at & Required Action & Owner & Due by & Status & Evidence Note & Panel Status\\\midrule\endhead
+P1 & Proposal (26 Sep) & Avoid unbudgeted paid model/benchmark costs & M.~Abdullah Ali & Mid-1 & Done & Local vLLM + RTX~3090; OSS stack (Table~\ref{tab:dependencies}) & Accepted\\
+P2 & Proposal (26 Sep) & Use defined accuracy metrics and explicit protocol & M.~Ibrahim Kiani & Final-1 & Done & File@k/MRR CIs (Ch.~\ref{ch:iteration1}); 336-run protocol (Sec.~\ref{sec:acceptance}) & Pending panel\\
+P3 & Proposal (26 Sep) & Structured comparison against baselines & M.~Abdullah Aamir & Final-1 & Done & 2$\times$2 factorial vs.\ shell baseline (Sec.~\ref{sec:acceptance}); 2$^3$ in FYP-2 & Pending panel\\
+M1-A & Mid-1 (19 Oct) & Use plain, committee-readable language & All & Final-1 & Done & Jargon removed; terms glossed in Abbreviations & Pending panel\\
+M1-B & Mid-1 (19 Oct) & Revise design diagrams for clarity and notation & All & Final-1 & Done & Full UML~2.5.1 / DFD redraw (Ch.~\ref{ch:design}, App.~\ref{app:diagrams}) & Pending panel\\
+M1-C & Mid-1 (19 Oct) & Add concrete worked examples per module & All & Final-1 & Done & Worked M1--M3 examples (Secs.~\ref{sec:it1-demo}, \ref{sec:it2-demo}) & Pending panel\\\bottomrule
+\end{longtable}}

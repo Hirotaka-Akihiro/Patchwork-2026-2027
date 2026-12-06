@@ -21,7 +21,7 @@ UC-3 (search the graph), UC-4 (follow graph links), UC-5 (apply a guarded edit) 
 
 \textbf{Experiment design.} The experiment has two factors, each switched on or off: \textit{Graph Tools} (\texttt{search\_entity} and \texttt{traverse\_graph}) and \textit{Guarded Editing} (\texttt{readCode} and \texttt{editCode}). This gives four configurations (Figure~\ref{fig:arms}). All four always have the \texttt{bash} shell tool, and all four receive exactly the same prompt. The only difference between them is the list of tools the model is told about.
 
-\begin{figure}[H]\centering
+\begin{figure}[htbp]\centering
 \input{tikz/factorial}
 \caption{The four experimental configurations and the tools each one receives.}\label{fig:arms}
 \end{figure}
@@ -70,7 +70,7 @@ uv run python scripts/final1_report_numbers.py
 
 \textbf{Task selection.} Tasks come from the March 2026 release of SWE-rebench (110 tasks)~\cite{swerebench2025}. Candidates were filtered without looking at any agent result: at least two files changed by the reference fix, at least one target test, at most 400 existing tests, and one task per repository, ordered newest first. Each candidate was admitted only if the reference fix passes its tests in the local environment. Of the first 34 candidates, 6 failed this check and 28 were admitted (Figure~\ref{fig:task-selection}).
 
-\begin{figure}[H]\centering
+\begin{figure}[htbp]\centering
 \input{tikz/task-selection}
 \caption{How the 28 tasks were selected. No agent result was used.}\label{fig:task-selection}
 \end{figure}
@@ -81,9 +81,9 @@ uv run python scripts/final1_report_numbers.py
 
 \section{Algorithms and Technical Decisions}
 \label{sec:it2-alg}
-\begin{figure}[H]\centering
+\begin{figure}[htbp]\centering
 \input{tikz/edit-flow}
-\caption{Checks inside one \texttt{editCode} call. Every rejection leaves the file unchanged.}\label{fig:edit-flow}
+\caption{UML activity diagram of validation checks inside one \texttt{editCode} call. Every rejection leaves the file unchanged and terminates cleanly.}\label{fig:edit-flow}
 \end{figure}
 
 \textbf{What the compile check does not catch.} \texttt{editCode} follows CodeStruct's editing algorithm, which checks syntax only. A change can be valid Python and still damage the file: replacing a class header with an \texttt{if} statement, for example, compiles but moves the class's other methods into the \texttt{if} block. M3 already contains a scope check for this case, used by its earlier edit command (TC-15), but \texttt{editCode} does not apply it. Applying it to \texttt{editCode} is planned for FYP-2.
@@ -134,28 +134,32 @@ Applied replace to calculate_total in pricing.py (lines 1-2)
 
 \subsection{Web-Based Front End}
 \label{sec:web-frontend}
-The FYP-1 system is deployed as a web-based front end that shows the system being run. It runs in a Docker container on a local laptop (\path{web/}; setup in Appendix~\ref{app:setup}). Its four live steps call the same functions as the command-line tools and the agent tools, on a working copy of a sample repository, and each result shows how long it took on the machine:
+The FYP-1 system is deployed as a containerized local web front end (setup in Appendix~\ref{app:setup}). Its four live steps invoke the exact M1, M2, M3, and Docker sandbox modules on a working copy of a sample repository and report local wall-clock execution time:
 \begin{enumerate}
 \item \textbf{Build the code graph:} runs M1 and shows the counts of nodes and links and the graph itself.
 \item \textbf{Find the code for an issue:} runs the M2 ranker on an issue typed on the page, highlights the ranked code in the graph, and runs \texttt{search\_entity} and \texttt{traverse\_graph}.
 \item \textbf{Edit with safety checks:} the user chooses a file and a function from lists, and then one of three things an agent might send to \texttt{editCode}: the function with one closing bracket missing, a line of code where the function's name should be (the most common agent mistake in the experiment), or the correct fix. The first two are rejected with the file unchanged; the fix is applied and shown as a diff. The page also shows exactly what was sent.
 \item \textbf{Run the tests in isolation:} runs the sample repository's tests in the Docker sandbox, before and after the fix.
 \end{enumerate}
-Two further pages, marked ``Recorded'', replay agent runs from the experiment's saved logs and show the experiment results. The sample repository, a small shop package, contains a real bug: its discount function multiplies by the discount rate instead of subtracting it, so three of its four tests fail until the fix is applied. Figures~\ref{fig:ui-find}--\ref{fig:ui-edit-fix} show the front end; further screens are in Appendix~\ref{app:diagrams}.
+Two further pages, marked ``Recorded'', replay agent runs from the experiment's saved logs and show the experiment results. The sample repository, a small shop package, contains a real bug: its discount function multiplies by the discount rate instead of subtracting it, so three of its four tests fail until the fix is applied. Figures~\ref{fig:ui-find} and~\ref{fig:ui-edit-pair} show the core live workflow; additional screens appear in Appendix~\ref{app:diagrams}.
 
-\begin{figure}[H]\centering
-\includegraphics[width=\linewidth]{figures/ui-find.png}
-\caption{Front end, step 2: the ranker run on the sample issue, with the ranked code highlighted in the graph.}\label{fig:ui-find}
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.78\linewidth]{figures/ui-find.png}
+\caption{Web front end, step 2: M2 issue ranking with top-ranked units highlighted in the code graph.}\label{fig:ui-find}
 \end{figure}
 
-\begin{figure}[H]\centering
-\includegraphics[width=\linewidth]{figures/ui-edit-broken.png}
-\caption{Front end, step 3: an edit with a missing bracket is rejected and the file is left unchanged.}\label{fig:ui-edit-broken}
-\end{figure}
-
-\begin{figure}[H]\centering
-\includegraphics[width=\linewidth]{figures/ui-edit-fix.png}
-\caption{Front end, step 3: the correct fix is applied and the change is shown as a diff.}\label{fig:ui-edit-fix}
+\begin{figure}[htbp]\centering
+\begin{subfigure}[t]{0.48\linewidth}\centering
+  \includegraphics[width=\linewidth]{figures/ui-edit-broken.png}
+  \caption{Malformed edit rejected; file unchanged.}
+  \label{fig:ui-edit-broken}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.48\linewidth}\centering
+  \includegraphics[width=\linewidth]{figures/ui-edit-fix.png}
+  \caption{Valid fix applied and shown as a unified diff.}
+  \label{fig:ui-edit-fix}
+\end{subfigure}
+\caption{Web front end, step 3: guarded editing rejecting broken syntax and applying a valid fix.}\label{fig:ui-edit-pair}
 \end{figure}
 
 \section{Iteration Outcome}

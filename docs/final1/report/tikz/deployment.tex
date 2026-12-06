@@ -1,0 +1,17 @@
+% Deployment (UML-style nodes) during an experiment.
+\begin{tikzpicture}[font=\small,node distance=5mm]
+\node[box,text width=3.3cm] (vllm) {\textbf{vLLM server}\\Qwen3.8-27B (4-bit)\\HTTP interface};
+\node[box,text width=3.3cm,right=8mm of vllm] (agentp) {\textbf{Agent runner}\\mini-swe-agent loop\\+ harness};
+\node[box,text width=3.3cm,below=of agentp] (worker) {\textbf{Tool worker}\\M2 graph tools\\M3 \texttt{readCode}/\texttt{editCode}};
+\node[box,text width=3.3cm,below=of vllm] (gpu) {RTX 3090 GPU\\24\,GB memory};
+\node[box,text width=3.6cm,below=14mm of worker] (task) {\textbf{Task container}\\SWE-rebench image\\repository + tests\\tool client (\texttt{/pw})};
+\node[font=\scriptsize,align=left,right=2mm of task] {no network\\4\,GB memory\\2 CPUs};
+\begin{scope}[on background layer]
+\node[node3d,fit=(vllm)(agentp)(worker)(gpu),inner sep=9pt,label={[font=\small\bfseries]above:Project workstation (Docker host)}] (ws) {};
+\node[node3d,fit=(task),inner sep=6pt,label={[font=\scriptsize]below:Docker container (one per run)}] {};
+\end{scope}
+\draw[arr] (agentp) -- node[above,font=\scriptsize]{HTTP} (vllm);
+\draw[arr] (vllm) -- (gpu);
+\draw[arr] (agentp.south east) to[out=-30,in=30] node[right,font=\scriptsize,align=left]{bash via\\docker exec} (task.north east);
+\draw[arr,<->] (task.north) -- node[left,font=\scriptsize]{shared /pw folder} (worker.south);
+\end{tikzpicture}

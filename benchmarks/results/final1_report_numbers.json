@@ -1,0 +1,385 @@
+{
+  "generated_by": "scripts/final1_report_numbers.py",
+  "protocol": {
+    "n_runs": 336,
+    "n_instances": 28,
+    "seeds": [
+      "42",
+      "43",
+      "44"
+    ],
+    "distinct_system_prompts": 1,
+    "system_prompt_lines": 3,
+    "cells_with_differing_task_prompt": 0,
+    "runs_with_injected_repository_context": 0,
+    "temperature": 1.0,
+    "top_p": 0.95,
+    "top_k": 20,
+    "max_tokens_per_turn": 16384,
+    "step_limit": 50
+  },
+  "arms": {
+    "A1_react": {
+      "per_seed_resolved": {
+        "42": 13,
+        "43": 11,
+        "44": 16
+      },
+      "pooled_resolved": 40,
+      "pooled_rate_pct": 47.6,
+      "wilson95_pct_independent_runs": [
+        37.3,
+        58.2
+      ],
+      "task_cluster_bootstrap95_pct": [
+        33.3,
+        61.9
+      ],
+      "icc1": 0.393,
+      "tasks_with_mixed_outcome_across_seeds": 13,
+      "majority_resolved_tasks": 13,
+      "step_limit_hits": 34,
+      "mean_steps": 38.3,
+      "mean_total_tokens": 951236,
+      "shell_calls_per_run": 43.3,
+      "search_entity_calls_per_run": 0,
+      "runs_using_search_entity": 0,
+      "traverse_graph_calls": 0,
+      "runs_using_editCode": 0,
+      "token_change_vs_baseline_pct": 0.0
+    },
+    "A2_context": {
+      "per_seed_resolved": {
+        "42": 14,
+        "43": 20,
+        "44": 12
+      },
+      "pooled_resolved": 46,
+      "pooled_rate_pct": 54.8,
+      "wilson95_pct_independent_runs": [
+        44.1,
+        65.0
+      ],
+      "task_cluster_bootstrap95_pct": [
+        39.3,
+        69.0
+      ],
+      "icc1": 0.484,
+      "tasks_with_mixed_outcome_across_seeds": 11,
+      "majority_resolved_tasks": 17,
+      "step_limit_hits": 32,
+      "mean_steps": 39.0,
+      "mean_total_tokens": 1010811,
+      "shell_calls_per_run": 42.9,
+      "search_entity_calls_per_run": 0.54,
+      "runs_using_search_entity": 41,
+      "traverse_graph_calls": 1,
+      "runs_using_editCode": 0,
+      "token_change_vs_baseline_pct": 6.3
+    },
+    "A3_edit": {
+      "per_seed_resolved": {
+        "42": 12,
+        "43": 12,
+        "44": 13
+      },
+      "pooled_resolved": 37,
+      "pooled_rate_pct": 44.0,
+      "wilson95_pct_independent_runs": [
+        33.9,
+        54.7
+      ],
+      "task_cluster_bootstrap95_pct": [
+        28.6,
+        60.7
+      ],
+      "icc1": 0.624,
+      "tasks_with_mixed_outcome_across_seeds": 8,
+      "majority_resolved_tasks": 13,
+      "step_limit_hits": 40,
+      "mean_steps": 41.0,
+      "mean_total_tokens": 1074750,
+      "shell_calls_per_run": 37.2,
+      "search_entity_calls_per_run": 0,
+      "runs_using_search_entity": 0,
+      "traverse_graph_calls": 0,
+      "runs_using_editCode": 73,
+      "token_change_vs_baseline_pct": 13.0
+    },
+    "A4_full": {
+      "per_seed_resolved": {
+        "42": 17,
+        "43": 15,
+        "44": 14
+      },
+      "pooled_resolved": 46,
+      "pooled_rate_pct": 54.8,
+      "wilson95_pct_independent_runs": [
+        44.1,
+        65.0
+      ],
+      "task_cluster_bootstrap95_pct": [
+        39.3,
+        69.0
+      ],
+      "icc1": 0.484,
+      "tasks_with_mixed_outcome_across_seeds": 11,
+      "majority_resolved_tasks": 15,
+      "step_limit_hits": 33,
+      "mean_steps": 40.2,
+      "mean_total_tokens": 1136140,
+      "shell_calls_per_run": 35.5,
+      "search_entity_calls_per_run": 0.61,
+      "runs_using_search_entity": 43,
+      "traverse_graph_calls": 0,
+      "runs_using_editCode": 71,
+      "token_change_vs_baseline_pct": 19.4
+    }
+  },
+  "termination": {
+    "exit_status_counts": {
+      "Submitted": 185,
+      "LimitsExceeded": 139,
+      "RepeatedFormatError": 12
+    },
+    "resolved_total": 169,
+    "resolved_after_step_limit": 55,
+    "resolved_after_format_errors": 6,
+    "mean_run_minutes": 6.2,
+    "total_run_hours": 34.7
+  },
+  "factorial": {
+    "graph_tools_main": {
+      "estimate_pp": 8.9,
+      "task_cluster_bootstrap95_pp": [
+        4.2,
+        14.3
+      ],
+      "tasks_favouring": 13,
+      "tasks_against": 2,
+      "tasks_tied": 13,
+      "sign_test_p": 0.0074,
+      "task_permutation_p": 0.005,
+      "per_seed": {
+        "42": {
+          "estimate_pp": 10.7,
+          "ci95_pp": [
+            -1.0,
+            22.4
+          ]
+        },
+        "43": {
+          "estimate_pp": 21.4,
+          "ci95_pp": [
+            10.8,
+            32.0
+          ]
+        },
+        "44": {
+          "estimate_pp": -5.4,
+          "ci95_pp": [
+            -17.0,
+            6.3
+          ]
+        }
+      },
+      "seed_heterogeneity_Q": 11.15,
+      "seed_heterogeneity_p": 0.0038,
+      "seed_level_t": 1.15,
+      "seed_level_p": 0.37,
+      "mde80_task_level_pp": 7.4
+    },
+    "guarded_editing_main": {
+      "estimate_pp": -1.8,
+      "task_cluster_bootstrap95_pp": [
+        -10.1,
+        6.0
+      ],
+      "tasks_favouring": 8,
+      "tasks_against": 10,
+      "tasks_tied": 10,
+      "sign_test_p": 0.8145,
+      "task_permutation_p": 0.774,
+      "per_seed": {
+        "42": {
+          "estimate_pp": 3.6,
+          "ci95_pp": [
+            -10.6,
+            17.8
+          ]
+        },
+        "43": {
+          "estimate_pp": -7.1,
+          "ci95_pp": [
+            -22.0,
+            7.7
+          ]
+        },
+        "44": {
+          "estimate_pp": -1.8,
+          "ci95_pp": [
+            -13.6,
+            10.0
+          ]
+        }
+      },
+      "seed_heterogeneity_Q": 1.04,
+      "seed_heterogeneity_p": 0.5934,
+      "seed_level_t": -0.58,
+      "seed_level_p": 0.622,
+      "mde80_task_level_pp": 11.6
+    },
+    "interaction": {
+      "estimate_pp": 1.8,
+      "task_cluster_bootstrap95_pp": [
+        -5.4,
+        8.9
+      ]
+    },
+    "full_vs_baseline": {
+      "estimate_pp": 7.1,
+      "task_cluster_bootstrap95_pp": [
+        -3.6,
+        17.9
+      ]
+    }
+  },
+  "mcnemar_majority": {
+    "A2_context vs A1_react": {
+      "first_wins": 6,
+      "second_wins": 2,
+      "p": 0.2891,
+      "p_bh": 0.825
+    },
+    "A2_context vs A3_edit": {
+      "first_wins": 4,
+      "second_wins": 0,
+      "p": 0.125,
+      "p_bh": 0.75
+    },
+    "A3_edit vs A1_react": {
+      "first_wins": 3,
+      "second_wins": 3,
+      "p": 1.0,
+      "p_bh": 1.0
+    },
+    "A4_full vs A1_react": {
+      "first_wins": 4,
+      "second_wins": 2,
+      "p": 0.6875,
+      "p_bh": 0.825
+    },
+    "A4_full vs A2_context": {
+      "first_wins": 1,
+      "second_wins": 3,
+      "p": 0.625,
+      "p_bh": 0.825
+    },
+    "A4_full vs A3_edit": {
+      "first_wins": 3,
+      "second_wins": 1,
+      "p": 0.625,
+      "p_bh": 0.825
+    }
+  },
+  "guarded_editor": {
+    "edit_calls": 385,
+    "outcomes": {
+      "selector_not_found": 127,
+      "applied": 227,
+      "other_error": 31
+    },
+    "selector_not_found_pct": 33.0,
+    "multiline_selector_calls": 60,
+    "multiline_selector_newlines": 487,
+    "multiline_selector_outcomes": {
+      "selector_not_found": 57,
+      "other_error": 3
+    },
+    "failed_edit_calls_share_of_steps_pct": 2.3,
+    "paired_comparison": {
+      "no_editCode_use": {
+        "runs": 24,
+        "resolved_pct": 37.5,
+        "paired_no_editor_resolved_pct": 50.0,
+        "step_limit_pct": 62.5,
+        "paired_step_limit_pct": 58.3
+      },
+      "edits_without_selector_failure": {
+        "runs": 41,
+        "resolved_pct": 58.5,
+        "paired_no_editor_resolved_pct": 65.9,
+        "step_limit_pct": 34.1,
+        "paired_step_limit_pct": 34.1
+      },
+      "edits_with_selector_failure": {
+        "runs": 103,
+        "resolved_pct": 48.5,
+        "paired_no_editor_resolved_pct": 45.6,
+        "step_limit_pct": 42.7,
+        "paired_step_limit_pct": 36.9
+      }
+    }
+  },
+  "graph_tools_by_use": {
+    "search_entity_used": {
+      "runs": 84,
+      "gain_vs_paired_run_pp": 2.4
+    },
+    "search_entity_not_used": {
+      "runs": 84,
+      "gain_vs_paired_run_pp": 15.5
+    }
+  },
+  "failure_analysis": {
+    "definition": "needed files = non-test files changed by every resolved run of the task; tasks with no resolved run are counted separately",
+    "tasks_with_needed_files": 24,
+    "failed_runs": 167,
+    "failed_by_category": {
+      "changed_all_needed_files": 87,
+      "missed_a_needed_file": 17,
+      "no_code_change": 15,
+      "task_never_resolved": 48
+    },
+    "missed_a_needed_file_by_arm": {
+      "A1_react": {
+        "missed": 4,
+        "failed_runs_with_a_code_change": 27
+      },
+      "A2_context": {
+        "missed": 5,
+        "failed_runs_with_a_code_change": 24
+      },
+      "A3_edit": {
+        "missed": 5,
+        "failed_runs_with_a_code_change": 29
+      },
+      "A4_full": {
+        "missed": 3,
+        "failed_runs_with_a_code_change": 24
+      }
+    },
+    "first_step_naming_a_needed_file": {
+      "A1_react": {
+        "median": 3.0,
+        "runs": 72,
+        "never": 0
+      },
+      "A2_context": {
+        "median": 2.0,
+        "runs": 72,
+        "never": 0
+      },
+      "A3_edit": {
+        "median": 3.0,
+        "runs": 72,
+        "never": 0
+      },
+      "A4_full": {
+        "median": 2.0,
+        "runs": 72,
+        "never": 0
+      }
+    }
+  }
+}

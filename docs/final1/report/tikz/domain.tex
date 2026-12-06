@@ -1,0 +1,19 @@
+% Domain model (UML class diagram).
+\begin{tikzpicture}[font=\footnotesize]
+\node[umlclass] (graph) at (0,0)     {\textbf{Graph}\nodepart{second}add\_node(), add\_edge()\\node\_at(path, line)\\to\_json(), sha256()};
+\node[umlclass] (node)  at (6.6,0)   {\textbf{Node}\nodepart{second}id, kind\\docstring, source};
+\node[umlclass] (edge)  at (0,-3.0)  {\textbf{Edge}\nodepart{second}src, dst, kind\\resolution, candidates};
+\node[umlclass] (span)  at (6.6,-3.0){\textbf{Span}\nodepart{second}path, start/end line\\start/end column\\start/end byte};
+\node[umlclass] (index) at (0,-5.8)  {\textbf{EntityIndex}\nodepart{second}search\_entity()\\traverse\_graph()};
+\node[umlclass] (csr)   at (6.6,-5.8){\textbf{CodeStructResult}\nodepart{second}ok, operation, path\\applied, gate\_rejected\\error\_kind, diff};
+\node[umlclass] (run)   at (0,-8.6)  {\textbf{RunRecord}\nodepart{second}instance\_id, arm, seed\\steps, exit\_status\\total\_tokens, grade};
+\node[umlclass] (sbx)   at (6.6,-8.6){\textbf{SandboxOutcome}\nodepart{second}status, pass\_count\\fail\_count, exit\_code};
+% associations
+\draw (graph.east) -- node[above,pos=0.1]{1} node[above,pos=0.9]{*} node[below]{has} (graph.east -| node.west);
+\draw (graph.south) -- node[left,pos=0.15]{1} node[left,pos=0.85]{*} node[right]{has} (edge.north);
+\draw (node.south) -- node[left,pos=0.15]{1} node[left,pos=0.85]{1} node[right]{located by} (span.north);
+\draw[darr] (edge.north east) -- node[above,sloped]{links two} (node.south west);
+\draw[darr] (index.west) -- ++(-0.4,0) |- node[left,pos=0.25]{built from} (graph.west);
+\draw[darr] (csr.north) -- node[right]{targets a unit at} (span.south);
+\draw[darr] (run.east) -- node[above]{graded with} (sbx.west);
+\end{tikzpicture}

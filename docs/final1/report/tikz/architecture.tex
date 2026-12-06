@@ -1,0 +1,35 @@
+% Architecture: tool path (top row) and experiment path (lower rows).
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[font=\small]
+% top row: tool path
+\node[store,minimum width=2.4cm] (repo)   at (0,0)     {Python\\repository};
+\node[box,minimum width=2.4cm]   (m1)     at (3.2,0)   {\textbf{M1}\\Code graph builder};
+\node[store,minimum width=2.4cm] (graph)  at (6.4,0)   {Code graph\\(JSON)};
+\node[box,minimum width=2.6cm]   (rank)   at (11.0,0)   {\textbf{M2} Ranker};
+\node[store,minimum width=2.6cm] (issue)  at (11.0,1.5) {Issue text};
+\node[box,minimum width=2.6cm]   (gtools) at (6.4,-1.7){\textbf{M2} Graph tools};
+% middle row: agent
+\node[box,minimum width=2.4cm]   (harness)at (1.4,-3.4){\textbf{M5} Harness\\tasks, tool sets};
+\node[box,minimum width=2.6cm]   (agent)  at (6.4,-3.4){Coding agent\\(model + loop)};
+\node[box,minimum width=2.6cm]   (m3)     at (11.0,-3.4){\textbf{M3} Guarded editor};
+% bottom row: grading and analysis
+\node[box,dashed,minimum width=2.4cm] (m4) at (1.4,-5.2){\textbf{M4} Trace\\diagnosis};
+\node[box,minimum width=2.6cm]   (sbx)    at (6.4,-5.2){\textbf{M3} Test sandbox\\(grading)};
+\node[store,minimum width=2.6cm] (logs)   at (11.0,-5.2){Run logs};
+\node[box,minimum width=2.6cm]   (stats)  at (11.0,-6.6){Statistics};
+% tool path
+\draw[arr] (repo) -- (m1);
+\draw[arr] (m1) -- (graph);
+\draw[arr] (graph) -- (rank);
+\draw[arr] (issue) -- (rank);
+\draw[arr] (graph) -- (gtools);
+% experiment path
+\draw[arr] (harness) -- node[above,font=\scriptsize]{task, prompt,} node[below,font=\scriptsize]{tool list} (agent);
+\draw[arr] (agent) -- node[right,font=\scriptsize]{search, follow links} (gtools);
+\draw[arr] (agent) -- node[above,font=\scriptsize]{read, edit} (m3);
+\draw[arr] (agent) -- node[right,font=\scriptsize]{final patch} (sbx);
+\draw[arr] (sbx) -- node[above,font=\scriptsize]{grade} (logs);
+\draw[arr] (logs) -- (stats);
+\draw[darr] (sbx) -- node[above,font=\scriptsize]{test failures} (m4);
+\draw[darr] (m4) -- node[above,sloped,font=\scriptsize,pos=0.3]{diagnosis} (agent);
+\end{tikzpicture}}

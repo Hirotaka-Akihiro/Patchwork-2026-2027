@@ -1,4 +1,4 @@
-# Dependency & Infrastructure Register (Final-1 Baseline)
+# Dependency & Infrastructure Register (Final-1 Baseline, Version 2.3 — 2026-12-02)
 
 - **Environment**: Python `>= 3.12` managed via `uv` (`pyproject.toml` + `uv.lock`, synced in `.venv-linux` under WSL2 Ubuntu).
 
@@ -16,7 +16,7 @@
 | `pyarrow` | `26.0.0` | `>=16.0` (dev) | Apache-2.0 | Reading `SWE-rebench 2026_03` Parquet benchmark splits | Disclosed (Form 13) |
 | `unidiff` | `1.0.1` | `>=1.0` (dev) | MIT | Unified diff parsing & patch manipulation for evaluation grading | Disclosed (Form 13) |
 | `mini-swe-agent` | `2.4.6` | `>=2.4.0` (dev) | MIT | Paired baseline agent loop & Docker environment wrapper (`benchmarks/mswea_bridge.py`) | Disclosed (Form 13) |
-| `pytest` | `9.1.1` | `>=8.0` (dev) | MIT | Automated verification runner (`505` tests) | Disclosed (Form 13) |
+| `pytest` | `9.1.1` | `>=8.0` (dev) | MIT | Automated verification runner (**`740` tests**, all passing at Final-1) | Disclosed (Form 13) |
 | `ruff` | `0.16.9` | `>=0.5` (dev) | MIT | Lint (`E,F,I,UP,B`) & code formatting gate | Disclosed (Form 13) |
 | `pyright` | `1.1.414` | `>=1.1` (dev) | MIT | Strict static type checker across `src/`, `tests/`, and `benchmarks/` | Disclosed (Form 13) |
 
@@ -27,7 +27,9 @@
 | **vLLM (`qwen3.8-27b`)** | Local RTX 3090 (`start_swarm.sh`, `MAX_LEN=150000`) | Apache-2.0 | Local agent inference & exact `/tokenize` callbacks | No external commercial inference APIs used |
 | **WSL2 Docker Engine** | `patchwork-sandbox:final1` + benchmark images | Apache-2.0 | `--network none` sandbox execution & SWE-bench grading | Isolated inside Ubuntu WSL2 daemon |
 | **SWE-bench Pro V2** | Local cached evaluation subset (`N=12`) | MIT | Held-out parity benchmark (`dual-tool-v2`) | No external runtime access required |
-| **SWE-rebench (`2026_03`)** | Frozen `N=10` subset (`pyarrow` parquet + Docker images) | Apache-2.0 | Primary Final-1 $2\times 2$ benchmark (`dual-tool-v3`) | See `docs/eval/preregistration-swe-rebench.md` |
+| **SWE-rebench (`2026_03`)** | Frozen `N=28` gold-verified subset of `nebius/SWE-rebench` (`pyarrow` parquet + Docker images) | Apache-2.0 | Canonical Final-1 `lit-4arm-v1` 4-arm 2×2 factorial benchmark (336 rollouts, k=3) | See `docs/final1/lit4arm-k3-report.md` |
 | **MiKTeX (`xelatex`)** | Windows x64 `xelatex.exe` | LPPL | Compiles `docs/final1/report/main.tex` to PDF | Required for FAST formatting compliance |
 
 > **Isolation Note:** Non-permissive copyleft test corpora (`Qutebrowser` GPLv3, `OpenLibrary` AGPLv3) are benchmark evaluation inputs only and are never linked, bundled, or redistributed in `src/patchwork/`.
+
+> **Final-1 Cleanup Note (2026-12-02, `60dd778`):** Dead module `r1_context.py` (legacy upfront-context injection path, superseded by interactive `search_entity`/`traverse_graph` navigation under `lit-4arm-v1`) was removed; no runtime or test references remain. Verified suite state: **740 pytest passed, 0 pyright errors, 0 ruff errors**.

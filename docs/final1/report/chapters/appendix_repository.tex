@@ -1,18 +1,38 @@
 \chapter{Repository and Contribution Evidence}
-\label{app:repository-evidence}
+\label{app:repository}
 
-Table~\ref{tab:audit-checks} catalogs the primary implementation, test, institutional, and evaluation artifacts supporting Final-1 (\texttt{main} through PR~\#34 \texttt{1a90959} and Final-1 package).
+\textbf{Repository:} \url{https://github.com/Hirotaka-Akihiro/Patchwork-2026-2027}
 
-\begin{longtable}{@{}p{.28\linewidth}p{.66\linewidth}@{}}
-\caption{Final-1 repository evidence and evaluation artifacts.}\label{tab:audit-checks}\\
-\toprule Artifact & Verification Invariant and Artifact Description\\\midrule\endfirsthead
-\toprule Artifact & Verification Invariant and Artifact Description\\\midrule\endhead
-Production Package & \path{src/patchwork/}: M1 (\path{m1_graph}), M2 (\path{m2_retrieval}), M3 (\path{m3_editing} + Docker sandbox), \path{cli.py}, \path{visualize.py}.\\
-Automated Test Suite & \path{tests/}: 505 passing tests (M1: 36, M2: 98, M3: 94, EvalCorpus: 113, Reporting: 22, Root integration/eval/stats/rebench/vis/CLI: 142).\\
-Final-1 Live Demo & \path{benchmarks/final1_demo.py} \& \path{docs/final1/demo/demo_walkthrough.json} + interactive \path{requests_visualizer.html}.\\
-2$\times$2 Parity Baseline & \path{benchmarks/results/final1_dual_tool_factorial.json}: 12 SWE-bench Pro V2 instances $\times$ 4 arms (48 sequential rollouts, 11/12 resolved per arm, 0 editor errors).\\
-6-Arm \texttt{SWE-rebench} Dataset & \path{benchmarks/results/final1_rebench_6arm_3seed_comparison.json}: 10 instances $\times$ 6 arms $\times$ 3 seeds (180 sequential rollouts comparing classic $E=0/1$ vs.\ visible CodeStruct $E=2$).\\
-Empirical Case Study & \path{docs/final1/case-study.md}: Trace analysis of \texttt{openlibrary-111347e}, \texttt{qutebrowser-6b320dc}, and \texttt{qutebrowser-35168ad}.\\
-Retrieval Benchmarks & \path{benchmarks/results/m2-e1.json} \& \path{docs/eval/swebench-pro-results.json} ($n=79$ held-out Qutebrowser).\\
-Versioned Governance & \path{docs/final1/}: SRS/SDS/RTM v2.2, TDHP, \texttt{rebench-analysis.md}, Form~10/12/13 disclosures, ownership map, and running AI usage log; \path{docs/mid1/} frozen at Week~8.\\\bottomrule
+\begin{longtable}{@{}p{.38\linewidth}p{.56\linewidth}@{}}
+\caption{Repository layout and evidence files.}\label{tab:repo-layout}\\
+\toprule Location & Content\\\midrule\endfirsthead
+\toprule Location & Content\\\midrule\endhead
+\path{src/patchwork/m1_graph/} & M1 code graph\\
+\path{src/patchwork/m2_retrieval/} & M2 ranking, context packing, graph tools, localization metrics\\
+\path{src/patchwork/m3_editing/} & M3 structured editor, compile check, scope check, sandbox\\
+\path{src/patchwork/cli.py}, \path{visualize.py} & Command-line interface and graph viewer\\
+\path{benchmarks/mswea_bridge.py}, \path{benchmarks/bridge/} & Agent runner and tool bridge\\
+\path{benchmarks/eval/} & Task selection, harness, grader, statistics\\
+\path{benchmarks/e1/} & Ten labelled Requests issues\\
+\path{benchmarks/results/trajs_lit4arm_n28*/} & 336 run records (\texttt{.eval.json}) and full conversations (\texttt{.traj.json})\\
+\path{benchmarks/results/final1_report_numbers.json} & Every statistic in Section~\ref{sec:acceptance}\\
+\path{benchmarks/results/final1-m1-*.json}, \path{final1-m2-e1.json} & M1 build and localization results\\
+\path{scripts/final1_report_numbers.py} & Recomputes the experiment statistics from the raw run files\\
+\path{scripts/run_lit4arm_seeds.py} & Runs the experiment for given seeds\\
+\path{tests/} & 759 automated tests\\
+\path{web/} & Web front end: server (\path{server.py}), page (\path{static/}), demo shop repository (\path{samples/shop}), Docker files\\
+\path{.github/workflows/ci.yml} & Continuous integration pipeline\\
+\path{docs/eval/preregistration-swe-rebench.md} & Task selection and analysis plan fixed before the runs\\
+\path{docs/final1/} & Final-1 specifications (requirements, design, traceability, test and handover plan, change log, disclosure)\\
+\path{docs/mid1/} & Mid-1 documents, unchanged since Mid-1\\\bottomrule
 \end{longtable}
+
+\textbf{Reproducing the reported numbers.} With the repository cloned and dependencies installed (Appendix~\ref{app:setup}):
+\begin{reportcode}{Recompute the results in this report}
+\begin{lstlisting}
+uv run python scripts/final1_report_numbers.py      # experiment statistics
+uv run patchwork m1 build benchmarks/corpora/requests --out g.json --report r.json
+uv run patchwork m2 eval --graph g.json --e1 benchmarks/e1 --out e1.json
+uv run pytest                                         # automated tests
+\end{lstlisting}
+\end{reportcode}

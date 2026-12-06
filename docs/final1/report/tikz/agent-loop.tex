@@ -1,0 +1,21 @@
+% Where each technique acts in a coding agent's work.
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[font=\small]
+\node[store,minimum width=2.0cm,minimum height=1.0cm] (issue) at (0,0) {Issue};
+\node[box,minimum width=2.6cm,minimum height=1.0cm] (find) at (3.3,0) {1. Find the\\code to change};
+\node[box,minimum width=2.6cm,minimum height=1.0cm] (edit) at (6.9,0) {2. Change\\the code};
+\node[box,minimum width=2.6cm,minimum height=1.0cm] (test) at (10.5,0) {3. Run the\\tests};
+\node[store,minimum width=2.0cm,minimum height=1.0cm] (patch) at (13.8,0) {Patch};
+\draw[arr] (issue) -- (find);
+\draw[arr] (find) -- (edit);
+\draw[arr] (edit) -- (test);
+\draw[arr] (test) -- node[above,font=\footnotesize]{pass} (patch);
+\draw[arr] (test.north) -- ++(0,0.7) -| node[above,pos=0.25,font=\footnotesize]{fail: try again} (edit.north);
+% techniques
+\node[box,dashed,minimum width=2.6cm,text width=2.6cm,font=\footnotesize] (sr) at (3.3,-2.1) {\textbf{Structural retrieval}\\code graph and search\\(M1, M2)};
+\node[box,dashed,minimum width=2.6cm,text width=2.6cm,font=\footnotesize] (ge) at (6.9,-2.1) {\textbf{Guarded editing}\\edits checked before\\writing (M3)};
+\node[box,dashed,minimum width=2.6cm,text width=2.6cm,font=\footnotesize] (tr) at (10.5,-2.1) {\textbf{Traceback repair}\\explains a failing\\test (M4, FYP-2)};
+\draw[darr] (sr) -- (find);
+\draw[darr] (ge) -- (edit);
+\draw[darr] (tr) -- (test);
+\end{tikzpicture}}

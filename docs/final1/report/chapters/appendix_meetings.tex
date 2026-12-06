@@ -1,20 +1,26 @@
-\chapter{Milestone Review and Progress Ledger}
+\chapter{Meeting and Progress Evidence}
 \label{app:meetings}
 
-Table~\ref{tab:supervisor-meetings} summarizes recorded Mid-1 supervisory consultations together with verified Iteration-2 repository milestones and gate checks (only verified historical dates and PR telemetry are listed; pending formal Final-1 defense notes remain open).
+\textbf{Supervisor meetings after the Mid-1 report.} Table~\ref{tab:meetings} lists the meetings with the supervisor, Ms.~Saira Qamar, arranged through the team's messaging group; the second was a walk-in meeting with no written record.
 
-\begin{longtable}{@{}p{.18\linewidth}p{.24\linewidth}p{.52\linewidth}@{}}
-\caption{Recorded milestone consultations and verified engineering checkpoints.}\label{tab:supervisor-meetings}\\
-\toprule Date & Checkpoint / Review & Agenda, Engineering Action, and Verification Outcome\\\midrule\endfirsthead
-\toprule Date & Checkpoint / Review & Agenda, Engineering Action, and Verification Outcome\\\midrule\endhead
-28 Sep 2026 & Proposal Action Alignment & Reviewed proposal defense recommendations; opened Form~10 actions P1--P3 and approved dual-track localization benchmarks.\\
-05 Oct 2026 & M1 Architecture Review & Approved Tree-sitter CPG node/edge schema and ternary call-resolution model.\\
-12 Oct 2026 & M2 Retrieval Gate Check & Verified RRF ($k=60$), PPR ($\alpha=0.85$), and Requests E1 acceptance thresholds.\\
-19 Oct 2026 & Mid-1 Pre-Submission Audit & Verified 257 tests, held-out localization run, and frozen Mid-1 package (\path{docs/mid1/}).\\
-16 Nov 2026 & M3 LibCST \& Sandbox Merge & Landed F6 LibCST transforms, compile gate, and \texttt{patchwork-sandbox:final1} container runner (PR~\#26, PR~\#28).\\
-18 Nov 2026 & Architecture \& ACI Refactor & Landed C3 MRO, \path{/tokenize} callbacks, and invisible \texttt{str\_replace\_editor} parity bridge (PR~\#33, \texttt{b856119}).\\
-19 Nov 2026 & 48-Rollout Baseline \& Spec Freeze & Executed 12-instance $\times$ 4-arm SWE-bench Pro V2 sweep (\texttt{1a90959}), froze \path{docs/mid1/} archival snapshot, authored initial \path{docs/final1/} v2.0 specs, and verified 386 tests.\\
-23 Nov 2026 & CodeStruct \& SWE-rebench Sweep & Landed Alg~1--2 invariants (\texttt{e155e11}), \texttt{SWE-rebench 2026\_03} adapter + \path{stats.py} (\texttt{f844a4f}), 40-rollout \texttt{dual-tool-v3} evaluation (\texttt{ba93c59}), and expanded suite to 496 tests.\\
-29 Nov 2026 & Forensic Audit \& 120-Rollout $k=3$ Dataset & Audited micro F2P/P2P sub-tests and raw traces (quantifying 89.9\% \texttt{bash} read bypass), rebuilt clean \path{docs/final1/} v2.1 specs and Report v2.1, and completed the full 10-instance $\times$ 4-arm $\times$ 3-seed (120-rollout) \texttt{dual-tool-v3} sweep (\texttt{A5} 17/30, \texttt{A7} 15/30, \texttt{A1} 14/30, \texttt{A3} 12/30).\\
-30 Nov 2026 & Visible CodeStruct M3 Study (180 Rollouts) & Implemented visible \texttt{read\_unit}/\texttt{edit\_unit} (\texttt{394c30a}, 505 tests), evaluated 60 paired visible rollouts (\texttt{A3v} 13/30, \texttt{A7v} 14/30 with 72.1\%/72.9\% bypass, 14 compile catches, 0 empty patches, and 110/147 F2P on \texttt{A7v}), and compiled Report v2.2.\\\bottomrule
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{.20\linewidth}>{\raggedright\arraybackslash}p{.28\linewidth}>{\raggedright\arraybackslash}p{.46\linewidth}@{}}
+\caption{Supervisor meetings.}\label{tab:meetings}\\
+\toprule Date & Arrangement & Purpose and outcome\\\midrule\endfirsthead
+\toprule Date & Arrangement & Purpose and outcome\\\midrule\endhead
+19 Oct 2026, 2:20\,pm & Set by the supervisor on 18 Oct 2026 & Mid-1 evaluation. No concerns about the technical work; the supervisor asked for simpler wording, revised diagrams and worked examples (actions M1-A to M1-C, Appendix~\ref{app:action-register}).\\
+Between 19 Oct and 19 Nov 2026 & Walk-in meeting & Progress check on the work since Mid-1 and the next steps.\\
+19 Nov 2026, 2:20\,pm & Requested by M.~Abdullah Ali on 18 Nov 2026; time set by the supervisor & Progress check: Module~3 (guarded editing) built.\\\bottomrule
+\end{longtable}
+
+\textbf{Progress record.} Table~\ref{tab:progress-log} lists the progress recorded in the repository after Mid-1.
+
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{.20\linewidth}>{\raggedright\arraybackslash}p{.74\linewidth}@{}}
+\caption{Progress after Mid-1, from the repository history.}\label{tab:progress-log}\\
+\toprule Date & Progress\\\midrule\endfirsthead
+\toprule Date & Progress\\\midrule\endhead
+16--19 Nov 2026 & M3 editor and Docker sandbox; experiment harness; first comparison on SWE-bench Pro (48 runs); M1 fixes\\
+23--30 Nov 2026 & Task selection and analysis plan fixed before any run; interim editing-tool experiments (archived)\\
+30 Nov 2026 & Four-configuration design with identical prompts and the \texttt{readCode}/\texttt{editCode} and graph tools\\
+1--2 Dec 2026 & All 336 runs (seed 42 on 1 Dec; seeds 43 and 44 on 2 Dec); combined statistics\\
+5 Dec 2026 & Web-based front end that runs M1--M3 live, with tests\\\bottomrule
 \end{longtable}

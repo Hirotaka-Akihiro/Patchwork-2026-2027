@@ -1,0 +1,30 @@
+% Activity diagram of the checks inside one editCode call.
+\begin{tikzpicture}[font=\small,
+  q/.style={diamond,draw,aspect=2.6,inner sep=1pt,align=center,font=\footnotesize,fill=white},
+  rej/.style={box,text width=4.2cm,font=\footnotesize,fill=gray!12}]
+\node[circle,fill=black,inner sep=3pt] (start) at (0,0) {};
+\node[q] (d1) at (0,-1.3) {Path inside the\\repository, and a file?};
+\node[q] (d2) at (0,-3.0) {File parses?};
+\node[q] (d3) at (0,-4.7) {How many units match\\the selector?};
+\node[box] (apply) at (0,-6.5) {Apply the change in memory\\(re-indented to the unit)};
+\node[q] (d4) at (0,-8.1) {Whole file\\compiles?};
+\node[box] (write) at (0,-9.8) {Keep byte-order mark and line endings;\\write the file in one step;\\report the changed lines};
+\node[circle,draw,inner sep=2pt] (end) at (0,-11.4) {\tikz\fill (0,0) circle (2.5pt);};
+\node[rej] (r1) at (6.0,-1.3) {Reject: invalid path};
+\node[rej] (r2) at (6.0,-3.0) {Reject: file does not parse};
+\node[rej] (r3) at (6.0,-4.2) {Reject: selector not found;\\list the names in the file};
+\node[rej] (r3b) at (6.0,-5.4) {Reject: ambiguous selector;\\list the matches};
+\node[rej] (r4) at (6.0,-8.1) {Reject: invalid syntax;\\file unchanged};
+\draw[arr] (start) -- (d1);
+\draw[arr] (d1) -- node[right,font=\footnotesize]{yes} (d2);
+\draw[arr] (d2) -- node[right,font=\footnotesize]{yes} (d3);
+\draw[arr] (d3) -- node[right,font=\footnotesize]{one} (apply);
+\draw[arr] (apply) -- (d4);
+\draw[arr] (d4) -- node[right,font=\footnotesize]{yes} (write);
+\draw[arr] (write) -- (end);
+\draw[arr] (d1) -- node[above,font=\footnotesize]{no} (r1);
+\draw[arr] (d2) -- node[above,font=\footnotesize]{no} (r2);
+\draw[arr] (d3.north east) -- node[above,font=\footnotesize,sloped]{none} (r3.west);
+\draw[arr] (d3.south east) -- node[below,font=\footnotesize,sloped]{several} (r3b.west);
+\draw[arr] (d4) -- node[above,font=\footnotesize]{no} (r4);
+\end{tikzpicture}

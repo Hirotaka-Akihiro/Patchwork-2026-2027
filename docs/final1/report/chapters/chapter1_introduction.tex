@@ -2,52 +2,118 @@
 \label{ch:introduction}
 
 \section{Project Overview}
-Patchwork investigates how structural code retrieval, syntax-guarded editing, and execution traceback feedback interact in LLM-based automated program repair. Contemporary coding agents struggle on repository-scale codebases where multi-file dependencies, class hierarchies, and execution flows exceed context reasoning limits. When repairing repository defects, an agent must locate relevant code across directories, generate syntactically valid modifications, and exploit execution feedback when candidate patches fail. Across Iterations~1 and~2 (FYP-1 Final), Patchwork delivers the Code Property Graph extractor (M1), four-channel RRF retrieval and exact tokenizer budgeting pipeline (M2), and structure-backed guarded editor, LibCST transforms, and network-isolated verification sandbox (M3), integrated into a sequential $2\times 2$ $(R,E)$ dual-tool evaluation harness on SWE-bench Pro V2.
+A \textit{coding agent} is a program in which a large language model (LLM) fixes software problems by itself. It reads a bug report (an \textit{issue}), inspects the code of the project (the \textit{repository}), changes the code, and runs the project's tests to check the change. The final change is called a \textit{patch}. A patch is counted as correct when the tests written for the bug now pass and the tests that passed before still pass.
+
+Research has proposed three kinds of support that make such agents more effective on large repositories:
+\begin{enumerate}
+\item \textbf{Structural retrieval:} a map of how the code is connected (which function calls which, which class inherits from which), so that the agent can find the right place to change.
+\item \textbf{Guarded editing:} an editing tool that works on whole functions and classes and refuses any change that would break the syntax of the file.
+\item \textbf{Traceback repair:} a component that reads the error message of a failing test and points the agent to the code responsible for it.
+\end{enumerate}
+Figure~\ref{fig:agent-loop} shows the step of the agent's work that each technique supports.
+
+\begin{figure}[H]\centering
+\input{tikz/agent-loop}
+\caption{The three steps of fixing an issue and the technique that supports each step.}\label{fig:agent-loop}
+\end{figure}
+
+Each technique has been evaluated on its own, with the other two absent. Patchwork builds all three as separate modules that can be switched on and off, and measures their individual and combined effect on the same tasks, with the same model and the same limits. The project therefore has two parts: a set of working tools (a code-graph builder, a code search engine, a guarded editor, and a test sandbox), and a controlled experiment that measures what those tools change.
+
+At the FYP-1 Final stage the first two techniques are implemented and evaluated. Module~1 (M1) builds the code graph, Module~2 (M2) searches it, and Module~3 (M3) provides guarded editing and an isolated test sandbox. Module~4 (M4, traceback repair) and the scaled evaluation and packaging work of Module~5 (M5) belong to FYP-2.
 
 \section{Problem Statement}
-When an autonomous coding agent fails to resolve a software defect, the causal failure mechanism is difficult to isolate. A rollout may fail because lexical search missed root-cause functions, because the model introduced syntax or indentation/scoping errors, or because unguided retry loops drifted across turns. Contemporary benchmarks evaluate monolithic agent pipelines, conflating these distinct capabilities. Patchwork formalizes a controlled $2^3$ full-factorial experimental design that toggles structural retrieval ($R$), guarded editing ($E$), and failure-driven repair ($V$) independently across matched model architectures, token budgets, and execution turn limits to isolate individual and joint causal effects.
+When a coding agent fails on a task, the cause is hard to identify. It may have searched in the wrong files, produced code with syntax errors, or misread the test failure. Published agents combine many components at once, so a reported improvement cannot be attributed to any single component. No published study switches retrieval, editing and repair on and off independently on the same tasks with the same model and budget. As a result, a developer who must decide which of these components to adopt has no direct evidence about which one helps, whether they help together, or whether they interfere with each other.
 
 \section{Problem Context and Motivation}
-Repository-scale defect repair presents severe challenges for language models. Bug reports frequently describe user symptoms or error logs without naming the internal functions responsible for the defect. Lexical retrieval techniques like BM25 struggle in this setting because defect locations are structural callers, callees, or configuration classes sharing little vocabulary with the symptom text. Meanwhile, naive line/substring patching can fail on indentation mismatches or silently alter enclosing lexical scope without triggering a syntax error. Patchwork pairs Tree-sitter Code Property Graphs with Personalized PageRank retrieval (M1--M2) and an invisible structure-backed editor wired over CPython compile gates and LibCST scope guards (M3).
+Bug reports usually describe what the user saw, not where the fault is. A report such as \textit{``JSONDecodeError cannot be pickled''} names an error class, while the fix may be in a helper method that the report never mentions. Plain text search finds the words of the report but not the code connected to them. A code graph links the matching code to its callers, callees and parent classes, so related code can be found even when it shares no words with the report. Recent graph-based agents use such graphs to help the model locate code~\cite{repograph,locagent}.
+
+Editing can fail in a similar way. A language model that edits a file by replacing lines of text can leave the file with broken indentation or invalid syntax, and must then spend further steps repairing its own mistake. An editor that checks every change before writing it is designed to prevent this kind of failure, and CodeStruct reports higher success with such an editor~\cite{codestruct2026}.
+
+Both techniques assume that the agent's main difficulty is finding the right code or keeping the code valid. Whether that assumption holds, and whether the techniques raise an agent's success rate, is an empirical question. The answer matters to anyone choosing how to spend a limited budget of model calls and engineering effort. Patchwork is designed to answer it with a fair, repeatable measurement. In the FYP-1 experiment the assumption did not hold for the model tested: in half of the runs the agent named the file it had to change by its third step, it rarely wrote invalid code, and most failed runs changed the right files but made the wrong change (Section~\ref{sec:failure-analysis}).
 
 \section{Project Vision}
-Patchwork delivers an inspectable static-analysis, retrieval, and syntax-guarded transformation toolchain paired with a reproducible factorial evaluation methodology bridging program analysis, automated program repair, and controlled empirical software engineering.
+Patchwork aims to give developers and researchers two things: open, locally runnable tools that expose the structure of a Python repository to a coding agent, and measured evidence of when those tools improve the agent's results and when they do not.
 
 \section{Project Objectives}
-Project objectives span Iterations~1--2 (FYP-1) and Iterations~3--4 (FYP-2):
-\begin{enumerate}[noitemsep,topsep=1pt]
-\item \textbf{CPG Construction (M1):} Ingest Python source trees into typed graphs capturing containment, definitions, imports, C3 MRO method resolution, and ternary call uncertainty.
-\item \textbf{Structural Retrieval (M2):} Combine BM25F-weighted lexical matching, PageRank diffusion, file co-location, and explicit mentions via Reciprocal Rank Fusion ($k=60$).
-\item \textbf{Exact-Budget Context Assembly (M2):} Pack top-ranked source blocks into prompt bundles respecting strict token ceilings via regex estimation or vLLM \texttt{/tokenize} callbacks.
-\item \textbf{Structure-Backed Guarded Editing (M3):} Provide exact-coordinate LibCST transforms and an invisible parity \texttt{str\_replace\_editor} surface checked by CPython compilation and LibCST sibling-scope-shift guards prior to atomic disk writes inside isolated Docker sandboxes.
-\item \textbf{Traceback Repair (M4, FYP-2):} Parse test tracebacks, resolve failure frames to graph nodes, and manage bounded retries ($\leq 3$ attempts).
-\item \textbf{Factorial Study (M5, Final-1 2$\times$2 $\rightarrow$ FYP-2 $2^3$):} Validate the $(R,E)$ core build across cached SWE-bench Pro V2 containers before scaling to 40 stratified issues across eight arms (320 rollouts) in FYP-2.
+The objectives below are those committed in the approved proposal. Table~\ref{tab:objectives} gives their status at the FYP-1 Final stage.
+\begin{enumerate}
+\item Implement retrieval, guarded editing and traceback repair as independent modules that can be switched on and off, each following the method of the technique it reproduces.
+\item Integrate the modules into one agent pipeline that shares a single step budget.
+\item Run a controlled factorial experiment on recent benchmark tasks, measuring the share of tasks resolved and the cost in steps and tokens.
+\item Analyse statistically whether the techniques add up, overlap, or interfere, and describe the failure patterns.
+\item Package the tools as an installable command-line program and Model Context Protocol (MCP) server.
 \end{enumerate}
 
+\begin{table}[H]\centering
+\caption{Status of the proposal objectives at the FYP-1 Final stage.}\label{tab:objectives}
+\begin{tabularx}{\linewidth}{@{}p{.08\linewidth}>{\raggedright\arraybackslash}Xp{.30\linewidth}@{}}
+\toprule No. & Objective & Status\\\midrule
+1 & Independent, switchable modules & Retrieval (M1, M2) and guarded editing (M3) complete; traceback repair (M4) in FYP-2\\
+2 & Shared agent pipeline & Complete for M1--M3\\
+3 & Controlled factorial experiment & Two-factor ($2\times2$) experiment complete; three-factor version in FYP-2\\
+4 & Statistical and failure analysis & Complete for the two-factor experiment\\
+5 & Installable tool and MCP server & Command-line tool available; packaging and MCP server in FYP-2\\\bottomrule
+\end{tabularx}
+\end{table}
+
 \section{Project Scope}
-FYP-1 completes Iteration~1 (M1 Code Property Graphs and M2 four-channel RRF retrieval/localization) and Iteration~2 (M3 invisible structure-backed \texttt{str\_replace\_editor} with CodeStruct Alg~1--2 invariants, six F6 LibCST transforms, CPython compile gate, sibling-scope guard, Docker sandbox \texttt{patchwork-sandbox:final1}, a 48-rollout \texttt{dual-tool-v2} SWE-bench Pro V2 parity sweep, and a 40-rollout \texttt{dual-tool-v3} \texttt{SWE-rebench 2026\_03} $2\times 2$ evaluation). FYP-2 extends the frozen core build with execution traceback parsing and bounded retries (M4) and the full 320-rollout $2^3$ factorial study with Binomial GLMM/ANOVA analysis (M5). Multi-language extraction and hosted cloud services remain outside the committed scope.
+\textbf{In scope.} Python repositories; static analysis of source code (the code is parsed, never executed, while building the graph); the three structural techniques listed above; one open-weights language model served on local hardware; benchmark tasks with automated tests.
+
+\textbf{Delivered in FYP-1.} M1 code graph, M2 ranking and graph-search tools, M3 guarded editor and test sandbox, the evaluation harness, a two-factor experiment of 336 agent runs, and a web-based front end, running in a Docker container, that shows the system being run.
+
+\textbf{Planned for FYP-2.} M4 traceback repair, the three-factor experiment on a larger task set, and packaging as an installable tool and MCP server.
+
+\textbf{Out of scope.} Languages other than Python, hosted web services, and training or fine-tuning of language models.
 
 \section{Project Modules}
 \begin{table}[H]\centering
-\caption{Module responsibilities and Final-1 lifecycle status.}\label{tab:modules}
-\begin{tabularx}{\linewidth}{@{}p{.11\linewidth}>{\raggedright\arraybackslash}Xp{.28\linewidth}@{}}
-\toprule Module & Core Responsibilities & Lifecycle Status\\\midrule
-M1 & Tree-sitter CPG extraction, C3 MRO resolution, JSON/SHA-256 export & Complete (Hardened Final-1)\\
-M2 & Query cleaning, BM25F seeds, PPR diffusion, RRF fusion, \texttt{/tokenize} packing & Complete (Hardened Final-1)\\
-M3 & Invisible \texttt{str\_replace\_editor} (CodeStruct Alg~1--2), F6 LibCST ops, compile/scope gates, Docker sandbox & Complete (Final-1)\\
-M4 & Traceback parsing, graph line mapping, $\leq 3$ bounded repair retries & Scheduled FYP-2 (Mid-2)\\
-M5 & Sequential $2\times 2$ $(R,E)$ evaluations (\texttt{v2} 48 + \texttt{v3} 40 rollouts) $\rightarrow$ 320-rollout $2^3$ GLMM (FYP-2) & $2\times 2$ Baselines Done; $2^3$ Scheduled\\\bottomrule
+\caption{Project modules and their status.}\label{tab:modules}
+\begin{tabularx}{\linewidth}{@{}p{.08\linewidth}>{\raggedright\arraybackslash}Xp{.22\linewidth}@{}}
+\toprule Module & What it does & Status\\\midrule
+M1 & Reads every Python file of a repository and builds a graph of its modules, classes, functions and fields, and of the links between them (contains, imports, calls, inherits). & Complete (Iterations 1--2)\\
+M2 & Ranks the code most relevant to an issue, and gives an agent two search tools over the graph: look up a code entity by name, and follow its links. & Complete (Iterations 1--2)\\
+M3 & Reads and edits code by whole function or class, rejects edits that would leave a file that does not compile, and runs tests inside an isolated container. & Complete (Iteration 2)\\
+M4 & Maps a failing test's error trace onto the code graph and gives the agent a short diagnosis. & FYP-2\\
+M5 & Runs the full controlled experiment, computes the statistics, and packages the tools for release. & Harness complete; scaled study and packaging in FYP-2\\\bottomrule
 \end{tabularx}
 \end{table}
 
 \section{Stakeholders and User Classes}
-Primary stakeholders are empirical software engineering researchers and autonomous coding-agent developers. Research operators run the CLI (\texttt{m1 build}, \texttt{m2 rank/eval}, \texttt{m3 mutate/edit}, \texttt{visualize}) and factorial harness under strict reproducibility controls, while autonomous agent loops consume bounded \texttt{<repository\_context>} blocks and invoke \texttt{bash} + \texttt{str\_replace\_editor} cleanly without tool-branding leakage.
+\begin{itemize}
+\item \textbf{Developers and small teams} who use coding agents and want local tools that help an agent navigate and edit a Python repository without sending code to an external service.
+\item \textbf{Builders of coding agents} who must decide which components to include. They use the experimental results.
+\item \textbf{Software engineering researchers} who need a controlled, repeatable way to measure agent components. They use the evaluation harness and the published run data.
+\item \textbf{The coding agent itself}, which uses the M2 and M3 tools through a defined tool interface.
+\item \textbf{The FYP evaluation panel and supervisor}, who assess the work against the approved proposal.
+\end{itemize}
 
 \section{Success Criteria}
-Final-1 core-build acceptance requires: (1) deterministic graph hashes and skip resilience across malformed/unreadable paths; (2) M2 regression gates ($\text{File@1}\geq 2/3$, $\text{MRR}\geq 0.50$ on E1); (3) zero disk corruption on malformed or scope-shifted M3 edits (14/14 mutation adequacy); (4) sequential 2$\times$2 SWE-bench Pro V2 parity and \texttt{SWE-rebench 2026\_03} multi-arm evaluation without cross-arm prompt confounds; and (5) 100\% passing suite (505 tests) with zero Ruff or Pyright diagnostics.
+The FYP-1 Final stage is successful when:
+\begin{enumerate}
+\item M1 builds a complete graph of a real repository, and two builds of the same code produce identical output.
+\item M2 meets the localization thresholds set at Mid-1 on the diagnostic issue set: the correct file is ranked first in at least two of three issues (File@1 $\geq 0.667$) and the function-level Mean Reciprocal Rank is at least 0.50.
+\item M3 rejects every edit that would leave a file with invalid syntax and leaves the file unchanged when it does.
+\item The two-factor experiment is completed and analysed with repeated runs.
+\item The automated test suite passes in the continuous integration pipeline.
+\end{enumerate}
+For FYP-2, success requires M4, the three-factor experiment on a sample large enough to detect the effect sizes of interest, and an installable release.
 
 \section{Constraints and Assumptions}
-The runtime requires Python~3.12+ with locked dependencies via \texttt{uv}. Static analysis, retrieval, guarded editing, and demo suites run offline without external APIs. Live factorial inference runs locally on an NVIDIA RTX~3090 (24\,GB VRAM) serving \texttt{qwen3.8-27b} under sequential scheduling (\texttt{step\_limit=45}, \texttt{max\_tokens=16384}, 30\,min/45\,min container caps).
+\begin{itemize}
+\item \textbf{No paid services.} All language-model inference runs on a local workstation with one NVIDIA RTX 3090 graphics card (24\,GB memory). No commercial model interface is used.
+\item \textbf{Model size.} The memory limit restricts the model to an open-weights model of about 27 billion parameters in compressed (4-bit) form.
+\item \textbf{Run time.} One agent run takes about six minutes on average, so the size of the experiment is limited by machine time.
+\item \textbf{Environment.} Python 3.12 or later, dependencies locked with the \texttt{uv} package manager, and Docker for isolated test execution.
+\item \textbf{Assumption.} The automated tests attached to each benchmark task are a sufficient check of whether a patch fixes the issue.
+\end{itemize}
 
 \section{Ethical, Legal and DEI Considerations}
-All runtime dependencies use permissive OSI licenses (MIT, BSD-3-Clause); copyleft benchmark corpora (Qutebrowser GPLv3, OpenLibrary AGPLv3) remain strictly non-distributed evaluation inputs inside Docker containers. Generative coding and evaluation tooling is transparently disclosed in Form~13 and the companion AI usage log.
+\textbf{Licensing.} All libraries used are open source (Appendix~\ref{app:setup}). Benchmark repositories are used under their own licences. The qutebrowser repository, used to measure graph-building speed, is licensed under GPL-3.0; it is downloaded at a fixed version for each measurement and is not redistributed with this project.
+
+\textbf{Safety.} Patches written by the agent are untrusted code. They are executed only inside Docker containers with networking disabled and with memory and time limits, so they cannot reach the internet or modify the host machine.
+
+\textbf{Privacy.} All analysis and model inference run locally. No source code is sent to an external service.
+
+\textbf{Transparency.} External tools, datasets and AI assistance are disclosed in Section~\ref{sec:tools-disclosure}. All experimental results are reported, including results that show no improvement.
+
+\textbf{Diversity, equity and inclusion.} Because the tools run offline on local hardware and need no paid subscription, they can be used by students and teams without a budget for commercial AI services. Outputs are plain text, which works with screen readers. Figures in this report use labels and patterns in addition to colour.

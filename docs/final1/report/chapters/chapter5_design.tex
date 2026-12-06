@@ -2,121 +2,160 @@
 \label{ch:design}
 
 \section{System Architecture}
-The software architecture of Patchwork enforces strict modularity, high-throughput parsing, mathematical rank fusion, and guarded syntax transformation. Across Iterations~1 and~2 (FYP-1 Final), the system delivers static graph extraction (M1), multi-channel retrieval and tokenizer-exact context assembly (M2), and structure-backed guarded editing with Dockerized verification (M3). Figure~\ref{fig:architecture} illustrates the M1--M2 localization pipeline architecture, while Figure~\ref{fig:m3-guard-pipeline} in Chapter~\ref{ch:iteration2} details the M3 invisible validation pipeline.
+Figure~\ref{fig:architecture} shows the main parts of Patchwork and how data moves between them. The system has two paths:
+\begin{itemize}
+\item \textbf{The tool path} (top): M1 turns a repository into a graph. M2 uses the graph to rank code for an issue or to answer an agent's search requests. M3 reads and edits code safely and runs tests in a sandbox.
+\item \textbf{The experiment path} (bottom): the harness gives a coding agent a task, a fixed prompt and a chosen set of tools; the agent's final patch is graded by the task's tests; the run logs are analysed statistically.
+\end{itemize}
+
 \begin{figure}[H]\centering
-\includegraphics[width=\linewidth,height=.38\textheight,keepaspectratio]{diagrams/architecture.pdf}
-\caption{Modular architecture of the M1--M2 static analysis and structural retrieval pipeline.}\label{fig:architecture}
+\input{tikz/architecture}
+\caption{Architecture of Patchwork. Solid boxes are delivered in FYP-1; dashed boxes are planned for FYP-2.}\label{fig:architecture}
+\end{figure}
+
+Figure~\ref{fig:deployment} shows where each part runs during an experiment. The language model is served by vLLM~\cite{kwon2023vllm} on the project workstation. The agent loop runs on the same machine. Each task runs in its own Docker container built from the official SWE-rebench image, with networking disabled. When the agent calls a Patchwork tool, a small client inside the container forwards the call to a worker process on the host, which runs M2 or M3 and returns the result; edited files are written back into the container.
+
+\begin{figure}[H]\centering
+\input{tikz/deployment}
+\caption{Runtime deployment during an experiment.}\label{fig:deployment}
 \end{figure}
 
 \section{Architectural Components}
-The active implementation is partitioned into cohesive subsystems with strictly enforced interface boundaries:
-\begin{longtable}{@{}p{.28\linewidth}p{.66\linewidth}@{}}
-\caption{Final-1 subsystem architecture decomposition.}\label{tab:subsystems}\\
-\toprule Component & Core Architectural Responsibility\\\midrule\endfirsthead
-\toprule Component & Core Architectural Responsibility\\\midrule\endhead
-Graph Builder \& Ingest (M1) & Traverses repository trees safely (skipping decoding/syntax/stat/read \texttt{OSError}s), parses via Tree-sitter, resolves C3 inheritance (\texttt{\_c3\_mro}), and records ternary call statuses.\\
-Graph Model (M1) & Encapsulates typed CPG entities, enforces span/endpoint invariants, serializes JSON, computes SHA-256 hashes, and serves line queries (\texttt{node\_at}).\\
-Seed Mapper (M2) & Cleans boilerplate code fences and URLs from issue reports, computes BM25F field-weighted lexical relevance, and extracts explicit identifier mentions.\\
-Ranking Engine (M2) & Computes lexical, Personalized PageRank ($\alpha=0.85$), file, and mention channels and fuses them via scale-free RRF ($k=60$).\\
-Context Packer (M2) & Formats ranked source blocks within bounded token ceilings via offline regex estimation or injected \texttt{vLLM /tokenize} exact callbacks.\\
-Structure-Backed Editor \& Transforms (M3) & Executes parity \texttt{str\_replace\_editor} (\textit{literal} vs.\ \textit{structured} with indent rescue), CPython \texttt{compile\_gate}, LibCST \texttt{SiblingScopeGuard}, 6 F6 node transforms (\texttt{mutate}), and atomic BOM/CRLF I/O.\\
-Docker Sandbox (M3) & Runs candidate patches inside \texttt{patchwork-sandbox:final1} with read-only \path{/src_ro}, \texttt{--network none}, bounded CPU/RAM, and structured \texttt{SandboxOutcome} reporting.\\
-Factorial Harness \& Demo & Executes sequential matched-budget 2$\times$2 rollouts (\texttt{dual-tool-v2} / \texttt{dual-tool-v3}) via host RPC \path{/pw} workers, runs parametric/non-parametric statistical inference (\path{stats.py}), and provides an offline panel demo (\path{benchmarks/final1_demo.py}).\\
-Visualizer & Exports self-contained interactive vis-network HTML explorers (\texttt{patchwork visualize}).\\\bottomrule
+\begin{longtable}{@{}p{.36\linewidth}p{.58\linewidth}@{}}
+\caption{Main components and their source locations.}\label{tab:components}\\
+\toprule Component (location) & Responsibility\\\midrule\endfirsthead
+\toprule Component (location) & Responsibility\\\midrule\endhead
+Ingestion\newline{\footnotesize \path{src/patchwork/m1_graph/ingest.py}} & Finds Python files, reads them as UTF-8, and records any file it has to skip.\\
+Graph builder\newline{\footnotesize \path{m1_graph/builder.py}} & Parses each file with Tree-sitter and creates nodes and links; resolves imports, calls and inheritance.\\
+Graph model\newline{\footnotesize \path{m1_graph/graph.py}} & Stores nodes and links, checks that every link points to an existing node, and writes the graph as JSON.\\
+Seed extraction\newline{\footnotesize \path{m2_retrieval/seeds.py}} & Cleans the issue text and scores code that matches its words.\\
+Ranker\newline{\footnotesize \path{m2_retrieval/rank.py}} & Personalized PageRank and Reciprocal Rank Fusion of the four ranking signals.\\
+Context packer\newline{\footnotesize \path{m2_retrieval/context.py}} & Fits the top-ranked code into a fixed token budget.\\
+Graph tools\newline{\footnotesize \path{m2_retrieval/graph_tools.py}} & Entity index behind \texttt{search\_entity} and \texttt{traverse\_graph}.\\
+Structured editor\newline{\footnotesize \path{m3_editing/codestruct.py}} & \texttt{readCode} and \texttt{editCode}.\\
+Compile gate\newline{\footnotesize \path{m3_editing/compile_gate.py}} & Checks with Python's own compiler that edited code is valid.\\
+Scope guard\newline{\footnotesize \path{m3_editing/editor.py}, \path{transform.py}} & Checks that an edit did not move other functions or classes into or out of a block. Used by M3's earlier edit command (\texttt{str\_replace\_editor}); not applied by \texttt{editCode}.\\
+Sandbox\newline{\footnotesize \path{m3_editing/sandbox/}} & Runs tests in a Docker container with networking disabled.\\
+Command-line interface\newline{\footnotesize \path{src/patchwork/cli.py}} & The \texttt{patchwork m1}, \texttt{m2}, \texttt{m3} and \texttt{visualize} commands.\\
+Graph viewer\newline{\footnotesize \path{src/patchwork/visualize.py}} & Writes a self-contained HTML page for exploring a graph.\\
+Agent runner\newline{\footnotesize \path{benchmarks/mswea_bridge.py}} & Runs one agent task with mini-swe-agent~\cite{miniswe2025} and a chosen tool set.\\
+Tool bridge\newline{\footnotesize \path{benchmarks/bridge/}} & Forwards tool calls from the task container to M2 and M3 on the host.\\
+Web front end\newline{\footnotesize \path{web/server.py}, \path{web/static/}} & Local web page that runs M1, M2, M3 and the sandbox live, and replays recorded runs.\\
+Harness and grader\newline{\footnotesize \path{benchmarks/eval/}} & Selects tasks, schedules runs, grades patches with the task's tests, and computes statistics.\\\bottomrule
 \end{longtable}
 
 \section{Interfaces and Dependencies}
-Subsystems communicate through strongly typed Python interfaces and data classes. The canonical retrieval and context generation workflow is formalized in Algorithm~\ref{alg:pipeline}:
-\begin{reportalgorithm}{Build, retrieve, and assemble context}
-\label{alg:pipeline}
-\REQUIRE Readable Python source root path; natural language issue text.
-\ENSURE Ranked entity list and budget-constrained prompt context bundle.
-\STATE \texttt{graph = build\_graph(root)}
-\STATE \texttt{eligible = prepare\_retrieval\_graph(graph)}
-\STATE \texttt{seeds = map\_seeds(eligible, issue\_text)}
-\STATE \texttt{ranked = rank(eligible, seeds, top\_k=15)}
-\STATE \texttt{context = assemble\_context(graph, ranked,}\\
-\hspace*{1em}\texttt{max\_tokens=3500, max\_nodes=15)}
-\RETURN The ranking and context bundle.
-\end{reportalgorithm}
-Under the CLI subcommand \texttt{patchwork m2 rank}, the pipeline terminates after computing the fused candidate ranking. Programmatic agent clients or visualization exporters invoke \texttt{assemble\_context} to construct formatted prompt bundles. Core runtime dependencies are strictly encapsulated: Tree-sitter and its Python grammar provide syntax parsing, while PyVis powers standalone HTML graph generation.
+\textbf{Command-line interface.} Table~\ref{tab:cli} lists the user-facing commands. Every command exits with code 0 on success and code 2 with a one-line \texttt{error:} message on invalid input.
+
+\begin{table}[H]\centering
+\caption{Command-line interface.}\label{tab:cli}
+\begin{tabularx}{\linewidth}{@{}p{.42\linewidth}X@{}}
+\toprule Command & Purpose\\\midrule
+\texttt{patchwork m1 build <repo> --out g.json} & Build and save a code graph.\\
+\texttt{patchwork m2 rank <issue> --graph g.json} & Rank code for an issue.\\
+\texttt{patchwork m2 eval --graph g.json --e1 <dir>} & Run the localization evaluation on labelled issues.\\
+\texttt{patchwork m3 edit} / \texttt{m3 mutate} & Apply a guarded edit from the command line.\\
+\texttt{patchwork visualize <graph>} & Write an interactive HTML view of a graph.\\\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Agent tool interface.} The agent sees each tool as a function with a name, a one-line description and typed parameters. Table~\ref{tab:tools} lists the tools and which experimental configuration receives them.
+
+\begin{table}[H]\centering
+\caption{Tools available to the coding agent.}\label{tab:tools}
+\begin{tabularx}{\linewidth}{@{}p{.17\linewidth}p{.30\linewidth}X@{}}
+\toprule Tool & Parameters & Given to\\\midrule
+\texttt{bash} & \texttt{command} & All configurations\\
+\texttt{search\_entity} & \texttt{query}, \texttt{limit} (default 10) & Graph Tools, Full System\\
+\texttt{traverse\_graph} & \texttt{entity}, \texttt{direction}, \texttt{hops} (1 or 2), \texttt{relation\_types} & Graph Tools, Full System\\
+\texttt{readCode} & \texttt{path}, \texttt{selector}, \texttt{start\_line}, \texttt{end\_line} & Guarded Editing, Full System\\
+\texttt{editCode} & \texttt{path}, \texttt{operation} (insert, replace, removal), \texttt{selector}, \texttt{code} & Guarded Editing, Full System\\\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{External dependencies.} Tree-sitter and its Python grammar (parsing), LibCST (syntax-preserving edits), PyVis (graph viewer), NetworkX and SciPy (reference values in tests and statistics), mini-swe-agent (agent loop), vLLM (model serving), Docker (isolation), and \texttt{uv} (dependency locking). Versions are locked in \path{uv.lock}; the full list is in Section~\ref{sec:external-components}.
 
 \section{Architecture Decisions and Rationale}
-Key architectural decisions are mathematically grounded and documented as follows:
-\begin{itemize}[noitemsep,topsep=2pt]
-\item \textbf{Call Uncertainty Modeling:} Static analysis in Python cannot guarantee sound whole-program call resolution due to dynamic dispatch and attribute assignment. Rather than discarding unresolved calls or adopting unsafe heuristic assumptions, Patchwork explicitly classifies every call edge into one of three deterministic states: \textit{resolved} (unambiguous intra-repository target), \textit{ambiguous} (multiple valid method candidates), or \textit{unresolved} (external library or built-in dependency).
-\item \textbf{Retrieval Subgraph Filtering:} To optimize graph diffusion, the retrieval engine isolates eligible source classes and functions, filtering out test-suite files, top-level module wrappers, and synthetic external nodes. The remaining edges form a deduplicated, bidirectional adjacency graph where relational evidence circulates exclusively through internal implementation entities.
-\item \textbf{Personalized PageRank Diffusion ($\alpha=0.85$):} To propagate relevance beyond directly mentioned identifiers to callers, callees, and enclosing classes, Patchwork executes topic-sensitive PageRank \cite{networkx}:
-\[
-x_{t+1} = \alpha P^\mathsf{T} x_t + (1 - \alpha) p.
-\]
-Here, $p$ denotes the normalized probability distribution derived from field-weighted query seed scores, $P$ represents the column-stochastic transition matrix, and dangling node mass is recycled through teleportation vector $p$. The power iteration runs with damping factor $\alpha=0.85$ for at most 100 iterations, terminating when the $L_1$ norm of change falls below $n \cdot 10^{-6}$ for $n$ candidates.
-\item \textbf{Reciprocal Rank Fusion ($k=60$):} Combining fundamentally disparate retrieval channels (lexical TF-IDF scores, PageRank probabilities, file match counts, and mention frequencies) via weighted linear combination introduces fragile, scale-dependent hyperparameters. Following Cormack et al.~\cite{rrf}, Patchwork adopts Reciprocal Rank Fusion:
-\[
-s(d) = \sum_{c:\, d \in R_c} \frac{1}{60 + r_c(d)},
-\]
-where $r_c(d)$ denotes the 1-based rank position of candidate $d$ in channel $c$. RRF provides robust, monotonic rank aggregation invariant to raw score magnitudes.
-\end{itemize}
-
-\begin{longtable}{@{}p{.20\linewidth}p{.74\linewidth}@{}}
-\caption{Retrieval channels and ranking ordering.}\label{tab:channels}\\
-\toprule Channel & Evidence Description and Rank Ordering\\\midrule\endfirsthead
-\toprule Channel & Evidence Description and Rank Ordering\\\midrule\endhead
-Lexical & Field-weighted TF-IDF matching across symbol names, qualified names, docstrings, and source lines; strongest lexical score ranked first.\\
-Graph & Personalized PageRank probability mass; structural neighbors, callers, and callees receive propagated relevance.\\
-File & Aggregated seed weight per source file; all eligible entities within a file inherit their file's aggregate rank, capturing file-level locality.\\
-Mention & Exact identifier and path mentions resolved to candidate symbols under strict token boundary rules; candidates ordered by mention frequency.\\\bottomrule
-\end{longtable}
+\begin{enumerate}
+\item \textbf{Parse, never execute, while building the graph.} Running repository code could have side effects. Tree-sitter parses source text quickly and tolerates syntax errors in individual files.
+\item \textbf{Record uncertain calls instead of guessing.} When a call could go to several functions, M1 keeps all candidates and marks the link ``ambiguous''. Choosing one at random would put wrong links in the graph.
+\item \textbf{Combine rankings by position, not by score.} The four ranking signals use different scales. Reciprocal Rank Fusion uses only positions, so no hand-tuned weights are needed~\cite{rrf}.
+\item \textbf{Offer the graph as tools, not as prompt text.} Every configuration receives the same prompt; configurations differ only in the tools listed. This keeps the experiment fair, and follows current graph-based agents~\cite{locagent,repograph}.
+\item \textbf{Edit by named unit and check before writing.} \texttt{editCode} targets a function or class by name, as in CodeStruct~\cite{codestruct2026}. The whole file must compile after the edit; otherwise the file is left untouched.
+\item \textbf{Run everything locally.} A local open-weights model removes service costs and ensures that the same model version is used for every run.
+\item \textbf{Run the agent with a minimal harness.} mini-swe-agent~\cite{miniswe2025} has a small, fixed loop (send the conversation to the model, execute the tool call, append the result), so differences between configurations come from the tools and not from hidden harness behaviour.
+\end{enumerate}
 
 \section{Design Evolution}
-Across Iterations~1 and~2, the architecture evolved along two major boundaries recorded under Form~12 (\path{docs/final1/form12-change-log.md}): (1) decoupling static graph extraction (M1), four-channel RRF retrieval (M2), and token-bounded packing so graphs build once per snapshot while serving live exact \texttt{/tokenize} callbacks; and (2) encapsulating LibCST transformation, CPython compilation, and sibling-scope guards invisibly behind the standard \texttt{str\_replace\_editor} contract so $E=0$ and $E=1$ experimental arms remain prompt- and schema-identical~\cite{sweagent}.
+Table~\ref{tab:changes} lists the design changes made after Mid-1. The two that change the architecture are: retrieved code is no longer inserted into the prompt but reached through the \texttt{search\_entity} and \texttt{traverse\_graph} tools; and guarded editing is offered as the named tools \texttt{readCode} and \texttt{editCode} instead of being hidden behind the standard edit command. The ranker and context packer from Iteration~1 remain available as command-line tools.
 
 \section{Domain Model}
-The domain model captures the core concepts of software repositories, abstract syntax structures, and automated localization. Figure~\ref{fig:domain} illustrates the conceptual domain entities and their structural relationships.
+Figure~\ref{fig:domain} shows the main data types and their relationships.
+
 \begin{figure}[H]\centering
-\includegraphics[width=\linewidth,height=.34\textheight,keepaspectratio]{diagrams/domain.pdf}
-\caption{Conceptual domain model illustrating repository entities and defect localization artifacts.}\label{fig:domain}
+\input{tikz/domain}
+\caption{Domain model (class diagram) of the main data types.}\label{fig:domain}
 \end{figure}
 
 \section{Data Design}
-In-memory representations are optimized for graph traversal and serialized JSON interchange. Figure~\ref{fig:records} defines the schema for stored graph records, while Figure~\ref{fig:dataflow} traces data transformations across persistence boundaries.
+Figure~\ref{fig:data-flow} shows the files that Patchwork reads and writes. The graph is stored as one JSON file, and each agent run produces one run record and one conversation file. Tables~\ref{tab:dd-graph} and~\ref{tab:dd-run} describe the stored records.
+
 \begin{figure}[H]\centering
-\includegraphics[width=\linewidth,height=.34\textheight,keepaspectratio]{diagrams/records.pdf}
-\caption{Code Property Graph record schema detailing node coordinate spans and edge call statuses.}\label{fig:records}
+\input{tikz/data-flow}
+\caption{Data flow: stored files (grey) and the steps that produce and read them (white).}\label{fig:data-flow}
 \end{figure}
 
-\begin{longtable}{@{}p{.24\linewidth}p{.70\linewidth}@{}}
-\caption{Graph and retrieval data dictionary.}\label{tab:data-records}\\
-\toprule Record Type & Stored Attributes and Integrity Constraints\\\midrule\endfirsthead
-\toprule Record Type & Stored Attributes and Integrity Constraints\\\midrule\endhead
-Node & Unique identifier (\texttt{path\#symbol}), entity kind, coordinate span, optional docstring and source; names derived from identifier.\\
-Span & File path, 0-based byte offsets, 1-based line numbers, 0-based column numbers.\\
-Edge & Source identifier, target identifier, edge kind (CONTAINS, DEFINES, IMPORTS, CALLS), call resolution status, candidate target IDs.\\
-RankedNode & Candidate node identifier, fused RRF score, 1-based rank position.\\
-ContextNode & Selected node identifier, entity kind, file path, span lines, source text, and estimated token count.\\
-AssembledContext & List of selected \texttt{ContextNode} records, rendered markdown prompt text, total estimated tokens, and dropped entity count.\\
-Evaluation Output & Benchmark instance records, retrieved candidate ranks, localization hit flags, MRR/MAP aggregates, and 1,000 bootstrap confidence intervals.\\\bottomrule
+\begin{longtable}{@{}p{.22\linewidth}p{.22\linewidth}p{.50\linewidth}@{}}
+\caption{Data dictionary: code graph.}\label{tab:dd-graph}\\
+\toprule Field & Type & Meaning\\\midrule\endfirsthead
+\toprule Field & Type & Meaning\\\midrule\endhead
+\texttt{node.id} & text & Unique identifier: file path, \texttt{\#}, qualified name (e.g.\ \texttt{pricing.py\#checkout}).\\
+\texttt{node.kind} & module, class, function, field & Kind of code element.\\
+\texttt{node.span} & object & File path, start and end line, start and end column, start and end byte.\\
+\texttt{node.docstring} & text or empty & Documentation string, if any.\\
+\texttt{node.source} & text or empty & Source code of the element.\\
+\texttt{edge.src}, \texttt{edge.dst} & node id & The two ends of the link.\\
+\texttt{edge.kind} & contains, defines, imports, calls, inherits & Kind of link.\\
+\texttt{edge.resolution} & resolved, ambiguous, unresolved & Calls only: how certain the target is.\\
+\texttt{edge.candidates} & list of node ids & Ambiguous calls only: all possible targets.\\\bottomrule
 \end{longtable}
 
-Node identifiers enforce deterministic hierarchical naming: \path{pricing.py#calculate_total}. Module nodes use repository-relative file paths. Containment edges (\texttt{CONTAINS}) link modules to top-level classes and functions, while definition edges (\texttt{DEFINES}) connect classes to fields and methods. Structural edges are deduplicated, and repeated definitions deterministically update existing node metadata.
-\begin{figure}[H]\centering
-\includegraphics[width=\linewidth,height=.34\textheight,keepaspectratio]{diagrams/data-flow.pdf}
-\caption{Data flow pipeline from source files into Code Property Graphs, ranked candidates, and prompt bundles.}\label{fig:dataflow}
-\end{figure}
+\begin{longtable}{@{}p{.24\linewidth}p{.15\linewidth}p{.55\linewidth}@{}}
+\caption{Data dictionary: experiment run record (one per agent run).}\label{tab:dd-run}\\
+\toprule Field & Type & Meaning\\\midrule\endfirsthead
+\toprule Field & Type & Meaning\\\midrule\endhead
+\texttt{instance\_id} & text & Benchmark task identifier.\\
+\texttt{arm} & text & Configuration (Baseline, Graph Tools, Guarded Editing, Full System).\\
+\texttt{cache\_config} & object & Model, temperature, top-p, top-k, step limit and seed used.\\
+\texttt{steps} & integer & Number of model turns taken.\\
+\texttt{exit\_status} & text & Submitted, LimitsExceeded (step or time limit reached) or RepeatedFormatError.\\
+\texttt{total\_tokens} & integer & Prompt plus completion tokens over the whole run.\\
+\texttt{patch\_diff} & text & Final change to the repository.\\
+\texttt{grade.resolved} & true/false & True if all target tests pass and all previously passing tests still pass.\\
+\texttt{grade.fail\_to\_pass\_*} & integers & Target tests passed and total.\\
+\texttt{grade.pass\_to\_pass\_*} & integers & Previously passing tests still passing, and total.\\\bottomrule
+\end{longtable}
+The full conversation of each run, including every tool call and tool response, is stored next to the run record as a \texttt{.traj.json} file.
 
 \section{Process / Behavior Design}
-Figure~\ref{fig:workflow} illustrates the end-to-end execution flow of the retrieval and context assembly pipeline.
+Figure~\ref{fig:ssd} is the system sequence diagram for the main developer scenario: build a graph and rank code for an issue. Figure~\ref{fig:run-activity} shows the steps of one agent run in the experiment, Figure~\ref{fig:run-states} shows the states a run passes through, and Figure~\ref{fig:tool-sequence} shows how a single \texttt{editCode} call is processed. Appendix~\ref{app:diagrams} gives the internal sequence of ranking code for an issue.
+
 \begin{figure}[H]\centering
-\includegraphics[width=\linewidth,height=.56\textheight,keepaspectratio]{diagrams/workflow.pdf}
-\caption{End-to-end execution flow of graph extraction, multi-channel relevance diffusion, and prompt context packaging.}\label{fig:workflow}
+\input{tikz/ssd}
+\caption{System sequence diagram: build a graph and rank code for an issue.}\label{fig:ssd}
 \end{figure}
 
-During graph construction, unreadable or syntax-corrupt files are logged and safely bypassed. During retrieval, empty seed sets trigger descriptive exceptions rather than silent empty rankings. 
-
-Figure~\ref{fig:architecture-planned} presents the complete FYP-2 autonomous program repair architecture, illustrating how the static retrieval foundation connects with downstream model inference, LibCST guarded syntax transformations, execution traceback localization, and containerized Docker execution.
 \begin{figure}[H]\centering
-\includegraphics[width=\linewidth,height=.34\textheight,keepaspectratio]{diagrams/architecture-planned.pdf}
-\caption{Planned FYP-2 autonomous program repair architecture.}\label{fig:architecture-planned}
+\input{tikz/run-activity}
+\caption{Activity diagram of one agent run in the experiment.}\label{fig:run-activity}
 \end{figure}
 
-In the planned FYP-2 repair loop, candidate edits generated by the language model are validated in memory via LibCST AST compilation gates. If an edit introduces syntax violations, it is immediately rejected without modifying disk files, and structured compiler error diagnostics are returned to the agent. Valid edits are committed atomically, triggering test suite execution within disposable Docker containers. If tests fail, the traceback parser maps stack traces to Code Property Graph nodes, providing targeted failure feedback across a maximum of three bounded retry attempts.
+\begin{figure}[H]\centering
+\input{tikz/run-states}
+\caption{State diagram of one agent run. Submitted, LimitsExceeded and RepeatedFormatError are the values of \texttt{exit\_status} in the run record.}\label{fig:run-states}
+\end{figure}
+
+\begin{figure}[H]\centering
+\input{tikz/tool-sequence}
+\caption{Sequence diagram of one \texttt{editCode} call.}\label{fig:tool-sequence}
+\end{figure}

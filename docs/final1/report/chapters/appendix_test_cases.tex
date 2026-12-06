@@ -1,21 +1,31 @@
-\chapter{Detailed Test Cases and Empirical Verification}
+\chapter{Detailed Test Cases}
 \label{app:tests}
 
-The automated verification suite executes 505 tests with 100\% pass rate alongside Ruff and Pyright gates. Table~\ref{tab:test-cases} summarizes representative verification suites spanning M1--M3, CLI containment, statistical inference, \texttt{SWE-rebench} evaluation, and the offline Final-1 demo.
+Each case below is an automated test in the repository. The ``Actual'' column records the result of running the test; all 20 passed (\texttt{uv run pytest} on the listed tests). Test paths are relative to \path{tests/}.
 
-\begin{longtable}{@{}p{0.10\linewidth}p{0.34\linewidth}p{0.48\linewidth}@{}}
-\caption{Representative test cases, fixtures, and Final-1 verification oracles.}\label{tab:test-cases}\\
-\toprule Test ID & Input Fixture / Configuration & Expected Result and Verification Oracle\\\midrule\endfirsthead
-\toprule Test ID & Input Fixture / Configuration & Expected Result and Verification Oracle\\\midrule\endhead
-TC-01--04 & Invalid graph records, diamond inheritance, global ambiguity & \texttt{GraphError} bounds, C3 MRO resolution, ambiguous candidates retained; \path{tests/m1/}.\\
-TC-05 & Malformed syntax, bad UTF-8 bytes, stat/read \texttt{OSError} symlinks & Records \texttt{SkippedFile} cleanly without build crash; \path{tests/m1/test_graph.py}.\\
-TC-06 & Repeat Requests graph builds & Deterministic SHA-256 hash (1,273 nodes, 3,921 edges).\\
-TC-07--10 & Seed sanitization, NetworkX topology parity & Strips boilerplate/URLs; PageRank parity within $10^{-4}$; \path{tests/m2/}.\\
-TC-11--12 & Unicode, CRLF, and UTF-8 BOM definitions; \path{/tokenize} budgets & Exact byte/Unicode span parity; strict token clamping.\\
-TC-13 & Requests E1 suite ($n=10$, $N_{\text{boot}}=1000$) & Passes $\text{File@1}=0.70 \geq 2/3$ and $\text{MRR}=0.525 \geq 0.50$.\\
-TC-14--15 & M3 CPython compile gate \& \texttt{SiblingScopeGuard} & Syntax error or scope shift rejected cleanly with original disk bytes intact; \path{tests/m3/test_editor.py}.\\
-TC-16--17 & M3 6 F6 LibCST transforms \& 14/14 mutation suite & Byte-exact transforms; wrong F6 span raises \texttt{TargetNotFoundError}; \path{tests/m3/}.\\
-TC-18 & Isolated Docker sandbox (\texttt{patchwork-\allowbreak sandbox:final1}) & \texttt{--network none}, read-only \path{/src_ro:ro} container passes pytest; clean fallback when unavailable.\\
-TC-19 & Offline panel walkthrough (\path{benchmarks/final1_demo.py}) & Verifies M1--M3 failure cases, parity rescue, and Docker probe end-to-end; \path{tests/test_final1_demo.py}.\\
-TC-20 & CodeStruct Alg~1--2, visible \texttt{read\_unit}/\texttt{edit\_unit}, stats \& \texttt{SWE-rebench} & Verified symbol expansion/AST guards, visible CodeStruct RPC, McNemar/Cochran's $Q$/RM-ANOVA/FDR parity, and Parquet/role-aware grading (\path{tests/m3/}, \path{test_m3_bridge.py}, \path{test_eval_stats.py}, \path{test_rebench_eval.py}).\\\bottomrule
-\end{longtable}
+{\footnotesize
+\begin{longtable}{@{}p{.08\linewidth}p{.24\linewidth}p{.25\linewidth}p{.06\linewidth}p{.31\linewidth}@{}}
+\caption{Detailed test cases.}\label{tab:test-cases}\\
+\toprule ID & Input & Expected result & Actual & Test\\\midrule\endfirsthead
+\toprule ID & Input & Expected result & Actual & Test\\\midrule\endhead
+\mbox{TC-01} & The same repository built twice & Identical SHA-256 hash and identical JSON & Pass & \path{m1/test_graph.py::test_serialization_deterministic}\\
+\mbox{TC-02} & \texttt{ok.py} valid; \texttt{bad.py} contains \texttt{def broken(:} & \texttt{bad.py} listed as skipped; \texttt{ok.py\#g} in the graph & Pass & \path{m1/test_builder.py::test_syntax_error_file_skipped}\\
+\mbox{TC-03} & One file raises a file-system error on access, one raises ``access denied'' on read & Both skipped and reported; the valid file is built & Pass & \path{m1/test_graph.py::test_ingest_skips_inaccessible_stat_and_read_oserror}\\
+\mbox{TC-04} & \texttt{D(B, C)}, \texttt{B(A)}, \texttt{C(A)}; only \texttt{A} and \texttt{C} define \texttt{m}; \texttt{D.run} calls \texttt{self.m()} & Call resolved to \texttt{C.m} (C3 order) & Pass & \path{m1/test_builder.py::test_c3_diamond_inheritance_prefers_right_branch_before_shared_base}\\
+\mbox{TC-05} & \texttt{f} defined in \texttt{a.py} and \texttt{b.py}; \texttt{c.py} calls \texttt{f()} & Call marked ambiguous with both candidates & Pass & \path{m1/test_builder.py::test_same_name_two_modules_ambiguous}\\
+\mbox{TC-06} & Same graph and start nodes to M2 and NetworkX, damping 0.85 & PageRank values agree within $10^{-4}$ & Pass & \path{m2/test_networkx_parity.py::test_pagerank_matches_networkx}\\
+\mbox{TC-07} & Rank on an empty graph & Error ``no nodes'' & Pass & \path{m2/test_rank.py::test_empty_graph_raises}\\
+\mbox{TC-08} & Ten labelled Requests issues & File@1 $\geq 2/3$ and MRR $\geq 0.50$ & Pass & \path{m2/test_e1_acceptance.py::test_e1_quality_gates}\\
+\mbox{TC-09} & \texttt{search\_entity("")} & Error ``Empty query.'' & Pass & \path{m2/test_graph_tools.py::test_execute_search_entity_empty_query}\\
+\mbox{TC-10} & \texttt{def \'{e}llo(greeting="caf\'{e}")} & Byte positions from M1 equal those derived from LibCST & Pass & \path{m2/test_f6_contract.py::test_span_byte_col_matches_libcst_on_nonascii}\\
+\mbox{TC-11} & \texttt{editCode} replacing \texttt{ok} with \texttt{def ok(:} & Rejected as invalid syntax; file bytes unchanged & Pass & \path{m3/test_codestruct.py::test_edit_invalid_syntax_rejected_file_untouched}\\
+\mbox{TC-12} & \texttt{editCode} with selector \texttt{nope} & Rejected; message lists the available names & Pass & \path{m3/test_codestruct.py::test_edit_selector_not_found}\\
+\mbox{TC-13} & \texttt{editCode} on \texttt{../escape.py} & Rejected as invalid path & Pass & \path{m3/test_codestruct.py::test_edit_path_escape_rejected}\\
+\mbox{TC-14} & File with byte-order mark and Windows line endings; replace \texttt{g} & Edit applied; byte-order mark and line endings kept & Pass & \path{m3/test_codestruct.py::test_edit_preserves_crlf_and_bom}\\
+\mbox{TC-15} & Valid edit that turns \texttt{class Box:} into \texttt{if True:} & Rejected by the scope check of M3's earlier edit command & Pass & \path{m3/test_editor.py::test_editor_structural_guard_catches_sibling_scope_absorption}\\
+\mbox{TC-16} & Run the sandbox with Docker not running & Status ``unavailable'' with the reason; no exception & Pass & \path{m3/test_sandbox.py::test_run_sandbox_unavailable_docker_returns_unavailable}\\
+\mbox{TC-17} & \texttt{traverse\_graph} with depth 3 and depth 2 & Identical output (depth limited to 2) & Pass & \path{m2/test_graph_tools.py::test_traverse_hops_clamped}\\
+\mbox{TC-18} & \texttt{patchwork m2 rank} on an issue with no matching words & Exit code 2 with a one-line error & Pass & \path{test_cli_errors.py::test_m2_rank_empty_seed_set_returns_2}\\
+\mbox{TC-19} & Agent command built for each configuration & No retrieved code inserted into any prompt & Pass & \path{test_final1_eval.py::TestBuildAgentCmd::test_no_static_context_injection}\\
+\mbox{TC-20} & Deliberate faults inserted into M1 one at a time & At least 90\% detected by the M1 tests & Pass & \path{m1/test_mutation_adequacy.py}\\\bottomrule
+\end{longtable}}

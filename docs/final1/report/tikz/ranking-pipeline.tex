@@ -1,0 +1,26 @@
+% M2 ranking pipeline: four signals fused by Reciprocal Rank Fusion.
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[font=\small]
+\node[store,minimum width=1.9cm,minimum height=1.0cm] (issue) at (0,0) {Issue\\text};
+\node[box,minimum width=2.4cm,minimum height=1.0cm] (clean) at (3.0,0) {Remove boilerplate,\\split into words};
+\node[box,minimum width=2.5cm,minimum height=1.0cm,text width=2.5cm] (s1) at (6.5,0) {\textbf{1. Word match}\\matching code\\= \textit{seeds}};
+\node[box,minimum width=2.7cm,text width=2.7cm] (s2) at (10.3,1.6) {\textbf{2. PageRank}\\spread from seeds};
+\node[box,minimum width=2.7cm,text width=2.7cm] (s3) at (10.3,0) {\textbf{3. File}\\seed score per file};
+\node[box,minimum width=2.7cm,text width=2.7cm] (s4) at (10.3,-1.6) {\textbf{4. Mentions}\\code names in issue};
+\node[box,minimum height=4.8cm,text width=1.9cm] (rrf) at (14.0,0) {\textbf{Fusion}\\(RRF)\\[2pt]$\sum \frac{1}{60+\text{rank}}$};
+\node[store,minimum width=2.0cm,minimum height=1.0cm] (top) at (14.0,-3.4) {Top 15\\results};
+% flow
+\draw[arr] (issue) -- (clean);
+\draw[arr] (clean) -- (s1);
+\draw[arr] (s1) -- (s3);
+\coordinate (fork) at (8.35,0);
+\fill (fork) circle (1.3pt);
+\draw[arr] (fork) |- (s2.west);
+\draw[arr] (clean.south) |- (s4.west);
+\draw[arr] (s2.east) -- (s2.east -| rrf.west);
+\draw[arr] (s3.east) -- (s3.east -| rrf.west);
+\draw[arr] (s4.east) -- (s4.east -| rrf.west);
+\draw[thick] (s1.north) |- node[pos=0.75,font=\scriptsize,above]{word-match ranking} ($(rrf.north)+(0,0.5)$);
+\draw[arr] ($(rrf.north)+(0,0.5)$) -- (rrf.north);
+\draw[arr] (rrf) -- (top);
+\end{tikzpicture}}

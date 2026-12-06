@@ -1,63 +1,70 @@
-# Software Requirements Specification (PW-SRS v2.1)
+# Software Requirements Specification (PW-SRS v2.3)
 
 - **Document ID**: `PW-SRS-FINAL1`
-- **Version**: `2.1` (`29 November 2026`)
+- **Version**: `2.3` (`2026-12-02`)
 - **Authors**: M. Abdullah Ali (`23i-2523`), M. Abdullah Aamir (`23i-2538`), M. Ibrahim Kiani (`23i-2536`)
-- **Lifecycle Scope**: Iterations 1–2 delivered (`M1`, `M2`, `M3`, $2\times 2$ `M5` baseline); `M4` and 320-rollout $2^3$ `M5` scheduled for FYP-2.
+- **Lifecycle Scope**: Iterations 1–2 delivered (`M1`, `M2`, `M3`, canonical `lit-4arm-v1` 2×2 factorial); `M4` (traceback-guided repair, `V=1`) and scaled FYP-2 `M5` evaluation scheduled for FYP-2.
 
 ## 1. System Overview & Actors
 
-Patchwork provides a deterministic static code-graph, structural retrieval, and syntax-guarded editing toolchain paired with a confounder-free factorial evaluation harness over isolated Docker containers.
+Patchwork is a Python entity Code Property Graph (CPG) construction, structure-aware retrieval, syntax-and-scope-guarded editing, and confounder-free factorial evaluation toolchain, paired with isolated `--network none` Docker sandboxes for defect-resolution experiments.
 
 | Actor | Role | Interaction Boundary |
 |---|---|---|
-| **Empirical SE Researcher** | Operates CLI (`m1 build`, `m2 rank/eval`, `m3 mutate/edit`, `visualize`) and `benchmarks/final1_eval.py` | Local WSL2 runtime & Docker containers |
-| **LLM Coding Agent** | Resolves repository defects over `bash` + `str_replace_editor` with optional `<repository_context>` injection (`R=1`) | OpenAI-compatible local vLLM endpoint (`/v1`, `/tokenize`) |
-| **Container Sandbox & Grader** | Executes edits and test suites inside `--network none` Docker sandboxes (`patchwork-sandbox:final1` or prebuilt benchmark containers) | Isolated WSL2 Docker daemon |
+| **Empirical SE Researcher** | Operates the CLI (`m1 build`, `m2 rank/eval`, `m3 mutate/edit`, `visualize`) and the `benchmarks/` factorial harness | Local WSL2 runtime, `uv`-managed `.venv-linux`, Docker daemon |
+| **LLM Coding Agent** | Resolves repository defects with the registered tool surface of its arm: `bash`-only ReAct, interactive `search_entity`/`traverse_graph` graph navigation, CodeStruct `readCode`/`editCode`, or the full stack | OpenAI-compatible local vLLM endpoint (`/v1`, `/tokenize`); pinned `Qwen/Qwen3.8-27B` W4A16 |
+| **Container Sandbox & Grader** | Applies candidate patches and executes F2P/P2P test suites inside `--network none` images (official `swerebench/sweb.eval.*` or `patchwork-sandbox:final1`) | Isolated WSL2 Docker daemon |
 
 ## 2. Functional Requirements
 
-### M1: Code Property Graph Extraction (`src/patchwork/m1_graph/`)
-- **FR-1.1 Fault-Resilient Ingestion**: Traverse Python source trees via Tree-sitter (`tree-sitter 0.26.0`, `tree-sitter-python 0.25.0`); skip malformed syntax, invalid UTF-8 decoding, unreadable paths (`OSError`), and broken/escaping symlinks as structured `SkippedFile` records without aborting builds.
-- **FR-1.2 Symbol & Hierarchy Extraction**: Extract `module`, `class`, `field`, and `function` entities with 0-based byte offsets, 1-based line ranges, containment edges, import resolution, and **C3 superclass linearization** for multiple-inheritance lookup.
-- **FR-1.3 Ternary Call Uncertainty**: Label intra-repo call edges explicitly as `resolved`, `ambiguous`, or `unresolved`, preserving dynamic dispatch uncertainty rather than silently pruning or guessing targets.
-- **FR-1.4 Spatial Line Mapping**: Support `Graph.node_at(path, line)` interval queries returning enclosing declarations ordered by ascending span size.
-- **FR-1.5 Deterministic Serialization**: Export canonical sorted JSON graphs with invariant SHA-256 hashes verified across repeated builds and JSON round-trips.
+### M1: Python Entity Code Property Graph (`src/patchwork/m1_graph/`)
+- **FR-1.1 Fault-Resilient Ingestion**: Traverse Python source trees via Tree-sitter (`tree-sitter 0.26.0`, `tree-sitter-python 0.25.0`); skip malformed syntax, invalid UTF-8 decoding, unreadable paths (`OSError`, e.g. WSL/LXSS symlinks), and broken/escaping symlinks as structured `SkippedFile` records without aborting builds.
+- **FR-1.2 Symbol & Hierarchy Extraction**: Extract `module`, `class`, `function`, and `field` nodes with F6 coordinates (0-based byte offsets, 1-based line ranges), `define`/`contains` containment edges, `import` edges, and call edges classified as `resolved` / `ambiguous` / `unresolved`; **C3 superclass linearization** (`_c3_mro`) drives correct multiple-inheritance method lookup.
+- **FR-1.3 Ternary Call Uncertainty**: Preserve dynamic-dispatch uncertainty on call edges rather than silently pruning or guessing targets.
+- **FR-1.4 Spatial Line Mapping**: `Graph.node_at(path, line)` interval queries returning enclosing declarations ordered by ascending span size (the graph-coordinate hook for FYP-2 `M4`).
+- **FR-1.5 Deterministic Serialization**: Canonical sorted JSON graphs with invariant SHA-256 hashes verified across repeated builds and JSON round-trips.
 
-### M2: Structural Retrieval & Context Packing (`src/patchwork/m2_retrieval/`)
-- **FR-2.1 Candidate Subgraph Filtering**: Exclude synthetic external placeholders and test directories from the retrieval diffusion graph so rank mass propagates strictly over internal implementation nodes.
-- **FR-2.2 Query Sanitization & Lexical Scoring**: Strip diagnostic boilerplate, URLs, and code fences; map identifiers to BM25F-inspired field-weighted TF-IDF seeds (weights `3/2/1/1`, length normalization `b=0.75`, title boost `1.5`).
-- **FR-2.3 Multi-Channel RRF Fusion**: Fuse four channels—lexical seeds, Personalized PageRank ($\alpha=0.85$, convergence tolerance $|G|\cdot 10^{-6}$, dangling mass recycled through personalization), file co-location, and explicit code mentions—using Reciprocal Rank Fusion ($k=60$).
-- **FR-2.4 Analytical Parity & Error Containment**: Match NetworkX `pagerank` within tolerance (`1e-4`) and reject empty graphs, unknown seeds, or invalid limits with typed errors.
-- **FR-2.5 Quantitative Acceptance Gates**: Satisfy `File@1 >= 2/3` and `Func MRR >= 0.50` on the Requests E1 diagnostic suite ($n=10$) and support 1,000-resample bootstrap confidence estimation.
-- **FR-3.1 Budget-Clamped Context Packing**: Assemble ranked symbol blocks into `<repository_context>` bundles under strict ceilings (default `3,500` tokens, `15` nodes).
-- **FR-3.2 Exact Tokenizer Contract**: Use live vLLM `/tokenize` callbacks when executing `dual-tool-v2` and `dual-tool-v3` evaluations; in `dual-tool-v3`, fail fast if `/tokenize` is unreachable unless `--allow-tokenizer-fallback` is supplied.
-- **FR-3.3 Coordinate Parity**: Preserve identical span boundaries across UTF-8 BOMs, CRLF endings, and multi-byte Unicode characters.
+### M2: Dual-Interface Structural Retrieval (`src/patchwork/m2_retrieval/`)
+M2 provides two coexisting, independently verified interfaces:
 
-### M3: Structure-Backed & Visible CodeStruct Guarded Editing (`src/patchwork/m3_editing/`, `src/patchwork/sandbox/`)
-- **FR-4.1 Dual-Tool ACI Parity (`E=0` vs `E=1`) & Visible Replacement (`E=2`)**: Expose identical `bash` and `str_replace_editor` (`view`, `create`, `str_replace`, `insert`) tool schemas and prompts across `E=0` (`literal`) and `E=1` (`structured`) arms (`V=0` baseline), and support an optional `visible` (`E=2`) CodeStruct replacement profile replacing `str_replace_editor` with standalone `read_unit` and `edit_unit` AST tool calls under identical zero-hint workflow contracts.
-- **FR-4.2 CodeStruct Runtime Invariants (`E=1`, `E=2`)**: Provide symbolic entity expansion and file summaries on `str_replace_editor view` / `read_unit` (Algorithm 1), AST-boundary validation and LibCST entity surgery on `str_replace`/`insert`/`edit_unit` (Algorithm 2), LibCST sibling-scope-shift detection (`SiblingScopeGuard`), and a pre-write CPython `compile()` gate rejecting malformed edits before touching disk.
-- **FR-4.3 Exact F6 LibCST Operations & Container Sandbox**: Support six lossless CST transforms (`replace_body`, `insert_statement`, `remove_statement`, `update_signature`, `rebind_attribute`, `add_import`) inside isolated `--network none` containers (`patchwork-sandbox:final1`).
+**(a) Deterministic offline localization (E1 baseline):**
+- **FR-2.1 Candidate Subgraph Filtering**: Exclude synthetic external placeholders and test directories via `prepare_retrieval_graph` so rank mass propagates strictly over internal implementation nodes.
+- **FR-2.2 Query Sanitization & Lexical Scoring**: Strip diagnostic boilerplate, fenced-code System Info, and URLs; map identifiers to BM25F-inspired field-weighted TF-IDF seeds (field weights `3/2/1/1`, length normalization `b=0.75`, title boost `1.5`).
+- **FR-2.3 Multi-Channel RRF Fusion**: Fuse four channels—lexical seeds, Topic-Sensitive PageRank (power iteration, $\alpha=0.85$, convergence tolerance $|G|\cdot10^{-6}$, dangling mass recycled through the personalization vector), file co-location, and explicit code mentions—using Reciprocal Rank Fusion ($k=60$).
+- **FR-2.4 Analytical Parity & Error Containment**: Match NetworkX `pagerank` within tolerance (`1e-4`); reject empty graphs, unknown seeds, or invalid limits with typed errors.
+- **FR-2.5 Quantitative Acceptance Gates**: `File@1 >= 2/3` and `Func MRR >= 0.50` on the Requests E1 diagnostic suite ($n=10$); 1,000-resample bootstrap confidence estimation; exact injected vLLM `/tokenize` counting (regex fallback only for offline runs).
 
-### M4: Execution Traceback Repair (FYP-2 Target; Hook Live in Final-1)
-- **FR-5.1 Traceback Frame Parsing**: Scheduled FYP-2 Mid-2 (`m4_repair/`).
-- **FR-5.2 Graph Coordinate Mapping**: Hook implemented (`Graph.node_at(path, line)`); end-to-end M4 wiring scheduled FYP-2.
-- **FR-5.3 Bounded Retry Loop**: Enforce `<= 3` failure-guided repair iterations in FYP-2 (`V=1`).
+**(b) Interactive LocAgent-inspired agent tool surface (used in `lit-4arm-v1`):**
+- **FR-2.6 Interactive `search_entity`**: 4-level Sparse Hierarchical Entity Index (exact entity ID → exact global name → BM25 over IDs/single-line signatures → BM25 over source+docstring), unweighted Okapi BM25 ($k_1=1.5$, $b=0.75$), top-to-bottom cascade with dedup (`graph_tools.py`).
+- **FR-2.7 Interactive `traverse_graph`**: Bounded, type-aware graph traversal over the in-sandbox entity index with tree-indented output for agent exploration.
 
-### M5 & Cross-Cutting Infrastructure (`benchmarks/`, `src/patchwork/cli.py`, `src/patchwork/visualize.py`)
-- **FR-6.1 Controlled Multi-Arm Baseline**: Execute paired arms (`A1_react`, `A5_context`, `A3_edit`, `A7_patchwork`, plus visible `A3v_visible_edit`, `A7v_visible_patchwork`) across SWE-bench Pro (`dual-tool-v2`, `N=12`) and `SWE-rebench 2026_03` (`dual-tool-v3`, `N=10`, `3` seeds, `180` rollouts) with identical seeds, sampling parameters (`T=1.0`, `top_p=0.95`, `top_k=20`), and turn/container caps (`step_limit=45`, `max_tokens=16384`).
-- **FR-6.2 Non-Parametric & Parametric Statistical Suite**: Compute paired McNemar, Cochran's Q, Wilcoxon signed-rank, paired $t$-tests, $2\times 2$ RM-ANOVA, Benjamini–Hochberg FDR, Wilson CIs, and Cliff's delta (`benchmarks/eval/stats.py`). Full $N=40$, 320-rollout $2^3$ GLMM scheduled FYP-2.
-- **FR-6.3 Offline Demo & Role-Aware Evaluation**: Support reproducible offline demonstration (`benchmarks/final1_demo.py`) and prebuilt benchmark grading (`mini-swe-agent 2.4.6`).
-- **FR-7 CLI Containment**: Return exit code `2` with single-line `error: ...` messages on malformed inputs or missing targets across `m1 build`, `m2 rank/eval`, `m3 mutate/edit`, and `visualize`.
-- **FR-8 Interactive Graph Visualization & Quality Gates**: Generate self-contained HTML vis-network reports and enforce clean `pytest` (`505` tests), `ruff`, and `pyright` checks.
+### M3: CodeStruct-Grounded Guarded Editing in the Isolated Sandbox (`src/patchwork/m3_editing/`)
+- **FR-4.1 Structure-Backed `readCode` / `editCode`**: Syntax-and-scope-guarded code reading and selector-targeted editing (`codestruct.py`, `read_code` / `edit_code`), including indent rescue, a pre-write CPython `compile()` gate, LibCST sibling-scope-shift verification (`SiblingScopeGuard`), AST-boundary validation, and unit-boundary conservation for `> 400`-line Python files; telemetry records `edit_syntax_rejections`, `selector_not_found`, `ambiguous_selector`, and `fuzzy_matches`.
+- **FR-4.2 Isolated Docker Sandbox**: Execute edits and bounded test suites inside `--network none` containers (`patchwork-sandbox:final1` or official benchmark images) with read-only source mount and atomic BOM/CRLF-preserving writes.
+- **FR-4.3 Archived Legacy Interfaces**: `str_replace_editor` (`execute_editor_command`) and visible `read_unit`/`edit_unit` (`visible.py`) remain in-tree strictly as **archived legacy / reproducibility interfaces** (archived `dual-tool-v2`/`dual-tool-v3` runs); they are not part of the canonical `lit-4arm-v1` tool surface, and the FYP-2 `M5` product interfaces are `search_entity` / `traverse_graph` / `readCode` / `editCode`.
+
+### M4: Graph-Linked Execution-Trace Compression & Runtime Constraints (FYP-2)
+- **FR-5.1 Traceback Frame Parsing**: Parse execution tracebacks into structured frame records grounded in the execution-repair literature (TraceRepair, ASE 2026; PracRepair; DynaFix).
+- **FR-5.2 Graph Coordinate Mapping**: Map each failing frame to CPG nodes via the already-live `Graph.node_at(path, line)` hook; compress the trace to the graph-linked frames relevant to the defect.
+- **FR-5.3 Bounded Failure-Guided Repair Loop**: Enforce $\le 3$ traceback-guided repair iterations per instance (`V=1` factor), with token-budget accounting against the vLLM `/tokenize` contract.
+
+### M5: Fix Strategy, Scaled Evaluation, and Developer Product (FYP-2)
+- **FR-6.1 Selector-Grammar / Error-Hint Fix**: Documented selector grammar in the `editCode` tool schema and actionable rejection hints addressing the measured 124 `Selector not found` errors (0% application on multi-line snippet calls) observed in `lit-4arm-v1`.
+- **FR-6.2 Scaled Multi-Factor Evaluation**: `2^3` factorial (`C` × `E` × `V`) at larger instance count with power analysis; **separate reporting of `Submitted`-resolved vs `LimitsExceeded`-resolved runs** (a run that resolved on the patch it held at the 50-step/1800 s cap is distinct evidence from a clean submission), with Wilson CIs, exact McNemar, Cochran's Q, Wilcoxon, 2×2/2³ RM-ANOVA, BH-FDR, and Cliff's delta.
+- **FR-6.3 Installable Developer Product**: Installable CLI + MCP server exposing `search_entity` / `traverse_graph` / `readCode` / `editCode` to external agent harnesses, with the strict CLI exit-code `2` single-line `error: ...` containment contract preserved.
+
+### Canonical Final-1 Evaluation Requirements
+- **FR-7.1 `lit-4arm-v1` 2×2 Factorial**: Arms `A1_react` (`bash`), `A2_context` (`+ search_entity`/`traverse_graph`), `A3_edit` (`+ readCode`/`editCode`), `A4_full` (all) over 28 gold-verified `nebius/SWE-rebench` `2026_03` instances; **byte-identical neutral 4-line `UNIFIED_SYSTEM_TEMPLATE` prompts across all arms** (the only arm difference is the registered tool surface) and **Latin-square arm ordering**.
+- **FR-7.2 k=3 Replication**: 3 seeds (42, 43, 44) → **28 × 4 × 3 = 336 rollouts** (`qwen3.8-27b` W4A16, `T=1.0`, 50-step / 1800 s caps), sequential execution, per-arm resume cache keyed by the full contract configuration.
+- **FR-7.3 Static Quality Gates**: Clean `pytest` (**740 tests**), `ruff check`, `ruff format --check`, and `pyright` on both `src/` and `benchmarks/` for every change.
 
 ## 3. Non-Functional Requirements
 
 | ID | Category | Measurable Threshold / Invariant | Verification Evidence |
 |---|---|---|---|
-| **NFR-1** | Ingestion Speed | Requests (`37` files) $< 0.2\,\text{s}$; Qutebrowser (`419` files, `9,658` nodes) $< 1.5\,\text{s}$ | Verified: `0.081s` (Requests), `0.907s` (Qutebrowser) in `m1-acceptance.json` |
-| **NFR-2** | Reproducibility | Exact bit-identical JSON hashes and locked `uv.lock` environments | Verified (`test_golden.py`, `final1_demo.py`) |
-| **NFR-3** | Isolation | Offline core execution without cloud APIs; sandbox `--network none` and `/src_ro:ro` | Verified (`tests/m3/`, zero external LLM APIs) |
-| **NFR-4** | Prompt / Token Accounting | Exact `/tokenize` ceiling enforcement in `dual-tool-v3`; prefix-preserving KV reuse (`base_prompt` stability) | Verified (`tests/test_rebench_eval.py`, `benchmarks/eval/vllm.py`) |
-| **NFR-5** | Retrieval Quality | Requests E1 `File@1 >= 2/3`, `Func MRR >= 0.50` | Verified: `0.70` / `0.525` (`m2-e1.json`) |
-| **NFR-6** | Static Code Hygiene | `0` Ruff lint/format errors; `0` Pyright errors across `src/`, `tests/`, and `benchmarks/` | Verified in CI gate |
+| **NFR-1** | Ingestion Speed | Requests (`37` files) $< 0.2\,\text{s}$; Qutebrowser (`419` files, `9,658` nodes) $< 1.5\,\text{s}$ | `m1-acceptance.json` (`0.081 s` / `0.907 s`) |
+| **NFR-2** | Reproducibility | Bit-identical JSON graph hashes; locked `uv.lock` environments; deterministic statistics re-derivation | `tests/m1/test_golden.py`, `scripts/analyze_k3.py` (byte-identical `k3_stats.json`) |
+| **NFR-3** | Isolation | Offline core execution, zero proprietary APIs; sandbox `--network none` with read-only source mount | `tests/m3/`, Form 13 disclosure |
+| **NFR-4** | Token Accounting | Exact vLLM `/tokenize` budget enforcement; fail fast when `/tokenize` unreachable unless `--allow-tokenizer-fallback`; prefix-preserving KV reuse (stable `base_prompt`) | `tests/test_rebench_eval.py`, `benchmarks/eval/vllm.py` |
+| **NFR-5** | Retrieval Quality | Requests E1 `File@1 >= 2/3`, `Func MRR >= 0.50`; 79-instance held-out SWE-bench Pro `File@10` | `0.70` / `0.525` (`m2-e1.json`); `0.785` held-out |
+| **NFR-6** | Static Code Hygiene | `0` Ruff lint/format diagnostics; `0` Pyright errors across `src/`, `tests/`, `benchmarks/` | CI quality gates |

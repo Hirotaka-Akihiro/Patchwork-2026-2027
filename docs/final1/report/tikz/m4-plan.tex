@@ -1,0 +1,14 @@
+% Planned M4 trace diagnosis (FYP-2).
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[font=\small,
+  s/.style={box,dashed,minimum width=2.6cm,minimum height=1.5cm,text width=2.5cm,font=\footnotesize}]
+\node[store,minimum width=2.0cm,minimum height=1.5cm,text width=1.9cm,font=\footnotesize] (t) at (0,0) {Failing test and its error trace};
+\node[s] (s1) at (3.1,0)  {\textbf{1. Filter}\\keep the error and the repository's lines};
+\node[s] (s2) at (6.2,0)  {\textbf{2. Map}\\each line to its function and its callers};
+\node[s] (s3) at (9.3,0)  {\textbf{3. Record}\\re-run the test, save the local values};
+\node[s] (s4) at (12.4,0) {\textbf{4. Diagnose}\\short summary for the agent};
+\draw[arr] (t) -- (s1);
+\draw[arr] (s1) -- (s2);
+\draw[arr] (s2) -- (s3);
+\draw[arr] (s3) -- (s4);
+\end{tikzpicture}}

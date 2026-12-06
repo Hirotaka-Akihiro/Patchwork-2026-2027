@@ -1,0 +1,28 @@
+{
+  "edge_counts": {
+    "calls": 2566,
+    "contains": 773,
+    "defines": 81,
+    "imports": 501,
+    "inherits": 41
+  },
+  "files_ok": 37,
+  "files_skipped": [],
+  "files_total": 37,
+  "merged_redefinitions": 0,
+  "node_counts": {
+    "class": 90,
+    "field": 81,
+    "function": 976,
+    "module": 126
+  },
+  "resolution": {
+    "ambiguous": 3,
+    "resolved": 626,
+    "unresolved": 1937
+  },
+  "timings": {
+    "total_s": 0.185796
+  },
+  "unresolved_imports": []
+}

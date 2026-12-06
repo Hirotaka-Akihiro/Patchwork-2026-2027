@@ -1,0 +1,17 @@
+% Sequence diagram of one editCode call.
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[font=\footnotesize]
+\foreach \x/\n/\l in {0/ag/:Agent,4.6/cl/:Tool client\\(container),9.2/wk/:Tool worker\\(host),13.4/ed/:M3 editor}{
+  \node[box,align=center,minimum height=0.9cm] (\n) at (\x,0) {\l};
+  \draw[dashed,gray] (\n.south) -- ++(0,-7.6);
+}
+\draw[arr] (0,-1.4) -- node[above]{editCode(path, operation,} node[below]{selector, code)} (4.6,-1.4);
+\draw[arr] (4.6,-2.4) -- node[above]{request + copy of the file} (9.2,-2.4);
+\draw[arr] (9.2,-3.2) -- node[above]{edit\_code(copy)} (13.4,-3.2);
+\draw[arr] (13.4,-3.7) -- ++(0.6,0) |- node[right,pos=0.25,align=left]{find unit,\\apply edit} (13.4,-4.5);
+\draw[arr] (13.4,-4.9) -- ++(0.6,0) |- node[right,pos=0.25,align=left]{compile\\check} (13.4,-5.7);
+\draw[darr] (13.4,-6.2) -- node[above]{result + new file if applied} (9.2,-6.2);
+\draw[darr] (9.2,-6.8) -- node[above]{result} (4.6,-6.8);
+\draw[darr] (4.6,-7.4) -- node[above]{message to the agent} (0,-7.4);
+\node[font=\scriptsize,align=left,anchor=west] at (4.75,-7.85) {file written back into the\\container only if applied};
+\end{tikzpicture}}

@@ -1,30 +1,40 @@
 \chapter{Additional Design Diagrams}
 \label{app:diagrams}
 
-This appendix provides supplementary System Sequence Diagrams (SSD) illustrating the detailed message flows, control interactions, and data exchanges across the core pipelines of Patchwork. In all sequence diagrams, solid arrows denote synchronous requests and method invocations, while dashed arrows indicate return responses and serialized data transfers.
+Figure~\ref{fig:rank-sequence} shows the internal steps of ranking code for an issue (UC-2).
 
 \begin{figure}[H]\centering
-\includegraphics[width=\linewidth,height=.38\textheight,keepaspectratio]{diagrams/sequence.pdf}
-\caption{Sequence diagram of the repository ingestion and Code Property Graph build workflow.}\label{fig:seq-build}
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[font=\footnotesize]
+\foreach \x/\n/\l in {0/cli/:CLI,3.6/seeds/:Seed extraction,7.2/rank/:Ranker,10.8/graph/:Graph}{
+  \node[box,align=center,minimum height=0.7cm,anchor=north] (\n) at (\x,0.35) {\l};
+  \draw[dashed] (\n.south) -- ++(0,-6.4);
+}
+\draw[arr] (0,-0.9) -- node[above]{load(graph.json)} (10.8,-0.9);
+\draw[darr] (10.8,-1.5) -- node[above]{graph without tests} (0,-1.5);
+\draw[arr] (0,-2.2) -- node[above]{seeds(issue text)} (3.6,-2.2);
+\draw[darr] (3.6,-2.8) -- node[above]{scored start nodes} (0,-2.8);
+\draw[arr] (0,-3.5) -- node[above,pos=0.25]{rank(seeds, k)} (7.2,-3.5);
+\draw[arr] (7.2,-4.0) -- node[above]{links} (10.8,-4.0);
+\draw[arr] (7.2,-4.5) -- ++(0.6,0) |- node[right,pos=0.25,align=left]{PageRank, file and\\mention ranks, fusion} (7.2,-5.3);
+\draw[darr] (7.2,-5.9) -- node[above,pos=0.25]{top-$k$ nodes with scores} (0,-5.9);
+\end{tikzpicture}}
+\caption{Sequence diagram of ranking code for an issue.}\label{fig:rank-sequence}
 \end{figure}
-Figure~\ref{fig:seq-build} depicts the repository ingestion lifecycle. The client interface directs the graph builder to traverse the target filesystem, extract syntax nodes via Tree-sitter, resolve call relationships, compute diagnostic metrics, and serialize the deterministic Code Property Graph to disk.
 
-\clearpage
-\begin{figure}[H]\centering
-\includegraphics[width=\linewidth,height=.65\textheight,keepaspectratio]{diagrams/sequence-retrieval.pdf}
-\caption{Sequence diagram of the four-channel retrieval and context packing pipeline.}\label{fig:seq-retrieval}
-\end{figure}
-Figure~\ref{fig:seq-retrieval} illustrates the client-coordinated retrieval architecture. The pipeline prepares candidate entities, maps query terms to weighted seeds, calculates multi-channel ranks across BM25 and Personalized PageRank, fuses results via Reciprocal Rank Fusion, and optionally packs source spans under strict token constraints.
-
-\clearpage
-\begin{figure}[H]\centering
-\includegraphics[width=\linewidth,height=.38\textheight,keepaspectratio]{diagrams/sequence-evaluation.pdf}
-\caption{Sequence diagram of the diagnostic evaluation harness and bootstrap statistical analysis.}\label{fig:seq-eval}
-\end{figure}
-Figure~\ref{fig:seq-eval} details the diagnostic evaluation workflow, querying the multi-channel retrieval engine, evaluating retrieved candidates against reference fix labels, computing IR metrics, and generating 1,000 bootstrap confidence intervals.
+Figures~\ref{fig:ui-build}--\ref{fig:ui-results} show the remaining screens of the web front end (Section~\ref{sec:web-frontend}).
 
 \begin{figure}[H]\centering
-\includegraphics[width=\linewidth,height=.24\textheight,keepaspectratio]{diagrams/planned-use-cases.pdf}
-\caption{Use case diagram for planned FYP-2 experimental execution and agent intervention.}\label{fig:planned-uc}
+\includegraphics[width=\linewidth]{figures/ui-build.png}
+\caption{Front end, step 1: the code graph of the sample repository built by M1.}\label{fig:ui-build}
 \end{figure}
-Figure~\ref{fig:planned-uc} outlines the interaction boundaries for FYP-2, where the operator coordinates 320-rollout factorial experiments while agents interact with guarded AST surgery and containerized traceback repair loops under isolated execution sandboxes.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{figures/ui-runs.png}
+\caption{Front end: a recorded agent run replayed from the experiment's saved log.}\label{fig:ui-runs}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{figures/ui-results.png}
+\caption{Front end: recorded experiment results.}\label{fig:ui-results}
+\end{figure}

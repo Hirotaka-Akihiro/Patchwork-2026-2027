@@ -1,0 +1,18 @@
+% Release and rollback of the FYP-1 deployment.
+\begin{tikzpicture}[font=\small,
+  q/.style={diamond,draw,aspect=2.6,inner sep=1pt,align=center,font=\footnotesize,fill=white}]
+\node[store,minimum width=3.4cm] (c) at (0,0) {New commit};
+\node[q] (ci) at (0,-1.6) {CI passes?};
+\node[box,text width=4.4cm] (b) at (0,-3.3) {Build both images and start\\the front end (two commands)};
+\node[q] (ok) at (0,-5.0) {All four live\\steps work?};
+\node[box,fill=gray!12,minimum width=3.4cm] (rel) at (0,-6.7) {Released};
+\node[box,text width=3.6cm] (fix) at (5.2,-1.6) {Fix in a new commit};
+\node[box,text width=3.8cm,fill=gray!12] (rb) at (5.2,-5.0) {Rollback: \texttt{docker compose}\\\texttt{down}, check out the\\previous release, rebuild};
+\draw[arr] (c) -- (ci);
+\draw[arr] (ci) -- node[right,font=\footnotesize]{yes} (b);
+\draw[arr] (b) -- (ok);
+\draw[arr] (ok) -- node[right,font=\footnotesize]{yes} (rel);
+\draw[arr] (ci) -- node[above,font=\footnotesize]{no} (fix);
+\draw[arr] (ok) -- node[above,font=\footnotesize]{no} (rb);
+\draw[arr] (fix.north) |- (c.east);
+\end{tikzpicture}

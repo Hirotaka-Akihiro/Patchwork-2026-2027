@@ -1,0 +1,13 @@
+% System sequence diagram: Developer and the Patchwork system as a black box.
+\begin{tikzpicture}[font=\small]
+\node[box] (u) at (0,0) {:Developer};
+\node[box] (s) at (7,0) {:Patchwork};
+\draw[dashed] (u.south) -- ++(0,-6.2);
+\draw[dashed] (s.south) -- ++(0,-6.2);
+\draw[arr] (0,-1.0) -- node[above]{m1 build(repository, out=graph.json)} (7,-1.0);
+\draw[darr] (7,-1.8) -- node[above]{files read, skipped, nodes, edges} (0,-1.8);
+\draw[arr] (0,-2.8) -- node[above]{m2 rank(issue.txt, graph=graph.json)} (7,-2.8);
+\draw[darr] (7,-3.6) -- node[above]{ranked code locations with scores} (0,-3.6);
+\draw[arr] (0,-4.6) -- node[above]{visualize(graph.json, issue)} (7,-4.6);
+\draw[darr] (7,-5.4) -- node[above]{HTML page with highlighted results} (0,-5.4);
+\end{tikzpicture}

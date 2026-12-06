@@ -1,7 +1,7 @@
 # Test, Deployment, and Handover Specification (Exit Gate 3)
 
 - **Document ID**: `PW-TDH-FINAL1`
-- **Version**: `2.2` (`30 November 2026`)
+- **Version**: `2.3` (`2026-12-02`)
 - **Compliance**: FAST *FYP Handbook 2026* Exit Gate 3 (Verification, Deployment, Rollback, and FYP-2 Handover)
 
 ## 1. Automated Verification Strategy & Observed Suite Coverage
@@ -12,43 +12,54 @@ Every code change must satisfy four automated quality gates executed inside the 
 |---|---|---|---|
 | **Static Type Check** | `.venv-linux/bin/pyright` and `.venv-linux/bin/pyright benchmarks` | `0` errors, `0` warnings | Clean |
 | **Lint & Format** | `.venv-linux/bin/ruff check .` and `.venv-linux/bin/ruff format --check .` | `0` diagnostics | Clean |
-| **Full Automated Test Suite** | `.venv-linux/bin/python -m pytest -q` | `100%` pass (`0` failures/skips) | **`505` passed** |
+| **Full Automated Test Suite** | `.venv-linux/bin/python -m pytest -q` | `100%` pass (`0` failures/skips) | **`740` passed** |
 | **Deterministic Graph & Demo** | `.venv-linux/bin/python benchmarks/final1_demo.py --docker` | Exit `0`, SHA-256 parity & sandbox probe pass | Verified |
+| **Canonical k=3 Statistics Re-derivation** | `.venv-linux/bin/python scripts/analyze_k3.py` | Byte-identical `final1_lit4arm_k3_stats.json` / `final1_lit4arm_k3_runs.csv` | Verified (deterministic) |
 
-### Per-Module Automated Test Distribution (`505` Tests Total)
+### Per-Module Automated Test Distribution (`740` Tests Total)
 
 | Test Suite | Count | Covered Invariants |
 |---|---|---|
-| `tests/m1/` | `36` | Tree-sitter extraction, C3 diamond MRO, `OSError`/bad-UTF-8/symlink skips, SHA-256 golden hashes |
-| `tests/m2/` | `98` | Query cleaning, BM25F field scoring, PPR/NetworkX parity (`<= 1e-4`), RRF `k=60`, E1 gates, BOM/CRLF spans |
-| `tests/m3/` | `94` | Invisible `str_replace_editor` & visible CodeStruct (`read_unit`/`edit_unit`), Alg 1+2, CPython compile gate, `SiblingScopeGuard`, 14/14 mutants, Docker sandbox |
+| `tests/m1/` | `41` | Tree-sitter extraction, C3 diamond MRO, `OSError`/bad-UTF-8/symlink skips, mutation adequacy, SHA-256 golden hashes |
+| `tests/m2/` | `150` | Query cleaning, BM25F field scoring, TSPR/NetworkX parity (`<= 1e-4`), RRF `k=60`, 4-level SHEI `search_entity`/`traverse_graph` (`test_graph_tools.py`), E1 gates, BOM/CRLF spans |
+| `tests/m3/` | `133` | CodeStruct `readCode`/`editCode` (`test_codestruct.py`), CPython compile gate, `SiblingScopeGuard`, unit-boundary conservation, Docker sandbox, archived `str_replace_editor`/`read_unit`/`edit_unit` parity (`test_editor.py`, `test_visible.py`), mutation adequacy (14/14 mutant kills) |
 | `tests/evalcorpus/` | `113` | Reproducible synthetic and real-world localization/edit fixture verification |
-| `tests/reporting/` | `22` | Factorial artifact schema integrity, summary tables, JSON serialization |
-| Root integration suites | `142` | `test_rebench_eval.py` (`66`), `test_eval_stats.py` (`25`), `test_cli_errors.py` (`21`), `test_m3_bridge.py` (`10`), `test_final1_eval.py` (`9`), `test_visualize.py` (`7`), `test_final1_demo.py` (`2`), `test_smoke.py` (`2`) |
+| `tests/reporting/` | `22` | Factorial artifact schema integrity, reference validation, summary tables, JSON serialization |
+| Root integration suites | `281` | `test_rebench_eval.py`, `test_eval_stats.py`, `test_m3_bridge.py`, `test_final1_eval.py` (4-arm factorial, Latin-square ordering, neutral-prompt byte identity), `test_cli_errors.py`, `test_visualize.py`, `test_final1_demo.py`, `test_smoke.py` |
 
 ## 2. Deployment & Runtime Environment
 
 ### Local Development & Evaluation Host
 - **OS & Environment**: Windows 11 host executing Python workloads inside **WSL2 (`Ubuntu`)** using `UV_PROJECT_ENVIRONMENT=.venv-linux uv sync --frozen --all-extras` (`Python >= 3.12`). Running Linux `.venv` binaries directly from Windows cmd/PowerShell is unsupported due to Linux symlink layout.
-- **Container Engine**: **WSL2 Docker Engine** (`docker` daemon running inside Ubuntu WSL2; not Windows Docker Desktop). Builds and executes `patchwork-sandbox:final1` (`--network none`, read-only source mount `/src_ro:ro` copied to `/work`) plus prebuilt SWE-bench Pro and `SWE-rebench 2026_03` instance images.
-- **Local LLM Serving (`vLLM`)**: Single NVIDIA RTX 3090 (24 GB VRAM) launched via `~/qwen-serving/launchers/start_swarm.sh` serving `qwen3.8-27b` (`MAX_LEN=150000`, `MAX_SEQS=4`, `SPEC=mtp`, `GPU_UTIL=0.84`) at `http://127.0.0.1:18020/v1`.
-  - **Shared-GPU Constraint**: Local Castor coworker workflows share the RTX 3090 GPU with FYP inference. During live benchmark sweeps (`benchmarks/final1_eval.py`), operators must keep Castor idle (`0` active GPU requests) to avoid OOM or latency interference.
-- **Tokenizer Enforcement (`dual-tool-v3`)**: Context packing (`M2`) and container runner budget tracking require a reachable vLLM `/tokenize` endpoint (`http://127.0.0.1:18020/tokenize`). If `/tokenize` fails or returns non-200, `dual-tool-v3` **aborts rather than silently degrading** unless `--allow-tokenizer-fallback` is explicitly passed for offline testing.
+- **Container Engine**: **WSL2 Docker Engine** (`docker` daemon running inside Ubuntu WSL2; not Windows Docker Desktop). Builds and executes `patchwork-sandbox:final1` (`--network none`, read-only source mount `/src_ro:ro` copied to a writable work dir) plus the official `swerebench/sweb.eval.*` instance images used by the canonical `lit-4arm-v1` run.
+- **Local LLM Serving (`vLLM`)**: Single NVIDIA RTX 3090 (24 GB VRAM) launched via `~/qwen-serving/launchers/start_swarm.sh` serving `qwen3.8-27b` (W4A16, `MAX_LEN=150000`, `MAX_SEQS=4`, `GPU_UTIL=0.84`) at `http://127.0.0.1:18020/v1`.
+  - **Shared-GPU Constraint**: Local Castor coworker workflows share the RTX 3090 GPU with FYP inference. During live benchmark sweeps, operators must keep other GPU consumers idle to avoid OOM or latency interference.
+- **Tokenizer Contract**: Context packing (`M2`) and container runner budget tracking require a reachable vLLM `/tokenize` endpoint (`http://127.0.0.1:18020/tokenize`). If `/tokenize` fails or returns non-200, the live harness **aborts rather than silently degrading** unless `--allow-tokenizer-fallback` is explicitly passed for offline testing.
+- **Canonical Evaluation Launch**:
+  ```
+  .venv-linux/bin/python -m benchmarks.eval.runner --benchmark swe-rebench --split 2026_03 \
+    --arms A1_react,A2_context,A3_edit,A4_full --step-limit 50 --seed 42 \
+    --max-instances 28 --verify-gold \
+    --output benchmarks/results/final1_lit4arm_n28_results.json \
+    --trajs-dir benchmarks/results/trajs_lit4arm_n28
+  ```
+  Sequential execution (no concurrent KV-cache contention); per-arm `--resume` cache is keyed by the full contract configuration (contract `lit-4arm-v1`, model, `T=1.0`, `top_p`/`top_k`, seed, step limit), so any configuration change invalidates the cache and an interrupted seed continues where it stopped.
 
 ## 3. Defect Severity Classification & Release Criteria
 
 | Severity | Definition | Release Gate Policy |
 |---|---|---|
-| **Sev-1 (Blocker)** | Disk corruption without revert, sandbox network leak, cross-arm prompt/budget confound, or non-deterministic hash mismatch | Blocks merge & benchmark launch immediately (`0` permitted) |
-| **Sev-2 (Critical)** | Failing M1/M2 acceptance gate, silent `/tokenize` failure in `dual-tool-v3`, unhandled crash bypassing CLI exit-code-2 contract | Must resolve before milestone freeze (`0` permitted) |
-| **Sev-3 (Major)** | Missing telemetry field, non-blocking grader edge-case handling, documentation drift | Tracked in GitHub Issues; resolved before report sign-off |
+| **Sev-1 (Blocker)** | Disk corruption without revert, sandbox network leak, cross-arm prompt/budget confound (byte-identity break in `UNIFIED_SYSTEM_TEMPLATE`), or non-deterministic hash/statistics mismatch | Blocks merge & benchmark launch immediately (`0` permitted) |
+| **Sev-2 (Critical)** | Failing M1/M2 acceptance gate, silent `/tokenize` failure in live runs, unhandled crash bypassing the CLI exit-code-2 contract, grader I/O decode failure | Must resolve before milestone freeze (`0` permitted) |
+| **Sev-3 (Major)** | Missing telemetry field, non-blocking grader edge-case handling, documentation drift between specs and artifacts | Tracked in GitHub Issues; resolved before report sign-off |
 | **Sev-4 (Minor)** | Cosmetic formatting, redundant test fixtures, non-functional log verbosity | Cleared via `ruff format` and PR cleanup |
 
 ## 4. Rollback & FYP-2 Handover Protocol
 
-- **Rollback Procedure**: Benchmark runs are isolated on feature branches (`feat/*`) and never mutate `main` or frozen `docs/mid1/`. If a bridge or serving change causes `errors > 0` or container instability, revert the active feature commit (`git revert`) and restore `--resume` evaluation from persisted per-instance trajectory files (`*.traj.json`).
-- **FYP-2 Handover Checklist (`V=1` + `2^3` Scaling)**:
-  1. Preserve `V=0` parity baseline (`dual-tool-v3`) cleanly as the control surface.
-  2. Mitigate the `86.4%` (`1,043` `bash` reads vs `164` `view` calls) tool-bypass confound by tightening symmetric prompt preference toward `str_replace_editor view` across all arms (`R` and `E` remain identical).
-  3. Implement `M4` (`m4_repair/`) traceback parsing + `Graph.node_at` frame mapping + `<= 3` bounded retries (`V=1`).
-  4. Require minimum `k >= 3` seeds on all comparative factorial runs under `SWE-rebench 2026_03` (`N=40`, 320 rollouts with $k \ge 1$ per cell or multi-seed budget allocation).
+- **Rollback Procedure**: Benchmark runs are isolated on feature branches (`feat/*`) and never mutate `main` or frozen `docs/mid1/`. If a bridge or serving change causes `errors > 0` or container instability, revert the active feature commit (`git revert`) and resume evaluation from persisted per-instance trajectory files (`*.traj.json`) via the per-arm cache.
+- **FYP-2 Handover Checklist**:
+  1. **M4 Graph-Linked Execution-Trace Compression (`V=1`)** — implement `m4_repair/`: traceback frame parsing (grounded in TraceRepair ASE 2026, PracRepair, DynaFix) → `Graph.node_at` frame-to-CPG mapping → $\le 3$ bounded failure-guided repair retries with token-budget accounting. The `lit-4arm-v1` harness is `V`-ready (`V=0` locked and stripped from cache validation), so the FYP-2 2³ factorial adds `V=1` without invalidating the FYP-1 2×2 archive.
+  2. **M3 Selector-Grammar / Error-Hint Fix** — document the selector grammar in the `editCode` schema, support the multi-line snippet path (124 `Selector not found` errors; 0% of 60 multi-line snippet calls applied in k=3), return actionable rejection hints, and add a dose-gated editing arm (bash read-only) to measure the editing mechanism at forced dose.
+  3. **M2 Graph-Tool Adoption** — `traverse_graph` was adopted only 1/336 under neutral prompting; FYP-2 addresses adoption (schema-level guidance, interactive discovery loops) while keeping the neutral-prompt null honestly reported.
+  4. **Scaled Multi-Factor Evaluation** — larger instance set with power analysis and the `N=320` 2³ factorial (`C × E × V`) with GLMM; separate `Submitted`-resolved vs `LimitsExceeded`-resolved reporting (41.4% of the 336-rollout run hit the 50-step cap, and capped runs can still resolve — e.g. `pennylane-9298` seed 44, A1).
+  5. **Installable Developer Product** — package `search_entity` / `traverse_graph` / `readCode` / `editCode` as an installable CLI + MCP server for external agent harnesses, preserving the exit-code-2 containment contract.

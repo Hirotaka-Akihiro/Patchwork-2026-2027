@@ -1,45 +1,254 @@
-\chapter{Testing and Validation}
+\chapter{Testing and Early Validation}
 \label{ch:testing}
 
 \section{Testing Strategy}
-Patchwork's verification suite tests observable behavioral invariants, failure paths, mathematical parity, mutation adequacy, and end-to-end execution across four tiers:
-\begin{enumerate}[noitemsep,topsep=2pt]
-\item \textbf{Unit and Contract Isolation (M1--M3):} Verifies Tree-sitter extraction, C3 MRO lookup, unreadable-path skipping, bidirectional graph invariants, seed scoring, F6 UTF-8 byte/Unicode column round-trips, CPython compilation gates, LibCST transforms, and BOM/CRLF atomic persistence.
-\item \textbf{Differential and Numerical Parity:} Validates in-repo PageRank diffusion against NetworkX/SciPy within $10^{-4}$ tolerance and verifies Tree-sitter spans against LibCST \texttt{PositionProvider}.
-\item \textbf{Mutation Adequacy Testing:} Dedicated mutant suites (\path{test_mutation_adequacy.py} across M1, M2, and M3) inject boundary/scope/syntax faults to confirm non-equivalent mutants are killed cleanly.
-\item \textbf{Isolated Sandbox and Empirical Benchmarking:} Exercises \texttt{patchwork-\allowbreak sandbox:\allowbreak final1} container isolation (\texttt{--network none}), offline Final-1 demo verification (\texttt{benchmarks/\allowbreak final1\_demo.py}), Requests E1 diagnostic gates, held-out $n=79$ SWE-bench Pro localization, and 48 sequential SWE-bench Pro V2 dual-tool rollouts.
-\end{enumerate}
+Testing has two goals: to show that each module behaves as specified, including on bad input, and to measure whether the modules change the results of a coding agent. The first goal is covered by automated tests that run on every change (Sections~\ref{sec:test-levels}--\ref{sec:test-results}). The second is covered by the controlled experiment (Section~\ref{sec:acceptance}).
 
-\section{Test Levels and Suite Distribution}
-The active regression suite contains \textbf{505 automated tests} spanning all modules:
-\begin{itemize}[noitemsep,topsep=2pt]
-\item \textbf{M1 (\path{tests/m1/}, 36 tests):} Tree-sitter CPG extraction, C3 MRO resolution, \texttt{OSError}/symlink skips, golden SHA-256 determinism, and M1 mutation adequacy.
-\item \textbf{M2 (\path{tests/m2/}, 98 tests):} Seeds/sanitization, RRF ($k=60$) ranking, F6 Unicode/BOM/CRLF contracts, \texttt{/tokenize} context budgeting, NetworkX parity, E1 acceptance, and M2 mutation adequacy.
-\item \textbf{M3 (\path{tests/m3/}, 94 tests):} Six exact F6 LibCST transforms, CodeStruct Alg~1--2 (\texttt{view} expansion + AST-boundary guards), visible CodeStruct \texttt{read\_unit}/\texttt{edit\_unit} (\path{test\_visible.py}, 6), CPython compile gate, \texttt{SiblingScopeGuard}, Docker sandbox, \texttt{m3 mutate/edit} CLI, and 14/14 M3 mutation adequacy.
-\item \textbf{EvalCorpus (\path{tests/evalcorpus/}, 113 tests):} Held-out synthetic and real-world localization/edit fixture tests.
-\item \textbf{Reporting (\path{tests/reporting/}, 22 tests):} Report artifact consistency, schema, and summary table checks.
-\item \textbf{Integration, Statistical, CLI \& Evaluation Suites (142 tests):} \path{test_rebench_eval.py} (66), \path{test_eval_stats.py} (25), \path{test_cli_errors.py} (21), \path{test_m3_bridge.py} (10), \path{test_final1_eval.py} (9), \path{test_visualize.py} (7), \path{test_final1_demo.py} (2), \path{test_smoke.py} (2).
+Tests are written to fail when the code is wrong, not only to pass when it is right. Expected values come from an independent source wherever possible: Python's own compiler, LibCST's position data, NetworkX's PageRank, or the known fix commit of a benchmark issue.
+
+\section{Test Levels and Techniques}
+\label{sec:test-levels}
+\begin{table}[H]\centering
+\caption{Automated tests by area (759 tests in total).}\label{tab:test-suites}
+\begin{tabularx}{\linewidth}{@{}p{.30\linewidth}rX@{}}
+\toprule Area (folder) & Tests & What is checked\\\midrule
+M1 code graph (\path{tests/m1}) & 41 & Node and link extraction, call resolution, C3 inheritance order, skipped files, identical output on repeated builds.\\
+M2 ranking and graph tools (\path{tests/m2}) & 150 & Issue cleaning, ranking, PageRank against NetworkX, context budget, \texttt{search\_entity} levels, \texttt{traverse\_graph} limits, position agreement with LibCST.\\
+M3 editing and sandbox (\path{tests/m3}) & 133 & Compile check, scope check, selectors, edit operations, line endings and byte-order marks, path escape, sandbox outcomes.\\
+Localization corpus (\path{tests/evalcorpus}) & 113 & Labels, gold functions and metrics for the localization benchmark.\\
+Reference checks (\path{tests/reporting}) & 22 & Format and resolution of DOI and arXiv identifiers.\\
+Harness, bridge, CLI and statistics (other \path{tests/test_*.py}) & 281 & Configuration tool sets, absence of injected context, run order, tool bridge, grading, statistics, command-line errors.\\
+Web front end (\path{tests/test_web_server.py}) & 19 & Graph build, ranking, rejected and applied edits, restoring files, path escape, Docker unavailable, recorded-run lookup.\\\bottomrule
+\end{tabularx}
+\end{table}
+
+Techniques used:
+\begin{itemize}
+\item \textbf{Unit and contract tests} for each function's input and output.
+\item \textbf{Boundary values:} empty queries, empty files, a depth of 3 for \texttt{traverse\_graph} (allowed: 1--2), limits of 0 and 100 for \texttt{search\_entity} (allowed: 1--20), line ranges outside the file.
+\item \textbf{Fault injection:} unreadable files, files with invalid UTF-8 or invalid syntax, Docker not running.
+\item \textbf{Differential tests:} PageRank compared with NetworkX; positions compared with LibCST.
+\item \textbf{Mutation testing:} for each of M1, M2 and M3, a test inserts at least 12 deliberate faults into the code, one at a time, and passes only if the test suite detects at least 90\% of them. All three pass.
+\item \textbf{System tests:} the sandbox running a real test suite in Docker, and the full experiment (Section~\ref{sec:acceptance}).
 \end{itemize}
 
-\section{Verification Gates and Empirical Summary}
-\begin{longtable}{@{}p{.52\linewidth}p{.42\linewidth}@{}}
-\caption{Final-1 pipeline verification and empirical metrics.}\label{tab:quality-checks}\\
-\toprule Verification Gate & Final-1 Measured Result\\\midrule\endfirsthead
-\toprule Verification Gate & Final-1 Measured Result\\\midrule\endhead
-Lockfile & \texttt{uv.lock} verified (114 packages)\\
-Static Lint \& Format & \texttt{ruff check} / \texttt{ruff format --check}: 0 errors\\
-Static Types & \texttt{pyright} \& \texttt{pyright benchmarks}: 0 errors, 0 warnings\\
-Automated Test Suite & 505 passed, 0 failed (100\%)\\
-Requests Reference Graph (current / hist.) & 1,273 nodes, 3,921 edges / 1,282 nodes, 3,900 edges\\
-Held-out Localization (SWE-bench Pro, $n=79$) & File@10 = 0.785 [0.696, 0.873]; MRR = 0.394 [0.303, 0.487]\\
-Diagnostic Sanity (Requests E1, $n=10$) & File@1 = 0.70 [0.40, 0.90]; Func-MRR = 0.525 [0.258, 0.792]\\
-SWE-bench Pro V2 Sweep (\texttt{dual-tool-v2}) & 12 instances $\times$ 4 arms (48 rollouts): 11/12 per arm; 0 editor errors\\
-SWE-rebench 2026\_03 (\texttt{dual-tool-v3}) & 10 instances $\times$ 4 arms (40 rollouts): 3/6/4/4 resolved; F2P sums 32/41/38/32 of 49\\
-Full 6-Arm Multi-Seed Sweep (Seeds 42--44) & 10 instances $\times$ 6 arms $\times$ 3 seeds (180 rollouts): \texttt{A5} 17/30, \texttt{A7} 15/30, \texttt{A1} 14/30, \texttt{A7v} 14/30 (110/147 F2P, 861/861 P2P), \texttt{A3v} 13/30, \texttt{A3} 12/30\\
-Offline Panel Demo \& Live Docker Probe & \texttt{final1\_demo.py --docker}: all guards verified; sandbox \texttt{passed} (exit 0)\\\bottomrule
+\section{Test Cases}
+Table~\ref{tab:test-cases-summary} lists representative test cases with their input, expected result and actual result. Appendix~\ref{app:tests} gives the full set of 20 selected cases with the test that implements each one.
+
+\begin{longtable}{@{}p{.07\linewidth}p{.32\linewidth}p{.38\linewidth}p{.14\linewidth}@{}}
+\caption{Representative test cases.}\label{tab:test-cases-summary}\\
+\toprule ID & Input & Expected result & Actual\\\midrule\endfirsthead
+\toprule ID & Input & Expected result & Actual\\\midrule\endhead
+TC-02 & Repository with one valid file and one file with a syntax error & Invalid file listed as skipped; valid file in the graph & Pass\\
+TC-04 & Diamond inheritance \texttt{D(B, C)}, \texttt{B(A)}, \texttt{C(A)}; \texttt{self.m()} in \texttt{D} & Call resolves to \texttt{C.m} (C3 order), not \texttt{A.m} & Pass\\
+TC-06 & Same graph, PageRank by M2 and by NetworkX & Values agree within $10^{-4}$ & Pass\\
+TC-10 & Function with non-English characters & Positions from M1 match LibCST exactly & Pass\\
+TC-11 & \texttt{editCode} that introduces a syntax error & Rejected; file bytes unchanged & Pass\\
+TC-12 & \texttt{editCode} with an unknown selector & Rejected with the list of available names & Pass\\
+TC-13 & \texttt{editCode} on \texttt{../escape.py} & Rejected as invalid path & Pass\\
+TC-15 & Valid code that moves a sibling method out of its class & Rejected by the scope check of M3's earlier edit command & Pass\\
+TC-16 & Run sandbox while Docker is not running & Status ``unavailable''; no crash & Pass\\
+TC-19 & Build the agent command for every configuration & No retrieved code in any prompt & Pass\\\bottomrule
 \end{longtable}
 
-\section{Edge Cases, Defect Taxonomy \& Rollback Readiness}
-Beyond happy-path execution, verification proves clean failure containment: bad UTF-8 bytes, malformed Python syntax, and inaccessible WSL/host symlinks log \texttt{SkippedFile} entries without aborting builds; malformed CLI arguments exit cleanly with status~2; broken syntax and sibling-scope shifts (\texttt{class Box} $\rightarrow$ \texttt{if True} absorbing untouched methods) fail pre-write M3 gates while preserving original disk bytes; and missing Docker/vLLM endpoints fall back cleanly (\texttt{status="unavailable"} / \texttt{estimate\_tokens}).
+\section{Test Results}
+\label{sec:test-results}
+\textbf{Continuous integration.} Every push to GitHub runs four checks in order (\path{.github/workflows/ci.yml}): Ruff lint, Ruff format check, Pyright type check, and the test suite; the run fails at the first check that reports an error.
 
-Following Exit Gate~3 guidelines (\path{docs/final1/test-deployment-handover.md}), open issues carry strict severity bounds: \textbf{0} open Critical (S1) or High (S2) defects exist at Final-1 release; Medium (S3) residual cases (2/10 E1 vocabulary mismatches; Jinja2 AST compound expression failure in \texttt{qutebrowser-35168ad}) remain isolated and explicitly drive FYP-2~M4.
+ On commit \texttt{e9ccac4}, the last commit that changed code or tests, the pipeline reported 0 lint errors, 0 formatting differences, 0 type errors, and \textbf{758 tests passed and 1 skipped} out of 759. Up to that commit, 224 of 230 recorded pipeline runs succeeded. The four failures whose logs are still available were caused by lint errors (lines too long) and type errors, each fixed in a later commit.
+
+\textbf{Graph build.} Table~\ref{tab:m1-build} gives M1's output and build time (\path{benchmarks/results/final1-m1-*.json}), measured three times each on a laptop with an Intel Core i5-1235U processor and 16\,GB memory.
+
+\begin{table}[H]\centering
+\caption{M1 graph size and build time.}\label{tab:m1-build}
+\begin{tabularx}{\linewidth}{@{}Xrrrr@{}}
+\toprule Repository & Files & Nodes & Links & Build time\\\midrule
+Requests & 37 & 1,273 & 3,962 & 0.18--0.19\,s\\
+qutebrowser (commit \texttt{03fa938}) & 419 & 11,958 & 41,697 & 2.9--3.5\,s\\\bottomrule
+\end{tabularx}
+\end{table}
+Both builds read every file without skipping any. The Requests build meets the NFR-1 target of 0.2\,s; the qutebrowser build does not meet its target of 1.5\,s. Fixing a defect that recomputed every file's line positions for each node (Table~\ref{tab:defects}) cut the build times from 1.1--1.6\,s and 9.0--9.3\,s; the graphs produced before and after the fix are byte-identical.
+
+\textbf{Localization.} On the ten Requests issues: File@1 = 0.70, File@10 = 0.90, function Mean Reciprocal Rank = 0.512 (Section~\ref{sec:it1-demo}). Both NFR-5 thresholds are met.
+
+\section{Acceptance Testing / Validation}
+\label{sec:acceptance}
+\subsection{Purpose and Protocol}
+The experiment answers one question: \textit{does giving a coding agent Patchwork's graph tools or guarded editing tools change how many real issues it resolves?} It compares the four configurations of Figure~\ref{fig:arms} on 28 tasks from the March 2026 release of SWE-rebench. Each configuration was run on every task with three random seeds (42, 43 and 44), giving $28 \times 4 \times 3 = 336$ runs. A run counts as \textit{resolved} when all of the task's target tests pass and all previously passing tests still pass. The runs took 34.7 hours in total (6.2 minutes on average).
+
+The raw trajectories confirm the controls: all 336 runs received the same system prompt, the task prompt was identical across the four configurations for every task and seed, and no run contained retrieved code in its prompt. Every statistic below is produced by \path{scripts/final1_report_numbers.py} from the saved run logs and stored in \path{benchmarks/results/final1_report_numbers.json}.
+
+\textbf{Statistical methods.} The primary analysis, fixed before the first SWE-rebench experiment (\path{docs/eval/preregistration-swe-rebench.md}), is the factorial effect of each tool set with a 95\% confidence interval from a bootstrap that resamples whole tasks (10,000 resamples), together with exact McNemar tests~\cite{mcnemar1947} between configurations, corrected for six comparisons with the Benjamini--Hochberg procedure~\cite{benjamini1995fdr}. Because the experiment has three seeds, two further analyses were added to check whether effects are consistent across seeds: a heterogeneity test across the three seeds~\cite{cochran1954}, and a test that treats each seed as one repetition of the whole study.
+
+\subsection{Resolve Rates}
+\begin{table}[H]\centering
+\caption{Tasks resolved per configuration (28 tasks per seed; 84 runs per configuration in total). The interval resamples whole tasks.}\label{tab:results}
+\begin{tabular}{@{}lccccc@{}}
+\toprule Configuration & Seed 42 & Seed 43 & Seed 44 & Total (of 84) & 95\% interval\\\midrule
+Baseline & 13 & 11 & 16 & 40 (47.6\%) & 33.3--61.9\%\\
+Graph Tools & 14 & 20 & 12 & 46 (54.8\%) & 39.3--69.0\%\\
+Guarded Editing & 12 & 12 & 13 & 37 (44.0\%) & 28.6--60.7\%\\
+Full System & 17 & 15 & 14 & 46 (54.8\%) & 39.3--69.0\%\\\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.92\linewidth, height=6.4cm,
+  ymin=0, ymax=80,
+  ylabel={Tasks resolved (\%)},
+  symbolic x coords={Baseline,Graph Tools,Guarded Editing,Full System},
+  xtick=data, enlarge x limits=0.15,
+  ymajorgrids, grid style={gray!25},
+  legend style={at={(0.5,1.03)},anchor=south,legend columns=4,font=\footnotesize,/tikz/every even column/.append style={column sep=6pt}},
+  tick label style={font=\footnotesize}, label style={font=\small},
+]
+\addplot[ybar,bar width=16pt,bar shift=0pt,fill=gray!35,draw=black,area legend,error bars/.cd,y dir=both,y explicit]
+  coordinates {(Baseline,47.6) += (0,14.3) -= (0,14.3) (Graph Tools,54.8) += (0,14.2) -= (0,15.5) (Guarded Editing,44.0) += (0,16.7) -= (0,15.4) (Full System,54.8) += (0,14.2) -= (0,15.5)};
+\addlegendentry{All seeds (95\% interval)}
+\addplot[only marks,mark=o,mark size=2.4pt,xshift=17pt] coordinates {(Baseline,46.4) (Graph Tools,50.0) (Guarded Editing,42.9) (Full System,60.7)};
+\addlegendentry{Seed 42}
+\addplot[only marks,mark=square,mark size=2.2pt,xshift=25pt] coordinates {(Baseline,39.3) (Graph Tools,71.4) (Guarded Editing,42.9) (Full System,53.6)};
+\addlegendentry{Seed 43}
+\addplot[only marks,mark=triangle,mark size=2.8pt,xshift=33pt] coordinates {(Baseline,57.1) (Graph Tools,42.9) (Guarded Editing,46.4) (Full System,50.0)};
+\addlegendentry{Seed 44}
+\end{axis}
+\end{tikzpicture}
+\caption{Share of tasks resolved by each configuration, over all seeds (bars) and for each seed (markers to the right of each bar). Error bars show the 95\% interval from Table~\ref{tab:results}.}\label{fig:results}
+\end{figure}
+
+\subsection{Effect of Each Tool Set}
+The effect of a tool set is the average difference in resolve rate between the configurations that have it and those that do not. For Graph Tools this is $\tfrac{1}{2}[(\text{Graph Tools} + \text{Full}) - (\text{Baseline} + \text{Guarded Editing})]$.
+
+\begin{table}[H]\centering
+\caption{Effect of each tool set on the share of tasks resolved (percentage points).}\label{tab:effects}
+\begin{tabularx}{\linewidth}{@{}Xrr@{}}
+\toprule Measure & Graph Tools & Guarded Editing\\\midrule
+Average effect (all 336 runs) & $+8.9$ & $-1.8$\\
+95\% interval, resampling tasks (planned analysis) & $+4.2$ to $+14.3$ & $-10.1$ to $+6.0$\\
+Tasks where the effect is positive / negative / zero & 13 / 2 / 13 & 8 / 10 / 10\\
+Permutation test over tasks, $p$ & 0.005 & 0.77\\
+Effect in seed 42 & $+10.7$ & $+3.6$\\
+Effect in seed 43 & $+21.4$ & $-7.1$\\
+Effect in seed 44 & $-5.4$ & $-1.8$\\
+Heterogeneity across seeds, $p$ & 0.004 & 0.59\\
+Test with each seed as one repetition, $p$ & 0.37 & 0.62\\
+Smallest effect detectable with 80\% power (tasks only) & 7.4 & 11.6\\\bottomrule
+\end{tabularx}
+\end{table}
+\begin{figure}[H]\centering
+\input{tikz/seed-effects}
+\caption{Effect of each tool set in each seed (open markers) and over all seeds (filled marker). The Graph Tools effect changes sign between seeds.}\label{fig:seed-effects}
+\end{figure}
+
+The interaction between the two tool sets is $+1.8$ points (95\% interval $-5.4$ to $+8.9$), and the Full System differs from the Baseline by $+7.1$ points ($-3.6$ to $+17.9$).
+
+\textbf{What the numbers show.}
+\begin{itemize}
+\item \textbf{Graph Tools.} On average, configurations with the graph tools resolved 8.9 percentage points more tasks. Treating the 28 tasks as the only source of variation, this difference is unlikely to be chance (interval above zero, $p = 0.005$). However, the effect is not consistent across seeds: it is large in seed 43, smaller in seed 42 and negative in seed 44, and the seeds disagree more than chance within a seed would explain ($p = 0.004$). When each seed is treated as one repetition of the whole experiment, three repetitions are not enough to show an effect ($p = 0.37$). The positive average is therefore not a reliable result.
+\item \textbf{Guarded Editing.} No effect was detected. The experiment could detect an effect of about 12 percentage points or more; a smaller effect in either direction cannot be ruled out.
+\item \textbf{Pairwise comparisons.} Comparing configurations two at a time on the tasks each one resolved in at least two of three seeds, no difference is significant after correction for six comparisons (all corrected $p \geq 0.75$).
+\end{itemize}
+
+\subsection{Variation Between Runs}
+The same configuration on the same task often gives different outcomes on different seeds: between 8 (Guarded Editing) and 13 (Baseline) of the 28 tasks were resolved in some seeds and not in others. The best configuration also changes with the seed: Full System in seed 42, Graph Tools in seed 43 and Baseline in seed 44. A single run per task would have supported three different conclusions.
+
+\subsection{Cost and Termination}
+\begin{table}[H]\centering
+\caption{Cost and termination per configuration (84 runs each).}\label{tab:cost}
+\begin{tabularx}{\linewidth}{@{}Xrrrr@{}}
+\toprule Measure & Baseline & Graph Tools & Guarded Editing & Full System\\\midrule
+Mean tokens per run & 951,236 & 1,010,811 & 1,074,750 & 1,136,140\\
+Change from Baseline & --- & $+6.3\%$ & $+13.0\%$ & $+19.4\%$\\
+Mean steps per run & 38.3 & 39.0 & 41.0 & 40.2\\
+Runs stopped at the step limit & 34 & 32 & 40 & 33\\\bottomrule
+\end{tabularx}
+\end{table}
+Of the 336 runs, 185 ended with the agent submitting, 139 (41.4\%) were stopped at the 50-step limit, and 12 were stopped after repeated badly formatted tool calls. A stopped run is graded on the code it has produced so far. 55 of the 169 resolved runs ended at the step limit, so the agent had not declared them finished.
+
+\subsection{How the Agent Used the Tools}
+\textbf{Graph tools.} \texttt{search\_entity} was used in 41 of 84 Graph Tools runs and 43 of 84 Full System runs, about 0.5--0.6 calls per run. \texttt{traverse\_graph} was called once in the 168 runs that had it. For comparison, the shell was called 35.5--43.3 times per run.
+
+The graph-tool gain does not come from runs that used the tools. Compared with the same task and seed without graph tools, runs that called \texttt{search\_entity} resolved 2.4 points more tasks (84 runs), while runs that never called it resolved 15.5 points more (84 runs). The experiment cannot tell whether the remaining difference is caused by the tool list in the prompt changing the agent's behaviour, or by chance.
+
+\textbf{Guarded editor.} \texttt{editCode} was used in 73 of 84 Guarded Editing runs and 71 of 84 Full System runs. Of its 385 calls, 227 (59.0\%) were applied, 127 (33.0\%) were rejected because the selector did not name a function or class, and 31 (8.1\%) failed for other reasons: 19 were rejected by the compile check before writing, 3 had an ambiguous selector, and 9 were other tool errors. In 60 calls the agent passed several lines of code as the selector instead of a name; all 60 failed. The tool's description of the selector parameter is the four words ``Target symbol to match.''
+
+These failures had little effect on the results (Table~\ref{tab:editor-effect}). Failed edit calls used 2.3\% of all steps in the editing configurations. Runs with at least one selector failure resolved slightly more tasks than the same task and seed without the editor. The editor's selector design is a usability problem but does not explain the guarded-editing result.
+
+\begin{table}[H]\centering
+\caption{Runs with the guarded editor compared with the same task and seed without it.}\label{tab:editor-effect}
+\begin{tabularx}{\linewidth}{@{}Xrrr@{}}
+\toprule Editor runs & Runs & Resolved & Same task and seed, no editor\\\midrule
+Never used \texttt{editCode} & 24 & 37.5\% & 50.0\%\\
+Used it, no selector failure & 41 & 58.5\% & 65.9\%\\
+Used it, at least one selector failure & 103 & 48.5\% & 45.6\%\\\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Why Runs Failed}
+\label{sec:failure-analysis}
+Of the 336 runs, 167 did not resolve their task. The benchmark's reference fixes are not stored with the runs, so this analysis takes the files a fix needs from the runs that did resolve the task: a file other than a test counts as \emph{needed} if every resolved run of that task changed it. This is possible for the 24 tasks that at least one run resolved; failed runs on the other four tasks are counted separately. Figure~\ref{fig:failures} sorts all 336 runs.
+
+\begin{figure}[H]\centering
+\input{tikz/failure-tree}
+\caption{Why runs failed. The largest group of failed runs (shaded) changed the right files but made the wrong change.}\label{fig:failures}
+\end{figure}
+
+Of the 104 failed runs that changed code on a task that some run resolved, 87 changed every needed file: the agent worked in the right place, but its change was wrong. Missing a needed file was rare, and it was not rarer with the graph tools: Baseline 4 of 27 such runs, Graph Tools 5 of 24, Guarded Editing 5 of 29, Full System 3 of 24. The agent also found the code early. In the 288 runs on these 24 tasks, the median first step at which the agent named a needed file was step 2 with the graph tools and step 3 without them, out of about 40 steps per run, and every run named one at some point.
+
+In this experiment, finding the code to change was not what limited the agent; writing a correct change was. The graph tools help with the first problem, and the guarded editor prevents invalid syntax, which was rare (19 of 385 edit calls). This is consistent with neither tool set producing a reliable gain. It also supports M4 as the next module, because M4 gives the agent information about why its change fails the tests.
+
+\subsection{Example Runs}
+\begin{itemize}
+\item \textbf{Guarded edits applied, task resolved} (\texttt{celestoai\_\_smolvm-172}, seed 43, Full System). Three of four \texttt{editCode} calls were applied; one was rejected because the selector contained a line of code. All 8 target tests and all 94 existing tests passed. The run reached the step limit before the agent submitted.
+\item \textbf{Guarded edits applied, task not resolved} (\texttt{nesquena\_\_hermes-webui-2056}, seed 43, Guarded Editing). Seven of nine edits were applied, one was rejected for invalid syntax with the file left unchanged, and one selector was not found. No target test passed: the tool worked, but the agent's fix was wrong.
+\item \textbf{Graph Tools configuration resolved without the graph tools} (\texttt{agronholm\_\_anyio-1134}, seed 43). The agent used only the shell and submitted after 31 steps; all 4 target tests passed.
+\item \textbf{Only the Baseline resolved} (\texttt{pennylaneai\_\_pennylane-9298}, seed 44). All four configurations reached the step limit. The Baseline's patch passed the target test and all 31 existing tests; the other three configurations did not pass the target test.
+\end{itemize}
+
+\subsection{Limits of the Validation}
+\begin{itemize}
+\item \textbf{One model, one language.} Results apply to Qwen3.8-27B on Python repositories. Models with different shell skills may use the tools differently~\cite{fan2026harness}.
+\item \textbf{Sample size.} The study can detect effects of about 7 points (Graph Tools) and 12 points (Guarded Editing); the seed-to-seed variation shows that more seeds are needed.
+\item \textbf{Step limit.} 41\% of runs reached the 50-step limit, which may hide differences between configurations that need more steps.
+\item \textbf{Tests as the judge.} A patch is judged only by the task's tests.
+\end{itemize}
+
+\section{Edge and Failure Cases}
+\begin{itemize}
+\item \textbf{Bad input files:} files with invalid syntax or UTF-8, unreadable files and broken links are skipped and reported (TC-02, TC-03).
+\item \textbf{Invalid commands:} missing files, malformed graph files and invalid limits end with exit code 2 and a one-line message (21 command-line tests).
+\item \textbf{Unsafe edits:} rejected with the file left byte-identical (TC-11 to TC-15).
+\item \textbf{Missing services:} without Docker the sandbox reports ``unavailable''; without the model server the experiment does not start.
+\item \textbf{Interrupted experiments:} completed runs are cached, so the experiment resumes without repeating them.
+\end{itemize}
+
+\section{Defects and Corrective Actions}
+\label{sec:defects}
+Defects are classified as S1 (blocker: container escape, file corruption or data leakage), S2 (critical: failed quality gate or broken command), S3 (major: recoverable tool or result problem) or S4 (minor: cosmetic). Table~\ref{tab:defects} lists the defects found in Iteration 2 and how each was fixed.
+
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{.42\linewidth}p{.05\linewidth}>{\raggedright\arraybackslash}p{.37\linewidth}p{.09\linewidth}@{}}
+\caption{Defects found and fixed in Iteration 2.}\label{tab:defects}\\
+\toprule Defect & Sev. & Fix & Commit\\\midrule\endfirsthead
+\toprule Defect & Sev. & Fix & Commit\\\midrule\endhead
+Inherited method resolved to the wrong parent in diamond inheritance & S3 & Resolve methods in C3 order & \texttt{b856119}\\
+Graph build crashed on an inaccessible symbolic link & S2 & Catch file-system errors and skip the file & \texttt{1a90959}\\
+Positions wrong for non-English characters & S3 & Separate byte and character positions; checked against LibCST & \texttt{92e9b84}\\
+Relative imports resolved against the wrong package & S3 & Correct the base of relative imports & \texttt{b2a86c2}\\
+Context packing could exceed the token budget for the first node & S3 & Enforce the budget in the truncation branch & \texttt{c7cf117}\\
+Grader crashed on non-UTF-8 test output & S2 & Decode container output as UTF-8 with replacement & \texttt{bb36263}\\
+Trajectory paths too long for Windows & S3 & Shorten stored paths & \texttt{eba2544}\\
+Entity index re-read each file for every signature (slow) & S4 & Read each file once & \texttt{5c7457e}\\
+Graph build re-encoded the whole file for every node position (slow) & S3 & Compute each file's line positions once & \texttt{6647a9d}\\\bottomrule
+\end{longtable}
+
+Open items at Final-1 (no S1 or S2 defect is open):
+\begin{itemize}
+\item \textbf{NFR-1 build time (S3):} met for Requests; qutebrowser takes 2.9--3.5\,s against 1.5\,s (Table~\ref{tab:m1-build}); to be profiled in FYP-2.
+\item \textbf{\texttt{editCode} selector usability (S3):} 33\% of calls failed on the selector; to be improved in FYP-2.
+\item \textbf{Localization misses (S4):} the fixed function is not in the top ten for Requests issues 3659 and 6586.
+\end{itemize}
+
+\section{Current Validation Status}
+All FYP-1 modules pass their automated tests in continuous integration, and M2 meets its localization thresholds. With this model and 28 tasks, neither tool set reliably changed the share of issues resolved, and the tools raised token use by up to 19.4\%. These results set the size and design of the FYP-2 evaluation (Chapter~\ref{ch:fyp2-plan}).

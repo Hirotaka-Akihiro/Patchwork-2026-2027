@@ -5,7 +5,7 @@
 \begin{tikzpicture}[font=\scriptsize,
   dbox/.style={box,minimum width=4.0cm,text width=3.8cm,minimum height=1.25cm}]
 % Symmetric 2x2 inner nodes inside Project Workstation
-\node[dbox] (vllm)   at (0,0)      {\guillemotleft executionEnv.\guillemotright\\\textbf{vLLM Inference Server}\\Qwen3.8-27B (4-bit)};
+\node[dbox] (vllm)   at (0,0)      {\guillemotleft executionEnv.\guillemotright\\\textbf{vLLM Inference Server}\\Qwen3.8-27B (W4A16)};
 \node[dbox] (gpu)    at (0,-2.55)  {\guillemotleft device\guillemotright\\\textbf{RTX 3090 GPU}\\24\,GB VRAM};
 \node[dbox] (agentp) at (6.5,0)    {\guillemotleft artifact\guillemotright\\\textbf{Agent Runner}\\mini-swe-agent + harness};
 \node[dbox] (worker) at (6.5,-2.55){\guillemotleft artifact\guillemotright\\\textbf{Host Tool Worker}\\M2 graph tools, M3 editor};

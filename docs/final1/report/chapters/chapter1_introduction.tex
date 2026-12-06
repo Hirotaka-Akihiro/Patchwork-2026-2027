@@ -101,7 +101,7 @@ For FYP-2, success requires M4, the three-factor experiment on a sample large en
 \section{Constraints and Assumptions}
 \begin{itemize}
 \item \textbf{No paid services.} All language-model inference runs on a local workstation with one NVIDIA RTX 3090 graphics card (24\,GB memory). No commercial model interface is used.
-\item \textbf{Model size.} The memory limit restricts the model to an open-weights model of about 27 billion parameters in compressed (4-bit) form.
+\item \textit{Model size.} The 24\,GB memory budget restricts inference to an open-weights model of roughly 27 billion parameters in W4A16 quantized form (4-bit weights, 16-bit activations).
 \item \textbf{Run time.} One agent run takes about six minutes on average, so the size of the experiment is limited by machine time.
 \item \textbf{Environment.} Python 3.12 or later, dependencies locked with the \texttt{uv} package manager, and Docker for isolated test execution.
 \item \textbf{Assumption.} The automated tests attached to each benchmark task are a sufficient check of whether a patch fixes the issue.

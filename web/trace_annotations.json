@@ -1,0 +1,134 @@
+{
+  "version": "final1-v2.4",
+  "runs": {
+    "42/microsoft__qcodes-8039/A4_full": {
+      "headline": "M2 entity search + M3 compile gate catch + verified fix in 18 steps (Submitted, Resolved 2/2 F2P, 6/6 P2P)",
+      "final1_takeaway": "Canonical A4_full showcase: agent locates DelegateAttributes via search_entity, M3's pre-write CPython compile() gate blocks a broken __getattr__ edit before disk write, and the agent recovers cleanly via readCode + pytest verification in 212,834 tokens.",
+      "tool_summary": {
+        "readCode": 3,
+        "search_entity": 1,
+        "editCode": 1,
+        "bash": 17
+      },
+      "key_steps": {
+        "1": {
+          "phase": "M3 Guarded Read",
+          "badge": "M3 Guarded Read",
+          "note": "Reads src/qcodes/utils/attribute_helpers.py in full (186 lines, below the 400-line structural-skeleton threshold)."
+        },
+        "2": {
+          "phase": "M2 Graph Search",
+          "badge": "M2 Graph Search",
+          "note": "Queries search_entity('DelegateAttributes') via 4-level SHEI; resolves class L8-L87, __getattr__ L40-L73, Station (src/qcodes/station.py), and InstrumentBase."
+        },
+        "5": {
+          "phase": "M3 Guarded Read",
+          "badge": "M3 Guarded Read",
+          "note": "Reads tests/helpers/test_delegate_attribues.py (182 lines) to inspect existing delegation tests."
+        },
+        "7": {
+          "phase": "M3 Compile Gate",
+          "badge": "M3 Compile Gate",
+          "note": "editCode replace on __getattr__ omits the body after 'for name in self.delegate_attr_dicts:'; pre-write CPython compile() gate rejects it (returncode 1, line 57), leaving the file untouched."
+        },
+        "8": {
+          "phase": "M3 Guarded Read",
+          "badge": "M3 Guarded Read",
+          "note": "Re-reads lines 38-90 of attribute_helpers.py to recover clean surrounding context after the rejected edit."
+        },
+        "9": {
+          "phase": "Verification",
+          "badge": "Patch & AST Check",
+          "note": "Applies the MRO property check (object.__getattribute__(self, key)) and validates syntax with ast.parse."
+        },
+        "16": {
+          "phase": "Verification",
+          "badge": "Verification",
+          "note": "Runs core pytest suites (1,346 passed, 1 skipped) after passing targeted delegate, instrument, station, and channel tests."
+        },
+        "18": {
+          "phase": "Termination",
+          "badge": "Termination",
+          "note": "Emits COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT (Submitted); graded RESOLVED with 2/2 F2P and 6/6 P2P."
+        }
+      }
+    },
+    "43/celestoai__smolvm-172/A4_full": {
+      "headline": "Multi-file structural edits resolve 8/8 F2P, 94/94 P2P while hitting the 50-step cap (LimitsExceeded)",
+      "final1_takeaway": "Canonical case-study proof (case-study.md §4) of why Final-1 separates LimitsExceeded-resolved (55/336 runs) from Submitted-resolved: 3 accepted structural editCode replacements produce an 18,381-byte resolved patch despite one signature-selector miss.",
+      "tool_summary": {
+        "readCode": 13,
+        "editCode": 4,
+        "bash": 42
+      },
+      "key_steps": {
+        "4": {
+          "phase": "M3 Guarded Read",
+          "badge": "M3 Skeleton Read",
+          "note": "On 2,069-line src/smolvm/cli/main.py (>400 lines), readCode returns a structural symbol outline instead of dumping raw lines."
+        },
+        "16": {
+          "phase": "Verification",
+          "badge": "M3 Structural Edit",
+          "note": "Applies two editCode replace calls using clean symbol selectors (SetupOptions, build_setup_command) in src/smolvm/host/setup.py."
+        },
+        "17": {
+          "phase": "M3 Selector Defect",
+          "badge": "M3 Selector Defect",
+          "note": "Passes full def signature '    def _add_ui_args(command_parser: argparse.ArgumentParser) -> None:' as selector; rejected with selector_not_found (ADR-3)."
+        },
+        "45": {
+          "phase": "Verification",
+          "badge": "Verification",
+          "note": "Runs pytest across test_setup.py, test_cli.py, test_doctor.py, and test_host.py (121 passed)."
+        },
+        "50": {
+          "phase": "Termination",
+          "badge": "LimitsExceeded (Resolved)",
+          "note": "Applies final replace on packaged_asset_root via editCode as the 50-step limit triggers; graded RESOLVED (8/8 F2P, 94/94 P2P, 18,381-byte patch)."
+        }
+      }
+    },
+    "43/nesquena__hermes-webui-2056/A3_edit": {
+      "headline": "Compile gate catch + selector_not_found schema friction forces bash sed fallback (LimitsExceeded, 0/3 F2P)",
+      "final1_takeaway": "Canonical failure forensics (case-study.md §1, ADR-3): agent localizes api/config.py early, hits one M3 compile-gate catch and one inline-code selector_not_found rejection (exemplifying 127/385 pooled rejections), then falls back to sed -i and misses 3 F2P assertions.",
+      "tool_summary": {
+        "readCode": 10,
+        "editCode": 9,
+        "bash": 31
+      },
+      "key_steps": {
+        "3": {
+          "phase": "M3 Guarded Read",
+          "badge": "M3 Guarded Read",
+          "note": "Targets api/config.py#_custom_slug_rest_looks_like_host_port within step 3, matching the Final-1 finding that 87/104 failed code-changing runs still reached the needed file."
+        },
+        "16": {
+          "phase": "M3 Compile Gate",
+          "badge": "M3 Compile Gate",
+          "note": "editCode replace on _custom_provider_slug_from_name omits indented body after line 760; CPython compile() gate rejects it before touching disk."
+        },
+        "18": {
+          "phase": "Verification",
+          "badge": "M3 Recovery Edit",
+          "note": "After re-reading lines 744-790 in step 17, reapplies _custom_provider_slug_from_name cleanly."
+        },
+        "33": {
+          "phase": "M3 Selector Defect",
+          "badge": "M3 Selector Defect",
+          "note": "Passes literal assignment \"provider_hint = 'custom:' + entry_name.lower().replace(' ', '-')\" as selector; rejected selector_not_found with module symbol list and no grammar hint."
+        },
+        "34": {
+          "phase": "Verification",
+          "badge": "Bash Fallback",
+          "note": "States \"The editCode tool matches symbols; I'll use sed for these inline statements:\" and switches to bash sed -i."
+        },
+        "50": {
+          "phase": "Termination",
+          "badge": "LimitsExceeded (0/3 F2P)",
+          "note": "Hits 50-step cap after running targeted resolver tests; 54/54 P2P pass but 0/3 F2P fail on parenthesized-port slug formatting (motivating FYP-2 M4 & M5)."
+        }
+      }
+    }
+  }
+}

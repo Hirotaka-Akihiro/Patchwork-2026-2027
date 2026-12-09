@@ -52,6 +52,7 @@ from patchwork.m3_editing.sandbox.run import run_sandbox
 ROOT = Path(__file__).resolve().parents[1]
 STATIC = Path(__file__).resolve().parent / "static"
 RESULTS = ROOT / "benchmarks" / "results"
+ANNOTATIONS_FILE = Path(__file__).resolve().parent / "trace_annotations.json"
 
 SAMPLES: dict[str, dict[str, Any]] = {
     "shop": {
@@ -84,6 +85,7 @@ SEED_DIRS = {
     "44": "trajs_lit4arm_n28_seed44",
 }
 EXAMPLE_RUNS = [
+    ("42", "microsoft__qcodes-8039", "A4_full", "Search, compile gate catch, resolved in 18 steps"),
     ("43", "celestoai__smolvm-172", "A4_full", "Guarded edits applied, task resolved"),
     ("43", "nesquena__hermes-webui-2056", "A3_edit", "Guarded edits applied, fix still wrong"),
     ("43", "agronholm__anyio-1134", "A2_context", "Resolved without calling the graph tools"),
@@ -506,6 +508,17 @@ def api_runs(_: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _load_trace_annotations() -> dict[str, Any]:
+    if not ANNOTATIONS_FILE.is_file():
+        return {}
+    try:
+        data = json.loads(ANNOTATIONS_FILE.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    runs = data.get("runs")
+    return runs if isinstance(runs, dict) else {}
+
+
 def api_run(body: dict[str, Any]) -> dict[str, Any]:
     seed = str(body.get("seed") or "")
     arm = str(body.get("configuration") or "")
@@ -531,9 +544,17 @@ def api_run(body: dict[str, Any]) -> dict[str, Any]:
                 args = {"raw": tc["function"].get("arguments")}
             out = str(outputs.get(tc.get("id"), ""))
             calls.append({"tool": tc["function"]["name"], "args": args, "output": _clip(out, 1500)})
-        steps.append({"text": _clip(str(msg.get("content") or ""), 600), "calls": calls})
+        steps.append(
+            {
+                "step": len(steps) + 1,
+                "text": _clip(str(msg.get("content") or ""), 600),
+                "calls": calls,
+            }
+        )
     grade = ev.get("grade") or {}
     issue = next((m["content"] for m in traj["messages"] if m.get("role") == "user"), "")
+    run_key = f"{seed}/{folder.name}/{arm}"
+    annotation = _load_trace_annotations().get(run_key)
     return {
         "seed": seed,
         "task": folder.name,
@@ -547,6 +568,8 @@ def api_run(body: dict[str, Any]) -> dict[str, Any]:
         "tokens": ev.get("total_tokens"),
         "minutes": round(float(ev.get("wall_time_s") or 0) / 60, 1),
         "patch": _clip(str(ev.get("patch_diff") or ""), 6000),
+        "tool_calls_by_name": ev.get("tool_calls_by_name"),
+        "annotation": annotation if isinstance(annotation, dict) else None,
         "steps": steps,
     }
 

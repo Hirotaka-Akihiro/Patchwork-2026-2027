@@ -6,6 +6,8 @@ sample repository's source and from the M1-M3 contracts, not from earlier output
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -186,3 +188,76 @@ def test_recorded_run_matches_its_saved_grade() -> None:
     assert run["resolved"] is True
     assert run["target_tests"] == [8, 8]
     assert run["steps_taken"] == len(run["steps"]) == 50
+
+
+_ANNOTATED_RUNS = [
+    ("42", "microsoft__qcodes-8039", "A4_full", "trajs_lit4arm_n28"),
+    ("43", "celestoai__smolvm-172", "A4_full", "trajs_lit4arm_n28_seed43"),
+    ("43", "nesquena__hermes-webui-2056", "A3_edit", "trajs_lit4arm_n28_seed43"),
+]
+
+
+def test_api_runs_includes_qcodes_example_and_existing_examples() -> None:
+    out = server.api_runs({})
+    examples = {(e["seed"], e["task"], e["configuration"]): e for e in out["examples"]}
+    expected_keys = {
+        ("42", "microsoft__qcodes-8039", "A4_full"),
+        ("43", "celestoai__smolvm-172", "A4_full"),
+        ("43", "nesquena__hermes-webui-2056", "A3_edit"),
+        ("43", "agronholm__anyio-1134", "A2_context"),
+        ("44", "pennylaneai__pennylane-9298", "A1_react"),
+    }
+    assert expected_keys.issubset(examples.keys())
+    qcodes = examples[("42", "microsoft__qcodes-8039", "A4_full")]
+    assert qcodes["label"] == "Full System"
+    assert "18" in qcodes["note"]
+    assert len(out["tasks"]) == 28
+    assert out["seeds"] == ["42", "43", "44"]
+
+
+@pytest.mark.parametrize(("seed", "task", "arm", "seed_dir"), _ANNOTATED_RUNS)
+def test_api_run_annotated_runs_match_annotations_and_eval_json(
+    seed: str, task: str, arm: str, seed_dir: str
+) -> None:
+    root = Path(__file__).resolve().parents[1]
+    annotations = json.loads((root / "web" / "trace_annotations.json").read_text(encoding="utf-8"))
+    ev = json.loads(
+        (root / "benchmarks" / "results" / seed_dir / task / f"{arm}.eval.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    run = server.api_run({"seed": seed, "task": task, "configuration": arm})
+    assert run["annotation"] == annotations["runs"][f"{seed}/{task}/{arm}"]
+    assert run["tool_calls_by_name"] == ev["tool_calls_by_name"]
+    assert run["tokens"] == ev["total_tokens"]
+    assert [s["step"] for s in run["steps"]] == list(range(1, len(run["steps"]) + 1))
+
+
+def test_api_run_unannotated_returns_none_and_preserves_contract() -> None:
+    run = server.api_run(
+        {"seed": "43", "task": "agronholm__anyio-1134", "configuration": "A2_context"}
+    )
+    expected_keys = {
+        "seed",
+        "task",
+        "configuration",
+        "issue",
+        "resolved",
+        "target_tests",
+        "existing_tests",
+        "exit_status",
+        "steps_taken",
+        "tokens",
+        "minutes",
+        "patch",
+        "tool_calls_by_name",
+        "annotation",
+        "steps",
+    }
+    assert expected_keys.issubset(run.keys())
+    assert run["annotation"] is None
+    assert run["seed"] == "43"
+    assert run["task"] == "agronholm__anyio-1134"
+    assert run["configuration"] == "Graph Tools"
+    assert run["resolved"] is True
+    assert [s["step"] for s in run["steps"]] == list(range(1, len(run["steps"]) + 1))

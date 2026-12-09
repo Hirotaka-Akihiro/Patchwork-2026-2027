@@ -348,24 +348,57 @@ async function loadRunList() {
 
 const PATCHWORK_TOOLS = new Set(["search_entity", "traverse_graph", "readCode", "editCode"]);
 
+function annotationTone(phase, exitStatus) {
+  if (phase === "M3 Compile Gate") return "reject";
+  if (phase === "M3 Selector Defect") return "amber";
+  if (phase === "Verification") return "accept";
+  if (phase === "Termination") return exitStatus === "Submitted" ? "accept" : "amber";
+  return "cobalt";
+}
+
 async function showRun() {
   const data = await api("/api/run", { task: $("run-task").value, configuration: $("run-conf").value, seed: $("run-seed").value });
   $("run-out").hidden = false;
   const fig = $("run-figures");
   fig.textContent = "";
-  for (const [value, label] of [
+  const figures = [
     [data.resolved ? "Resolved" : "Not resolved", `${data.configuration}, seed ${data.seed}`],
     [`${data.target_tests[0]}/${data.target_tests[1]}`, "target tests passed"],
     [`${data.existing_tests[0]}/${data.existing_tests[1]}`, "existing tests still pass"],
     [String(data.steps_taken), data.exit_status === "Submitted" ? "steps, then submitted" : "steps, stopped at the limit"],
     [`${data.minutes} min`, "run time"],
-  ]) fig.append(el("div", {}, el("dt", { text: label }), el("dd", { text: value })));
+  ];
+  if (typeof data.tokens === "number") figures.push([data.tokens.toLocaleString(), "tokens used"]);
+  for (const [value, label] of figures) fig.append(el("div", {}, el("dt", { text: label }), el("dd", { text: value })));
+
+  $("run-out").querySelector(".run-annotation")?.remove();
+  const ann = data.annotation;
+  if (ann) {
+    const summaryPills = Object.entries(ann.tool_summary || {}).map(([name, count]) =>
+      el("span", { class: `tool-count${PATCHWORK_TOOLS.has(name) ? " patchwork" : ""}`, text: `${name}: ${count}` }));
+    const box = el("div", { class: "run-annotation" },
+      el("p", { class: "run-annotation-head", text: ann.headline || "" }),
+      el("p", { class: "run-annotation-note", text: ann.final1_takeaway || "" }),
+      summaryPills.length ? el("div", { class: "run-annotation-tools" }, ...summaryPills) : null);
+    fig.after(box);
+  }
+
   $("run-issue").textContent = data.issue;
   renderDiff($("run-patch"), data.patch || "(no patch)");
   const list = $("run-steps");
   list.textContent = "";
   data.steps.forEach((s, i) => {
-    const li = el("li", {}, el("div", { class: "stepno", text: `Step ${i + 1}` }));
+    const stepNum = s.step || (i + 1);
+    const stepAnn = ann?.key_steps?.[String(stepNum)];
+    const stepHeader = el("div", { class: "stepno" }, `Step ${stepNum}`);
+    let liAttrs = {};
+    if (stepAnn) {
+      const tone = annotationTone(stepAnn.phase, data.exit_status);
+      stepHeader.append(el("span", { class: `phase-badge phase-${tone}`, text: stepAnn.badge || stepAnn.phase }));
+      liAttrs = { class: `annotated tone-${tone}` };
+    }
+    const li = el("li", liAttrs, stepHeader);
+    if (stepAnn?.note) li.append(el("p", { class: "step-note", text: stepAnn.note }));
     if (s.text) li.append(el("p", { class: "thought", text: s.text }));
     for (const c of s.calls) {
       const args = Object.entries(c.args).map(([k, v]) => `${k}: ${typeof v === "string" ? v : JSON.stringify(v)}`).join("\n");
